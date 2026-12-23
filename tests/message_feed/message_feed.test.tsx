@@ -1024,6 +1024,24 @@ it("opened at a message above the first unread one, reads what the user passes",
     vi.restoreAllMocks();
 });
 
+it("reads the message that the user replies to, where the feed reads messages", async () => {
+    for (const {policy, calls} of [
+        {policy: "always", calls: [["mark_as_read", [2]]]},
+        {policy: "never", calls: []},
+    ] satisfies {policy: MarkReadOnScrollPolicy; calls: unknown[]}[]) {
+        const app = read_feed(topic, {policy, unread: [2, 3]});
+        await settle();
+        const body = app.container.querySelector<HTMLElement>(
+            ':scope [data-message-id="2"] .message-content p',
+        )!;
+        body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        body.click();
+        expect(read_calls(app)).toEqual(calls);
+        app.dispose();
+    }
+    vi.restoreAllMocks();
+});
+
 it("says that messages stay unread once the user marked them so", async () => {
     const app = read_feed(topic, {unread: []});
     await settle();

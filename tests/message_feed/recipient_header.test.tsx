@@ -295,7 +295,7 @@ function render_in_feed(
                 narrow: combined_feed,
                 state,
                 actions: all_actions,
-                selection: {selected_id, set_selected_id},
+                selection: {selected_id, set_selected_id, read: vi.fn()},
                 revealed_messages: {is_revealed: () => false},
             });
             return (

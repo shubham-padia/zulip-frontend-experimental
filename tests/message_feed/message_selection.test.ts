@@ -177,11 +177,17 @@ describe("feed_selection", () => {
         const selection = feed_selection(make_app_state());
         const old_feed = selection.take();
         selection.set_selected_id(12);
-        const new_feed = selection.take();
+        const read_ids: number[] = [];
+        const new_feed = selection.take((message_id) => {
+            read_ids.push(message_id);
+        });
         selection.set_selected_id(30);
         selection.give_up(old_feed);
         expect(selection.current_id()).toBe(30);
+        selection.read(30);
         selection.give_up(new_feed);
         expect(selection.current_id()).toBe(undefined);
+        selection.read(30);
+        expect(read_ids).toEqual([30]);
     });
 });

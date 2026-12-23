@@ -232,7 +232,7 @@ export function create_message_actions(options: {
     state: AppState;
     actions: AppActions;
     // The feed's selected message, which the feed keeps.
-    selection: Pick<FeedSelection, "selected_id" | "set_selected_id">;
+    selection: Pick<FeedSelection, "selected_id" | "set_selected_id" | "read">;
     // The messages from muted users that the feed shows.
     revealed_messages: Pick<RevealedMessages, "is_revealed">;
 }): MessageActions {
@@ -577,6 +577,7 @@ export function create_message_actions(options: {
         reply(message_id) {
             const message = message_of(message_id);
             if (message !== undefined) {
+                selection.read(message_id);
                 compose_controller(state).request({
                     kind: "start",
                     options: reply_options(message, "conversation", state.current_user_id),

@@ -182,8 +182,12 @@ export type FeedSelection = {
     // clearing it, when it goes. A feed that goes after the next one
     // mounted, as when the narrow changes, leaves the next one's
     // selection alone.
-    take: () => symbol;
+    // It passes how it marks a message as read, where it may.
+    take: (read?: (message_id: number) => void) => symbol;
     give_up: (owner: symbol) => void;
+    // Marks a message that the user acts on, such as with a reply, as
+    // read, unless its feed marks nothing as read.
+    read: (message_id: number) => void;
 };
 
 const selections_by_state = new WeakMap<AppState, FeedSelection>();
@@ -195,6 +199,7 @@ export function feed_selection(state: AppState): FeedSelection {
     if (selection === undefined) {
         let current: number | undefined;
         let current_owner: symbol | undefined;
+        let current_read: ((message_id: number) => void) | undefined;
         const [selected_id, set_signal] = createSignal<number | undefined>(undefined);
         function set_selected_id(id: number | undefined): void {
             current = id;
@@ -204,16 +209,21 @@ export function feed_selection(state: AppState): FeedSelection {
             selected_id,
             current_id: () => current,
             set_selected_id,
-            take() {
+            take(read) {
                 const owner = Symbol("feed");
+                current_read = read;
                 current_owner = owner;
                 return owner;
             },
             give_up(owner) {
                 if (current_owner === owner) {
                     current_owner = undefined;
+                    current_read = undefined;
                     set_selected_id(undefined);
                 }
+            },
+            read(message_id) {
+                current_read?.(message_id);
             },
         };
         selections_by_state.set(state, selection);

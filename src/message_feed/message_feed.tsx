@@ -500,7 +500,25 @@ function NarrowFeed(props: {
 
     const selection = feed_selection(state);
     const compose_fade = create_compose_fade(state);
-    const selection_owner = selection.take();
+    async function mark_as_read(message_ids: readonly number[]): Promise<void> {
+        try {
+            await actions.mark_as_read([...message_ids]);
+        } catch {
+            // The messages are unread again, and reading them again
+            // retries.
+        }
+    }
+    function can_be_read(message_id: number): boolean {
+        return (
+            state.unread_message_ids[message_id] === true &&
+            state.messages[message_id]?.is_local_echo === false
+        );
+    }
+    const selection_owner = selection.take((message_id) => {
+        if (can_be_read(message_id) && current_not_marking_reason() === undefined) {
+            void mark_as_read([message_id]);
+        }
+    });
     // The narrow once, since MessageFeed opens a new feed for another
     // narrow, and the actions only need its key and its operands.
     const message_actions = create_message_actions({
@@ -591,9 +609,7 @@ function NarrowFeed(props: {
     });
 
     const read_tracker = create_read_tracker({
-        is_unread: (message_id) =>
-            state.unread_message_ids[message_id] === true &&
-            state.messages[message_id]?.is_local_echo === false,
+        is_unread: can_be_read,
         async mark_as_read(message_ids) {
             await actions.mark_as_read(message_ids);
         },
@@ -701,11 +717,7 @@ function NarrowFeed(props: {
             }
         },
         async mark_as_read(message_ids, left_message_id) {
-            const unread_ids = message_ids.filter(
-                (message_id) =>
-                    state.unread_message_ids[message_id] === true &&
-                    state.messages[message_id]?.is_local_echo === false,
-            );
+            const unread_ids = message_ids.filter((message_id) => can_be_read(message_id));
             // Moving past the first unread message reads it, as
             // seeing it does.
             if (left_message_id !== undefined) {
@@ -720,12 +732,7 @@ function NarrowFeed(props: {
                 set_banner_wanted(true);
                 return;
             }
-            try {
-                await actions.mark_as_read(unread_ids);
-            } catch {
-                // The messages are unread again, and reading them again
-                // retries.
-            }
+            await mark_as_read(unread_ids);
         },
     });
     // The selection follows the narrow's messages. It starts afresh
