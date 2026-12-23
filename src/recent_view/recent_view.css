@@ -433,25 +433,78 @@
     }
 }
 
-/* On a phone the channel takes a line of its own above the topic,
-   which would otherwise get only a few letters. */
+/* On a phone each row has two lines: the channel and the time, and
+   under them the topic, which would otherwise get only a few letters. */
 @container message-sheet (width < 30.9333em) {
     /* 464px at 15px/1em */
-    /* The filter gets a line of its own too, as in Zulip. */
+    /* What picks the topics is above the checkboxes. */
+    .recent-view :is(.topics-filter-button, .folder-filter-button) {
+        order: -1;
+    }
+
     .recent-view .filter-field {
-        flex-basis: 100%;
+        flex: 1 1 calc(100% - var(--scaled-px) * 200);
+        order: -1;
+        min-width: calc(var(--scaled-px) * 100);
         max-width: none;
     }
 
-    .recent-table {
-        --lazy-row-height: calc(
-            (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 48px
-        );
+    /* While the user types, the text has the line to itself. */
+    .recent-view
+        .view-tools:has(.filter-field:focus-within)
+        :is(.topics-filter-button, .folder-filter-button) {
+        display: none;
     }
 
-    .recent-cell-conversation:has(> .recent-narrow-channel-link) {
+    .recent-filter-chip {
+        padding-inline: 10px;
+    }
+
+    .recent-table {
+        --lazy-row-height: calc(var(--scaled-px) * 56);
+    }
+
+    .recent-row {
+        display: flex;
+        align-items: center;
+        height: var(--lazy-row-height);
+        padding-block: 0;
+        box-sizing: border-box;
+        line-height: calc(var(--scaled-px) * 20);
+
+        &::after {
+            position: absolute;
+            inset-block-end: 0;
+            inset-inline: var(--view-page-padding-inline) 0;
+            content: "";
+            border-block-end: 1px solid var(--color-line);
+        }
+    }
+
+    .recent-head .recent-cell-time {
+        justify-content: flex-end;
+    }
+
+    .recent-row .recent-cell-time {
+        position: absolute;
+        inset-inline-end: var(--view-page-padding-inline);
+        padding: 0;
+    }
+
+    .recent-row:has(.recent-narrow-channel-link) .recent-cell-time {
+        inset-block-start: calc(var(--scaled-px) * 8);
+    }
+
+    /* One line, which the time ends. */
+    .recent-row .recent-cell-conversation {
+        flex: 1;
+        padding-inline-end: calc(var(--scaled-px) * 96);
+    }
+
+    .recent-row .recent-cell-conversation:has(> .recent-narrow-channel-link) {
         flex-wrap: wrap;
-        row-gap: 4px;
+        row-gap: 0;
+        padding-inline-end: 0;
 
         &::before {
             flex-basis: 100%;
@@ -463,8 +516,13 @@
             order: 2;
         }
 
+        /* The buttons are higher than the line. */
+        & > button {
+            margin-block: calc(var(--scaled-px) * -4);
+        }
+
         & > .recent-narrow-channel-link {
-            max-width: 100%;
+            max-width: calc(100% - var(--scaled-px) * 96);
         }
 
         & > .recent-conversation-link {

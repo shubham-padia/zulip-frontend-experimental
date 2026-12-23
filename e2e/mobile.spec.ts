@@ -141,7 +141,8 @@ test("leaving a search gives the navbar back", async ({page, me, othello}) => {
 test("the filter of Recent conversations has room to type", async ({page}) => {
     await page.goto("/#recent");
     const filter = page.getByRole("textbox", {name: "Filter topics"});
-    await expect(filter).toBeVisible();
+    await filter.click();
+    await expect(filter).toBeFocused();
     const box = await filter.boundingBox();
     expect(box?.width).toBeGreaterThan(200);
 });
