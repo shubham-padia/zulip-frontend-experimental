@@ -1,19 +1,18 @@
-.dev-login-group {
-    margin-top: 1.25em;
+.dev-login-group + .dev-login-group {
+    margin-top: 28px;
 }
 
 .dev-login-group-heading {
-    margin: 0 0 0.5em;
-    font-size: var(--font-size-sidebar-heading);
-    font-weight: var(--font-weight-sidebar-heading);
-    letter-spacing: var(--letter-spacing-sidebar-heading);
+    margin: 0 0 10px;
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
+    letter-spacing: normal;
     color: var(--color-text-muted);
 }
 
 .dev-login-user-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375em;
+    display: grid;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;

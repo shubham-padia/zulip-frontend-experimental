@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <linearGradient id="sheet-1" gradientUnits="userSpaceOnUse" x1="1055" y1="330" x2="1400" y2="170">
+        <stop offset="0" stop-color="#4c86e6"/>
+        <stop offset=".22" stop-color="#2a4c9f" stop-opacity=".8"/>
+        <stop offset="1" stop-color="#2a4c9f" stop-opacity="0"/>
+    </linearGradient>
+    <path fill="url(#sheet-1)" d="M970 -40C1000 330 1190 640 1520 760V-40z"/>
+    <linearGradient id="sheet-2" gradientUnits="userSpaceOnUse" x1="1178" y1="440" x2="1510" y2="290">
+        <stop offset="0" stop-color="#6a70ec"/>
+        <stop offset=".22" stop-color="#40439f" stop-opacity=".8"/>
+        <stop offset="1" stop-color="#40439f" stop-opacity="0"/>
+    </linearGradient>
+    <path fill="url(#sheet-2)" d="M1110 -40C1120 420 1280 760 1520 940V-40z"/>
+    <linearGradient id="sheet-3" gradientUnits="userSpaceOnUse" x1="1293" y1="470" x2="1550" y2="400">
+        <stop offset="0" stop-color="#5aa6ee"/>
+        <stop offset=".22" stop-color="#3060b8" stop-opacity=".8"/>
+        <stop offset="1" stop-color="#3060b8" stop-opacity="0"/>
+    </linearGradient>
+    <path fill="url(#sheet-3)" d="M1270 -40C1250 420 1340 800 1520 1000V-40z"/>
+</svg>

@@ -212,6 +212,15 @@
         var(--color-background-frame-top),
         var(--color-background-frame)
     );
+    /* Behind the pages for signing in: sheets that overlap like the two
+       halves of Zulip's logo, over the frame's navy. */
+    --background-image-sign-in:
+        url("./sign_in_sheets_wide.svg"), var(--background-image-frame);
+
+    @media (width < 768px) {
+        --background-image-sign-in:
+            url("./sign_in_sheets_tall.svg"), var(--background-image-frame);
+    }
 
     /* For what covers a picture, such as the lightbox's buttons. */
     --backdrop-filter-glass: blur(14px) saturate(1.6);

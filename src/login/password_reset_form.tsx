@@ -49,12 +49,11 @@ export function PasswordResetForm(props: {
                     ? $t({defaultMessage: "Password reset sent!"})
                     : $t({defaultMessage: "Reset your password"})
             }
-            subtitle={props.realm.url}
         >
             <Show
                 when={!sent()}
                 fallback={
-                    <p class="login-form-text" role="status">
+                    <p class="login-card-lead" role="status">
                         {$t({
                             defaultMessage:
                                 "Check your email in a few minutes to finish the process.",
@@ -62,13 +61,13 @@ export function PasswordResetForm(props: {
                     </p>
                 }
             >
+                <p class="login-card-lead">
+                    {$t({
+                        defaultMessage:
+                            "Forgot your password? No problem, we'll send a link to reset your password to the email you signed up with.",
+                    })}
+                </p>
                 <form class="login-form" onSubmit={submission.on_submit}>
-                    <p class="login-form-text">
-                        {$t({
-                            defaultMessage:
-                                "Forgot your password? No problem, we'll send a link to reset your password to the email you signed up with.",
-                        })}
-                    </p>
                     <LoginErrors errors={submission.errors()} />
                     <div class="login-form-field">
                         <label class="login-form-label" for={email_id}>

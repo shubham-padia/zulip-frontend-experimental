@@ -111,6 +111,34 @@ describe("LoginPage", () => {
         expect(container.textContent).not.toContain("Sign up");
     });
 
+    it("shows every service at once, by its name", async () => {
+        const names = ["Google", "GitHub", "GitLab", "Apple", "SAML"];
+        const {container} = await render_page({
+            settings: {
+                external_authentication_methods: names.map((name) => ({
+                    name,
+                    display_name: name,
+                    display_icon: null,
+                    login_url: `/accounts/login/social/${name}`,
+                })),
+            },
+        });
+        const links = [...container.querySelectorAll(".login-external-method")];
+        expect(links.map((link) => link.textContent)).toEqual(names);
+        expect(links.map((link) => link.getAttribute("aria-label"))).toEqual(
+            names.map((name) => `Log in with ${name}`),
+        );
+        expect(container.querySelector("[type=password]")).not.toBeNull();
+    });
+
+    it("shows the address of an organization without a description", async () => {
+        const {container} = await render_page({settings: {realm_description: undefined}});
+        expect(container.querySelector(".login-realm-description")).toBeNull();
+        expect(container.querySelector(".login-card-subtitle")?.textContent).toBe(
+            "http://localhost:9991",
+        );
+    });
+
     it("logs in with a password", async () => {
         const {container, fetch_mock} = await render_page({submit: redirect_response});
         submit_password(container);

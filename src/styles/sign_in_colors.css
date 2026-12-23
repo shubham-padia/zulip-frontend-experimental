@@ -1,0 +1,21 @@
+/* The colors of the pages for signing in. Everything stands on the navy itself, which is dark
+   in both themes, so the main button is white. */
+
+.login-page {
+    --color-accent-text: hsl(216deg 100% 83%);
+    --color-text-default: hsl(0deg 0% 100%);
+    --color-text-muted: hsl(222deg 50% 87%);
+    --color-text-faint: hsl(224deg 41% 79%);
+    --color-line: hsl(0deg 0% 100% / 13%);
+    --color-line-strong: hsl(0deg 0% 100% / 25%);
+    --color-action: hsl(0deg 0% 100%);
+    --color-action-hover: hsl(223deg 100% 94%);
+    --color-on-action: hsl(224deg 51% 21%);
+    --color-danger: hsl(350deg 100% 82%);
+    --color-background-control: hsl(0deg 0% 100% / 8%);
+    --color-background-input: hsl(228deg 63% 11% / 36%);
+    --color-border-input-focus: var(--color-accent-text);
+
+    color: var(--color-text-default);
+    color-scheme: dark;
+}
