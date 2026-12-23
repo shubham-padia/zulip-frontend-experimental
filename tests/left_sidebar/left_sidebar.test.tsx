@@ -563,7 +563,7 @@ it("lists direct message conversations with presence and unread counts", () => {
     ]);
     expect(rows[0]?.getAttribute("aria-current")).toBe("page");
     expect(rows[0]?.querySelector(".presence-dot-offline")).not.toBeNull();
-    expect(rows[1]?.querySelector(".zulip-icon-user-list")).not.toBeNull();
+    expect(rows.map((row) => row.querySelectorAll(".conversation-picture").length)).toEqual([1, 2]);
     expect(section_toggle(container, "Direct messages")).toBeDefined();
     // A user who is deactivated has an icon in place of the dot.
     set_state((draft) => {
