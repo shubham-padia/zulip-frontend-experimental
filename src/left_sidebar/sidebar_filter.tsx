@@ -1,6 +1,8 @@
 // A filter of the left sidebar or of its direct messages: a field
 // whose keys also move a cursor through the rows below it.
 
+import "../controls/filter_field.css";
+
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
@@ -33,7 +35,7 @@ export function SidebarFilter(props: {
                     props.input_ref(element);
                 }}
                 type="text"
-                class={["left-sidebar-filter-input", props.class]}
+                class={["filter-field-input left-sidebar-filter-input", props.class]}
                 placeholder={props.placeholder}
                 aria-label={props.label}
                 data-tooltip={props.hotkey === undefined ? undefined : props.label}

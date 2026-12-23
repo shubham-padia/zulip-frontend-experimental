@@ -104,7 +104,7 @@ export function ZoomedTopicsHeader(props: {
                         props.input_ref(element);
                     }}
                     type="text"
-                    class="left-sidebar-filter-input left-sidebar-topic-filter-input"
+                    class="filter-field-input left-sidebar-filter-input left-sidebar-topic-filter-input"
                     placeholder={
                         props.state_filter === undefined
                             ? $t({defaultMessage: "Filter topics"})
