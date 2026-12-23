@@ -449,6 +449,7 @@
 
     & > .settings-checkbox {
         align-items: center;
+        margin-bottom: 0;
         min-height: calc(var(--scaled-px) * 48);
     }
 
