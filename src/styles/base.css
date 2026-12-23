@@ -52,6 +52,12 @@ body {
         outline: 0;
     }
 
+    /* Keys such as < and [ would be mirrored in right-to-left text. */
+    kbd {
+        direction: ltr;
+        unicode-bidi: isolate;
+    }
+
     /* The browser's own color is too faint in the dark theme. */
     ::placeholder {
         color: var(--color-text-muted);
