@@ -229,17 +229,23 @@ function operator_suggestions(last: SearchTermSuggestion, terms: NarrowCanonical
     if (!negated) {
         choices.push("date");
     }
-    // The old names find the operators too.
-    const legacy_names: Partial<Record<NarrowOperator, string[]>> =
-        last.operator === ""
-            ? {channels: ["streams"], channel: ["stream"]}
-            : {channels: ["streams"], channel: ["stream"], dm: ["pm-with"], sender: ["from"]};
+    // The old names find the operators too, after the current names.
+    const legacy_choices: [name: string, operator: NarrowOperator][] = [
+        ["streams", "channels"],
+        ["stream", "channel"],
+    ];
+    if (last.operator === "search") {
+        legacy_choices.unshift(["from", "sender"], ["pm-with", "dm"]);
+    }
     const typed = negated ? last.operand.slice(1) : last.operand;
-    return choices
-        .filter((choice) => !matches_pattern(terms, incompatible_patterns[choice] ?? []))
-        .filter((choice) =>
-            [choice, ...(legacy_names[choice] ?? [])].some((name) => phrase_match(typed, name)),
-        )
+    const matching = [
+        ...choices.filter((choice) => phrase_match(typed, choice)),
+        ...legacy_choices
+            .filter(([name]) => phrase_match(typed, name))
+            .map(([, operator]) => operator),
+    ];
+    return [...new Set(matching)]
+        .filter((operator) => !matches_pattern(terms, incompatible_patterns[operator] ?? []))
         .map((operator) => unparse_search_terms([{operator, operand: "", negated}], true));
 }
 
