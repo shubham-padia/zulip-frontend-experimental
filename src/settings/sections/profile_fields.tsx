@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {RowMoveHandle} from "../../controls/row_move_handle.tsx";
+import {create_moved_handle_focus} from "../../controls/row_reorder.tsx";
 import {$t} from "../../i18n.ts";
 import {EditIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -62,6 +63,8 @@ export function ProfileFieldsSection(): JSX.Element {
     const [dialog, set_dialog] = createSignal<FieldDialog | undefined>(undefined);
     const save_status = create_save_status();
     let dragged: number | undefined;
+
+    const keep_focus = create_moved_handle_focus(() => fields().map((field) => field.id));
 
     const summary_count = createMemo(
         () => fields().filter((field) => field.display_in_profile_summary).length,
@@ -168,10 +171,8 @@ export function ProfileFieldsSection(): JSX.Element {
                                                     "Drag, or use the up and down arrow keys, to reorder",
                                             })}
                                             on_move={(step, handle) => {
+                                                keep_focus(handle);
                                                 move(index(), index() + step);
-                                                queueMicrotask(() => {
-                                                    handle.focus();
-                                                });
                                             }}
                                         />
                                     </Show>
