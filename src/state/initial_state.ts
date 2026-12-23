@@ -12,6 +12,7 @@ import type {ServerReminder} from "../api/reminders.ts";
 import type {ServerScheduledMessage} from "../api/scheduled_messages.ts";
 import {default_page_params} from "../api/server_page.ts";
 import {build_settings_data} from "../settings/settings_data.ts";
+import {name_key} from "../util.ts";
 
 import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
@@ -389,8 +390,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
     for (const user_topic of response.user_topics) {
         const policy = convert_visibility_policy(user_topic.visibility_policy);
         if (policy !== undefined) {
-            (user_topics[user_topic.stream_id] ??= {})[user_topic.topic_name.toLowerCase()] =
-                policy;
+            (user_topics[user_topic.stream_id] ??= {})[name_key(user_topic.topic_name)] = policy;
         }
     }
 

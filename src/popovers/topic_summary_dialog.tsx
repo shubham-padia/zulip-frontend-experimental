@@ -13,6 +13,7 @@ import {FormDialog} from "../layout/dialog.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {topic_display_name} from "../topics.ts";
+import {name_key} from "../util.ts";
 
 import type {TopicRef} from "./topic_actions.ts";
 import {stop_topic_summary, summarized_topic} from "./topic_actions.ts";
@@ -27,7 +28,7 @@ function SummaryDialog(props: {topic: TopicRef}): JSX.Element {
     // unread messages when the dialog opened.
     const offers_mark_as_read = untrack(
         () =>
-            (state.unread_topic_counts[props.topic.channel_id]?.[props.topic.topic.toLowerCase()] ??
+            (state.unread_topic_counts[props.topic.channel_id]?.[name_key(props.topic.topic)] ??
                 0) > 0,
     );
     const html = (): string | undefined => {

@@ -1,6 +1,14 @@
 import {afterEach, expect, it, vi} from "vitest";
 
-import {clamp, escape_html, escape_regexp, parse_json, same_ids, sha256_hash} from "../src/util.ts";
+import {
+    clamp,
+    escape_html,
+    escape_regexp,
+    name_key,
+    parse_json,
+    same_ids,
+    sha256_hash,
+} from "../src/util.ts";
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -43,4 +51,16 @@ it("escapes text for a regular expression", () => {
     const text = "a.b*(c) [d]? {1} $x^|\\";
     expect(new RegExp(`^${escape_regexp(text)}$`, "u").test(text)).toBe(true);
     expect(new RegExp(escape_regexp("a.b"), "u").test("axb")).toBe(false);
+});
+
+it("makes keys of names that are not what every object has", () => {
+    expect(name_key("Lunch")).toBe("lunch");
+    const record: Record<string, number> = {};
+    for (const name of ["constructor", "__proto__", "valueOf"]) {
+        expect(record[name_key(name)]).toBeUndefined();
+        record[name_key(name)] = 1;
+        expect(record[name_key(name)]).toBe(1);
+    }
+    expect(Object.keys(record)).toHaveLength(3);
+    expect(record[name_key("Constructor")]).toBe(1);
 });

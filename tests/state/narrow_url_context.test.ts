@@ -68,6 +68,12 @@ it("finds a renamed channel by its old name, unless another has it now", () => {
     });
 });
 
+it("finds no old channel for the names of what every object has", () => {
+    const context = make_narrow_url_context(make_app_state());
+    expect(context.channel_id_by_old_name("constructor")).toBeUndefined();
+    expect(context.channel_id_by_old_name("__proto__")).toBeUndefined();
+});
+
 it("reads the state when called, so it sees later changes", () => {
     const state = make_app_state();
     const context = make_narrow_url_context(state);

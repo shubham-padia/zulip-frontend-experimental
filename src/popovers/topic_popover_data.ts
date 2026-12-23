@@ -20,6 +20,7 @@ import {narrow_key} from "../state/narrow_key.ts";
 import {has_group_permission} from "../state/permissions.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {name_key} from "../util.ts";
 
 import {topic_links_from, topic_links_to} from "./topic_links_data.ts";
 
@@ -124,7 +125,7 @@ function can_summarize_topics(state: AppState): boolean {
 
 // The items about reading the topic, and its link.
 function read_items(state: AppState, channel_id: number, topic: string): TopicPopoverItem[] {
-    const has_unread = (state.unread_topic_counts[channel_id]?.[topic.toLowerCase()] ?? 0) > 0;
+    const has_unread = (state.unread_topic_counts[channel_id]?.[name_key(topic)] ?? 0) > 0;
     // As in the web app, "View links" shows while the loaded
     // messages link to or from the topic.
     const has_links =

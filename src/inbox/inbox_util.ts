@@ -19,6 +19,7 @@ import type {
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
 import {strcmp} from "../typeahead/typeahead.ts";
+import {name_key} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topic_passes_filter} from "../views/views_util.ts";
 
@@ -292,7 +293,7 @@ export function get_channel_view_rows(
             key: `${channel_id}:${lower_topic}`,
             channel_id,
             topic,
-            unread_count: unread_counts[lower_topic] ?? 0,
+            unread_count: unread_counts[name_key(topic)] ?? 0,
             has_unread_mention: mentioned_topics.has(lower_topic),
             latest_message_id: max_message_id,
             visibility_policy: policy,

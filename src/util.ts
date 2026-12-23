@@ -44,6 +44,15 @@ export function is_record(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+// The key of a record's entry for a name that users choose, such as a
+// topic's, without regard to case. Every object has a "constructor"
+// and a "__proto__" already, so those names get a character that no
+// name can have.
+export function name_key(name: string): string {
+    const key = name.toLowerCase();
+    return Object.hasOwn(Object.prototype, key) ? `${key}\0` : key;
+}
+
 // Escapes text to match itself in a regular expression.
 export function escape_regexp(text: string): string {
     return text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);

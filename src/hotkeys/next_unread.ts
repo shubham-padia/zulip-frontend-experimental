@@ -11,6 +11,7 @@ import type {AppState, Channel} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {topic_key} from "../topics.ts";
+import {name_key} from "../util.ts";
 
 export type NextTopic = {channel_id: number; topic: string};
 
@@ -242,7 +243,7 @@ export function has_next_unread_topic(
     narrow: Narrow | undefined,
 ): boolean {
     const {channel_id: current_channel_id, topic: current_topic} = narrow_place(narrow);
-    const current_key = current_topic?.toLowerCase();
+    const current_key = current_topic === undefined ? undefined : name_key(current_topic);
     const {channel_ids, get_topics} = topics_to_visit(state, narrow, {
         only_followed_topics: false,
     });
@@ -256,7 +257,7 @@ export function has_next_unread_topic(
         );
         return (
             unread_keys.size > 0 &&
-            get_topics(channel_id).some((topic) => unread_keys.has(topic.toLowerCase()))
+            get_topics(channel_id).some((topic) => unread_keys.has(name_key(topic)))
         );
     });
 }

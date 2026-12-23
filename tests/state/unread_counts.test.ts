@@ -21,6 +21,7 @@ import {
     tab_title_unread_prefix,
     topic_unread_count,
 } from "../../src/state/unread_counts.ts";
+import {get_visibility_policy, set_visibility_policy} from "../../src/state/user_topics.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
 
 function unread(...message_ids: number[]): Record<number, true> {
@@ -76,6 +77,49 @@ it("follows the counts as messages are read, unread and moved", () => {
     remove_all_unreads(state);
     expect(state.unread_topic_counts).toEqual({});
     expect(state.unread_direct_message_count).toBe(0);
+});
+
+// Every object has a "constructor", which must not pass for the
+// topic's count or policy.
+it("counts topics named as what every object has", () => {
+    const topics = {
+        1: {stream_id: 9, topic: "constructor"},
+        2: {stream_id: 9, topic: "Constructor"},
+        3: {stream_id: 9, topic: "__proto__"},
+        4: {stream_id: 10, topic: "constructor"},
+        5: {stream_id: 10, topic: "__proto__"},
+    };
+    const channels = {
+        9: make_channel({stream_id: 9, name: "Denmark"}),
+        10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
+    };
+    const loaded = make_app_state({
+        channels,
+        unread_message_ids: unread(1, 2, 3, 4, 5),
+        unread_channel_messages: topics,
+    });
+    const live = make_app_state({channels});
+    for (const [message_id, topic] of Object.entries(topics)) {
+        add_unread(live, Number(message_id), topic);
+    }
+    for (const state of [loaded, live]) {
+        // A policy for another topic of the channel.
+        set_visibility_policy(state, 10, "plays", "followed");
+        const counts = get_unread_counts(state);
+        expect(topic_unread_count(counts, 9, "constructor")).toBe(2);
+        expect(topic_unread_count(counts, 9, "__proto__")).toBe(1);
+        expect(counts.channels.get(9)).toMatchObject({unmuted_count: 3, muted_count: 0});
+        expect(counts.channels.get(10)).toMatchObject({unmuted_count: 0, muted_count: 2});
+        expect(combined_feed_unread_count(counts)).toBe(3);
+        expect(get_visibility_policy(state, 10, "constructor")).toBeUndefined();
+
+        set_visibility_policy(state, 10, "__proto__", "unmuted");
+        expect(get_visibility_policy(state, 10, "__proto__")).toBe("unmuted");
+        remove_unread(state, 1);
+        remove_unread(state, 2);
+        expect(topic_unread_count(get_unread_counts(state), 9, "constructor")).toBe(0);
+        expect(combined_feed_unread_count(get_unread_counts(state))).toBe(2);
+    }
 });
 
 it("counts in the Combined feed what the combined feed shows", () => {

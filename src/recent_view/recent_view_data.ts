@@ -15,7 +15,7 @@ import type {AppState} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
 import {query_matches_string_in_any_order, strcmp} from "../typeahead/typeahead.ts";
-import {same_ids} from "../util.ts";
+import {name_key, same_ids} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {policy_passes_filter} from "../views/views_util.ts";
 
@@ -227,9 +227,7 @@ export function conversation_unread_count(
 ): number {
     if (conversation.kind === "topic") {
         return (
-            state.unread_topic_counts[conversation.channel_id]?.[
-                conversation.topic.toLowerCase()
-            ] ?? 0
+            state.unread_topic_counts[conversation.channel_id]?.[name_key(conversation.topic)] ?? 0
         );
     }
     return state.unread_direct_message_counts[conversation.user_ids.join(",")] ?? 0;
