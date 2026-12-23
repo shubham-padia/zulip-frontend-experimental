@@ -98,11 +98,12 @@
     width: calc(var(--scaled-px) * 32);
     height: calc(var(--scaled-px) * 32);
 
-    /* As easy to press as the larger button. */
+    /* As easy to press as the larger button, but not over the last
+       message's controls. */
     &::after {
         content: "";
         position: absolute;
-        inset: -7px;
+        inset: 0 -7px -7px;
     }
 
     .scroll-to-bottom-button-icon {
