@@ -198,6 +198,16 @@
     padding: 0 16px 12px;
 }
 
+/* Muted, so that it does not look like the action to take. */
+.draft-delete-button.action-button-quiet {
+    color: var(--color-text-muted);
+
+    &:hover {
+        color: var(--color-danger);
+        background-color: var(--color-background-quiet-hover);
+    }
+}
+
 .draft-select-button {
     display: grid;
     place-items: center;
@@ -212,7 +222,7 @@
 
     &:hover {
         color: var(--color-text-default);
-        background-color: var(--color-background-message-hover);
+        background-color: var(--color-background-quiet-hover);
     }
 }
 

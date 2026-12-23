@@ -12,8 +12,7 @@
 
     overflow: hidden;
     border: 1px solid var(--color-line-strong);
-    border-radius: 10px;
-    box-shadow: var(--box-shadow-control);
+    border-radius: 12px;
     transition: background-color 150ms;
 
     &:hover,
@@ -41,7 +40,7 @@
     gap: 8px;
     min-width: 0;
     padding-block: 5px;
-    padding-inline: 12px 6px;
+    padding-inline: 16px 10px;
     font-size: calc(var(--base-font-size-px) - 0.5px);
     white-space: nowrap;
     color: var(--color-text-default);
@@ -137,9 +136,9 @@
 
 .scheduled-message-body {
     display: block;
-    padding: 8px 14px 10px;
+    padding: 10px 16px 12px;
     color: var(--color-text-default);
-    border-radius: 0 0 9px 9px;
+    border-radius: 0 0 11px 11px;
     cursor: pointer;
 
     &:focus-visible {
