@@ -61,6 +61,11 @@ body {
         color: var(--color-accent-text);
     }
 
+    /* A cut placeholder says that there is more of it. */
+    input:placeholder-shown {
+        text-overflow: ellipsis;
+    }
+
     /* Keys such as < and [ would be mirrored in right-to-left text. */
     kbd {
         direction: ltr;
