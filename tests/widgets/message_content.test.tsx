@@ -1,5 +1,5 @@
 import type {JSX} from "@solidjs/web";
-import {flush} from "solid-js";
+import {Show, createSignal, flush} from "solid-js";
 import {afterEach, expect, it} from "vitest";
 
 import type {Submessage} from "../../src/api/server_message.ts";
@@ -447,6 +447,52 @@ it("asks a spectator to log in before voting or answering", () => {
         expect(app.actions.calls).toEqual([]);
         close_login_prompt();
         flush();
+        app.dispose();
+    }
+});
+
+it("keeps what the user typed while the message is out of sight", () => {
+    for (const [data, open, fields] of [
+        [poll, ".poll-start-adding", [".poll-new-option"]],
+        [poll, ".widget-edit-title", [".widget-title-input"]],
+        [todo, undefined, [".todo-new-task", ".todo-new-desc"]],
+    ] as const) {
+        const [is_shown, set_shown] = createSignal(true);
+        const app = render_with_app(
+            () => (
+                <Show when={is_shown()}>
+                    <FirstMessage />
+                </Show>
+            ),
+            {
+                state: make_app_state({
+                    messages: {
+                        5: make_channel_message({
+                            id: 5,
+                            sender_id: 11,
+                            submessages: [submessage(11, data)],
+                        }),
+                    },
+                }),
+            },
+        );
+        const find = (selector: string): HTMLInputElement | null =>
+            app.container.querySelector(selector);
+        if (open !== undefined) {
+            find(open)!.click();
+            flush();
+        }
+        for (const field of fields) {
+            type_into(find(field)!, `Typed ${field}`);
+        }
+        set_shown(false);
+        flush();
+        expect(find(fields[0])).toBeNull();
+        set_shown(true);
+        flush();
+        for (const field of fields) {
+            expect(find(field)!.value).toBe(`Typed ${field}`);
+        }
         app.dispose();
     }
 });

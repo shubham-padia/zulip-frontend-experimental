@@ -65,22 +65,14 @@ export function MessageContent(props: {
             <Match when={poll()}>
                 {(current) => (
                     <div class="message-content widget-content">
-                        <PollWidget
-                            poll={current()}
-                            sender_id={props.message.sender_id}
-                            send={send}
-                        />
+                        <PollWidget poll={current()} message={props.message} send={send} />
                     </div>
                 )}
             </Match>
             <Match when={todo_list()}>
                 {(current) => (
                     <div class="message-content widget-content">
-                        <TodoWidget
-                            todo_list={current()}
-                            sender_id={props.message.sender_id}
-                            send={send}
-                        />
+                        <TodoWidget todo_list={current()} message={props.message} send={send} />
                     </div>
                 )}
             </Match>

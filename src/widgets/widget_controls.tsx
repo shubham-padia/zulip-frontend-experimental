@@ -7,8 +7,12 @@ import {Show, createEffect, createSignal, flush, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {check_icon, close_icon, pencil_icon} from "../rendered_markdown/dom_icons.ts";
+import {use_app} from "../state/app_context.ts";
+
+import {create_widget_text} from "./widget_text.ts";
 
 export function EditableWidgetTitle(props: {
+    message_id: number;
     title: string;
     can_edit: boolean;
     // Whether the title starts in its editor: for the author of a
@@ -21,8 +25,15 @@ export function EditableWidgetTitle(props: {
 }): JSX.Element {
     // Untracked: the editor opens once, not again when the title
     // changes.
-    const [editing, set_editing] = createSignal(untrack(() => props.start_editing));
-    const [draft, set_draft] = createSignal("");
+    const {state} = use_app();
+    const [draft, set_draft] = create_widget_text(
+        state,
+        untrack(() => props.message_id),
+        "title",
+    );
+    const [editing, set_editing] = createSignal(
+        untrack(() => props.start_editing || draft() !== ""),
+    );
     let input: HTMLInputElement | undefined;
     // As in Zulip, a new title shows at once.
     const [sent_title, set_sent_title] = createSignal<string | undefined>(undefined);
@@ -41,9 +52,14 @@ export function EditableWidgetTitle(props: {
         input?.focus();
     }
 
+    function stop(): void {
+        set_draft("");
+        set_editing(false);
+    }
+
     async function save(): Promise<void> {
         const new_title = draft().trim();
-        set_editing(false);
+        stop();
         if (new_title === "" || new_title === title()) {
             return;
         }
@@ -51,6 +67,7 @@ export function EditableWidgetTitle(props: {
         if (!(await props.on_save(new_title))) {
             // To try again.
             set_sent_title(undefined);
+            set_draft(new_title);
             set_editing(true);
         }
     }
@@ -95,7 +112,7 @@ export function EditableWidgetTitle(props: {
                             event.preventDefault();
                             void save();
                         } else if (event.key === "Escape") {
-                            set_editing(false);
+                            stop();
                         }
                     }}
                 />
@@ -104,9 +121,7 @@ export function EditableWidgetTitle(props: {
                     class="widget-icon-button widget-title-cancel"
                     aria-label={$t({defaultMessage: "Cancel edit"})}
                     data-tooltip={$t({defaultMessage: "Cancel edit"})}
-                    onClick={() => {
-                        set_editing(false);
-                    }}
+                    onClick={stop}
                 >
                     {close_icon()}
                 </button>

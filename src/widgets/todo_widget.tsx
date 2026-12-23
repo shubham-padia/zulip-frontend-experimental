@@ -5,29 +5,32 @@
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createMemo, createSignal, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
+import type {Message} from "../state/types.ts";
 
 import {EditableWidgetTitle} from "./widget_controls.tsx";
 import type {TodoList, WidgetOutboundData} from "./widget_data.ts";
 import {create_next_idx} from "./widget_data.ts";
+import {create_widget_text} from "./widget_text.ts";
 
 export function TodoWidget(props: {
     todo_list: TodoList;
-    sender_id: number;
+    message: Message;
     // Whether it was sent.
     send: (data: WidgetOutboundData) => Promise<boolean>;
 }): JSX.Element {
     const {state} = use_app();
     const next_idx = create_next_idx();
-    const [new_task, set_new_task] = createSignal("");
-    const [new_desc, set_new_desc] = createSignal("");
+    const message_id = untrack(() => props.message.id);
+    const [new_task, set_new_task] = create_widget_text(state, message_id, "task");
+    const [new_desc, set_new_desc] = create_widget_text(state, message_id, "description");
     const [show_exists_error, set_show_exists_error] = createSignal(false);
     let task_input: HTMLInputElement | undefined;
-    const is_my_list = (): boolean => props.sender_id === state.current_user_id;
+    const is_my_list = (): boolean => props.message.sender_id === state.current_user_id;
     const task_exists = createMemo(() =>
         props.todo_list.tasks.some(({task}) => task === new_task().trim()),
     );
@@ -77,6 +80,7 @@ export function TodoWidget(props: {
     return (
         <div class="message-widget todo-widget">
             <EditableWidgetTitle
+                message_id={props.message.id}
                 title={props.todo_list.title || $t({defaultMessage: "Task list"})}
                 can_edit={is_my_list()}
                 start_editing={false}

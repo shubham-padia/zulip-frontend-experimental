@@ -4,31 +4,37 @@
 // votes.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, flush} from "solid-js";
+import {For, Show, createMemo, createSignal, flush, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CheckIcon, PlusIcon} from "../icons.tsx";
 import {get_display_full_name} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
+import type {Message} from "../state/types.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import {EditableWidgetTitle} from "./widget_controls.tsx";
 import type {Poll, WidgetOutboundData} from "./widget_data.ts";
 import {create_next_idx} from "./widget_data.ts";
+import {create_widget_text} from "./widget_text.ts";
 
 const MAX_PICTURES = 3;
 
 export function PollWidget(props: {
     poll: Poll;
-    sender_id: number;
+    message: Message;
     // Whether it was sent.
     send: (data: WidgetOutboundData) => Promise<boolean>;
 }): JSX.Element {
     const {state} = use_app();
     const next_idx = create_next_idx();
-    const [new_option, set_new_option] = createSignal("");
-    const is_my_poll = (): boolean => props.sender_id === state.current_user_id;
+    const [new_option, set_new_option] = create_widget_text(
+        state,
+        untrack(() => props.message.id),
+        "option",
+    );
+    const is_my_poll = (): boolean => props.message.sender_id === state.current_user_id;
     const option_exists = createMemo(() =>
         props.poll.options.some(({option}) => option === new_option().trim()),
     );
@@ -37,7 +43,7 @@ export function PollWidget(props: {
         props.poll.options.reduce((sum, {voter_ids}) => sum + voter_ids.length, 0),
     );
     // Whether the field for a new option is open.
-    const [adding, set_adding] = createSignal(false);
+    const [adding, set_adding] = createSignal(untrack(new_option) !== "");
     let option_input: HTMLInputElement | undefined;
     let start_adding_button: HTMLButtonElement | undefined;
 
@@ -85,6 +91,7 @@ export function PollWidget(props: {
     return (
         <div class="message-widget poll-widget">
             <EditableWidgetTitle
+                message_id={props.message.id}
                 title={props.poll.question}
                 can_edit={is_my_poll()}
                 start_editing={props.poll.question === ""}
