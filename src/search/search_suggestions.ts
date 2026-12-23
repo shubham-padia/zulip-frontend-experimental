@@ -19,7 +19,7 @@ import {
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
-import {pm_lookup_key_from_user_ids, visible_email} from "../people.ts";
+import {get_visible_email, pm_lookup_key_from_user_ids} from "../people.ts";
 import {display_parts} from "../resolved_topic.ts";
 import {subscribed_channels} from "../state/channel_info.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
@@ -415,7 +415,7 @@ function person_matcher(raw_query: string): (user: User) => boolean {
         if (String(user.user_id) === query) {
             return true;
         }
-        if (visible_email(user).toLowerCase().startsWith(query)) {
+        if (get_visible_email(user).toLowerCase().startsWith(query)) {
             return true;
         }
         return termlets.every(({termlet, strip}) => {

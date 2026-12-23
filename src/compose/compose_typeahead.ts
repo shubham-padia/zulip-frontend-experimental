@@ -11,6 +11,7 @@ import type {EmojiItem, EmojiSuggestion} from "../emoji/emoji_matching.ts";
 import {get_emoji_collection, get_emoji_matcher, sort_emojis} from "../emoji/emoji_matching.ts";
 import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
+import {get_mention_syntax} from "../people.ts";
 import {
     default_code_block_language,
     get_channel_info,
@@ -130,25 +131,6 @@ export function get_slash_commands(is_development: boolean): SlashCommand[] {
             info: $t({defaultMessage: "Create a collaborative to-do list"}),
         },
     ];
-}
-
-const wildcard_mention_names = new Set(["all", "everyone", "stream", "channel", "topic"]);
-
-// The mention syntax for a user or wildcard, with the user's id when
-// another user has the same name, or the name is a wildcard's.
-// Picking the "stream" wildcard inserts "channel", its new name.
-export function get_mention_syntax(
-    full_name: string,
-    user_id: number | undefined,
-    silent: boolean,
-    is_duplicate_full_name: boolean,
-): string {
-    const is_wildcard = wildcard_mention_names.has(full_name);
-    const name =
-        is_wildcard && user_id === undefined && full_name === "stream" ? "channel" : full_name;
-    const id_part =
-        user_id !== undefined && (is_duplicate_full_name || is_wildcard) ? `|${user_id}` : "";
-    return `${silent ? "@_**" : "@**"}${name}${id_part}**`;
 }
 
 export type ComposeTypeaheadState = SuggestionState &
@@ -543,16 +525,6 @@ export type Insertion = {
     selection_end: number;
 };
 
-function is_duplicate_full_name(full_name: string, state: ComposeTypeaheadState): boolean {
-    let count = 0;
-    for (const user of Object.values(state.users)) {
-        if (user.full_name === full_name) {
-            count += 1;
-        }
-    }
-    return count > 1;
-}
-
 function mention_text(
     item: PersonItem | GroupItem,
     is_silent: boolean,
@@ -562,7 +534,7 @@ function mention_text(
         return `${is_silent ? "@_*" : "@*"}${item.group.name}* `;
     }
     if (item.type === "broadcast") {
-        return `${get_mention_syntax(item.name, undefined, is_silent, false)} `;
+        return `${get_mention_syntax(item.name, undefined, is_silent, context.state)} `;
     }
     const {user} = item;
     // Mentioning the only other person of a direct message notifies
@@ -571,8 +543,7 @@ function mention_text(
     const is_dm_recipient =
         context.dm_user_ids?.length === 1 && context.dm_user_ids[0] === user.user_id;
     const silent = is_silent || (is_dm_recipient && !user.is_bot);
-    const duplicate = is_duplicate_full_name(user.full_name, context.state);
-    return `${get_mention_syntax(user.full_name, user.user_id, silent, duplicate)} `;
+    return `${get_mention_syntax(user.full_name, user.user_id, silent, context.state)} `;
 }
 
 // The text after picking a suggestion. With escape, a topic link

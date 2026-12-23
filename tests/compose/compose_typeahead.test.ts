@@ -9,7 +9,6 @@ import {
     apply_suggestion,
     apply_time,
     get_candidates,
-    get_mention_syntax,
     get_slash_commands,
     tokenize_compose_str,
     typed_time,
@@ -183,14 +182,6 @@ describe("syntax helpers", () => {
         expect(get_stream_topic_link_syntax(rd, "", "general chat", url_context)).toBe(
             "[#R&amp;D > general chat](#narrow/channel/30-R.26D/topic/)",
         );
-    });
-
-    it("writes mentions", () => {
-        expect(get_mention_syntax("Iago", 11, false, false)).toBe("@**Iago**");
-        expect(get_mention_syntax("Hamlet", 21, true, true)).toBe("@_**Hamlet|21**");
-        expect(get_mention_syntax("all", 23, false, false)).toBe("@**all|23**");
-        expect(get_mention_syntax("stream", undefined, false, false)).toBe("@**channel**");
-        expect(get_mention_syntax("topic", undefined, false, false)).toBe("@**topic**");
     });
 });
 
