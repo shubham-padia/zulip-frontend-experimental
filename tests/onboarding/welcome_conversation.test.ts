@@ -27,7 +27,7 @@ function new_user_state(): AppState {
 
 async function open(state: AppState): Promise<ReturnType<typeof make_fake_actions>> {
     const actions = make_fake_actions();
-    await open_welcome_conversation({state, actions});
+    await open_welcome_conversation({state, actions}, Promise.resolve(undefined));
     return actions;
 }
 
@@ -37,6 +37,21 @@ describe("open_welcome_conversation", () => {
     it("opens Welcome Bot's messages on a new user's first visit", async () => {
         const actions = await open(new_user_state());
         expect(window.location.hash).toBe("#narrow/dm/6-Welcome-Bot");
+        expect(actions.calls).toEqual(step_read);
+    });
+
+    it("opens again on the visit after the user accepts the terms", async () => {
+        const actions = make_fake_actions();
+        const terms_accepted = Promise.withResolvers<undefined>();
+        const opening = open_welcome_conversation(
+            {state: new_user_state(), actions},
+            terms_accepted.promise,
+        );
+        expect(window.location.hash).toBe("#narrow/dm/6-Welcome-Bot");
+        await Promise.resolve();
+        expect(actions.calls).toEqual([]);
+        terms_accepted.resolve(undefined);
+        await opening;
         expect(actions.calls).toEqual(step_read);
     });
 

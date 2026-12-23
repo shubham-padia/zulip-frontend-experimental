@@ -9,10 +9,10 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 
 const welcome_conversation_step = "narrow_to_dm_with_welcome_bot_new_user";
 
-export async function open_welcome_conversation({
-    state,
-    actions,
-}: Pick<AppContextValue, "state" | "actions">): Promise<void> {
+export async function open_welcome_conversation(
+    {state, actions}: Pick<AppContextValue, "state" | "actions">,
+    terms_accepted: Promise<undefined>,
+): Promise<void> {
     if (state.one_time_notices[welcome_conversation_step] !== true) {
         return;
     }
@@ -27,6 +27,10 @@ export async function open_welcome_conversation({
             make_narrow_url_context(state),
         );
     }
+    // Someone whose account was imported or created for them accepts the
+    // terms of service first, on another page. The conversation opens
+    // when they come back.
+    await terms_accepted;
     try {
         await actions.mark_one_time_notice_as_read(welcome_conversation_step);
     } catch {
