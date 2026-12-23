@@ -36,7 +36,7 @@
     min-width: 0;
     padding-block: 5px;
     padding-inline: 16px 10px;
-    font-size: calc(var(--scaled-px) * 14.5);
+    font-size: calc(var(--scaled-px) * 15);
     white-space: nowrap;
     color: var(--color-text-default);
     border-bottom: 1px solid var(--color-line);
@@ -61,7 +61,7 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    font-weight: 650;
+    font-weight: 600;
 }
 
 .scheduled-message-channel,

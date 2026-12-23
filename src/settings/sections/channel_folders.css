@@ -87,7 +87,7 @@
         var(--settings-banner-color) 9%,
         transparent
     );
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .channel-folder-banner-failed {

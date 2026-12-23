@@ -145,7 +145,7 @@
 .channels-overlay-error {
     margin: 0 20px 8px;
     color: var(--color-danger);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .channels-overlay-list {
@@ -265,7 +265,7 @@
     display: -webkit-box;
     overflow: hidden;
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -354,7 +354,7 @@
 }
 
 .create-channel-form .settings-field-label {
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
 }
 
@@ -367,14 +367,14 @@
 .create-channel-label {
     padding: 0;
     color: var(--color-text-default);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
 }
 
 .create-channel-error {
     margin: 0;
     color: var(--color-danger);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .create-channel-request-error {
@@ -433,7 +433,7 @@
 
 .create-channel-privacy-description {
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .create-channel-actions {
@@ -515,7 +515,7 @@
     background: none;
     color: var(--color-accent-text);
     font: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
     cursor: pointer;
 
@@ -527,7 +527,7 @@
 .create-channel-hint {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .create-channel-subscribers {
