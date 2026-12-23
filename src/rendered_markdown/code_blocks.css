@@ -1,38 +1,80 @@
-/* The copy and "View in playground" buttons of code blocks: small
-   glass buttons in the block's corner, shown while the block is
-   hovered or focused, as in Zulip. */
+/* Code blocks: a card with a header that names the language and has
+   the copy and "View in playground" buttons, over the code. */
 
 .rendered-markdown .codehilite {
-    position: relative;
+    max-width: calc(var(--scaled-px) * 640);
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: var(--border-radius-content-card);
+    background-color: var(--color-markdown-pre-background);
+    box-shadow: var(--box-shadow-content-card);
+
+    & pre {
+        padding: 11px 14px 13px;
+        font-size: calc(var(--scaled-px) * 13);
+        line-height: calc(var(--scaled-px) * 20);
+        background: none;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .code-block-header {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: calc(var(--scaled-px) * 34);
+        padding-inline: 14px 3px;
+        font-size: calc(var(--scaled-px) * 12);
+        font-weight: 500;
+        color: var(--color-text-faint);
+        background-color: var(--color-background-content-card);
+        border-bottom: 1px solid var(--color-line);
+        user-select: none;
+
+        /* Not text of its own, so that copying and quoting give only
+           the code. */
+        &::before {
+            content: attr(data-language);
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
 
     .copy-code-button,
     .playground-link-button {
-        position: absolute;
-        top: 5px;
-        inset-inline-end: 5px;
         display: grid;
+        flex: none;
         place-items: center;
-        width: 1.8571em; /* 26px at 14px/1em */
-        height: 1.8571em;
+        width: calc(var(--scaled-px) * 28);
+        height: calc(var(--scaled-px) * 28);
         padding: 0;
-        border: 1px solid var(--color-border-popover-menu);
-        border-radius: 7px;
         color: var(--color-text-muted);
-        background: var(--color-background-popover-menu);
-        backdrop-filter: var(--backdrop-filter-glass);
-        box-shadow: 0 1px 3px
-            light-dark(hsl(0deg 0% 0% / 12%), hsl(0deg 0% 0% / 35%));
+        background: none;
+        border: 0;
+        border-radius: var(--border-radius-button);
         cursor: pointer;
-        opacity: 0;
-        transition: opacity 0.15s ease;
 
-        &:hover {
+        &:hover,
+        &[aria-expanded="true"] {
             color: var(--color-text-default);
+            background-color: var(--color-background-quiet-hover);
+        }
+
+        &:active {
+            background-color: var(--color-background-quiet-pressed);
+        }
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: -2px;
         }
 
         .content-icon {
-            width: 1.1em;
-            height: 1.1em;
+            width: calc(var(--scaled-px) * 15);
+            height: calc(var(--scaled-px) * 15);
         }
     }
 
@@ -43,7 +85,6 @@
 
         &.copy-code-button-copied {
             color: var(--color-accent-text);
-            opacity: 1;
 
             .zulip-icon-copy {
                 display: none;
@@ -52,38 +93,6 @@
             .zulip-icon-check {
                 display: block;
             }
-        }
-    }
-
-    /* As in Zulip, the playground button comes after the copy
-       button. */
-    &.codehilite-with-playground .copy-code-button {
-        inset-inline-end: calc(5px + 1.8571em + 4px);
-    }
-
-    &:hover .copy-code-button,
-    &:hover .playground-link-button,
-    & .copy-code-button:focus-visible,
-    & .playground-link-button:focus-visible,
-    & .playground-link-button[aria-expanded="true"] {
-        opacity: 1;
-    }
-
-    .playground-link-button[aria-expanded="true"] {
-        color: var(--color-text-default);
-    }
-
-    /* As in Zulip, the buttons are out of the way while the user
-       selects part of the code under them. */
-    &:active:not(:has(:is(.copy-code-button, .playground-link-button):active))
-        :is(.copy-code-button, .playground-link-button) {
-        visibility: hidden;
-    }
-
-    @media (hover: none) {
-        .copy-code-button,
-        .playground-link-button {
-            opacity: 1;
         }
     }
 }
@@ -97,7 +106,9 @@
         display: none;
     }
 
-    &.codehilite-with-playground .playground-link-button {
-        inset-inline-end: 5px;
+    /* Nothing would be left in it. */
+    &:not([data-code-language], .codehilite-with-playground)
+        .code-block-header {
+        display: none;
     }
 }
