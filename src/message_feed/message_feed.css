@@ -84,23 +84,12 @@
     &.recipient-block-continues > .recipient-block-messages {
         padding-bottom: 0;
     }
-
-    /* The card goes on through the empty space, up to its header. */
-    &.recipient-block-first > .recipient-block-messages::before {
-        content: "";
-        position: absolute;
-        inset-inline: 0;
-        bottom: 100%;
-        height: var(--message-feed-empty-space, 0);
-        background-color: var(--color-background-sheet);
-    }
 }
 
-/* What names the conversation stays at the top, above the empty space
+/* Notices about the whole feed stay at the top, above the empty space
    that empty_space.ts measures. */
 @media screen {
-    .message-feed-start-notices,
-    .recipient-block-first > .recipient-header {
+    .message-feed-start-notices {
         transform: translateY(calc(-1 * var(--message-feed-empty-space, 0px)));
     }
 }
