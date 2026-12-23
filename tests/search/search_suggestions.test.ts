@@ -205,7 +205,7 @@ describe("get_search_suggestions", () => {
         expect(suggest("lunch")).toEqual(["lunch", "channel:9 topic:lunch"]);
     });
 
-    it("lists channels in the server's order, the oldest first", () => {
+    it("lists channels in the server's order, by name", () => {
         const with_channels = make_app_state({
             channels: {
                 9: make_channel({stream_id: 9, name: "design"}),
@@ -224,7 +224,7 @@ describe("get_search_suggestions", () => {
             load_channel_topics,
         });
         // Those that start with the text go before the others.
-        expect(suggestions).toEqual(["channel:9", "channel:11", "channel:10", "channel:12"]);
+        expect(suggestions).toEqual(["channel:9", "channel:11", "channel:12", "channel:10"]);
     });
 
     it("completes archived channels the user is subscribed to", () => {

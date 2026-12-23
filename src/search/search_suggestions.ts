@@ -320,9 +320,12 @@ function sent_by_me_suggestions(state: SearchSuggestionState): Filterer {
 }
 
 function sorted_channel_matches(state: SearchSuggestionState, query: string): Channel[] {
-    // In the server's order, as Zulip: the oldest channels first.
-    const channels = subscribed_channels(state).toSorted((a, b) => a.stream_id - b.stream_id);
-    return triage(query, channels, (channel) => channel.name).matches;
+    const channels = subscribed_channels(state);
+    const by_name = new Map(channels.map((channel) => [channel.name, channel]));
+    // In the server's order, as Zulip: names compared by code unit,
+    // so that uppercase letters go first.
+    const names = channels.map((channel) => channel.name).toSorted();
+    return triage(query, names, (name) => name).matches.map((name) => by_name.get(name)!);
 }
 
 // A channel id's digits may come from a name the user typed, so they
