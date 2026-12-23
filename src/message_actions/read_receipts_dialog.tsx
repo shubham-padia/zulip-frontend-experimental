@@ -112,12 +112,9 @@ function ReadReceiptsContent(props: {
         const timer = setInterval(() => {
             void fetch_receipts();
         }, READ_RECEIPTS_POLLING_INTERVAL_MS);
-        // A link in a user card goes to another view.
-        window.addEventListener("hashchange", close);
         return () => {
             disposed = true;
             clearInterval(timer);
-            window.removeEventListener("hashchange", close);
         };
     });
 

@@ -301,6 +301,7 @@ describe("read receipts dialog", () => {
         const app = await render_feed();
         open_from_menu(app, 1);
         await settle();
+        window.history.replaceState(null, "", "#inbox");
         window.dispatchEvent(new HashChangeEvent("hashchange"));
         flush();
         expect(dialog()).toBeNull();
