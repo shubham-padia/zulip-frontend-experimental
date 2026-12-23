@@ -5,6 +5,7 @@ import {$t} from "../i18n.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
 import {get_display_full_name} from "../people.ts";
+import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
 
 type TitleState = Pick<
@@ -53,7 +54,7 @@ export function filter_title(
         case "in-all":
             return $t({defaultMessage: "All messages including muted channels"});
         case "channels-public":
-            return state.is_spectator || state.users[state.current_user_id]?.is_guest === true
+            return state.is_spectator || is_current_user_guest(state)
                 ? $t({defaultMessage: "Messages in all public channels that you can view"})
                 : $t({defaultMessage: "Messages in all public channels"});
         case "channels-archived":
