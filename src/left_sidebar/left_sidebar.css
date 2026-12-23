@@ -788,19 +788,19 @@
     box-shadow: inset 0 0 0 1px var(--color-border-input-focus);
 }
 
-/* The row's menu button covers its end, so the markers beside the
+/* The row's buttons cover its end, so the markers beside the
    unread count hide with the count while it shows. */
 @media (hover: hover) {
     .left-sidebar-row:is(
             :hover,
             :has(
-                + .sidebar-popover-trigger:is(
+                ~ .sidebar-popover-trigger:is(
                         :hover,
                         :focus-visible,
                         [aria-expanded="true"]
                     )
             )
-        ):has(+ .sidebar-popover-trigger)
+        ):has(~ .sidebar-popover-trigger)
         > :is(.unread-mention-marker, .topic-followed-marker) {
         visibility: hidden;
     }
