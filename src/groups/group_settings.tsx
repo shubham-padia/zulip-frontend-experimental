@@ -32,7 +32,7 @@ import {GroupPermissionsTab} from "./group_permissions_tab.tsx";
 import {RequestError, create_request} from "./group_request.tsx";
 import {GroupTile} from "./group_tile.tsx";
 import type {GroupSettingsTab} from "./groups_route.ts";
-import {group_edit_hash} from "./groups_route.ts";
+import {group_edit_url} from "./groups_route.ts";
 
 // Asks before joining a group directly that the user is already in
 // through a subgroup, as the web app's
@@ -249,7 +249,7 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
                 tabs={tabs().map(({tab, label}) => ({
                     key: tab,
                     label,
-                    href: group_edit_hash(props.group, tab),
+                    href: group_edit_url(props.group, tab),
                     disabled: is_disabled(tab),
                 }))}
                 on_click={remember_group_settings_tab}

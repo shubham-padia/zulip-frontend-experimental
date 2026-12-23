@@ -4,7 +4,7 @@
 
 import type {JSX} from "@solidjs/web";
 
-import {channel_settings_hash} from "../channels/channels_route.ts";
+import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
 import type {ChannelInfo} from "../state/types.ts";
@@ -54,7 +54,7 @@ export function SubscriptionNote(props: {
             <SubscriptionChangeText change={props.change} channel={props.channel} />{" "}
             <a
                 class="text-link"
-                href={channel_settings_hash(
+                href={channels_settings_edit_url(
                     props.channel,
                     props.change === "subscribed" ? "personal" : "general",
                 )}

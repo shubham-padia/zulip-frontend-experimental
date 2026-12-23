@@ -45,7 +45,7 @@ import {GroupSettings, remembered_tab} from "./group_settings.tsx";
 import {GroupTile} from "./group_tile.tsx";
 import type {GroupsRoute, GroupsTab} from "./groups_route.ts";
 import {
-    group_edit_hash,
+    group_edit_url,
     groups_tab_hash,
     new_group_hash,
     parse_groups_hash,
@@ -116,7 +116,7 @@ function GroupRow(props: {
             );
             // As the web app, joining a group opens it.
             if (joins && !props.is_active && overlay_shows_both_panes(state.settings_data)) {
-                window.location.hash = group_edit_hash(props.group, remembered_tab());
+                window.location.hash = group_edit_url(props.group, remembered_tab());
             }
         } catch (error) {
             props.on_error(error_text(error));
@@ -144,7 +144,7 @@ function GroupRow(props: {
                     link = element;
                 }}
                 class="channels-overlay-row-link"
-                href={group_edit_hash(props.group, remembered_tab())}
+                href={group_edit_url(props.group, remembered_tab())}
                 aria-current={props.is_active ? "true" : undefined}
             >
                 <GroupTile />

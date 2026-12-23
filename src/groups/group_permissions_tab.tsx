@@ -7,7 +7,7 @@ import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
 import type {Params} from "../api/client.ts";
-import {channel_settings_hash} from "../channels/channels_route.ts";
+import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
 import {update_realm} from "../settings/api/realm.ts";
@@ -25,7 +25,7 @@ import {
     value_without_group,
 } from "./assigned_permissions.ts";
 import {group_setting_label} from "./group_permission_fields.tsx";
-import {group_edit_hash} from "./groups_route.ts";
+import {group_edit_url} from "./groups_route.ts";
 
 function kept_permission_text(reason: KeptPermissionReason): string {
     switch (reason.type) {
@@ -204,7 +204,7 @@ export function GroupPermissionsTab(props: {group: UserGroup}): JSX.Element {
                                     group={props.group}
                                     title={
                                         <a
-                                            href={channel_settings_hash(
+                                            href={channels_settings_edit_url(
                                                 entry().channel,
                                                 "permissions",
                                             )}
@@ -241,7 +241,7 @@ export function GroupPermissionsTab(props: {group: UserGroup}): JSX.Element {
                                     changes_key={`group:${entry().group.id}`}
                                     group={props.group}
                                     title={
-                                        <a href={group_edit_hash(entry().group)}>
+                                        <a href={group_edit_url(entry().group)}>
                                             {get_display_group_name(entry().group.name)}
                                         </a>
                                     }

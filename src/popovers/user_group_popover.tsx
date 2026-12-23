@@ -10,7 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo} from "solid-js";
 
 import {PresenceDot} from "../controls/presence_dot.tsx";
-import {group_edit_hash} from "../groups/groups_route.ts";
+import {group_edit_url} from "../groups/groups_route.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, GearIcon, UserGroupIcon, UsersIcon} from "../icons.tsx";
 import {TaggedText, tag_marker} from "../settings/controls/settings_list.tsx";
@@ -82,7 +82,7 @@ function ViewAllLinks(props: {group: UserGroup; has_bots: boolean}): JSX.Element
             fallback={
                 <a
                     class="popover-menu-item user-group-popover-link"
-                    href={group_edit_hash(props.group, "members")}
+                    href={group_edit_url(props.group, "members")}
                 >
                     {$t({defaultMessage: "View all members"})}
                 </a>
@@ -256,7 +256,7 @@ export function UserGroupPopover(
                                 <PopoverMenuItem
                                     icon={<GearIcon class="popover-menu-item-icon" />}
                                     label={$t({defaultMessage: "Group settings"})}
-                                    href={group_edit_hash(shown_group(), "general")}
+                                    href={group_edit_url(shown_group(), "general")}
                                 />
                             </div>
                         </Show>

@@ -23,7 +23,7 @@ import type {ChannelInfo} from "../state/types.ts";
 import {ChannelNameField} from "./channel_name_field.tsx";
 import {retention_days_error} from "./channel_setting_fields.tsx";
 import {retention_request_value} from "./channel_settings_data.ts";
-import {channels_tab_hash} from "./channels_route.ts";
+import {channels_settings_section_url} from "./channels_route.ts";
 import type {ChosenSubscribers} from "./create_channel_subscribers.tsx";
 import {CreateChannelSubscribers, chosen_subscriber_ids} from "./create_channel_subscribers.tsx";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
@@ -267,7 +267,7 @@ export function CreateChannelForm(props: {
                             {$t({defaultMessage: "Back to settings"})}
                         </button>
                     </Show>
-                    <ButtonLink variant="secondary" href={channels_tab_hash("all")}>
+                    <ButtonLink variant="secondary" href={channels_settings_section_url("all")}>
                         {$t({defaultMessage: "Cancel"})}
                     </ButtonLink>
                     <Button

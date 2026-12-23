@@ -10,7 +10,7 @@ import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
 import {can_create_channels} from "../channels/channel_permissions.ts";
-import {channels_tab_hash, new_channel_hash} from "../channels/channels_route.ts";
+import {channels_settings_section_url, new_channel_hash} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {
     ArrowLeftIcon,
@@ -174,7 +174,7 @@ function AddMenu(props: {
                 />
             </Show>
             <NavbarMenuLink
-                href={channels_tab_hash("available")}
+                href={channels_settings_section_url("available")}
                 icon={<HashtagIcon class="popover-menu-item-icon" />}
                 label={$t({defaultMessage: "Browse channels"})}
             />

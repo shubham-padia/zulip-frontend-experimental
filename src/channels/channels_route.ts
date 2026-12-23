@@ -60,7 +60,7 @@ export function parse_channels_hash(hash: string): ChannelsRoute | undefined {
     return {kind: "list", tab: "subscribed"};
 }
 
-export function channels_tab_hash(tab: ChannelsTab): string {
+export function channels_settings_section_url(tab: ChannelsTab): string {
     return `#channels/${tab}`;
 }
 
@@ -70,7 +70,7 @@ export function new_channel_in_folder_hash(folder_id: number): string {
     return `#channels/folders/${folder_id}/new`;
 }
 
-export function channel_settings_hash(
+export function channels_settings_edit_url(
     channel: {stream_id: number; name: string},
     tab: ChannelSettingsTab,
 ): string {

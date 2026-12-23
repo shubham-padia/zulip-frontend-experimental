@@ -28,7 +28,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
 
 import type {ChannelPopoverData} from "./channel_popover_data.ts";
-import {channel_settings_hash} from "./channel_popover_data.ts";
+import {channel_popover_settings_url} from "./channel_popover_data.ts";
 import {PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 
 export function ChannelMenuItems(props: {
@@ -117,7 +117,7 @@ export function ChannelMenuItems(props: {
                 <PopoverMenuItem
                     icon={<GearIcon class="popover-menu-item-icon" />}
                     label={$t({defaultMessage: "Channel settings"})}
-                    href={channel_settings_hash(state, props.channel)}
+                    href={channel_popover_settings_url(state, props.channel)}
                 />
                 <Show when={props.subscription}>
                     {(subscribed_channel) => (
