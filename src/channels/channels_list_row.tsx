@@ -96,6 +96,7 @@ export function ChannelRow(props: {
                 }}
                 class="channels-overlay-row-link"
                 href={url()}
+                aria-current={props.is_highlighted ? "true" : undefined}
             >
                 <ChannelTile channel={props.channel} />
                 <span class="channels-overlay-row-text">
