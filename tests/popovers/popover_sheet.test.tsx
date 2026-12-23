@@ -86,6 +86,39 @@ describe("popover sheets", () => {
         expect(scrim()).toBeNull();
     });
 
+    it("close with a tap outside that does nothing else", () => {
+        const {popover} = open_popover();
+        const behind = document.createElement("button");
+        const on_click = vi.fn();
+        behind.addEventListener("click", on_click);
+        document.body.append(behind);
+        const press = (target: Element): void => {
+            target.dispatchEvent(new MouseEvent("pointerdown", {bubbles: true}));
+            flush();
+        };
+        press(scrim()!);
+        expect(popover()).toBeNull();
+        // The browser gives the rest of the tap to what is there now.
+        behind.click();
+        expect(on_click).not.toHaveBeenCalled();
+        behind.click();
+        expect(on_click).toHaveBeenCalledTimes(1);
+    });
+
+    it("leave the next tap alone after a long press outside", () => {
+        const {popover} = open_popover();
+        const behind = document.createElement("button");
+        const on_click = vi.fn();
+        behind.addEventListener("click", on_click);
+        document.body.append(behind);
+        behind.dispatchEvent(new MouseEvent("pointerdown", {bubbles: true}));
+        flush();
+        expect(popover()).toBeNull();
+        behind.dispatchEvent(new MouseEvent("pointerdown", {bubbles: true}));
+        behind.click();
+        expect(on_click).toHaveBeenCalledTimes(1);
+    });
+
     it("place a popover by its anchor on a wide screen", () => {
         set_window_width(1024);
         const {popover} = open_popover();

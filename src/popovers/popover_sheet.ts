@@ -44,6 +44,32 @@ export function is_sheet_mode(): boolean {
     return query !== undefined && !query.matches;
 }
 
+// Keeps the rest of a tap outside a sheet, which has closed it by now,
+// from what was under the finger, such as a link.
+let stop_ignoring_tap: (() => void) | undefined;
+export function ignore_rest_of_tap(): void {
+    stop_ignoring_tap?.();
+    const listeners = new AbortController();
+    const options = {capture: true, signal: listeners.signal};
+    const stop = (): void => {
+        listeners.abort();
+        stop_ignoring_tap = undefined;
+    };
+    const ignore = (event: MouseEvent): void => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.type === "click") {
+            stop();
+        }
+    };
+    window.addEventListener("mousedown", ignore, options);
+    window.addEventListener("click", ignore, options);
+    // A tap that became a scroll or a long press has no click.
+    window.addEventListener("pointerdown", stop, options);
+    window.addEventListener("keydown", stop, options);
+    stop_ignoring_tap = stop;
+}
+
 function update_scrim(): void {
     const has_sheet = open_popovers
         .keys()
@@ -51,6 +77,7 @@ function update_scrim(): void {
     if (has_sheet && scrim === undefined) {
         scrim = document.createElement("div");
         scrim.className = "popover-sheet-scrim";
+        scrim.addEventListener("pointerdown", ignore_rest_of_tap);
         document.body.append(scrim);
     } else if (!has_sheet && scrim !== undefined) {
         scrim.remove();

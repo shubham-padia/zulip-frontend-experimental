@@ -149,6 +149,20 @@ test("the You tab opens help as a sheet, which a tap outside closes", async ({pa
     await expect_sheet(page, menu);
 });
 
+test("a tap outside a sheet does not reach what is behind it", async ({page}) => {
+    await page.goto("/#recent");
+    const search = page.getByRole("button", {name: "Search", exact: true});
+    const box = (await search.boundingBox())!;
+    await page.locator(".recent-view .topics-filter-button").tap();
+    const menu = page.locator(".view-menu");
+    await expect_sheet(page, menu);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(menu).toBeHidden();
+    await expect(page.locator(".search-window")).toHaveCount(0);
+    await search.tap();
+    await expect(page.locator(".search-window")).toBeVisible();
+});
+
 test("a swipe down closes the emoji pickers", async ({page, me, othello}) => {
     const topic = unique_topic("emoji sheets");
     const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "React.");

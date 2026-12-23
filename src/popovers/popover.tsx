@@ -21,7 +21,13 @@ import {is_page_rtl} from "../layout/page_direction.ts";
 import {menu_focus_key, move_menu_focus} from "./menu_keys.ts";
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position, mirrored_placement} from "./popover_position.ts";
-import {end_popover, focus_popover, is_sheet_mode, place_popover} from "./popover_sheet.ts";
+import {
+    end_popover,
+    focus_popover,
+    ignore_rest_of_tap,
+    is_sheet_mode,
+    place_popover,
+} from "./popover_sheet.ts";
 import {watch_sheet_closing} from "./sheet_gestures.ts";
 
 // What a popover opens next to: an element, or a point in one, from
@@ -244,6 +250,10 @@ export function Popover(
                 (props.anchor instanceof HTMLElement && props.anchor.contains(target))
             ) {
                 return;
+            }
+            // In a dialog, no scrim is over what is behind the sheet.
+            if (element.classList.contains("popover-sheet")) {
+                ignore_rest_of_tap();
             }
             close("outside");
         };
