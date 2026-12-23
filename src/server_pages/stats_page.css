@@ -48,7 +48,7 @@
         padding: 1.5em;
         color: var(--color-text-default);
         background-color: var(--color-background-sheet);
-        border: 1px solid var(--color-border-sheet);
+        border: 1px solid var(--color-line);
         border-radius: var(--border-radius-sheet);
         box-shadow: var(--box-shadow-sheet);
 

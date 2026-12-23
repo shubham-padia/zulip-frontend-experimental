@@ -10,10 +10,10 @@
     gap: 8px;
     padding: 7px;
     background-color: var(--color-background-sheet);
-    border: 1px solid var(--color-border-sheet);
+    border: 1px solid var(--color-line);
     border-radius: var(--border-radius-sheet);
     box-shadow: 0 6px 18px
-        light-dark(hsl(233deg 40% 39% / 8%), hsl(0deg 0% 0% / 25%));
+        light-dark(hsl(0deg 0% 0% / 8%), hsl(0deg 0% 0% / 25%));
     transition: border-color 150ms;
 
     &:has(> .compose-reply-button:hover:not(:disabled)) {
@@ -128,7 +128,7 @@
     padding: 8px;
     color: var(--color-text-default);
     background-color: var(--color-background-panel);
-    border: 1px solid var(--color-border-sheet);
+    border: 1px solid var(--color-line);
     border-radius: var(--border-radius-sheet);
     box-shadow: var(--box-shadow-panel);
     animation: compose-box-enter var(--duration-dialog) var(--easing-frosted);

@@ -14,9 +14,8 @@
     background-color: color-mix(
         in srgb,
         var(--color-navbar-alert-intent) 12%,
-        var(--color-background-navbar)
+        var(--color-background-sheet)
     );
-    backdrop-filter: var(--backdrop-filter-glass-on-wash);
     border-bottom: 1px solid
         color-mix(in srgb, var(--color-navbar-alert-intent) 30%, transparent);
 }

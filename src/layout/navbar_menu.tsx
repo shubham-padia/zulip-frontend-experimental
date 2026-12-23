@@ -232,7 +232,7 @@ export function NavbarMenu(props: {
                     });
                 }}
                 id={menu_id}
-                class={["popover-menu", "navbar-menu", props.menu_class]}
+                class={["popover-menu", "page-colors", "navbar-menu", props.menu_class]}
                 popover="auto"
                 onKeyDown={on_menu_key}
             >

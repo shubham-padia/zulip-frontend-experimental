@@ -1,4 +1,4 @@
-/* The Frosted navbar: the sidebar button and the organization on
+/* The navbar, on the frame: the sidebar button and the organization on
    the left, as wide as the left sidebar, then the narrow's title,
    then the navbar buttons. */
 
@@ -9,9 +9,6 @@
     /* Clear of a phone's notch and rounded corners. */
     padding-block: env(safe-area-inset-top) 0;
     padding-inline: var(--safe-area-inline-start) var(--safe-area-inline-end);
-    background-color: var(--color-background-navbar);
-    backdrop-filter: var(--backdrop-filter-glass-on-wash);
-    border-bottom: 1px solid var(--color-border-navbar);
 }
 
 .app-navbar-inner {

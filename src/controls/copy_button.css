@@ -1,7 +1,7 @@
 /* As the prototype's tooltips. */
 :root {
     --color-background-copied: light-dark(
-        hsl(222deg 47% 11% / 90%),
+        hsl(225deg 7% 14%),
         hsl(230deg 28% 22% / 94%)
     );
     --color-text-copied: hsl(0deg 0% 100%);
