@@ -34,6 +34,11 @@ test("signing up by email", async ({page}) => {
     await page.getByRole("textbox", {name: "Name"}).fill("New Person");
     await expect_own_look(page);
     await page.getByRole("textbox", {name: "Password"}).fill("correct horse battery staple 7");
+    // The bar shows how strong the password is.
+    await expect(page.locator("#pw_strength .bar")).not.toHaveCSS(
+        "background-color",
+        "rgba(0, 0, 0, 0)",
+    );
     // The checkbox itself is hidden behind the one that is drawn.
     await page.getByText("I agree to the").click({position: {x: 5, y: 5}});
     await expect(page.locator("input[name='terms']")).toBeChecked();

@@ -829,8 +829,13 @@ body:is(
 
         .bar {
             height: 100%;
-            background-image: none;
+            background: var(--color-danger);
+            border-radius: 3px;
             box-shadow: none;
+        }
+
+        .bar-success {
+            background: hsl(148deg 52% 55%);
         }
     }
 
