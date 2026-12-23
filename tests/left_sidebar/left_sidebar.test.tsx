@@ -846,6 +846,13 @@ it("filters the zoomed conversations and opens one from the keyboard", () => {
     dm_filter_key(input, "Enter");
     expect(window.location.hash).toBe("#narrow/dm/21-User-21");
     window.location.hash = "";
+    input.value = "no one";
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+    dm_filter_key(input, "ArrowDown");
+    dm_filter_key(input, "Enter");
+    expect(highlighted()).toEqual([]);
+    expect(window.location.hash).toBe("");
     // As in Zulip, Esc clears the filter, and the list stays zoomed.
     dm_filter_key(input, "Escape");
     expect(input.value).toBe("");
