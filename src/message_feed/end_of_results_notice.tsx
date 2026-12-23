@@ -12,6 +12,7 @@ import {Show, createMemo} from "solid-js";
 import {$t, $t_parts} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_current_user_guest} from "../state/permissions.ts";
 
 import type {BannerPart, EndOfResults} from "./empty_narrow.ts";
 import {end_of_results, help_link} from "./empty_narrow.ts";
@@ -54,7 +55,7 @@ function action_text(kind: EndOfResults["kind"], is_guest: boolean): string {
 export function EndOfResultsNotice(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
     const notice = createMemo(() => end_of_results(props.narrow, state));
-    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
+    const is_guest = (): boolean => is_current_user_guest(state);
     return (
         <Show when={notice()}>
             {(current) => (

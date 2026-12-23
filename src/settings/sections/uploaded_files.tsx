@@ -17,7 +17,7 @@ import {$t} from "../../i18n.ts";
 import {DownloadIcon, TrashIcon} from "../../icons.tsx";
 import {download_file, open_in_new_tab} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
-import {is_organization_admin} from "../../state/permissions.ts";
+import {is_current_user_guest, is_organization_admin} from "../../state/permissions.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import type {ServerAttachment} from "../api/attachments.ts";
@@ -51,7 +51,7 @@ function UploadQuotaBanner(props: {upload_space_used: number}): JSX.Element {
     const quota = createMemo(() =>
         read_setting(state.settings_data, "realm_upload_quota_mib", z.nullable(z.number())),
     );
-    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
+    const is_guest = (): boolean => is_current_user_guest(state);
     const show_upgrade = (): boolean =>
         realm_plan_type(state.settings_data) === PLAN_TYPE_LIMITED && is_organization_admin(state);
     return (
