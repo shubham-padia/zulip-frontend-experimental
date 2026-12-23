@@ -3,11 +3,11 @@
 // user_custom_profile_fields.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
+import {For, Match, Show, Switch, createMemo} from "solid-js";
 
+import {CopyButton} from "../controls/copy_button.tsx";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {$t} from "../i18n.ts";
-import {CheckIcon, CopyIcon, LinkIcon} from "../icons.tsx";
 import {CardButton} from "../popovers/card_button.tsx";
 import {
     profile_field_types,
@@ -20,49 +20,6 @@ import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
 
 import {bot_type_text, date_joined_text, profile_role_text} from "./user_profile_data.ts";
-
-// How long a copy button shows that it copied.
-const COPIED_MS = 1500;
-
-// Copies a value, or with is_link, a link, as the web app's icons
-// for them.
-export function CopyButton(props: {text: string; label: string; is_link?: boolean}): JSX.Element {
-    const [copied, set_copied] = createSignal(false);
-    return (
-        <button
-            type="button"
-            class="user-profile-copy"
-            aria-label={props.label}
-            data-tooltip={copied() ? $t({defaultMessage: "Copied!"}) : props.label}
-            onClick={() => {
-                void (async () => {
-                    try {
-                        await navigator.clipboard.writeText(props.text);
-                        set_copied(true);
-                        setTimeout(() => {
-                            set_copied(false);
-                        }, COPIED_MS);
-                    } catch {
-                        // The browser refused; nothing was copied.
-                    }
-                })();
-            }}
-        >
-            <Show
-                when={copied()}
-                fallback={
-                    props.is_link === true ? (
-                        <LinkIcon class="user-profile-copy-icon" />
-                    ) : (
-                        <CopyIcon class="user-profile-copy-icon" />
-                    )
-                }
-            >
-                <CheckIcon class="user-profile-copy-icon" />
-            </Show>
-        </button>
-    );
-}
 
 // Users, as chips that open their cards.
 function UserChips(props: {user_ids: number[]}): JSX.Element {

@@ -25,7 +25,7 @@ import {reactivate_user} from "../../api/user_profile.ts";
 import {AddEmailBanner} from "../../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {CheckIcon, CopyIcon, RetryIcon, UploadIcon} from "../../icons.tsx";
+import {RetryIcon, UploadIcon} from "../../icons.tsx";
 import {download_file, text_file_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {AppState, User} from "../../state/types.ts";
@@ -43,6 +43,7 @@ import {
     SUPPORTED_IMAGE_TYPES,
     image_file_error,
 } from "../controls/image_file.ts";
+import {SettingsCopyButton} from "../controls/settings_copy_button.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {
@@ -425,40 +426,6 @@ export async function download_zuliprc(
     download_file(text_file_url(await bot_zuliprc(state, account, bot)), "zuliprc");
 }
 
-// A button that copies text, and shows a check for a moment after.
-export function CopyButton(props: {
-    label: string;
-    text: () => Promise<string>;
-    on_error: (message: string) => void;
-}): JSX.Element {
-    const [copied, set_copied] = createSignal(false);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    onCleanup(() => {
-        clearTimeout(timer);
-    });
-    return (
-        <SettingsIconButton
-            label={copied() ? $t({defaultMessage: "Copied!"}) : props.label}
-            icon={copied() ? CheckIcon : CopyIcon}
-            intent="success"
-            on_click={() => {
-                void (async () => {
-                    try {
-                        await navigator.clipboard.writeText(await props.text());
-                        set_copied(true);
-                        clearTimeout(timer);
-                        timer = setTimeout(() => {
-                            set_copied(false);
-                        }, 1500);
-                    } catch (error) {
-                        props.on_error(error_message(error));
-                    }
-                })();
-            }}
-        />
-    );
-}
-
 // As bot_helper.show_api_key_modal: the key, which the user may copy
 // or replace with a new one, after a warning.
 export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Element {
@@ -552,7 +519,7 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                             set_confirming(true);
                         }}
                     />
-                    <CopyButton
+                    <SettingsCopyButton
                         label={$t({defaultMessage: "Copy API key"})}
                         text={read_api_key}
                         on_error={set_failure}

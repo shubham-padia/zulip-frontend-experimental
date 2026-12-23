@@ -148,16 +148,6 @@
     overflow-wrap: anywhere;
 }
 
-.account-api-key-copy-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-}
-
-.account-api-key-copied {
-    color: var(--color-text-settings-saved);
-    font-size: calc(var(--base-font-size-px) - 1px);
-}
-
 .account-download-zuliprc {
     margin-inline-end: auto;
     text-decoration: none;

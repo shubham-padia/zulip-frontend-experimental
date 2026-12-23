@@ -7,56 +7,15 @@ import "./info_overlay.css";
 import "./about_zulip.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, onCleanup} from "solid-js";
+import {Show} from "solid-js";
 import * as z from "zod/mini";
 
+import {CopyButton} from "../controls/copy_button.tsx";
 import {$t} from "../i18n.ts";
-import {CheckIcon, CopyIcon} from "../icons.tsx";
 import {Dialog, DialogBody} from "../layout/dialog.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {$t_jsx} from "../t_jsx.tsx";
-
-// How long the copy button shows that it copied.
-const COPIED_DURATION_MS = 1500;
-
-function CopyVersionButton(props: {text: string}): JSX.Element {
-    const [copied, set_copied] = createSignal(false);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    onCleanup(() => {
-        clearTimeout(timer);
-    });
-    const label = (): string =>
-        copied() ? $t({defaultMessage: "Copied!"}) : $t({defaultMessage: "Copy version"});
-    return (
-        <button
-            type="button"
-            class="about-zulip-copy"
-            aria-label={label()}
-            data-tooltip={label()}
-            onClick={() => {
-                void (async () => {
-                    try {
-                        await navigator.clipboard.writeText(props.text);
-                    } catch {
-                        // The browser refused; the version is on screen
-                        // to select instead.
-                        return;
-                    }
-                    set_copied(true);
-                    clearTimeout(timer);
-                    timer = setTimeout(() => {
-                        set_copied(false);
-                    }, COPIED_DURATION_MS);
-                })();
-            }}
-        >
-            <Show when={copied()} fallback={<CopyIcon class="about-zulip-copy-icon" />}>
-                <CheckIcon class="about-zulip-copy-icon" />
-            </Show>
-        </button>
-    );
-}
 
 export function AboutZulipDialog(props: {on_close: () => void}): JSX.Element {
     const {state} = use_app();
@@ -87,7 +46,7 @@ export function AboutZulipDialog(props: {on_close: () => void}): JSX.Element {
                                 {zulip_version: version()},
                             )}
                         </span>
-                        <CopyVersionButton text={version()} />
+                        <CopyButton text={version()} label={$t({defaultMessage: "Copy version"})} />
                     </div>
                     <Show when={fork_point()}>
                         {(base) => (
@@ -101,7 +60,10 @@ export function AboutZulipDialog(props: {on_close: () => void}): JSX.Element {
                                         {zulip_merge_base: base()},
                                     )}
                                 </span>
-                                <CopyVersionButton text={base()} />
+                                <CopyButton
+                                    text={base()}
+                                    label={$t({defaultMessage: "Copy version"})}
+                                />
                             </div>
                         )}
                     </Show>

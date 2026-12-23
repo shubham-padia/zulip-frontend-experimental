@@ -1,0 +1,44 @@
+/* As the prototype's tooltips. */
+:root {
+    --color-background-copied: light-dark(
+        hsl(222deg 47% 11% / 90%),
+        hsl(230deg 28% 22% / 94%)
+    );
+    --color-text-copied: hsl(0deg 0% 100%);
+}
+
+@layer shared {
+    .copy-button {
+        position: relative;
+    }
+
+    /* Zulip's "Copied!" tooltip. */
+    .copy-button-copied {
+        position: absolute;
+        inset-inline-end: 0;
+        bottom: calc(100% + 6px);
+        z-index: 1;
+        padding: 5px 8px;
+        font-size: max(10px, calc(var(--base-font-size-px) - 3px));
+        font-weight: 500;
+        color: var(--color-text-copied);
+        white-space: nowrap;
+        background-color: var(--color-background-copied);
+        border-radius: 7px;
+        pointer-events: none;
+        animation: copy-button-copied-in 150ms var(--easing-frosted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .copy-button-copied {
+            animation: none;
+        }
+    }
+}
+
+@keyframes copy-button-copied-in {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+}

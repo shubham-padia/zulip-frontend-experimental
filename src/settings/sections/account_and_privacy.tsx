@@ -14,7 +14,7 @@ import {ApiError} from "../../api/client.ts";
 import {ButtonLink} from "../../controls/button.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {CopyIcon, EditIcon} from "../../icons.tsx";
+import {EditIcon} from "../../icons.tsx";
 import {text_file_url} from "../../links.ts";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {use_app} from "../../state/app_context.ts";
@@ -28,6 +28,7 @@ import {
     update_user_role,
     update_user_settings,
 } from "../api/account.ts";
+import {SettingsCopyButton} from "../controls/settings_copy_button.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsPasswordInput} from "../controls/settings_password_input.tsx";
 import type {PasswordQuality, PasswordRules} from "../password_quality.ts";
@@ -341,7 +342,6 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
         }
     });
     const [password, set_password] = createSignal("");
-    const [copied, set_copied] = createSignal(false);
     const zuliprc_url = (key: string): string =>
         text_file_url(
             zuliprc_content({
@@ -385,7 +385,6 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
                     return;
                 }
                 set_api_key(await regenerate_api_key(delivery_email(state), old_key));
-                set_copied(false);
             }}
             on_close={() => {
                 set_password("");
@@ -432,29 +431,10 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
                     <>
                         <div class="account-api-key">
                             <code class="account-api-key-value">{key()}</code>
-                            <button
-                                type="button"
-                                class="settings-icon-button account-api-key-copy"
-                                aria-label={$t({defaultMessage: "Copy API key"})}
-                                data-tooltip={
-                                    copied()
-                                        ? $t({defaultMessage: "Copied!"})
-                                        : $t({defaultMessage: "Copy API key"})
-                                }
-                                onClick={() => {
-                                    void (async () => {
-                                        await navigator.clipboard.writeText(key());
-                                        set_copied(true);
-                                    })();
-                                }}
-                            >
-                                <CopyIcon class="account-api-key-copy-icon" />
-                            </button>
-                            <Show when={copied()}>
-                                <span class="account-api-key-copied" role="status">
-                                    {$t({defaultMessage: "Copied!"})}
-                                </span>
-                            </Show>
+                            <SettingsCopyButton
+                                label={$t({defaultMessage: "Copy API key"})}
+                                text={key}
+                            />
                         </div>
                         <p class="account-dialog-small">
                             {$t({
