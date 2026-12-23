@@ -1,7 +1,6 @@
 // The settings overlay: personal and organization settings, as
-// zulip/zulip's settings_overlay.hbs and settings.ts (Apache-2.0), in
-// the look of the "Tidy" settings redesign with its Aurora sidebar.
-// It opens over the app at #settings/<section> or
+// zulip/zulip's settings_overlay.hbs and settings.ts (Apache-2.0). It
+// opens over the app at #settings/<section> or
 // #organization/<section>, and closing it returns to the view it
 // opened over.
 
@@ -10,10 +9,11 @@ import "./settings_overlay.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, onSettled} from "solid-js";
 
+import {IconButton, IconButtonLink} from "../controls/icon_button.tsx";
 import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_warning.tsx";
 import {trap_tab} from "../focus_trap.ts";
 import {$t} from "../i18n.ts";
-import {ChevronDownIcon, CloseIcon} from "../icons.tsx";
+import {ChevronDownIcon, ChevronLeftIcon, CloseIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
@@ -341,13 +341,13 @@ export function SettingsOverlay(props: {
                 <div class="settings-content-column">
                     <div class="settings-header">
                         <Show when={is_narrow() && !show_nav_only()}>
-                            <a
+                            <IconButtonLink
                                 class="settings-back-button"
                                 href={`#${props.route.tab}`}
-                                aria-label={$t({defaultMessage: "Back"})}
-                            >
-                                ‹
-                            </a>
+                                label={$t({defaultMessage: "Back"})}
+                                icon={ChevronLeftIcon}
+                                size="large"
+                            />
                         </Show>
                         <h1 class="settings-header-title">
                             <span class="settings-header-prefix">{tab_title(props.route.tab)}</span>
@@ -356,16 +356,15 @@ export function SettingsOverlay(props: {
                                 {current_section().label()}
                             </span>
                         </h1>
-                        <button
-                            type="button"
+                        <IconButton
                             class="settings-close-button"
-                            aria-label={$t({defaultMessage: "Close"})}
+                            label={$t({defaultMessage: "Close"})}
+                            icon={CloseIcon}
+                            size="large"
                             onClick={() => {
                                 props.on_close();
                             }}
-                        >
-                            <CloseIcon class="settings-close-icon" />
-                        </button>
+                        />
                     </div>
                     <div
                         ref={(element) => {

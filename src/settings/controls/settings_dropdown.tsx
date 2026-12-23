@@ -1,12 +1,14 @@
 // A dropdown with a filter, for long or rich lists of options in
 // settings, such as channels, languages and users, as zulip/zulip's
-// dropdown_widget.ts and its templates (Apache-2.0), in the look of
-// the "Tidy" settings redesign. A button shows the current value;
+// dropdown_widget.ts and its templates (Apache-2.0). A button shows
+// the current value;
 // it opens a list over itself, with a filter input for more than a
 // few options. The arrow keys and Tab move through the list, Enter
 // picks, and Esc closes the list only. Focus then returns to the
 // button. Typing on the button opens the list with what was typed.
 
+import "../../controls/field.css";
+import "../../popovers/popover.css";
 import "./settings_dropdown.css";
 
 import type {JSX} from "@solidjs/web";
@@ -15,7 +17,6 @@ import {For, Show, createEffect, createMemo, createSignal, createUniqueId, flush
 import {$t} from "../../i18n.ts";
 import {ChannelIcon} from "../../icons.tsx";
 import type {ChannelInfo} from "../../state/types.ts";
-import {SelectChevronIcon} from "../settings_controls.tsx";
 
 import {LIST_MAX_HEIGHT_PX, create_dropdown_placement} from "./settings_dropdown_placement.ts";
 import {SettingsIconButton} from "./settings_icon_button.tsx";
@@ -395,7 +396,7 @@ export function SettingsDropdown<T extends number | string>(props: {
                 }}
                 id={props.id}
                 type="button"
-                class="settings-dropdown-button"
+                class="field-input field-select settings-dropdown-button"
                 disabled={props.disabled}
                 aria-label={props.label}
                 aria-haspopup="listbox"
@@ -429,13 +430,12 @@ export function SettingsDropdown<T extends number | string>(props: {
                 >
                     {(option) => <OptionLabel option={option()} in_list={false} />}
                 </Show>
-                <SelectChevronIcon class="settings-dropdown-chevron" />
             </button>
             <div
                 ref={(element) => {
                     popover = element;
                 }}
-                class={["settings-dropdown-popover", props.list_class]}
+                class={["popover-menu settings-dropdown-popover", props.list_class]}
                 popover="manual"
                 onKeyDown={on_popover_keydown}
                 onFocusOut={(event) => {
@@ -452,7 +452,7 @@ export function SettingsDropdown<T extends number | string>(props: {
                             search = element;
                         }}
                         type="text"
-                        class="settings-dropdown-search"
+                        class="field-input settings-dropdown-search"
                         placeholder={props.search_placeholder ?? $t({defaultMessage: "Filter"})}
                         aria-label={props.search_placeholder ?? $t({defaultMessage: "Filter"})}
                         autocomplete="off"

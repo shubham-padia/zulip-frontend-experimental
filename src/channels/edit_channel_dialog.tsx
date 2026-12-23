@@ -112,7 +112,7 @@ function EditChannelForm(props: {
             <SettingsField label={$t({defaultMessage: "Channel name"})} for_id="change_stream_name">
                 <input
                     id="change_stream_name"
-                    class="settings-text-input channel-settings-dialog-input"
+                    class="field-input settings-text-input channel-settings-dialog-input"
                     type="text"
                     value={name()}
                     maxlength={state.realm.max_stream_name_length}
@@ -150,7 +150,7 @@ function EditChannelForm(props: {
             >
                 <textarea
                     id="change_stream_description"
-                    class="settings-textarea channel-settings-dialog-input"
+                    class="field-input settings-textarea channel-settings-dialog-input"
                     rows={4}
                     value={description()}
                     maxlength={state.realm.max_stream_description_length}

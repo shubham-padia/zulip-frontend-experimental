@@ -1,48 +1,17 @@
-/* The group setting picker's pills, as the "Tidy" redesign's
-   (zulip/zulip branch settings-tidy, web/styles/settings.css and
-   input_pill.css). */
-
-.group-setting-picker .pill {
-    gap: 4px;
-    height: calc(var(--scaled-px) * 25);
-    padding-inline-start: 6px;
-    border-radius: var(--settings-pill-radius);
-    background-color: var(--color-background-settings-pill);
-    box-shadow: inset 0 0 0 1px var(--color-border-settings-pill);
-    color: inherit;
-    font-weight: inherit;
-}
-
-.group-setting-picker .pill:hover {
-    background-color: var(--color-background-settings-pill-hover);
-}
-
-.group-setting-picker .pill:has(.pill-image) {
-    padding-inline-start: 0;
-}
-
-.group-setting-picker .pill .pill-image {
-    width: calc(var(--scaled-px) * 25);
-    height: calc(var(--scaled-px) * 25);
-    border-radius: var(--settings-pill-radius);
-}
-
 /* A picker that may not be edited reads as a value: its pills are
    plain muted text, apart by commas. */
 .group-setting-picker.member-pill-field-disabled {
-    padding-inline-start: 8px;
-    border-color: var(--color-border-settings-input-disabled);
-    background-color: var(--color-background-settings-field-disabled);
-    color: var(--color-text-settings-field-disabled);
-    box-shadow: none;
+    padding-inline-start: 10px;
+    border-color: var(--color-line);
+    color: var(--color-text-muted);
     cursor: not-allowed;
 
-    .pill,
-    .pill:hover {
+    .pill {
         gap: 3px;
         padding: 0;
         background: none;
-        box-shadow: none;
+        color: inherit;
+        font-weight: inherit;
     }
 
     .pill .pill-image {

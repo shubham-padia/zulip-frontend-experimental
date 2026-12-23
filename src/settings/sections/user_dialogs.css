@@ -10,7 +10,7 @@
 .deactivate-user-email {
     margin: 0 0 12px;
     padding-top: 8px;
-    border-top: 1px solid var(--color-border-settings-subsection);
+    border-top: 1px solid var(--color-line);
 }
 
 .deactivate-user-comment {

@@ -1,4 +1,4 @@
 .profile-field-required-mark {
-    color: var(--color-text-settings-icon-button-danger);
+    color: var(--color-danger);
     font-weight: 600;
 }

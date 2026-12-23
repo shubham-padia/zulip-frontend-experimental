@@ -13,5 +13,5 @@
 
 /* Deactivated or reactivated while the list shows. */
 .users-row-changed .settings-table-cell {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }

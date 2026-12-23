@@ -175,7 +175,7 @@ export function DeactivateOrganizationDialog(props: {on_close: () => void}): JSX
                                 autocomplete="off"
                                 maxlength={4}
                                 class={[
-                                    "settings-text-input",
+                                    "field-input settings-text-input",
                                     "realm-time-limit-custom-input",
                                     {"realm-input-invalid": custom_minutes() === undefined},
                                 ]}

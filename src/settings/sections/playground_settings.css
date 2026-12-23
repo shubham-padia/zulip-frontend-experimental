@@ -2,7 +2,7 @@
 
 .playground-add-form {
     margin-bottom: 32px;
-    border: 1px solid var(--color-border-settings-table);
+    border: 1px solid var(--color-line);
     border-radius: 8px;
 }
 
@@ -11,10 +11,10 @@
     gap: 4px;
     align-items: center;
     padding: 10px 20px;
-    border-bottom: 1px solid var(--color-border-settings-table);
+    border-bottom: 1px solid var(--color-line);
     border-start-start-radius: 7px;
     border-start-end-radius: 7px;
-    background-color: var(--color-background-settings-table-zebra);
+    background-color: var(--color-background-quiet-hover);
 }
 
 .playground-add-form-title {
@@ -56,5 +56,5 @@
 }
 
 .playground-add-form-status-failed {
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
 }

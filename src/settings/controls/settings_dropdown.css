@@ -1,32 +1,5 @@
-/* The dropdown with a filter, in the look of the redesign's settings
-   dropdown widget (web/styles/settings.css, "Settings dropdowns" and
-   "The open dropdown list"): the button looks like .settings-select,
-   and the list is a rounded card with a soft shadow, whose rows
-   hover like left sidebar rows. The keyboard's row has a brand
-   hairline, and the current value a brand tint and check mark. */
-
-:root {
-    --color-background-settings-dropdown-popover: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(240deg 5% 16%)
-    );
-    --color-border-settings-dropdown-popover: light-dark(
-        hsl(240deg 10% 20% / 12%),
-        hsl(0deg 0% 100% / 10%)
-    );
-    --color-shadow-settings-dropdown-popover: light-dark(
-        hsl(240deg 20% 15% / 14%),
-        hsl(0deg 0% 0% / 50%)
-    );
-    --color-background-settings-dropdown-search: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(240deg 6% 7%)
-    );
-    --color-background-settings-dropdown-hover: light-dark(
-        hsl(240deg 100% 50% / 7%),
-        hsl(240deg 100% 75% / 20%)
-    );
-}
+/* The dropdown with a filter: the button is a .field-select, and the
+   list a popover menu, whose current value has a check mark. */
 
 .settings-dropdown {
     width: var(--settings-field-width);
@@ -34,52 +7,18 @@
 }
 
 .settings-dropdown-button {
-    position: relative;
     display: flex;
     align-items: center;
-    box-sizing: border-box;
-    width: 100%;
-    height: calc(var(--scaled-px) * 34);
-    padding-block: 0;
-    padding-inline: 11px calc(var(--scaled-px) * 36);
-    border: 1px solid var(--color-border-settings-field);
-    border-radius: var(--settings-field-radius);
-    background-color: var(--color-background-settings-field);
-    color: var(--color-text-settings);
-    font: inherit;
-    font-size: var(--base-font-size-px);
     text-align: start;
-    box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
-    cursor: pointer;
-}
 
-.settings-dropdown-button:hover {
-    border-color: var(--color-border-settings-field-hover);
-}
+    &[aria-expanded="true"] {
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus);
+    }
 
-.settings-dropdown-button:focus-visible,
-.settings-dropdown-button[aria-expanded="true"] {
-    border-color: var(--color-border-settings-field-focus);
-    outline: 0;
-    box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);
-}
-
-.settings-dropdown-button:disabled {
-    border-color: var(--color-border-settings-field);
-    cursor: not-allowed;
-    opacity: 0.6;
-}
-
-.settings-dropdown-chevron {
-    position: absolute;
-    top: 50%;
-    /* 9px from the right edge, as the redesign's 0.6em at 15px. */
-    inset-inline-end: 9px;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-    color: var(--color-icon-settings-select-chevron);
-    transform: translateY(-50%);
-    pointer-events: none;
+    &:disabled {
+        cursor: not-allowed;
+    }
 }
 
 .settings-dropdown-label {
@@ -116,50 +55,23 @@
 }
 
 /* In the browser's top layer, placed next to the button by script. */
-.settings-dropdown-popover {
-    position: fixed;
-    inset: auto;
-    box-sizing: border-box;
+.popover-menu.settings-dropdown-popover {
     width: max-content;
     min-width: calc(var(--scaled-px) * 180);
-    max-width: min(var(--base-font-size-px) * 23.3333, 100vw - 16px);
-    margin: 0;
+    max-width: min(var(--scaled-px) * 350, 100vw - 16px);
     padding: 0;
     overflow: hidden;
-    border: 1px solid var(--color-border-settings-dropdown-popover);
-    border-radius: 8px;
-    background-color: var(--color-background-settings-dropdown-popover);
-    color: var(--color-text-settings);
-    font-size: var(--base-font-size-px);
-    box-shadow:
-        0 8px 24px -4px var(--color-shadow-settings-dropdown-popover),
-        0 2px 6px -1px var(--color-shadow-settings-dropdown-popover);
 }
 
 .settings-dropdown-search {
-    display: block;
-    box-sizing: border-box;
-    width: calc(100% - 8px);
-    height: calc(var(--scaled-px) * 32);
-    margin: 4px;
-    padding: 0 9px;
-    border: 1px solid var(--color-border-settings-field-focus);
-    border-radius: var(--settings-field-radius);
-    background-color: var(--color-background-settings-dropdown-search);
-    color: var(--color-text-settings);
-    font: inherit;
-    font-size: var(--base-font-size-px);
-    box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);
-}
-
-.settings-dropdown-search:focus {
-    outline: 0;
+    width: calc(100% - 12px);
+    margin: 6px 6px 0;
 }
 
 .settings-dropdown-viewport {
     box-sizing: border-box;
-    max-height: calc(var(--settings-dropdown-list-height, 210px) + 8px);
-    padding: 4px 0;
+    max-height: calc(var(--settings-dropdown-list-height, 210px) + 12px);
+    padding: 6px 0;
     overflow-y: auto;
 }
 
@@ -177,31 +89,27 @@
     position: relative;
     display: flex;
     align-items: center;
-    margin: 0 4px;
-    padding: 7px 9px;
-    border-radius: 6px;
-    line-height: 1.2667;
+    margin: 0 6px;
+    padding: 7px 10px;
+    border-radius: var(--border-radius-popover-menu-item);
+    line-height: 1.35;
     cursor: pointer;
 }
 
 .settings-dropdown-option:hover {
-    background-color: var(--color-background-settings-dropdown-hover);
+    background-color: var(--color-background-quiet-hover);
 }
 
 .settings-dropdown-option[aria-selected="true"] {
     /* Room for the check mark. */
-    padding-inline-end: calc(var(--scaled-px) * 28);
-    background-color: var(--color-background-settings-dropdown-selected);
+    padding-inline-end: calc(var(--scaled-px) * 30);
+    font-weight: 500;
 }
 
+/* Where the keyboard is, also while the focus is in the filter. */
 .settings-dropdown-option-active,
 .settings-dropdown-option-active:hover {
-    background-color: var(--color-background-settings-dropdown-hover);
-    box-shadow: inset 0 0 0 1px var(--color-outline-settings-dropdown-keyboard);
-}
-
-.settings-dropdown-option-active[aria-selected="true"] {
-    background-color: var(--color-background-settings-dropdown-selected);
+    background-color: var(--color-background-quiet-pressed);
 }
 
 .settings-dropdown-option-content {
@@ -234,15 +142,8 @@
     }
 }
 
-.settings-dropdown-option[aria-selected="true"]
-    .settings-dropdown-disable-option
-    .settings-dropdown-name {
-    color: var(--color-text-settings-dropdown-selected);
-    font-weight: 500;
-}
-
 .settings-dropdown-description {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3077;
 }
@@ -253,13 +154,13 @@
     inset-inline-end: 8px;
     width: calc(var(--scaled-px) * 15);
     height: calc(var(--scaled-px) * 15);
-    color: var(--color-text-settings-dropdown-selected);
+    color: var(--color-accent-text);
     transform: translateY(-50%);
 }
 
 .settings-dropdown-empty {
     margin: 0;
     padding: 5px 13px;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     line-height: 1.3333;
 }

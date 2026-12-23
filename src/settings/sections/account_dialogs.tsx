@@ -71,7 +71,7 @@ export function ChangeEmailDialog(props: {
                 }}
                 id={id}
                 type="text"
-                class="settings-text-input"
+                class="field-input settings-text-input"
                 value={email()}
                 autocomplete="off"
                 spellcheck="false"

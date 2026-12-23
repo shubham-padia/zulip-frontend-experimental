@@ -1,5 +1,4 @@
-/* The preferences form, in the look of the "Tidy" settings redesign
-   (zulip/zulip branch settings-tidy, web/styles/settings.css). */
+/* The preferences form. */
 
 .preferences-theme-icon {
     width: calc(var(--scaled-px) * 16);
@@ -12,10 +11,10 @@
     display: inline-block;
     margin: 0 2px;
     padding: 1px 5px;
-    border: 1px solid var(--color-border-settings-field);
+    border: 1px solid var(--color-line-strong);
     border-radius: 4px;
-    background-color: var(--color-background-settings-field);
-    color: var(--color-text-settings-muted);
+    background-color: var(--color-background-input);
+    color: var(--color-text-muted);
     font-family: var(--font-family-mono);
     font-size: calc(var(--scaled-px) * 14);
     font-weight: 500;
@@ -30,7 +29,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--color-accent-settings);
+    color: var(--color-accent-text);
     font: inherit;
     text-decoration: underline;
     cursor: pointer;
@@ -49,7 +48,7 @@
 }
 
 .preferences-emoji-text {
-    color: var(--color-text-settings);
+    color: var(--color-text-default);
 }
 
 .preferences-user-list-style .settings-radio-list {
@@ -100,12 +99,12 @@
 }
 
 .preferences-user-list-status-emoji {
-    font-size: var(--base-font-size-px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .preferences-user-list-status-text {
     margin-top: -3px;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     line-height: 1.5385;
 }
@@ -123,7 +122,7 @@
 
 .organization-level-user-defaults-intro a,
 .settings-subsection-description a {
-    color: var(--color-accent-settings);
+    color: var(--color-accent-text);
 }
 
 .organization-level-user-defaults-intro a:hover,
@@ -136,7 +135,7 @@
 .preferences-form + .notifications-form > .settings-subsection:first-child {
     margin-top: 32px;
     padding-top: 24px;
-    border-top: 1px solid var(--color-border-settings-subsection);
+    border-top: 1px solid var(--color-line);
 }
 
 /* As the web app's language lists: wide enough for every language's

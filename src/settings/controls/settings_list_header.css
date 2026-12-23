@@ -53,7 +53,7 @@
     }
 
     .settings-list-header-controls:has(.settings-select)
-        > :is(.settings-select-wrapper, .settings-filter) {
+        > :is(.settings-select, .settings-filter) {
         flex: 1 1 calc(var(--scaled-px) * 140);
     }
 

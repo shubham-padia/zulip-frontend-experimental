@@ -1,12 +1,9 @@
-/* The notifications form, in the look of the "Tidy" settings
-   redesign (zulip/zulip branch settings-tidy,
-   web/styles/settings.css): the triggers table is a card with an
-   outer hairline border, hairlines between rows only, small muted
-   headers, centered checkboxes and 40px rows. */
+/* The notifications form: the triggers table is a card with hairlines
+   between its rows, and checkboxes under small muted headers. */
 
 .settings-subsection-description {
     margin: -2px 0 10px;
-    font-size: var(--base-font-size-px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4667;
 }
 
@@ -19,30 +16,30 @@
 .notification-table {
     width: 100%;
     min-width: calc(var(--base-font-size-px) * 34.6667);
-    border: 1px solid var(--color-border-settings-table);
+    border: 1px solid var(--color-line);
     border-collapse: separate;
     border-spacing: 0;
-    border-radius: 8px;
+    border-radius: 10px;
 }
 
 .notification-table th,
 .notification-table td {
-    border-bottom: 1px solid var(--color-border-settings-table-header);
+    border-bottom: 1px solid var(--color-line);
     text-align: center;
     vertical-align: middle;
 }
 
 .notification-table th {
     padding: 6px 12px;
-    border-bottom-color: var(--color-border-settings-table);
-    color: var(--color-text-settings-muted);
-    font-size: calc(var(--scaled-px) * 13);
-    font-weight: 600;
+    border-bottom-color: var(--color-line);
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
     line-height: 1.3;
 }
 
 .notification-table thead tr:first-child th[colspan] {
-    border-bottom-color: var(--color-border-settings-table-header);
+    border-bottom-color: var(--color-line-strong);
 }
 
 .notification-table-label-header {
@@ -61,7 +58,7 @@
 
 .notification-table-info {
     display: inline-flex;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .notification-table td {
@@ -88,7 +85,7 @@
 }
 
 .notification-table-row:hover > td {
-    background-color: var(--color-background-settings-table-hover);
+    background-color: var(--color-background-quiet-hover);
 }
 
 .notification-table tbody:last-child > tr:last-child > td {
@@ -96,11 +93,11 @@
 }
 
 .notification-table tbody:last-child > tr:last-child > td:first-child {
-    border-end-start-radius: 7px;
+    border-end-start-radius: 9px;
 }
 
 .notification-table tbody:last-child > tr:last-child > td:last-child {
-    border-end-end-radius: 7px;
+    border-end-end-radius: 9px;
 }
 
 .notification-table-checkbox {
@@ -147,6 +144,21 @@
 
 .notification-table .notification-table-customize-select {
     width: calc(var(--base-font-size-px) * 15);
+}
+
+@container app (width < 62em) {
+    .notification-table {
+        min-width: calc(var(--scaled-px) * 430);
+    }
+
+    .notification-table th,
+    .notification-table td {
+        padding-inline: 8px;
+    }
+
+    .notification-table .notification-table-customize-select {
+        width: calc(var(--scaled-px) * 170);
+    }
 }
 
 /* On a narrow screen, the kinds of notification share the width that
@@ -214,25 +226,32 @@
     flex: 1 1 auto;
 }
 
+/* The one thing the banner asks for, in the banner's color. */
 .notifications-settings-banner-button {
-    padding: 4px 10px;
+    padding: 5px 11px;
     border: 0;
-    border-radius: 6px;
-    background-color: var(--color-background-settings-banner-warning-button);
-    color: var(--color-text-settings-banner-warning-button);
+    border-radius: 8px;
+    background-color: color-mix(
+        in srgb,
+        var(--settings-banner-color) 22%,
+        transparent
+    );
+    color: inherit;
     font: inherit;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
 }
 
 .notifications-settings-banner-button:hover {
-    background-color: var(
-        --color-background-settings-banner-warning-button-hover
+    background-color: color-mix(
+        in srgb,
+        var(--settings-banner-color) 32%,
+        transparent
     );
 }
 
 .notifications-settings-banner-link {
-    color: var(--color-accent-settings);
+    color: var(--color-accent-text);
     font-weight: 500;
 }
 
@@ -253,17 +272,4 @@
 
 .notifications-custom-period .notifications-custom-period-input {
     width: calc(var(--scaled-px) * 80);
-}
-
-:root {
-    /* The web app's solid warning button and warning icon button. */
-    --color-background-settings-banner-warning-button: light-dark(
-        hsl(40deg 99% 62%),
-        hsl(39deg 89% 45%)
-    );
-    --color-background-settings-banner-warning-button-hover: light-dark(
-        hsl(40deg 99% 56%),
-        hsl(39deg 89% 50%)
-    );
-    --color-text-settings-banner-warning-button: hsl(0deg 0% 0% / 88%);
 }

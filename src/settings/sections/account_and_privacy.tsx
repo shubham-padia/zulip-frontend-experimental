@@ -103,7 +103,7 @@ function AccountSubsection(props: {
                         <input
                             id={email_id}
                             type="email"
-                            class="settings-text-input account-email-input"
+                            class="field-input settings-text-input account-email-input"
                             value={delivery_email(state)}
                             disabled={true}
                         />

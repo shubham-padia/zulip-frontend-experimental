@@ -3,8 +3,7 @@
 // web/templates/stream_settings/stream_settings.hbs and
 // selected_stream_title.hbs (Apache-2.0): the channel's name with
 // buttons to subscribe, view it and archive it, and its General,
-// Personal, Subscribers and Permissions tabs, in the look of the
-// "Tidy" settings.
+// Personal, Subscribers and Permissions tabs.
 
 import "../settings/settings_overlay.css";
 import "../settings/settings_table.css";

@@ -1,105 +1,27 @@
-/* Settings controls, in the look of the "Tidy" settings redesign
-   (zulip/zulip branch settings-tidy, web/styles/settings.css). Sizes
-   are the redesign's at its 16px font size; text is 1px smaller,
-   since Inter is wider than its Source Sans. */
+/* The settings' own controls and the layout of their forms. Fields,
+   checkboxes and buttons are the app's; see src/controls. */
 
 :root {
-    --settings-field-width: calc(var(--base-font-size-px) * 24.7333);
-    --color-icon-settings-select-chevron: light-dark(
-        hsl(240deg 4% 45%),
-        hsl(240deg 5% 65%)
-    );
-    --color-border-settings-checkbox-disabled: light-dark(
-        hsl(240deg 6% 82%),
-        hsl(0deg 0% 100% / 16%)
-    );
-    --color-border-settings-checkbox: light-dark(
-        hsl(240deg 7% 62%),
-        hsl(0deg 0% 100% / 40%)
-    );
-    --color-border-settings-subsection: light-dark(
-        hsl(229deg 12% 88%),
-        hsl(0deg 0% 100% / 10%)
-    );
+    --settings-field-width: calc(var(--scaled-px) * 371);
     --color-text-settings-saved: light-dark(
-        hsl(156deg 30% 50%),
-        hsl(156deg 40% 62%)
+        hsl(142deg 76% 30%),
+        hsl(142deg 60% 60%)
     );
-    --color-text-settings-failed: light-dark(
-        hsl(4deg 58% 50%),
-        hsl(4deg 80% 70%)
+    --color-settings-banner-info: var(--color-accent);
+    --color-settings-banner-warning: light-dark(
+        hsl(35deg 92% 42%),
+        hsl(42deg 95% 60%)
     );
-
-    /* Tints of actions, for rows and pills. */
-    --color-background-settings-button-neutral-hover: light-dark(
-        hsl(240deg 20% 96%),
-        hsl(0deg 0% 100% / 10%)
-    );
-    --color-background-settings-button-danger: light-dark(
-        hsl(4deg 75% 97%),
-        hsl(4deg 70% 60% / 14%)
-    );
-    --color-border-settings-button-danger: light-dark(
-        hsl(4deg 60% 80%),
-        hsl(4deg 70% 60% / 35%)
-    );
-
-    /* Banners. */
-    /* Banners, in the colors of the web app's banner component. */
-    --color-text-settings-banner-info: light-dark(
-        hsl(241deg 95% 25%),
-        hsl(221deg 93% 89%)
-    );
-    --color-border-settings-banner-info: light-dark(
-        color-mix(in oklch, hsl(204deg 49% 29%) 40%, transparent),
-        color-mix(in oklch, hsl(205deg 58% 69%) 40%, transparent)
-    );
-    --color-background-settings-banner-info: light-dark(
-        hsl(204deg 58% 92%),
-        hsl(204deg 100% 12%)
-    );
-    --color-text-settings-banner-warning: light-dark(
-        hsl(34deg 89% 25%),
-        hsl(40deg 94% 56%)
-    );
-    --color-border-settings-banner-warning: light-dark(
-        color-mix(in oklch, hsl(38deg 44% 27%) 40%, transparent),
-        color-mix(in oklch, hsl(44deg 44% 66%) 40%, transparent)
-    );
-    --color-background-settings-banner-warning: light-dark(
-        hsl(50deg 75% 92%),
-        hsl(50deg 100% 10%)
-    );
-    --color-text-settings-banner-danger: light-dark(
-        hsl(359deg 94% 35%),
-        hsl(7deg 100% 74%)
-    );
-    --color-border-settings-banner-danger: light-dark(
-        color-mix(in oklch, hsl(3deg 57% 33%) 40%, transparent),
-        color-mix(in oklch, hsl(3deg 73% 74%) 40%, transparent)
-    );
-    --color-background-settings-banner-danger: light-dark(
-        hsl(0deg 35% 92%),
-        hsl(0deg 52% 18%)
-    );
-    --color-text-settings-banner-success: light-dark(
-        hsl(144deg 88% 16%),
-        hsl(135deg 56% 63%)
-    );
-    --color-border-settings-banner-success: light-dark(
-        color-mix(in oklch, hsl(147deg 57% 25%) 40%, transparent),
-        color-mix(in oklch, hsl(149deg 48% 52%) 40%, transparent)
-    );
-    --color-background-settings-banner-success: light-dark(
-        hsl(147deg 43% 92%),
-        hsl(146deg 90% 7%)
+    --color-settings-banner-success: light-dark(
+        hsl(142deg 76% 36%),
+        hsl(142deg 60% 55%)
     );
 }
 
 .settings-subsection + .settings-subsection {
     margin-top: 32px;
     padding-top: 24px;
-    border-top: 1px solid var(--color-border-settings-subsection);
+    border-top: 1px solid var(--color-line);
 }
 
 .settings-subsection-header {
@@ -124,7 +46,7 @@
 }
 
 .settings-save-status-saving {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .settings-save-status-saved {
@@ -132,7 +54,7 @@
 }
 
 .settings-save-status-failed {
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
 }
 
 .settings-save-discard {
@@ -179,24 +101,17 @@
 
 .settings-field-description {
     margin: -2px 0 6px;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
 }
 
+/* Over the full width of the app's fields. */
 .settings-select,
 .settings-text-input,
 .settings-textarea {
-    box-sizing: border-box;
     width: var(--settings-field-width);
     max-width: 100%;
-    border: 1px solid var(--color-border-settings-field);
-    border-radius: var(--settings-field-radius);
-    background-color: var(--color-background-settings-field);
-    color: var(--color-text-settings);
-    font: inherit;
-    font-size: var(--base-font-size-px);
-    box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
 }
 
 .settings-filter {
@@ -205,95 +120,16 @@
     max-width: 100%;
 }
 
-.settings-text-input,
 .settings-textarea {
-    border-color: var(--color-border-settings-input);
-    background-color: var(--color-background-settings-input);
-    box-shadow: none;
-}
-
-.settings-select,
-.settings-text-input {
-    height: calc(var(--scaled-px) * 34);
-    padding: 0 var(--settings-input-padding-inline);
-}
-
-.settings-select {
-    min-width: 0;
-    padding-block: 0;
-    padding-inline: 11px calc(var(--scaled-px) * 36);
-    appearance: none;
-    text-overflow: ellipsis;
-    cursor: pointer;
+    display: block;
+    width: min(var(--scaled-px) * 500, 100%);
+    line-height: 1.4;
 }
 
 .settings-field-error {
     margin: 4px 0 0;
-    color: var(--color-text-settings-failed);
-    font-size: calc(var(--scaled-px) * 14);
-}
-
-/* Holds the chevron over the select, which cannot draw it in the
-   theme's color as a background image. */
-.settings-select-wrapper {
-    position: relative;
-    display: inline-flex;
-    max-width: 100%;
-}
-
-.settings-select-chevron {
-    position: absolute;
-    top: 50%;
-    /* 9px from the right edge, as the redesign's 0.6em at 15px. */
-    inset-inline-end: 9px;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-    color: var(--color-icon-settings-select-chevron);
-    transform: translateY(-50%);
-    pointer-events: none;
-}
-
-.settings-select:disabled + .settings-select-chevron {
-    opacity: 0.6;
-}
-
-.settings-textarea {
-    display: block;
-    width: min(var(--base-font-size-px) * 33.3333, 100%);
-    padding: 4px 6px;
-    line-height: 1.4;
-    resize: vertical;
-}
-
-.settings-select:hover {
-    border-color: var(--color-border-settings-field-hover);
-    background-color: var(--color-background-settings-field-hover);
-}
-
-:is(.settings-text-input, .settings-textarea):hover:not(:disabled, :focus) {
-    border-color: var(--color-border-settings-input-hover);
-}
-
-.settings-select:focus-visible,
-.settings-text-input:focus,
-.settings-textarea:focus {
-    border-color: var(--color-border-settings-field-focus);
-    outline: 0;
-    box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);
-}
-
-.settings-select:disabled,
-.settings-text-input:disabled,
-.settings-textarea:disabled {
-    border-color: var(--color-border-settings-input-disabled);
-    background-color: var(--color-background-settings-input-disabled);
-    color: var(--color-text-settings-input-disabled);
-    box-shadow: none;
-    cursor: not-allowed;
-}
-
-.settings-text-input[readonly] {
-    color: var(--color-text-settings-muted);
+    color: var(--color-danger);
+    font-size: calc(var(--scaled-px) * 13);
 }
 
 .settings-checkbox {
@@ -312,74 +148,48 @@
 .settings-checkbox-input,
 .settings-radio-input {
     /* Centered on the first line of its label. */
-    margin: calc(
-            (var(--base-font-size-px) * 1.4667 - var(--scaled-px) * 16) / 2
-        )
-        0 0;
-    border-color: var(--color-border-settings-checkbox);
-    background-color: var(--color-background-settings-page);
-}
-
-.settings-checkbox-input {
-    --field-checkbox-fill: var(--color-settings-checkbox);
-    --field-checkbox-fill-hover: var(--color-settings-checkbox-hover);
-    --field-checkbox-tick: var(--color-settings-checkbox-check);
-}
-
-.settings-radio-input {
-    flex-shrink: 0;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-    border-width: 1px;
-    border-style: solid;
-    border-radius: 50%;
-    appearance: none;
-    cursor: pointer;
-}
-
-.settings-checkbox-input:checked {
-    border-color: var(--field-checkbox-fill);
-    background-color: var(--field-checkbox-fill);
-}
-
-.settings-radio-input:checked {
-    border: calc(var(--scaled-px) * 4) solid var(--color-settings-radio);
-}
-
-.settings-checkbox-input:focus-visible,
-.settings-radio-input:focus-visible {
-    outline: 2px solid var(--color-border-settings-field-focus);
-    outline-offset: 2px;
-}
-
-/* A disabled box keeps its shape with a lighter border, and a checked
-   one is a soft brand tint rather than a half-faded fill. */
-.settings-checkbox-input:disabled {
-    border-color: var(--color-border-settings-checkbox-disabled);
-    background-color: var(--color-background-settings-input-disabled);
-    opacity: 1;
-    cursor: not-allowed;
-}
-
-.settings-checkbox-input:checked:disabled {
-    border-color: transparent;
-    background-color: var(
-        --color-background-settings-checkbox-checked-disabled
+    margin-block-start: var(
+        --settings-choice-offset,
+        calc(var(--scaled-px) * 2)
     );
 }
 
-.settings-checkbox-input:not(:disabled):hover {
-    border-color: var(--color-border-settings-field-focus);
-}
-
-.settings-checkbox-input:checked:not(:disabled):hover {
-    border-color: var(--field-checkbox-fill-hover);
-    background-color: var(--field-checkbox-fill-hover);
-}
-
-.settings-radio-input:disabled {
+.settings-checkbox-input:disabled {
     cursor: not-allowed;
-    opacity: 0.5;
+}
+
+/* The round counterpart of .field-checkbox. */
+.settings-radio-input {
+    box-sizing: border-box;
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    margin-block-end: 0;
+    margin-inline: 0;
+    border: 1px solid light-dark(hsl(240deg 7% 62%), hsl(0deg 0% 100% / 40%));
+    border-radius: 50%;
+    background-color: var(--color-background-input);
+    appearance: none;
+    cursor: pointer;
+
+    &:checked {
+        border: calc(var(--scaled-px) * 5) solid var(--color-accent);
+        background-color: var(--color-on-accent);
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    &:hover:not(:disabled) {
+        border-color: var(--color-accent);
+    }
+}
+
+:is(.settings-checkbox-input, .settings-radio-input):focus-visible {
+    outline: var(--focus-ring-outline);
+    outline-offset: 2px;
 }
 
 .settings-checkbox-text {
@@ -391,8 +201,8 @@
 }
 
 .settings-checkbox-label {
-    font-size: var(--base-font-size-px);
-    line-height: 1.4667;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.4286;
     cursor: pointer;
 }
 
@@ -405,19 +215,20 @@
 .settings-checkbox-description {
     flex-basis: 100%;
     margin: 0;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
 }
 
+/* A choice of two or three, in the look of the segmented tabs. */
 .settings-button-group {
     display: grid;
     gap: 2px;
-    width: calc(var(--base-font-size-px) * 21.6667);
+    width: calc(var(--scaled-px) * 325);
     max-width: 100%;
-    padding: 2px;
+    padding: 3px;
     box-sizing: border-box;
-    border-radius: 8px;
+    border-radius: 10px;
     background-color: var(--color-background-segmented-control);
 }
 
@@ -426,28 +237,31 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: calc(var(--scaled-px) * 30);
+    min-height: calc(var(--scaled-px) * 28);
     padding: 0 7px;
-    border-radius: 6px;
-    color: var(--color-text-settings-muted);
-    font-size: calc(var(--scaled-px) * 14);
+    border-radius: 8px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13.5);
+    font-weight: 500;
     cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
 }
 
 .settings-button-group-option:hover {
-    color: var(--color-text-settings);
+    color: var(--color-text-default);
 }
 
 .settings-button-group-option-selected {
-    background-color: var(--color-background-settings-raised);
-    color: var(--color-accent-settings);
-    box-shadow:
-        0 0 0 1px var(--color-shadow-settings-raised-ring),
-        0 1px 3px 0 var(--color-shadow-settings-raised);
+    background-color: var(--color-background-segmented-control-selected);
+    color: var(--color-text-segmented-control-selected);
+    box-shadow: var(--box-shadow-segmented-control-selected);
 }
 
 .settings-button-group-option:has(:focus-visible) {
-    outline: 2px solid var(--color-border-settings-field-focus);
+    outline: var(--focus-ring-outline);
+    outline-offset: -2px;
 }
 
 /* Visually hidden: the option label is the control. */
@@ -460,35 +274,39 @@
 }
 
 .settings-radio-list {
-    width: calc(var(--base-font-size-px) * 26.6667);
+    width: calc(var(--scaled-px) * 400);
     max-width: 100%;
     overflow: hidden;
-    border: 1px solid var(--color-border-settings-input);
-    border-radius: 8px;
-    background-color: var(--color-background-settings-input);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-field);
+    background-color: var(--color-background-input);
+    box-shadow: var(--box-shadow-control);
 }
 
 .settings-radio-list-row {
+    --settings-choice-offset: 0;
+
     display: flex;
     gap: 8px;
     align-items: center;
     min-height: calc(var(--scaled-px) * 40);
     padding: 0 12px;
-    font-size: var(--base-font-size-px);
+    font-size: calc(var(--scaled-px) * 14);
     cursor: pointer;
 }
 
+.settings-radio-list-row:hover {
+    background-color: var(--color-background-quiet-hover);
+}
+
 .settings-radio-list-row + .settings-radio-list-row {
-    border-top: 1px solid var(--color-border-settings-field);
+    border-top: 1px solid var(--color-line);
 }
 
-.settings-radio-list-row .settings-radio-input {
-    margin-top: 0;
-}
-
-.settings-radio-list-row-selected {
-    background-color: var(--color-background-settings-radio-selected);
-    font-weight: 600;
+.settings-radio-list-row-selected,
+.settings-radio-list-row-selected:hover {
+    background-color: var(--color-background-quiet-selected);
+    font-weight: 500;
 }
 
 .settings-radio-list-label {
@@ -502,15 +320,24 @@
     align-items: center;
 }
 
+/* A tint of one color, as the banners above the compose box. */
 .settings-banner {
-    max-width: calc(var(--base-font-size-px) * 50.6667);
+    --settings-banner-color: var(--color-settings-banner-info);
+
+    box-sizing: border-box;
+    max-width: calc(var(--scaled-px) * 760);
     margin-bottom: 16px;
-    padding: 10px 14px;
-    border: 1px solid var(--color-border-settings-banner-info);
-    border-radius: 6px;
-    background-color: var(--color-background-settings-banner-info);
-    color: var(--color-text-settings-banner-info);
-    font-size: calc(var(--scaled-px) * 14);
+    padding: 9px 12px;
+    border: 1px solid
+        color-mix(in srgb, var(--settings-banner-color) 24%, transparent);
+    border-radius: 10px;
+    background-color: color-mix(
+        in srgb,
+        var(--settings-banner-color) 9%,
+        transparent
+    );
+    color: var(--color-text-default);
+    font-size: calc(var(--scaled-px) * 13.5);
     line-height: 1.4286;
 }
 
@@ -532,33 +359,27 @@
 }
 
 .settings-banner-neutral {
-    border-color: var(--color-border-settings-subsection);
-    background-color: transparent;
-    color: var(--color-text-settings-muted);
+    border-color: var(--color-line);
+    background-color: var(--color-background-quiet-hover);
+    color: var(--color-text-muted);
 }
 
 .settings-banner-warning {
-    border-color: var(--color-border-settings-banner-warning);
-    background-color: var(--color-background-settings-banner-warning);
-    color: var(--color-text-settings-banner-warning);
+    --settings-banner-color: var(--color-settings-banner-warning);
 }
 
 .settings-banner-danger {
-    border-color: var(--color-border-settings-banner-danger);
-    background-color: var(--color-background-settings-banner-danger);
-    color: var(--color-text-settings-banner-danger);
+    --settings-banner-color: var(--color-danger);
 }
 
 .settings-banner-success {
-    border-color: var(--color-border-settings-banner-success);
-    background-color: var(--color-background-settings-banner-success);
-    color: var(--color-text-settings-banner-success);
+    --settings-banner-color: var(--color-settings-banner-success);
 }
 
 .settings-empty-state {
     margin: 0;
     padding: 24px 0;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 14);
     text-align: center;
 }

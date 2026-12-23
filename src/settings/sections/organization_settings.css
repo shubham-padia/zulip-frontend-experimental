@@ -1,17 +1,4 @@
-/* The organization profile, settings and permissions sections, as the
-   "Tidy" redesign (zulip/zulip branch settings-tidy,
-   web/styles/settings.css). */
-
-:root {
-    --color-background-settings-dependent-field: light-dark(
-        hsl(240deg 20% 97%),
-        hsl(0deg 0% 100% / 3%)
-    );
-    --color-border-settings-dependent-field: light-dark(
-        hsl(240deg 10% 88%),
-        hsl(0deg 0% 100% / 10%)
-    );
-}
+/* The organization profile, settings and permissions sections. */
 
 .realm-settings-section > .settings-banner {
     margin-bottom: 20px;
@@ -21,7 +8,7 @@
    domains under "Restrict to a list of domains". */
 .realm-dependent-text {
     margin: 8px 0 0;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4286;
 }
@@ -30,7 +17,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--color-accent-settings);
+    color: var(--color-accent-text);
     font: inherit;
     cursor: pointer;
 }
@@ -41,7 +28,7 @@
 
 .realm-link-button:focus-visible {
     border-radius: 2px;
-    outline: 2px solid var(--color-border-settings-field-focus);
+    outline: var(--focus-ring-outline);
 }
 
 /* A custom time limit or retention period ("Time limit: [ 10 ]
@@ -56,9 +43,9 @@
     max-width: 100%;
     margin-top: 8px;
     padding: 6px 12px;
-    border: 1px solid var(--color-border-settings-dependent-field);
+    border: 1px solid var(--color-line);
     border-radius: 8px;
-    background-color: var(--color-background-settings-dependent-field);
+    background-color: var(--color-background-quiet-hover);
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4286;
 }
@@ -72,7 +59,7 @@
 }
 
 .realm-time-limit-unit {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 /* The days or weeks of a custom deletion delay. */
@@ -98,7 +85,7 @@
 .realm-profile-picture-label,
 .realm-logo-title {
     margin: 0 0 10px;
-    font-size: var(--base-font-size-px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.3333;
 }
 
@@ -113,7 +100,7 @@
 
 .realm-section-text {
     margin: 0 0 16px;
-    font-size: var(--base-font-size-px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4667;
 }
 
@@ -152,7 +139,7 @@
 
 .realm-input-invalid,
 .realm-input-invalid:focus {
-    border-color: var(--color-text-settings-failed);
+    border-color: var(--color-danger);
 }
 
 .realm-default-avatars {
@@ -179,12 +166,12 @@
 }
 
 .realm-welcome-message-error {
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
     font-size: calc(var(--scaled-px) * 14);
 }
 
 .realm-label-parens {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 /* As the web app's language lists: wide enough for every language's

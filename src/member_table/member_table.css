@@ -16,7 +16,7 @@
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
     margin: 0 4px;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .member-table-email {
@@ -37,11 +37,11 @@
 
 .member-table-row-removed
     :is(.settings-user-pill, .member-table-group, .member-table-email) {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     text-decoration: line-through;
 }
 
 /* Red on every row would outweigh the names. */
 .member-table-remove:not(:hover, :focus-visible) {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
