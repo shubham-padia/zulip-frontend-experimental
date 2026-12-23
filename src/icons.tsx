@@ -448,6 +448,16 @@ export function LinkIcon(props: SolidIconProps): JSX.Element {
     );
 }
 
+// The compose box's tool that adds a link, among other line icons.
+export function InsertLinkIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-link">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        </Icon>
+    );
+}
+
 export function CodeIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-code">
@@ -945,6 +955,16 @@ export function HelpIcon(props: SolidIconProps): JSX.Element {
                 </>
             )}
         </SolidIcon>
+    );
+}
+
+// The compose box's help on formatting, among other line icons.
+export function FormattingHelpIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-help">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
+        </Icon>
     );
 }
 
