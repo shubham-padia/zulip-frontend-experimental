@@ -237,7 +237,15 @@ export function AppLayout(): JSX.Element {
 
     // On narrow screens the sidebars are overlays, closed until a
     // navbar button opens one.
-    const [open_overlay, set_open_overlay] = createSignal<OpenOverlay>(undefined);
+    // As in the web app, another view closes the overlay, and so does a
+    // window resized until a sidebar becomes a column, or stops being
+    // one.
+    const [open_overlay, set_open_overlay] = createSignal<OpenOverlay>(() => {
+        route();
+        left_sidebar_is_column();
+        right_sidebar_is_column();
+        return undefined;
+    });
     let left_sidebar_element: HTMLElement | undefined;
     let main_element: HTMLElement | undefined;
     let left_toggle_button: HTMLButtonElement | undefined;
@@ -246,22 +254,6 @@ export function AppLayout(): JSX.Element {
     const toggle_overlay = (overlay: OpenOverlay): void => {
         set_open_overlay((open) => (open === overlay ? undefined : overlay));
     };
-    // As in the web app, a window resized until a sidebar becomes a
-    // column, or stops being one, closes the overlay.
-    createEffect(
-        () => [left_sidebar_is_column(), right_sidebar_is_column()] as const,
-        () => {
-            set_open_overlay(undefined);
-        },
-        {defer: true},
-    );
-    createEffect(
-        () => route(),
-        () => {
-            set_open_overlay(undefined);
-        },
-        {defer: true},
-    );
     // Opening an overlay moves focus into it, and closing it returns
     // focus to the button that opened it. The user list's overlay
     // focuses its filter, as the web app does.
