@@ -984,7 +984,7 @@ describe("UserCard", () => {
         });
         const {app, card} = open_card(31, {state});
         expect(text_of(card()!, ".user-card-bot-owner")).toBe("Bot ownerKing Hamlet");
-        card()!.querySelector<HTMLElement>(".user-card-user-chip")!.click();
+        card()!.querySelector<HTMLElement>(".user-chip")!.click();
         flush();
         expect(card()!.getAttribute("aria-label")).toBe("King Hamlet");
         expect(card()!.querySelector(".user-card-bot-owner")).toBeNull();

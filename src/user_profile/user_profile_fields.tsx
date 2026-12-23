@@ -16,6 +16,7 @@ import {
     user_local_time,
 } from "../popovers/user_card_data.ts";
 import type {ProfileFieldValue} from "../popovers/user_card_data.ts";
+import {UserChipContent} from "../popovers/user_chip.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
@@ -29,16 +30,14 @@ function UserChips(props: {user_ids: number[]}): JSX.Element {
         <span class="user-profile-user-chips">
             <For each={props.user_ids}>
                 {(user_id) => (
-                    <CardButton card={{kind: "user_card", user_id}} class="user-profile-user-chip">
-                        <img
-                            class="user-profile-user-chip-avatar"
-                            src={avatar_url_by_id(user_id, state.users)}
-                            alt=""
+                    <CardButton card={{kind: "user_card", user_id}} class="user-chip">
+                        <UserChipContent
+                            avatar_url={avatar_url_by_id(user_id, state.users)}
+                            name={
+                                state.users[user_id]?.full_name ??
+                                $t({defaultMessage: "Unknown user"})
+                            }
                         />
-                        <span dir="auto" class="user-profile-user-chip-name">
-                            {state.users[user_id]?.full_name ??
-                                $t({defaultMessage: "Unknown user"})}
-                        </span>
                     </CardButton>
                 )}
             </For>

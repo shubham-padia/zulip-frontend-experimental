@@ -6,10 +6,6 @@
         hsl(210deg 94% 42% / 6%),
         hsl(208deg 100% 66% / 8%)
     );
-    --color-background-user-profile-chip: light-dark(
-        hsl(0deg 0% 0% / 5%),
-        hsl(0deg 0% 100% / 8%)
-    );
     --color-user-profile-success: light-dark(
         hsl(142deg 76% 30%),
         hsl(142deg 60% 60%)
@@ -136,7 +132,7 @@
 .user-profile-role-badge {
     padding: 1px 8px;
     border-radius: 999px;
-    background: var(--color-background-user-profile-chip);
+    background: var(--color-background-chip);
     color: var(--color-text-default);
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
@@ -215,44 +211,10 @@
 }
 
 .user-profile-user-chips {
+    font-size: calc(var(--scaled-px) * 14);
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-}
-
-.user-profile-user-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 100%;
-    padding-block: 2px;
-    padding-inline: 2px 8px;
-    border-radius: var(--border-radius-button);
-    background: var(--color-background-user-profile-chip);
-    border: none;
-    color: var(--color-text-default);
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 14);
-    cursor: pointer;
-    transition: background-color 150ms;
-
-    &:hover {
-        background: var(--color-background-user-profile-row-hover);
-    }
-}
-
-.user-profile-user-chip-avatar {
-    flex: none;
-    width: calc(var(--scaled-px) * 20);
-    height: calc(var(--scaled-px) * 20);
-    object-fit: cover;
-    border-radius: var(--border-radius-button);
-}
-
-.user-profile-user-chip-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* Channels and User groups tabs */
