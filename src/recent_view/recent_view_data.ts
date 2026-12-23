@@ -15,7 +15,7 @@ import type {AppState} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
 import {query_matches_string_in_any_order} from "../typeahead/typeahead.ts";
-import {name_key, same_ids, strcmp} from "../util.ts";
+import {array_compare, name_key, strcmp} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {policy_passes_filter} from "../views/views_util.ts";
 
@@ -180,7 +180,7 @@ function is_same_conversation(a: RecentConversation, b: RecentConversation): boo
         a.last_message_id === b.last_message_id &&
         a.participated === b.participated &&
         (a.kind === "dm" || (b.kind === "topic" && a.topic === b.topic)) &&
-        same_ids(a.sender_ids, b.sender_ids)
+        array_compare(a.sender_ids, b.sender_ids)
     );
 }
 

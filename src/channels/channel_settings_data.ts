@@ -14,6 +14,7 @@ import type {
     GroupSettingValue,
 } from "../state/types.ts";
 import {get_user_group_from_name} from "../state/user_groups.ts";
+import {is_numeric_string} from "../util.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
@@ -152,7 +153,7 @@ export function retention_request_value(
         return choice;
     }
     const text = custom_days.trim();
-    return /^\d+$/.test(text) && Number(text) > 0 ? Number(text) : undefined;
+    return is_numeric_string(text) && Number(text) > 0 ? Number(text) : undefined;
 }
 
 // The ids of the realm's announcement channels, to name in the

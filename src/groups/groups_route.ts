@@ -3,6 +3,7 @@
 // "#groups/all" or "#groups/24/hamletcharacters/members".
 
 import {encode_hash_component} from "../narrow_url.ts";
+import {is_numeric_string} from "../util.ts";
 
 // Which groups the list shows: those the user is in, every group, or
 // the groups of each role.
@@ -36,7 +37,7 @@ export function parse_groups_hash(hash: string): GroupsRoute | undefined {
         case "new":
             return {kind: "new"};
     }
-    if (section !== undefined && /^\d+$/.test(section)) {
+    if (section !== undefined && is_numeric_string(section)) {
         return {
             kind: "group",
             group_id: Number.parseInt(section, 10),

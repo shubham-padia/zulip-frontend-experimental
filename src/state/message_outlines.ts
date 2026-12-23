@@ -9,7 +9,7 @@
 
 import {createMemo, createRoot, runWithOwner, untrack} from "solid-js";
 
-import {same_ids} from "../util.ts";
+import {array_compare} from "../util.ts";
 
 import type {AppState, Message} from "./types.ts";
 
@@ -86,7 +86,7 @@ function create_outline_groups(state: OutlineState): () => (readonly MessageOutl
     const groups = new Map<number, OutlineGroup>();
     function read_group(index: number, ids: readonly number[]): readonly MessageOutline[] {
         const kept = groups.get(index);
-        if (kept !== undefined && same_ids(kept.ids, ids)) {
+        if (kept !== undefined && array_compare(kept.ids, ids)) {
             return kept.outlines();
         }
         kept?.dispose();

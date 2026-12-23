@@ -4,7 +4,7 @@
 import {$t} from "../i18n.ts";
 import type {AppState, Channel} from "../state/types.ts";
 import {query_matches_string_in_any_order} from "../typeahead/typeahead.ts";
-import {strcmp} from "../util.ts";
+import {is_numeric_string, strcmp} from "../util.ts";
 
 // With demote_inactive_streams set to automatic, inactive channels
 // are demoted once the user has this many channels.
@@ -203,5 +203,5 @@ export function sort_channel_sections(
 
 // The folder of a section of a channel folder, for its menu.
 export function folder_id_of(section: ChannelSection): number | undefined {
-    return /^\d+$/.test(section.id) ? Number(section.id) : undefined;
+    return is_numeric_string(section.id) ? Number(section.id) : undefined;
 }

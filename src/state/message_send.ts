@@ -7,6 +7,7 @@ import {send_message} from "../api/messages.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {get_topic_links} from "../markdown/linkifiers.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
+import {sorted_ids} from "../util.ts";
 
 import type {ActionContext, DataActions} from "./action_types.ts";
 import {add_local_echo, remove_local_echo} from "./local_echoes.ts";
@@ -177,9 +178,7 @@ export function create_message_send(
                     : {
                           ...base,
                           type: "private",
-                          recipient_ids: [
-                              ...new Set([...to.user_ids, state.current_user_id]),
-                          ].toSorted((a, b) => a - b),
+                          recipient_ids: sorted_ids([...to.user_ids, state.current_user_id]),
                       };
             };
             const echo = make_echo(local_id, true);

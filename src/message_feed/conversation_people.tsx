@@ -13,7 +13,7 @@ import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, User} from "../state/types.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
-import {same_ids} from "../util.ts";
+import {array_compare} from "../util.ts";
 
 import "./conversation_people.css";
 
@@ -51,7 +51,7 @@ export function ConversationPeople(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
     const open_user_list = use_open_user_list();
     const sender_ids = createMemo(() => recent_sender_ids(state, props.narrow), {
-        equals: same_ids,
+        equals: array_compare,
     });
     const senders = createMemo((): User[] =>
         sender_ids().flatMap((user_id) => state.users[user_id] ?? []),
