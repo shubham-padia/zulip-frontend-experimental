@@ -6,7 +6,8 @@ import {Match, Switch} from "solid-js";
 import type {User} from "../../state/types.ts";
 import {IntegrationUrlDialog} from "../integration_url_dialog.tsx";
 
-import {AddBotDialog, DeactivateBotDialog, ReactivateBotDialog} from "./bot_dialogs.tsx";
+import {AddBotDialog} from "./add_bot_dialog.tsx";
+import {DeactivateBotDialog, ReactivateBotDialog} from "./bot_dialogs.tsx";
 
 export type BotDialog =
     | {kind: "add"}
