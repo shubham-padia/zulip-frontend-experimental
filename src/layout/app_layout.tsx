@@ -40,10 +40,12 @@ import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messag
 import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import {plain_users} from "../state/plain_state.ts";
 import {shared_unread_counts} from "../state/unread_counts.ts";
 import {TooltipLayer} from "../tooltips/tooltip_layer.tsx";
 import type {ViewKind} from "../views/view_title.tsx";
 import {view_document_title, view_name} from "../views/view_title.tsx";
+import {when_idle} from "../when_idle.ts";
 
 import {create_app_sidebars} from "./app_sidebars.ts";
 import {use_unread_favicon} from "./favicon.ts";
@@ -133,6 +135,15 @@ export function AppLayout(): JSX.Element {
         const current = narrow();
         return current === undefined || state.narrows[narrow_key(current)]?.loading === false;
     });
+    // The first suggestions of people wait for this copy, which takes
+    // long in a large organization.
+    createEffect(overlays_wanted, (wanted) =>
+        wanted
+            ? when_idle(() => {
+                  plain_users(state);
+              })
+            : undefined,
+    );
     const notification_api = browser_notification_api();
     use_message_notifications({narrow, api: notification_api});
     use_unread_favicon(state);
