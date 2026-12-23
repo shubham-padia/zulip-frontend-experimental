@@ -21,15 +21,14 @@ import {
 
 import {error_text} from "../api/error_text.ts";
 import {invitation_failure} from "../api/invites.ts";
-import type {Invitation, InvitationFailure} from "../api/invites.ts";
+import type {Invitation} from "../api/invites.ts";
 import {Button} from "../controls/button.tsx";
-import {create_copied_state} from "../controls/copied_state.ts";
 import {IconButton} from "../controls/icon_button.tsx";
 import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {GroupMemberInput} from "../groups/group_member_input.tsx";
-import {$t, intl} from "../i18n.ts";
-import {CheckIcon, CloseIcon} from "../icons.tsx";
+import {$t} from "../i18n.ts";
+import {CloseIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
@@ -38,16 +37,16 @@ import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import {ROLE_GUEST, ROLE_MEMBER} from "../user_roles.ts";
 
-import {InviteFailureAdvice, InviteSetupTips} from "./invite_advice.tsx";
+import {InviteSetupTips} from "./invite_advice.tsx";
 import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
 import {InviteEmailPillInput} from "./invite_email_pill_input.tsx";
-import type {CustomTimeUnit, EmailPill, ExpiryChoice} from "./invite_form.ts";
+import {InviteExpiryField, invite_expiry_minutes} from "./invite_expiry_field.tsx";
+import type {InviteExpiry} from "./invite_expiry_field.tsx";
+import type {EmailPill} from "./invite_form.ts";
 import {
     add_email_pills,
     can_create_multiuse_invite,
     can_invite_users_by_email,
-    custom_unit_options,
-    expiry_minutes,
     expiry_options,
     guest_visible_user_count,
     guests_can_access_all_users,
@@ -55,19 +54,11 @@ import {
     parse_email,
     role_options,
 } from "./invite_form.ts";
+import {InviteResultBanner} from "./invite_result.tsx";
+import type {InviteResult} from "./invite_result.tsx";
 import {close_invite_dialog, invite_hash, is_invite_dialog_open} from "./invite_state.ts";
 
 type InviteTab = "email" | "link";
-
-type Invited = {kind: "invited"; count: number};
-type CreatedLink = {kind: "link"; link: string};
-type Failed = {
-    kind: "error";
-    message: string;
-    // What the server says of each email, if it is about those.
-    failure: InvitationFailure | undefined;
-};
-type Result = Invited | CreatedLink | Failed;
 
 function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Element {
     const {state, actions} = use_app();
@@ -79,9 +70,11 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     const [email_pills, set_email_pills] = createSignal<EmailPill[]>([]);
     const [email_text, set_email_text] = createSignal("");
     const [notify, set_notify] = createSignal(true);
-    const [expiry, set_expiry] = createSignal<ExpiryChoice>("14400");
-    const [custom_value, set_custom_value] = createSignal("10");
-    const [custom_unit, set_custom_unit] = createSignal<CustomTimeUnit>("days");
+    const [expiry, set_expiry] = createSignal<InviteExpiry>({
+        choice: "14400",
+        custom_value: "10",
+        custom_unit: "days",
+    });
     const [invite_as, set_invite_as] = createSignal(ROLE_MEMBER);
     const has_default_channels = (): boolean => state.realm.realm_default_streams.length > 0;
     const [use_default_channels, set_use_default_channels] = createSignal(true);
@@ -98,59 +91,20 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     const [send_custom_welcome, set_send_custom_welcome] = createSignal(false);
     const [welcome_text, set_welcome_text] = create_form_value(realm_welcome);
     const [pending, set_pending] = createSignal(false);
-    const [result, set_result] = createSignal<Result>();
-    const {copied, copy} = create_copied_state();
-    const invited = (): Invited | undefined => {
-        const current = result();
-        return current?.kind === "invited" ? current : undefined;
-    };
-    const created_link = (): CreatedLink | undefined => {
-        const current = result();
-        return current?.kind === "link" ? current : undefined;
-    };
-    const failed = (): Failed | undefined => {
-        const current = result();
-        return current?.kind === "error" ? current : undefined;
-    };
-
+    const [result, set_result] = createSignal<InviteResult>();
     const ids = {
         emails: createUniqueId(),
-        expiry: createUniqueId(),
-        custom: createUniqueId(),
         role: createUniqueId(),
         welcome: createUniqueId(),
         channels: createUniqueId(),
         groups: createUniqueId(),
     };
     const groups = createMemo(() => invite_group_options(state));
-    const minutes = (): number | null | undefined =>
-        expiry_minutes(expiry(), {value: custom_value(), unit: custom_unit()});
+    const minutes = (): number | null | undefined => invite_expiry_minutes(expiry());
     const includes_default_channels = (): boolean =>
         has_default_channels() && use_default_channels();
     const shows_welcome_text = (): boolean =>
         realm_welcome() === "" ? send_custom_welcome() : !use_realm_welcome();
-    // As the web app's valid_to.
-    const expiry_description = (): string => {
-        const value = minutes();
-        if (value === null) {
-            return $t({defaultMessage: "Never expires"});
-        }
-        if (value === undefined) {
-            return "";
-        }
-        const valid_to = new Date(Date.now() + value * 60 * 1000);
-        return $t(
-            {defaultMessage: "Expires on {date} at {time}"},
-            {
-                date: intl.formatDate(valid_to, {dateStyle: "medium"}),
-                time: intl.formatTime(valid_to, {
-                    hour: "numeric",
-                    minute: "2-digit",
-                    hourCycle: state.user_settings.twenty_four_hour_time ? "h23" : "h12",
-                }),
-            },
-        );
-    };
     // The emails to invite: the pills, and the text being typed if it
     // is an email, as the web app's get_current_email.
     const emails = (): string[] => {
@@ -171,13 +125,6 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         (tab() === "link" || emails().length > 0);
 
     let first_field: HTMLElement | undefined;
-    let banner: HTMLElement | undefined;
-    // The form may be scrolled down to its end.
-    createEffect(result, (current) => {
-        if (current !== undefined) {
-            banner?.scrollIntoView?.({block: "nearest"});
-        }
-    });
     onSettled(() => {
         first_field?.focus();
     });
@@ -258,7 +205,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                     (option) => option.value === String(minutes()),
                 );
                 if (standard !== undefined) {
-                    set_expiry(standard.value);
+                    set_expiry((previous) => ({...previous, choice: standard.value}));
                 }
                 set_email_pills([]);
                 set_email_text("");
@@ -288,15 +235,6 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
             }
         } finally {
             set_pending(false);
-        }
-    }
-
-    async function copy_link(link: string): Promise<void> {
-        try {
-            await copy(link);
-        } catch {
-            // Without clipboard access, the link stays shown to copy
-            // by hand.
         }
     }
 
@@ -363,83 +301,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                     />
                     <InviteSetupTips />
                     <Show when={result()}>
-                        {(current) => (
-                            <div
-                                ref={(element) => {
-                                    banner = element;
-                                }}
-                                class={[
-                                    "invite-banner",
-                                    current().kind === "error"
-                                        ? "invite-banner-error"
-                                        : "invite-banner-success",
-                                ]}
-                                role={current().kind === "error" ? "alert" : "status"}
-                            >
-                                <Show when={invited()}>
-                                    {(invited) => (
-                                        <p class="invite-banner-text">
-                                            {$t(
-                                                {
-                                                    defaultMessage:
-                                                        "{N, plural, one {User invited successfully.} other {Users invited successfully.}}",
-                                                },
-                                                {N: invited().count},
-                                            )}
-                                        </p>
-                                    )}
-                                </Show>
-                                <Show when={created_link()}>
-                                    {(link) => (
-                                        <div class="invite-link-row">
-                                            <a
-                                                class="invite-link"
-                                                href={link().link}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            >
-                                                {link().link}
-                                            </a>
-                                            <Button
-                                                variant="primary"
-                                                class="invite-copy-link"
-                                                onClick={() => {
-                                                    void copy_link(link().link);
-                                                }}
-                                            >
-                                                <Show when={copied()}>
-                                                    <CheckIcon class="channels-overlay-create-icon" />
-                                                </Show>
-                                                {copied()
-                                                    ? $t({defaultMessage: "Copied!"})
-                                                    : $t({defaultMessage: "Copy link"})}
-                                            </Button>
-                                        </div>
-                                    )}
-                                </Show>
-                                <Show when={failed()}>
-                                    {(failed) => (
-                                        <>
-                                            <p class="invite-banner-text">{failed().message}</p>
-                                            <Show when={failed().failure}>
-                                                {(failure) => (
-                                                    <>
-                                                        <ul class="invite-banner-list">
-                                                            <For each={failure().errors}>
-                                                                {([email, message]) => (
-                                                                    <li>{`${email}: ${message}`}</li>
-                                                                )}
-                                                            </For>
-                                                        </ul>
-                                                        <InviteFailureAdvice failure={failure()} />
-                                                    </>
-                                                )}
-                                            </Show>
-                                        </>
-                                    )}
-                                </Show>
-                            </div>
-                        )}
+                        {(current) => <InviteResultBanner result={current()} />}
                     </Show>
                     <Show when={tab() === "email"}>
                         <div class="create-channel-field invite-email-field">
@@ -474,70 +336,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                             })}
                         </label>
                     </Show>
-                    <div class="create-channel-field">
-                        <label class="create-channel-label" for={ids.expiry}>
-                            {$t({defaultMessage: "Invitation expires after"})}
-                        </label>
-                        <select
-                            id={ids.expiry}
-                            class="field-input invite-expiry"
-                            value={expiry()}
-                            onChange={(event) => {
-                                const selected = event.currentTarget.value;
-                                const value = expiry_options().find(
-                                    (option) => option.value === selected,
-                                )?.value;
-                                if (value !== undefined) {
-                                    set_expiry(value);
-                                }
-                            }}
-                        >
-                            <For each={expiry_options()}>
-                                {(option) => <option value={option.value}>{option.label}</option>}
-                            </For>
-                        </select>
-                        <Show when={expiry() === "custom"}>
-                            <div class="invite-custom-time">
-                                <label class="create-channel-label" for={ids.custom}>
-                                    {$t({defaultMessage: "Custom time"})}
-                                </label>
-                                <input
-                                    id={ids.custom}
-                                    class="field-input invite-custom-value"
-                                    type="text"
-                                    inputmode="numeric"
-                                    maxlength="3"
-                                    autocomplete="off"
-                                    value={custom_value()}
-                                    aria-invalid={minutes() === undefined ? "true" : undefined}
-                                    onInput={(event) => {
-                                        set_custom_value(event.currentTarget.value);
-                                    }}
-                                />
-                                <select
-                                    class="field-input invite-custom-unit"
-                                    aria-label={$t({defaultMessage: "Custom time unit"})}
-                                    value={custom_unit()}
-                                    onChange={(event) => {
-                                        const selected = event.currentTarget.value;
-                                        const value = custom_unit_options().find(
-                                            (option) => option.value === selected,
-                                        )?.value;
-                                        if (value !== undefined) {
-                                            set_custom_unit(value);
-                                        }
-                                    }}
-                                >
-                                    <For each={custom_unit_options()}>
-                                        {(option) => (
-                                            <option value={option.value}>{option.label}</option>
-                                        )}
-                                    </For>
-                                </select>
-                            </div>
-                        </Show>
-                        <p class="invite-hint invite-expiry-description">{expiry_description()}</p>
-                    </div>
+                    <InviteExpiryField expiry={expiry()} on_change={set_expiry} />
                     <div class="create-channel-field">
                         <label class="create-channel-label" for={ids.role}>
                             {$t({defaultMessage: "Users join as"})}
