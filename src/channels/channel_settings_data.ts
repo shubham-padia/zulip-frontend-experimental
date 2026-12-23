@@ -4,8 +4,6 @@
 
 import * as z from "zod/mini";
 
-import type {PermissionSettingConfig} from "../settings/realm_settings_data.ts";
-import {permission_setting_config_schema} from "../settings/realm_settings_data.ts";
 import {read_setting, read_user_setting} from "../settings/settings_data.ts";
 import {is_organization_owner} from "../state/permissions.ts";
 import type {
@@ -189,32 +187,6 @@ export type ChannelGroupSettingName =
     | "can_delete_any_message_group"
     | "can_delete_own_message_group"
     | "can_administer_channel_group";
-
-const channel_permission_settings_schema = z.object({
-    stream: z.record(z.string(), permission_setting_config_schema),
-});
-
-// What the server allows in a channel group setting, from its
-// server_supported_permission_settings. A server that does not say
-// allows any group but everyone's and the internet's.
-export function channel_permission_config(
-    state: Pick<AppState, "settings_data">,
-    setting_name: string,
-): PermissionSettingConfig {
-    return (
-        read_setting(
-            state.settings_data,
-            "server_supported_permission_settings",
-            channel_permission_settings_schema,
-        )?.stream[setting_name] ?? {
-            require_system_group: false,
-            allow_internet_group: false,
-            allow_nobody_group: true,
-            allow_everyone_group: false,
-            allowed_system_groups: [],
-        }
-    );
-}
 
 // Whether a value of can_create_topic_group lets everyone start
 // topics, guests too.

@@ -10,7 +10,7 @@ import {$t} from "../i18n.ts";
 import {get_display_full_name} from "../people.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
 import {read_setting} from "../settings/settings_data.ts";
-import {has_group_permission} from "../state/permissions.ts";
+import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 
@@ -90,7 +90,10 @@ export function jitsi_server_url(data: SettingsData, video_call_id?: string): UR
     return url;
 }
 
-type CallsState = Pick<AppState, "settings_data" | "users" | "user_groups" | "current_user_id">;
+type CallsState = Pick<
+    AppState,
+    "settings_data" | "realm" | "users" | "user_groups" | "current_user_id"
+>;
 
 // Everyone may create calls on servers without the setting, which is
 // new in feature level 533.
@@ -100,7 +103,10 @@ function can_create_call_links(state: CallsState): boolean {
         "realm_can_create_calls_group",
         group_setting_value_schema,
     );
-    return group === undefined || has_group_permission(state, group, true);
+    return (
+        group === undefined ||
+        user_has_permission_for_group_setting(group, "can_create_calls_group", "realm", state)
+    );
 }
 
 export function show_video_call_button(state: CallsState): boolean {

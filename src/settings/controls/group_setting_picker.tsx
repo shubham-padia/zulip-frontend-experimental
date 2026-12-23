@@ -8,10 +8,10 @@ import "./group_setting_picker.css";
 import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
 
+import type {GroupPermissionSettingConfig} from "../../api/register.ts";
 import {MemberPillInput} from "../../pills/member_pill_input.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
-import type {PermissionSettingConfig} from "../realm_settings_data.ts";
 import {
     get_group_setting_suggestions,
     pills_from_value,
@@ -24,7 +24,7 @@ export function GroupSettingPicker(props: {
     label: string;
     value: GroupSettingValue;
     on_change: (value: GroupSettingValue) => void;
-    config: PermissionSettingConfig;
+    config: GroupPermissionSettingConfig;
     disabled?: boolean;
     // Shown while the picker is empty.
     placeholder: string;

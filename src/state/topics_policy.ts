@@ -2,7 +2,7 @@
 // zulip/zulip's web/src/stream_data.ts (Apache-2.0).
 
 import type {GroupsState} from "./permissions.ts";
-import {has_group_permission} from "./permissions.ts";
+import {user_has_permission_for_group_setting} from "./permissions.ts";
 import type {AppState, Channel, ChannelInfo, Realm} from "./types.ts";
 
 function channel_topics_policy(
@@ -29,7 +29,12 @@ export function can_create_new_topics_in_channel(
     state: GroupsState,
     channel: ChannelInfo,
 ): boolean {
-    return has_group_permission(state, channel.can_create_topic_group, true);
+    return user_has_permission_for_group_setting(
+        channel.can_create_topic_group,
+        "can_create_topic_group",
+        "stream",
+        state,
+    );
 }
 
 export type TopicsPolicyState = GroupsState & Pick<AppState, "realm" | "topics">;

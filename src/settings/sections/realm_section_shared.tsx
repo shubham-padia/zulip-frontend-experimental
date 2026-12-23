@@ -11,6 +11,7 @@ import * as z from "zod/mini";
 import type {Params} from "../../api/client.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {get_group_permission_setting_config} from "../../state/group_permission_settings.ts";
 import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
 import {update_realm} from "../api/realm.ts";
@@ -20,7 +21,6 @@ import {SaveDiscardButtons} from "../pending_changes.tsx";
 import type {TimeLimitInput} from "../realm_settings_data.ts";
 import {
     empty_group_setting_placeholder,
-    get_realm_permission_config,
     group_setting_value_schema,
     normalize_group_setting_value,
 } from "../realm_settings_data.ts";
@@ -228,7 +228,9 @@ export function GroupSettingField(props: {
 }): JSX.Element {
     const {state} = use_app();
     const id = createUniqueId();
-    const config = createMemo(() => get_realm_permission_config(state.settings_data, props.name));
+    const config = createMemo(() =>
+        get_group_permission_setting_config(props.name, "realm", state),
+    );
     return (
         <Show when={config()}>
             {(setting_config) => (
