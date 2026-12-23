@@ -86,7 +86,7 @@
     }
 }
 
-/* A tab's table, ruled as the keyboard shortcuts list. */
+/* The tables of the tabs. */
 
 .info-overlay-table {
     width: 100%;
@@ -94,7 +94,7 @@
     table-layout: fixed;
     font-size: calc(var(--scaled-px) * 14);
 
-    & th {
+    & :is(th, caption) {
         padding: 8px 4px 4px;
         font-size: var(--font-size-sidebar-heading);
         font-weight: var(--font-weight-sidebar-heading);

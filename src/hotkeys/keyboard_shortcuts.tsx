@@ -2,6 +2,7 @@
 // keyboard_shortcuts.hbs (Apache-2.0). It lists the shortcuts this
 // client has, and links to the help center's page on them.
 
+import "../help/info_overlay.css";
 import "./keyboard_shortcuts.css";
 
 import type {JSX} from "@solidjs/web";
@@ -372,14 +373,12 @@ export function KeyboardShortcutsList(): JSX.Element {
         <div class="keyboard-shortcuts-sections">
             <For each={sections}>
                 {(section) => (
-                    <table class="keyboard-shortcuts-table">
-                        <caption class="keyboard-shortcuts-section-title">
-                            {section.title()}
-                        </caption>
+                    <table class="info-overlay-table keyboard-shortcuts-table">
+                        <caption>{section.title()}</caption>
                         <tbody>
                             <For each={section.shortcuts}>
                                 {(shortcut) => (
-                                    <tr class="keyboard-shortcuts-row">
+                                    <tr class="info-overlay-table-row keyboard-shortcuts-row">
                                         <td class="keyboard-shortcuts-description">
                                             {shortcut.description()}
                                         </td>
