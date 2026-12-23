@@ -1,6 +1,6 @@
 import {afterEach, expect, it, vi} from "vitest";
 
-import {escape_html, escape_regexp, parse_json, same_ids, sha256_hash} from "../src/util.ts";
+import {clamp, escape_html, escape_regexp, parse_json, same_ids, sha256_hash} from "../src/util.ts";
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -11,6 +11,12 @@ it("compares lists of ids in order", () => {
     expect(same_ids([1, 2], [1, 2])).toBe(true);
     expect(same_ids([1, 2], [2, 1])).toBe(false);
     expect(same_ids([1], [1, 2])).toBe(false);
+});
+
+it("keeps a number within a range", () => {
+    expect(clamp(5, 0, 10)).toBe(5);
+    expect(clamp(-5, 0, 10)).toBe(0);
+    expect(clamp(15, 0, 10)).toBe(10);
 });
 
 it("escapes text for HTML", () => {

@@ -6,6 +6,11 @@ export function same_ids(a: readonly number[], b: readonly number[]): boolean {
     return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
+// The value, or the nearest end of the range it is outside of.
+export function clamp(value: number, min: number, max: number): number {
+    return Math.max(min, Math.min(value, max));
+}
+
 // As lodash's _.escape, which Zulip uses to escape text in HTML.
 export function escape_html(text: string): string {
     return text

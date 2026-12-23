@@ -3,6 +3,8 @@
 // other side when it does not fit there, and shifted to stay in the
 // window.
 
+import {clamp} from "../util.ts";
+
 export type TooltipPlacement = "top" | "bottom" | "left" | "right";
 
 export type Rect = {left: number; top: number; right: number; bottom: number};
@@ -26,10 +28,6 @@ export const mirrored_side: Record<TooltipPlacement, TooltipPlacement> = {
     left: "right",
     right: "left",
 };
-
-function clamp(value: number, min: number, max: number): number {
-    return Math.max(min, Math.min(value, max));
-}
 
 function place_on(
     side: TooltipPlacement,
