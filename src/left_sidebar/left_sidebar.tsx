@@ -41,7 +41,6 @@ import {create_collapsed_sections} from "./collapsed_sections.ts";
 import {use_current_row_glide} from "./current_row_glide.ts";
 import {active_conversation_key, get_dm_list} from "./dm_list_data.ts";
 import {DmListSection, DmSection} from "./dm_section.tsx";
-import {FilterClearButton} from "./filter_clear_button.tsx";
 import "./left_sidebar.css";
 import {
     AddChannelsButton,
@@ -53,6 +52,7 @@ import {get_sidebar_views, primary_condensed_views} from "./navigation_views.ts"
 import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {open_clicked_channel} from "./open_clicked_channel.ts";
 import {create_row_cursor} from "./row_cursor.ts";
+import {SidebarFilter} from "./sidebar_filter.tsx";
 import {sidebar_narrow, sidebar_narrow_view} from "./sidebar_narrow.ts";
 import {use_stuck_headings} from "./stuck_headings.ts";
 import type {TopicMenuHook} from "./topic_list.tsx";
@@ -78,6 +78,29 @@ const view_hashes: [BuiltInView, string[]][] = [
     ["scheduled", ["#scheduled"]],
     ["reminders", ["#reminders"]],
 ];
+
+// The buttons beside the heading of a section of channels. As in
+// Zulip, browsing channels is beside the last one, and each folder's.
+function ChannelSectionActions(props: {
+    folder_id: number | undefined;
+    is_last: boolean;
+}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <>
+            <Show
+                when={
+                    props.is_last || (props.folder_id !== undefined && can_create_channels(state))
+                }
+            >
+                <BrowseChannelsButton folder_id={props.folder_id} />
+            </Show>
+            <Show when={props.folder_id}>
+                {(folder_id) => <FolderMenuButton folder_id={folder_id()} />}
+            </Show>
+        </>
+    );
+}
 
 // Takes the current narrow, or undefined in a view that is not a
 // narrow, and the location's hash, which names such views.
@@ -490,47 +513,21 @@ export function LeftSidebar(props: {
                     class="left-sidebar-top"
                     hidden={dms_zoomed() || zoomed_channel() !== undefined}
                 >
-                    <label class="left-sidebar-filter">
-                        <SearchIcon class="left-sidebar-filter-icon" />
-                        <input
-                            ref={(element) => {
-                                filter_input = element;
-                            }}
-                            type="text"
-                            class="left-sidebar-filter-input"
-                            placeholder={$t({defaultMessage: "Filter"})}
-                            aria-label={$t({defaultMessage: "Filter left sidebar"})}
-                            data-tooltip={$t({defaultMessage: "Filter left sidebar"})}
-                            data-tooltip-hotkey="Q"
-                            autocomplete="off"
-                            value={search_text()}
-                            onInput={(event) => {
-                                set_search_text(event.currentTarget.value);
-                            }}
-                            onFocus={() => {
-                                cursor.reset(search_term() !== "");
-                            }}
-                            onBlur={cursor.clear}
-                            onKeyDown={(event) => {
-                                // As in Zulip, Esc clears the filter and
-                                // leaves it.
-                                if (!cursor.handle_key(event) && event.key === "Escape") {
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                    set_search_text("");
-                                    event.currentTarget.blur();
-                                }
-                            }}
-                        />
-                        <Show when={search_text() !== ""}>
-                            <FilterClearButton
-                                on_clear={() => {
-                                    set_search_text("");
-                                    filter_input?.focus();
-                                }}
-                            />
-                        </Show>
-                    </label>
+                    <SidebarFilter
+                        input_ref={(element) => {
+                            filter_input = element;
+                        }}
+                        placeholder={$t({defaultMessage: "Filter"})}
+                        label={$t({defaultMessage: "Filter left sidebar"})}
+                        hotkey="Q"
+                        text={search_text()}
+                        on_input={set_search_text}
+                        on_focus={() => {
+                            cursor.reset(search_term() !== "");
+                        }}
+                        on_blur={cursor.clear}
+                        handle_key={cursor.handle_key}
+                    />
                     <Show when={!state.is_spectator}>
                         <AddChannelsButton />
                         <LeftSidebarMenuButton set_all_collapsed={collapsed_sections.set_all} />
@@ -672,29 +669,14 @@ export function LeftSidebar(props: {
                                                     );
                                                 }}
                                                 is_searching={search_term() !== ""}
-                                                // As in Zulip, beside the last channels
-                                                // heading, and each folder's.
                                                 action={
                                                     <Show when={!state.is_spectator}>
-                                                        <Show
-                                                            when={
-                                                                index() === sections().length - 1 ||
-                                                                (folder_id_of(section()) !==
-                                                                    undefined &&
-                                                                    can_create_channels(state))
+                                                        <ChannelSectionActions
+                                                            folder_id={folder_id_of(section())}
+                                                            is_last={
+                                                                index() === sections().length - 1
                                                             }
-                                                        >
-                                                            <BrowseChannelsButton
-                                                                folder_id={folder_id_of(section())}
-                                                            />
-                                                        </Show>
-                                                        <Show when={folder_id_of(section())}>
-                                                            {(folder_id) => (
-                                                                <FolderMenuButton
-                                                                    folder_id={folder_id()}
-                                                                />
-                                                            )}
-                                                        </Show>
+                                                        />
                                                     </Show>
                                                 }
                                             />

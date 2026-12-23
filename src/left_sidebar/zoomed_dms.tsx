@@ -6,7 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {ArrowLeftIcon, CloseIcon, SearchIcon} from "../icons.tsx";
+import {ArrowLeftIcon, CloseIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
@@ -15,8 +15,8 @@ import {shared_unread_counts} from "../state/unread_counts.ts";
 import {active_conversation_key, get_dm_list} from "./dm_list_data.ts";
 import {DmRow} from "./dm_row.tsx";
 import {DmSectionActions, dm_feed_hash} from "./dm_section_actions.tsx";
-import {FilterClearButton} from "./filter_clear_button.tsx";
 import "./left_sidebar.css";
+import {SidebarFilter} from "./sidebar_filter.tsx";
 
 export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => void}): JSX.Element {
     const {state} = use_app();
@@ -72,6 +72,24 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
         set_cursor({active: true, key: next?.key, visible: true});
     }
 
+    // Gives whether the key was one that the list handles.
+    function handle_filter_key(event: KeyboardEvent): boolean {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            move_cursor(event.key === "ArrowDown" ? 1 : -1);
+            return true;
+        }
+        if (event.key !== "Enter") {
+            return false;
+        }
+        const item = dm_list().items.find((dm) => dm.key === cursor_key());
+        if (item !== undefined) {
+            event.preventDefault();
+            open_narrow(state, {kind: "dm", user_ids: item.user_ids});
+        }
+        return true;
+    }
+
     return (
         <div class="left-sidebar-zoomed">
             <button
@@ -95,68 +113,24 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
                 <DmSectionActions narrow={props.narrow} />
             </h2>
             <div class="left-sidebar-top left-sidebar-zoomed-top">
-                <label class="left-sidebar-filter">
-                    <SearchIcon class="left-sidebar-filter-icon" />
-                    <input
-                        ref={(element) => {
-                            filter_input = element;
-                        }}
-                        type="text"
-                        class="left-sidebar-filter-input left-sidebar-dm-filter-input"
-                        placeholder={$t({defaultMessage: "Filter direct messages"})}
-                        aria-label={$t({defaultMessage: "Filter direct messages"})}
-                        autocomplete="off"
-                        value={filter_text()}
-                        onFocus={(event) => {
-                            reset_cursor(event.currentTarget.value);
-                        }}
-                        onBlur={() => {
-                            set_cursor({active: false, key: undefined, visible: false});
-                        }}
-                        onInput={(event) => {
-                            set_filter_text(event.currentTarget.value);
-                            reset_cursor(event.currentTarget.value);
-                        }}
-                        onKeyDown={(event) => {
-                            switch (event.key) {
-                                case "ArrowDown":
-                                case "ArrowUp":
-                                    event.preventDefault();
-                                    move_cursor(event.key === "ArrowDown" ? 1 : -1);
-                                    return;
-                                case "Enter": {
-                                    const item = dm_list().items.find(
-                                        (dm) => dm.key === cursor_key(),
-                                    );
-                                    if (item !== undefined) {
-                                        event.preventDefault();
-                                        open_narrow(state, {
-                                            kind: "dm",
-                                            user_ids: item.user_ids,
-                                        });
-                                    }
-                                    return;
-                                }
-                                case "Escape":
-                                    // As in Zulip, Esc clears the
-                                    // filter and leaves it.
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                    set_filter_text("");
-                                    event.currentTarget.blur();
-                            }
-                        }}
-                    />
-                    <Show when={filter_text() !== ""}>
-                        <FilterClearButton
-                            on_clear={() => {
-                                set_filter_text("");
-                                filter_input?.focus();
-                                reset_cursor("");
-                            }}
-                        />
-                    </Show>
-                </label>
+                <SidebarFilter
+                    input_ref={(element) => {
+                        filter_input = element;
+                    }}
+                    class="left-sidebar-dm-filter-input"
+                    placeholder={$t({defaultMessage: "Filter direct messages"})}
+                    label={$t({defaultMessage: "Filter direct messages"})}
+                    text={filter_text()}
+                    on_input={(text) => {
+                        set_filter_text(text);
+                        reset_cursor(text);
+                    }}
+                    on_focus={reset_cursor}
+                    on_blur={() => {
+                        set_cursor({active: false, key: undefined, visible: false});
+                    }}
+                    handle_key={handle_filter_key}
+                />
             </div>
             <div class="left-sidebar-scroll left-sidebar-zoomed-scroll">
                 <ul class="left-sidebar-list">
