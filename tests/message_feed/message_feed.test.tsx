@@ -758,6 +758,35 @@ it("offers the next unread conversation at the end of one", async () => {
     window.location.hash = "";
 });
 
+it("does not offer the next conversation above messages that the user missed", async () => {
+    const topic: Narrow = {kind: "topic", channel_id: 1, topic: "lunch"};
+    const state = make_feed_state(topic, [make_channel_message({id: 1})]);
+    state.channels[1] = make_channel({stream_id: 1, name: "Denmark"});
+    state.topics = {
+        1: [
+            {topic: "lunch", max_message_id: 1},
+            {topic: "dinner", max_message_id: 50},
+        ],
+    };
+    add_unread(state, 50, {stream_id: 1, topic: "dinner"});
+    const app = render_with_app(() => <MessageFeed narrow={topic} />, {state});
+    await settle();
+    const is_shown = (): boolean =>
+        app.container.querySelector(".scroll-to-bottom-button-shown") !== null;
+    expect(is_shown()).toBe(true);
+
+    // The computer slept, and the client registered again.
+    app.update((draft) => {
+        draft.messages[2] = make_channel_message({id: 2});
+        const narrow_messages = draft.narrows[narrow_key(topic)]!;
+        narrow_messages.message_ids.push(2);
+        narrow_messages.caught_up_from_id = 1;
+    });
+    await settle();
+    expect(is_shown()).toBe(false);
+    app.dispose();
+});
+
 it("keeps the arrow to the next conversation while a conversation loads", async () => {
     window.location.hash = "";
     const lunch: Narrow = {kind: "topic", channel_id: 1, topic: "lunch"};
