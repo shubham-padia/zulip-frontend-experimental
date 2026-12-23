@@ -12,6 +12,7 @@ import type {Params} from "../../api/client.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {get_group_permission_setting_config} from "../../state/group_permission_settings.ts";
+import {normalize_group_setting_value} from "../../state/group_setting_value.ts";
 import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
 import {update_realm} from "../api/realm.ts";
@@ -22,7 +23,6 @@ import type {TimeLimitInput} from "../realm_settings_data.ts";
 import {
     empty_group_setting_placeholder,
     group_setting_value_schema,
-    normalize_group_setting_value,
 } from "../realm_settings_data.ts";
 import type {SelectOption} from "../settings_controls.tsx";
 import {

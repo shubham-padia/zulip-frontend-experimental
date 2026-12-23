@@ -124,44 +124,6 @@ export function replace_group_with_members(
     };
 }
 
-export function selection_from_setting_value(
-    state: GroupsState,
-    value: GroupSettingValue,
-): MemberSelection {
-    if (typeof value !== "number") {
-        return {user_ids: [...value.direct_members], group_ids: [...value.direct_subgroups]};
-    }
-    // Nobody is an empty setting.
-    return state.user_groups[value]?.name === "role:nobody"
-        ? {user_ids: [], group_ids: []}
-        : {user_ids: [], group_ids: [value]};
-}
-
-// As the web app's get_group_setting_widget_value: one group alone is
-// the group's id, and an empty setting is the group of nobody.
-export function setting_value_from_selection(
-    state: GroupsState,
-    selection: MemberSelection,
-): GroupSettingValue {
-    const [group_id] = selection.group_ids;
-    if (selection.user_ids.length === 0 && selection.group_ids.length <= 1) {
-        return group_id ?? get_user_group_from_name("role:nobody", state)?.id ?? 0;
-    }
-    return {direct_members: selection.user_ids, direct_subgroups: selection.group_ids};
-}
-
-export function same_setting_value(a: GroupSettingValue, b: GroupSettingValue): boolean {
-    if (typeof a === "number" || typeof b === "number") {
-        return a === b;
-    }
-    const same_ids = (x: number[], y: number[]): boolean =>
-        x.length === y.length && x.every((id) => y.includes(id));
-    return (
-        same_ids(a.direct_members, b.direct_members) &&
-        same_ids(a.direct_subgroups, b.direct_subgroups)
-    );
-}
-
 // The value of a setting for a new group: the creator, or a system
 // group.
 export function default_setting_value(

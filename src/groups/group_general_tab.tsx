@@ -12,9 +12,9 @@ import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
 import {SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
+import {normalize_group_setting_value} from "../state/group_setting_value.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 
-import {same_setting_value} from "./browse_groups.ts";
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
 import {GroupPermissionFields} from "./group_permission_fields.tsx";
 import {can_manage_user_group, group_permission_settings} from "./group_permissions.ts";
@@ -24,8 +24,10 @@ export function GroupGeneralTab(props: {group: UserGroup}): JSX.Element {
     const can_manage = (): boolean => can_manage_user_group(state, props.group);
     const pending = create_pending_changes("general");
     const texts = create_picker_texts();
+    const server_value = (setting: GroupPermissionSetting): GroupSettingValue =>
+        normalize_group_setting_value(props.group[setting], state);
     const value_of = (setting: GroupPermissionSetting): GroupSettingValue =>
-        pending.value(setting, () => props.group[setting], group_setting_value_schema);
+        pending.value(setting, () => server_value(setting), group_setting_value_schema);
     const values = (): GroupPermissionValues => ({
         can_manage_group: value_of("can_manage_group"),
         can_mention_group: value_of("can_mention_group"),
@@ -37,11 +39,11 @@ export function GroupGeneralTab(props: {group: UserGroup}): JSX.Element {
     async function save(): Promise<void> {
         await actions.update_user_group(props.group.id, {
             permissions: group_permission_settings
-                .filter((setting) => !same_setting_value(value_of(setting), props.group[setting]))
+                .filter((setting) => Object.hasOwn(pending.changes(), setting))
                 .map((setting) => ({
                     setting,
                     new_value: value_of(setting),
-                    old_value: props.group[setting],
+                    old_value: server_value(setting),
                 })),
         });
     }
@@ -75,12 +77,7 @@ export function GroupGeneralTab(props: {group: UserGroup}): JSX.Element {
                             texts.on_text_change(setting)(has_text);
                         }}
                         on_change={(setting, value) => {
-                            const server_value = props.group[setting];
-                            pending.set(
-                                setting,
-                                same_setting_value(value, server_value) ? server_value : value,
-                                server_value,
-                            );
+                            pending.set(setting, value, server_value(setting));
                         }}
                     />
                 </SettingsSubsection>

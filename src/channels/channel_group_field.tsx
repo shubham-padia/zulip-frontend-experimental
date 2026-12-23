@@ -8,10 +8,10 @@ import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
 import type {PickerTexts} from "../settings/controls/picker_texts.ts";
 import type {PendingChanges} from "../settings/pending_changes.tsx";
-import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
 import {SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
+import {normalize_group_setting_value} from "../state/group_setting_value.ts";
 import type {ChannelInfo, GroupSettingValue} from "../state/types.ts";
 
 import {can_change_permissions_requiring_metadata_access} from "./channel_permissions.ts";
