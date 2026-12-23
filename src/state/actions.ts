@@ -2,15 +2,6 @@
 // app's message_fetch.ts, echo.ts, message_flags.ts and
 // reactions.ts (Apache-2.0).
 
-import {untrack} from "solid-js";
-
-import {
-    create_channel,
-    get_channel_subscribers,
-    subscribe_to_channel,
-    unsubscribe_from_channel,
-    update_subscription_property,
-} from "../api/channels.ts";
 import {create_invite_link, send_invites} from "../api/invites.ts";
 import {
     get_message_location,
@@ -28,7 +19,6 @@ import {upload_file} from "../api/resumable_upload.ts";
 import * as saved_snippets_api from "../api/saved_snippets.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
 import {create_scheduled_message, delete_scheduled_message} from "../api/scheduled_messages.ts";
-import type {ServerEvent} from "../api/server_events.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
 import {get_thumbnail_status} from "../api/uploads.ts";
@@ -38,15 +28,14 @@ import {
     update_user_group,
     update_user_group_membership,
 } from "../api/user_groups.ts";
-import {update_user_topic} from "../api/user_topics.ts";
 import {update_muted_user, update_status} from "../api/users.ts";
 import {save_spectator_setting} from "../storage/spectator_settings_storage.ts";
 
 import type {ActionContext, DataActions} from "./action_types.ts";
+import {create_channel_actions} from "./channel_actions.ts";
 import {get_channel_info} from "./channel_info.ts";
-import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {create_echo} from "./echo_changes.ts";
-import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
+import {user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {create_message_edit} from "./message_edit.ts";
 import {create_message_fetch} from "./message_fetch.ts";
 import {create_message_flags} from "./message_flags.ts";
@@ -56,7 +45,6 @@ import {narrow_terms} from "./narrow_filter.ts";
 import {create_people_actions} from "./people_actions.ts";
 import {create_reactions} from "./reactions.ts";
 import {create_recent_view_fetch} from "./recent_view_fetch.ts";
-import {retry_in_background} from "./retry.ts";
 import {apply_spectator_setting} from "./spectator_settings.ts";
 import {create_topic_fetch} from "./topic_fetch.ts";
 import type {AppState, MessageRecipient, UserSettings} from "./types.ts";
@@ -65,7 +53,6 @@ import {
     channel_default_view_code,
     stream_unreads_count_display_policy_code,
 } from "./user_settings.ts";
-import {get_visibility_policy, visibility_policy_number} from "./user_topics.ts";
 
 function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"] {
     return to.kind === "channel"
@@ -75,80 +62,6 @@ function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"
 
 export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
-
-    // The requests for channels' subscribers under way, by channel
-    // id, for whoever asks meanwhile to wait for too.
-    const subscriber_loads = new Map<number, Promise<void>>();
-
-    async function fetch_channel_subscribers(channel_id: number): Promise<void> {
-        update((draft) => {
-            draft.channel_subscribers[channel_id] = {status: "loading", subscribed: {}};
-        });
-        try {
-            const user_ids = await get_channel_subscribers(account, channel_id, signal);
-            update((draft) => {
-                // Gone if a new register replaced the state.
-                const subscribers = draft.channel_subscribers[channel_id];
-                if (subscribers !== undefined) {
-                    set_channel_subscribers(subscribers, user_ids);
-                }
-            });
-        } catch (error) {
-            update((draft) => {
-                const subscribers = draft.channel_subscribers[channel_id];
-                if (subscribers !== undefined) {
-                    subscribers.status = "failed";
-                }
-            });
-            throw error;
-        }
-    }
-
-    async function load_channel_subscribers(channel_id: number): Promise<void> {
-        // Callers start this from an effect; the check is not a
-        // dependency of theirs.
-        const existing = untrack(() => state.channel_subscribers[channel_id]);
-        if (existing?.status === "loaded") {
-            return;
-        }
-        // None is of use if a new register replaced the state.
-        const loading = existing === undefined ? undefined : subscriber_loads.get(channel_id);
-        const load = loading ?? fetch_channel_subscribers(channel_id);
-        subscriber_loads.set(channel_id, load);
-        try {
-            await load;
-        } finally {
-            if (subscriber_loads.get(channel_id) === load) {
-                subscriber_loads.delete(channel_id);
-            }
-        }
-    }
-
-    // The channels whose subscribers are asked for again until they
-    // load.
-    const subscriber_retries = new Set<number>();
-
-    // As the web app's peer_data.ts, which goes on asking for a
-    // channel's subscribers. What shows them tells meanwhile that
-    // they failed to load.
-    async function retry_channel_subscribers(
-        first_error: unknown,
-        channel_id: number,
-    ): Promise<void> {
-        if (subscriber_retries.has(channel_id)) {
-            return;
-        }
-        subscriber_retries.add(channel_id);
-        await retry_in_background({
-            first_error,
-            async request() {
-                await load_channel_subscribers(channel_id);
-            },
-            is_wanted: () => state.channel_subscribers[channel_id]?.status === "failed",
-            signal,
-        });
-        subscriber_retries.delete(channel_id);
-    }
 
     // Settles once the settings changed so far are saved or refused.
     let settings_requests: Promise<unknown> = Promise.resolve();
@@ -198,7 +111,7 @@ export function create_actions(context: ActionContext): DataActions {
     const {refresh_narrow_in_background} = message_fetch;
     const unread_ops = create_unread_ops(context);
     const echo = create_echo(context, refresh_narrow_in_background);
-    const {with_echo, echo_events} = echo;
+    const {with_echo} = echo;
 
     const actions: DataActions = {
         ...create_people_actions(context),
@@ -211,6 +124,7 @@ export function create_actions(context: ActionContext): DataActions {
         ...create_message_flags(context, echo, unread_ops),
         ...create_message_edit(context, echo, message_fetch),
         ...create_reactions(context),
+        ...create_channel_actions(context, echo),
 
         carry_over(new_state) {
             message_fetch.keep_shown_narrow(new_state);
@@ -245,45 +159,6 @@ export function create_actions(context: ActionContext): DataActions {
 
         async delete_reminder(id) {
             await delete_reminder(account, id, signal);
-        },
-
-        async set_topic_visibility_policy(channel_id, topic, policy) {
-            const event_for = (visibility_policy: number): ServerEvent => ({
-                id: -1,
-                type: "user_topic",
-                stream_id: channel_id,
-                topic_name: topic,
-                last_updated: Math.floor(Date.now() / 1000),
-                visibility_policy,
-            });
-            const visibility_policy = visibility_policy_number(policy);
-            const previous = visibility_policy_number(
-                get_visibility_policy(state, channel_id, topic),
-            );
-            await echo_events([event_for(visibility_policy)], [event_for(previous)], async () =>
-                update_user_topic({
-                    account,
-                    stream_id: channel_id,
-                    topic,
-                    visibility_policy,
-                    signal,
-                }),
-            );
-        },
-
-        async set_subscription_property(channel_id, change) {
-            const event_for = (value: unknown): ServerEvent => ({
-                id: -1,
-                type: "subscription",
-                op: "update",
-                stream_id: channel_id,
-                property: change.property,
-                value,
-            });
-            const previous = state.channels[channel_id]?.[change.property];
-            await echo_events([event_for(change.value)], [event_for(previous)], async () =>
-                update_subscription_property(account, channel_id, change, signal),
-            );
         },
 
         async set_user_muted(user_id, muted) {
@@ -335,43 +210,6 @@ export function create_actions(context: ActionContext): DataActions {
                     signal,
                 );
             }
-        },
-
-        async load_channel_subscribers(channel_id) {
-            try {
-                await load_channel_subscribers(channel_id);
-            } catch (error) {
-                void retry_channel_subscribers(error, channel_id);
-                throw error;
-            }
-        },
-
-        // As the web app's stream_settings_components.ts, by the
-        // channel's name, which the API takes.
-        async subscribe_to_channel(channel_id) {
-            const channel =
-                state.unsubscribed_channels[channel_id] ?? state.archived_channels[channel_id];
-            if (channel !== undefined && !is_subscribed_channel(channel)) {
-                await subscribe_to_channel(account, channel.name, signal);
-            }
-        },
-
-        async subscribe_users_to_channel(channel_id, user_ids) {
-            const channel = get_channel_info(state, channel_id);
-            if (channel !== undefined) {
-                await subscribe_to_channel(account, channel.name, signal, user_ids);
-            }
-        },
-
-        async unsubscribe_from_channel(channel_id) {
-            const channel = state.channels[channel_id] ?? state.archived_channels[channel_id];
-            if (channel !== undefined && is_subscribed_channel(channel)) {
-                await unsubscribe_from_channel(account, channel.name, signal);
-            }
-        },
-
-        async create_channel(channel) {
-            await create_channel(account, channel, signal);
         },
 
         async create_user_group(group) {
