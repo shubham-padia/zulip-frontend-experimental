@@ -12,7 +12,7 @@ import {For, Show, createMemo, createSignal} from "solid-js";
 import {UserError} from "../../api/error_text.ts";
 import {ChannelTile} from "../../channels/channel_tile.tsx";
 import {$t} from "../../i18n.ts";
-import {CloseIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
+import {CloseIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {
@@ -25,9 +25,9 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
-import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {error_message} from "../save_status.tsx";
-import {SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
+import {SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {AdminOnlyBanner} from "./realm_section_shared.tsx";
@@ -178,15 +178,12 @@ export function DefaultChannelsSettings(): JSX.Element {
                     label={$t({defaultMessage: "Filter default channels"})}
                 />
                 <Show when={is_admin()}>
-                    <SettingsButton
-                        variant="quiet"
-                        icon={<PlusIcon class="settings-button-icon" />}
+                    <SettingsAddButton
+                        text={$t({defaultMessage: "Add channel"})}
                         on_click={() => {
                             set_adding(true);
                         }}
-                    >
-                        {$t({defaultMessage: "Add channel"})}
-                    </SettingsButton>
+                    />
                 </Show>
             </SettingsListHeader>
             <SettingsTable

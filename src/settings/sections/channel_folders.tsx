@@ -16,7 +16,7 @@ import {ChannelTile} from "../../channels/channel_tile.tsx";
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {CloseIcon, FolderCogIcon, PlusIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
+import {CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
 import {CardButton} from "../../popovers/card_button.tsx";
 import {RenderedContent} from "../../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -32,7 +32,7 @@ import {
 import {channels_by_name, set_channel_folder} from "../api/channels.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SaveStatusIndicator, create_save_status, error_message} from "../save_status.tsx";
 import {
     SettingsButton,
@@ -460,15 +460,12 @@ export function ChannelFoldersSection(): JSX.Element {
                 <SettingsListHeader title={$t({defaultMessage: "Channel folders"})}>
                     <SaveStatusIndicator status={order_status.status()} />
                     <Show when={is_admin()}>
-                        <SettingsButton
-                            variant="quiet"
-                            icon={<PlusIcon class="settings-button-icon" />}
+                        <SettingsAddButton
+                            text={$t({defaultMessage: "Add a new channel folder"})}
                             on_click={() => {
                                 set_dialog({kind: "create"});
                             }}
-                        >
-                            {$t({defaultMessage: "Add a new channel folder"})}
-                        </SettingsButton>
+                        />
                     </Show>
                 </SettingsListHeader>
                 <SettingsTable

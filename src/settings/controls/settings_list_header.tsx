@@ -7,7 +7,9 @@ import type {JSX} from "@solidjs/web";
 import {Show, useContext} from "solid-js";
 
 import {HelpLink} from "../../controls/help_link.tsx";
+import {PlusIcon} from "../../icons.tsx";
 import {SectionPageContext} from "../section_page.ts";
+import {SettingsButton} from "../settings_controls.tsx";
 
 export function SettingsListHeader(props: {
     // Undefined where tabs beside the filters name the list. Left out
@@ -33,5 +35,18 @@ export function SettingsListHeader(props: {
                 <div class="settings-list-header-controls">{props.children}</div>
             </Show>
         </div>
+    );
+}
+
+// The button in the title row that adds to the list.
+export function SettingsAddButton(props: {text: string; on_click: () => void}): JSX.Element {
+    return (
+        <SettingsButton
+            variant="quiet"
+            icon={<PlusIcon class="settings-button-icon" />}
+            on_click={props.on_click}
+        >
+            {props.text}
+        </SettingsButton>
     );
 }

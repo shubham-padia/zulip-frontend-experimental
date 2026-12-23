@@ -14,7 +14,7 @@ import {UserError} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
 import {use_server_emoji_data} from "../../emoji/use_emoji_data.ts";
 import {$t} from "../../i18n.ts";
-import {CircleAlertIcon, ImageIcon, PlusIcon, TrashIcon, UploadIcon} from "../../icons.tsx";
+import {CircleAlertIcon, ImageIcon, TrashIcon, UploadIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {AppState, RealmEmoji} from "../../state/types.ts";
@@ -34,7 +34,7 @@ import {
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, TaggedText, tag_marker} from "../controls/settings_list.tsx";
-import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {
     SettingsBanner,
@@ -329,15 +329,12 @@ export function EmojiSettings(): JSX.Element {
                     label={$t({defaultMessage: "Filter emoji"})}
                 />
                 <Show when={can_add_custom_emoji(state)}>
-                    <SettingsButton
-                        variant="quiet"
-                        icon={<PlusIcon class="settings-button-icon" />}
+                    <SettingsAddButton
+                        text={$t({defaultMessage: "Add a new emoji"})}
                         on_click={() => {
                             set_dialog({kind: "add"});
                         }}
-                    >
-                        {$t({defaultMessage: "Add a new emoji"})}
-                    </SettingsButton>
+                    />
                 </Show>
             </SettingsListHeader>
             <SettingsTable
