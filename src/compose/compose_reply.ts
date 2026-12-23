@@ -212,6 +212,14 @@ export async function quote_messages(options: QuoteOptions): Promise<void> {
     const {messages, state, compose} = options;
     const start = quote_start_options(messages, state, false);
     const snapshot = compose.snapshot();
+    // As the web app's get_textarea_to_quote, quotes that need no
+    // recipient go where the user wrote last.
+    const editor = start.content === undefined ? compose.last_editor() : undefined;
+    if (editor !== undefined) {
+        editor.insert_block(quoting_placeholder());
+        editor.replace(quoting_placeholder(), await get_quote(options, false));
+        return;
+    }
     if (start.content !== undefined) {
         compose.request({kind: "start", options: start});
     } else {
@@ -220,13 +228,21 @@ export async function quote_messages(options: QuoteOptions): Promise<void> {
         }
         compose.request({kind: "insert_block", text: quoting_placeholder()});
     }
-    await replace_placeholder_with_quote(options, false);
+    compose.request({
+        kind: "replace",
+        text: quoting_placeholder(),
+        replacement: await get_quote(options, false),
+    });
 }
 
 export async function forward_messages(options: QuoteOptions): Promise<void> {
     const {messages, state, compose} = options;
     compose.request({kind: "start", options: quote_start_options(messages, state, true)});
-    await replace_placeholder_with_quote(options, true);
+    compose.request({
+        kind: "replace",
+        text: quoting_placeholder(),
+        replacement: await get_quote(options, true),
+    });
 }
 
 // As the web app: waiting longer than this for the Markdown would feel
@@ -251,12 +267,8 @@ async function raw_contents_in_time(options: QuoteOptions): Promise<ReadonlyMap<
     }
 }
 
-async function replace_placeholder_with_quote(
-    options: QuoteOptions,
-    forward: boolean,
-): Promise<void> {
-    const {messages, state, compose, quote_markdown} = options;
-    const placeholder = quoting_placeholder();
+async function get_quote(options: QuoteOptions, forward: boolean): Promise<string> {
+    const {messages, state, quote_markdown} = options;
     const raw_contents =
         quote_markdown === undefined
             ? await raw_contents_in_time(options)
@@ -269,11 +281,7 @@ async function replace_placeholder_with_quote(
             raw_contents.get(message.id) ??
             paste_handler_converter(message.content, paste_context(state)),
     }));
-    compose.request({
-        kind: "replace",
-        text: placeholder,
-        replacement: quote_content(quoted, state, forward),
-    });
+    return quote_content(quoted, state, forward);
 }
 
 // As the user card's "Reply mentioning user": opens the box as a

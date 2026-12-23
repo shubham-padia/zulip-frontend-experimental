@@ -3,6 +3,7 @@
 // (Apache-2.0).
 
 import type {TextSelection} from "./compose_format.ts";
+import {replace_text} from "./compose_upload.ts";
 
 // As Zulip's common.has_mac_keyboard: whether Cmd rather than Ctrl
 // is the shortcut modifier.
@@ -85,6 +86,25 @@ export function apply_selection(
         }
     }
     textarea.setSelectionRange(result.start, result.end);
+}
+
+// Replaces the first copy of a text, such as an upload's placeholder
+// wherever the user moved it, without moving the focus. Returns whether
+// the text was there.
+export function replace_in_textarea(
+    textarea: HTMLTextAreaElement | undefined,
+    old_text: string,
+    new_text: string,
+): boolean {
+    if (textarea?.isConnected !== true) {
+        return false;
+    }
+    const result = replace_text(textarea_selection(textarea), old_text, new_text);
+    if (result === undefined) {
+        return false;
+    }
+    apply_selection(textarea, result, {focus: false});
+    return true;
 }
 
 // Handles Page Up and Page Down in a message's text, as in the web

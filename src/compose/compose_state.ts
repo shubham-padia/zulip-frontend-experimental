@@ -95,6 +95,14 @@ export type ComposeRequest =
     | {kind: "insert_inline"; text: string}
     | {kind: "replace"; text: string; replacement: string};
 
+// The form of a message being edited, for what goes into the field
+// that the user wrote in last.
+export type MessageEditor = {
+    insert_block: (text: string) => void;
+    replace: (text: string, replacement: string) => void;
+    toggle_preview: () => void;
+};
+
 // The topic an open compose box was addressed to before it moved.
 export type MovedFrom = {channel_id: number; topic: string};
 
@@ -179,6 +187,10 @@ export type ComposeController = {
     // The compose box takes requests until the returned function
     // runs.
     handle_requests: (handler: (request: ComposeRequest) => void) => () => void;
+    // The open edit form whose field had the focus after the compose
+    // box, if any, as Zulip's last_focused_compose_type_input.
+    last_editor: () => MessageEditor | undefined;
+    set_last_editor: (editor: MessageEditor | undefined) => void;
 };
 
 // Zulip saves only messages longer than this, unless forced.
@@ -224,6 +236,7 @@ function create_compose_controller(state: AppState): ComposeController {
     let has_unannounced_changes = false;
     const saved_as_draft_listeners = new Set<() => void>();
     let pending_request: ComposeRequest | undefined;
+    let last_editor: MessageEditor | undefined;
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({
         open,
@@ -661,6 +674,10 @@ function create_compose_controller(state: AppState): ComposeController {
             } else {
                 request_handler(request);
             }
+        },
+        last_editor: () => last_editor,
+        set_last_editor(editor) {
+            last_editor = editor;
         },
         handle_requests(handler) {
             request_handler = handler;

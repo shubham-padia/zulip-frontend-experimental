@@ -78,6 +78,7 @@ import {
     handle_page_key,
     has_mac_keyboard,
     is_after_code_fence,
+    replace_in_textarea,
     text_direction,
     textarea_selection,
 } from "./compose_textarea.ts";
@@ -367,17 +368,16 @@ export function ComposeBox(props: {
     // Replaces an upload's placeholder in the message, wherever the
     // user moved it, without moving the focus.
     function replace_placeholder(placeholder: string, replacement: string): boolean {
-        if (textarea === undefined || !textarea.isConnected) {
+        if (!replace_in_textarea(textarea, placeholder, replacement)) {
             return false;
         }
-        const result = replace_text(textarea_selection(textarea), placeholder, replacement);
-        if (result === undefined) {
-            return false;
-        }
-        apply_selection(textarea, result, {focus: false});
         // A quote can be taller than the box. Someone writing at the
         // end goes on seeing it, once the box has grown.
-        if (result.start === result.text.length && document.activeElement === textarea) {
+        if (
+            textarea !== undefined &&
+            textarea.selectionStart === textarea.value.length &&
+            document.activeElement === textarea
+        ) {
             flush();
             textarea.scrollTop = textarea.scrollHeight;
         }
@@ -709,6 +709,13 @@ export function ComposeBox(props: {
         priority: hotkey_priority.compose,
         while_typing: true,
         run(key) {
+            if (key === "Alt+P") {
+                const editor = compose.last_editor();
+                if (editor !== undefined) {
+                    editor.toggle_preview();
+                    return true;
+                }
+            }
             if (!open()) {
                 return false;
             }
@@ -1822,6 +1829,9 @@ export function ComposeBox(props: {
                                     update_typing(event.currentTarget.value);
                                     typeahead.on_input();
                                     banners.on_input();
+                                }}
+                                onFocus={() => {
+                                    compose.set_last_editor(undefined);
                                 }}
                                 onBlur={() => {
                                     typeahead.on_blur();
