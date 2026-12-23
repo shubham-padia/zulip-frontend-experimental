@@ -55,7 +55,7 @@ export function Modal(props: ModalProps): JSX.Element {
             ref={(element) => {
                 dialog = element;
             }}
-            class={props.class}
+            class={["page-colors", props.class]}
             aria-label={props.label}
             aria-labelledby={props.labelled_by}
             onCancel={(event) => {
