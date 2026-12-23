@@ -32,6 +32,27 @@ it("follows the users, and keeps those that did not change", () => {
     expect(read()).toBe(after);
 });
 
+it("follows people who join an organization that is not small", () => {
+    const user_ids = Array.from({length: 40}, (_unused, index) => index + 1);
+    const [state, set_state] = createStore(
+        make_app_state({
+            users: Object.fromEntries(
+                user_ids.map((user_id) => [user_id, make_user({user_id, full_name: "Someone"})]),
+            ),
+        }),
+    );
+    const read = (): ReturnType<typeof plain_users> => untrack(() => plain_users(state));
+    expect(Object.keys(read())).toHaveLength(40);
+    for (const user_id of [41, 42]) {
+        set_state((draft) => {
+            draft.users[user_id] = make_user({user_id, full_name: "Aaron"});
+        });
+        flush();
+        expect(Object.keys(read())).toHaveLength(user_id);
+        expect(read()[user_id]!.full_name).toBe("Aaron");
+    }
+});
+
 it("follows the rest of the state too", () => {
     const [state, set_state] = createStore(make_app_state());
     const combined = with_plain_users(state);
