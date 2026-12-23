@@ -30,9 +30,13 @@
     }
 }
 
-/* The bots table fits the content column without scrolling sideways: inner cells have 8px side padding, and the name,
-   email and owner columns share what role, bot type and actions
-   leave, truncated with an ellipsis. */
+/* In a list of bots, the mark after each name says nothing. */
+.settings-bots-table .person-cell .settings-user-pill-bot {
+    display: none;
+}
+
+/* The table fits the content column without scrolling sideways: the
+   owner takes a share, and the name what the others leave. */
 @container app (width >= 38.4em) {
     .settings-bots-table
         :is(.settings-table-header-cell, .settings-table-cell):not(
@@ -43,53 +47,27 @@
     }
 }
 
-.settings-bots-table .settings-bots-name-column {
-    width: 34%;
-}
-
-.settings-bots-table .settings-bots-email-column {
-    width: 20%;
+.settings-bots-table .person-cell {
+    width: 40%;
 }
 
 .settings-bots-table .settings-bots-owner-column {
-    width: 16%;
+    width: 26%;
 }
 
-/* The email, while its column has no room. */
-.settings-bots-email-line {
-    display: none;
-    overflow: hidden;
-    /* Below the name, after the picture. */
-    padding-inline-start: calc(8px + var(--scaled-px) * 24);
+.settings-bots-table
+    .settings-table-cell:is(
+        .settings-bots-role-column,
+        .settings-bots-owner-column,
+        .settings-bots-type-column
+    ) {
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
-    text-overflow: ellipsis;
-}
-
-/* Narrower windows show the bots' emails below their names, and as in
-   the web app, even narrower ones leave out the emails, and then the
-   bot types, so that the names, owners and actions fit. */
-@container app (66.133em <= width < 90em) {
-    .settings-bots-email-line {
-        display: block;
-    }
-
-    .settings-bots-table .settings-bots-name-column {
-        width: 42%;
-    }
-}
-
-@container app (width < 90em) {
-    .settings-bots-table .settings-bots-email-column {
-        display: none;
-    }
-
-    .settings-bots-table .settings-bots-owner-column {
-        width: 24%;
-    }
 }
 
 @container app (width < 38.4em) {
+    /* The second line has the role and the owner. */
+    .settings-bots-table .person-email,
     .settings-bots-table .settings-bots-type-column {
         display: none;
     }

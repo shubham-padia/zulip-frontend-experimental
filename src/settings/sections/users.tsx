@@ -200,7 +200,7 @@ function UserList(props: {
             second_sort: can_sort_by_email()
                 ? {label: $t({defaultMessage: "Email"}), sort: sort.column("email")}
                 : undefined,
-            class: "user-name-column",
+            class: "person-cell",
         },
         {
             label: $t({defaultMessage: "Role"}),
@@ -295,9 +295,9 @@ function UserList(props: {
                             ]}
                             onClick={open_card_of_row}
                         >
-                            <td class="settings-table-cell user-name-column">
+                            <td class="settings-table-cell person-cell">
                                 <SettingsUserPill user_id={user().user_id} />
-                                <div dir="ltr" class="user-row-email">
+                                <div dir="ltr" class="person-email">
                                     {user().delivery_email ?? $t({defaultMessage: "Email hidden"})}
                                 </div>
                             </td>
