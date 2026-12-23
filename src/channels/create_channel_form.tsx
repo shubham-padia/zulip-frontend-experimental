@@ -237,6 +237,9 @@ export function CreateChannelForm(props: {
                         <CreateChannelSubscribers
                             chosen={subscribers()}
                             on_text_change={texts.on_text_change("subscribers")}
+                            on_submit={() => {
+                                void submit();
+                            }}
                             disabled={is_busy()}
                             on_change={(chosen) => {
                                 set_subscribers(chosen);

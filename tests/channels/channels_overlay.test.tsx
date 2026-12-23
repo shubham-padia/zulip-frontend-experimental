@@ -581,7 +581,11 @@ describe("ChannelsOverlay", () => {
             submit(container);
             expect(subscribers()).toEqual(["Iago(you)", "Othello, the Moor of Venice"]);
 
-            submit(container);
+            // An Enter with nobody typed creates the channel.
+            container
+                .querySelector(".member-pill-input")!
+                .dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+            flush();
             expect(actions.calls).toEqual([
                 [
                     "create_channel",
