@@ -4,7 +4,8 @@ import solid from "@solidjs/vite-plugin";
 import type {HttpProxy, Plugin, ProxyOptions} from "vite";
 import {defineConfig} from "vitest/config";
 
-import {css_target} from "./tools/css_target.ts";
+import {css_minifier_options, css_target} from "./tools/css_target.ts";
+import {indexed_selectors} from "./tools/indexed_selectors.ts";
 import {server_pages} from "./tools/server_pages_plugin.ts";
 
 // The Zulip server that the dev server forwards API and media
@@ -120,7 +121,8 @@ const zulip_server_proxy: ProxyOptions = {
 };
 
 export default defineConfig({
-    plugins: [solid(), preload_app(), server_pages()],
+    plugins: [solid(), preload_app(), server_pages(), indexed_selectors()],
+    css: {lightningcss: css_minifier_options},
     build: {
         // One stylesheet, so that rules keep their order, which code
         // loaded later would change.
