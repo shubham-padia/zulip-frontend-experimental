@@ -202,6 +202,22 @@
     );
     --box-shadow-segmented-control-selected: 0 1px 3px
         light-dark(hsl(222deg 47% 11% / 12%), hsl(0deg 0% 0% / 35%));
+    /* The states of what has no surface of its own at rest, such as
+       icon buttons and sidebar rows: tints that read on the glass and
+       on the sheet alike, without borders or shadows. Focus is always
+       --focus-ring-outline. */
+    --color-background-quiet-hover: light-dark(
+        hsl(222deg 47% 11% / 5%),
+        hsl(222deg 40% 94% / 7%)
+    );
+    --color-background-quiet-pressed: light-dark(
+        hsl(222deg 47% 11% / 9%),
+        hsl(222deg 40% 94% / 12%)
+    );
+    --color-background-quiet-selected: light-dark(
+        hsl(223deg 100% 59% / 11%),
+        hsl(223deg 100% 72% / 16%)
+    );
     --color-background-selected-glass: light-dark(
         hsl(0deg 0% 100% / 90%),
         hsl(222deg 40% 94% / 11%)
@@ -394,10 +410,6 @@
         hsl(230deg 28% 11% / 90%)
     );
     --color-text-recipient-header: var(--color-text-default);
-    --color-background-recipient-header-control-hover: light-dark(
-        hsl(0deg 0% 100% / 70%),
-        hsl(222deg 40% 94% / 10%)
-    );
     --color-date: light-dark(hsl(228deg 19% 35%), hsl(225deg 16% 68%));
     --color-border-date-divider: var(--color-line);
 
