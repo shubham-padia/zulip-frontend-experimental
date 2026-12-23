@@ -25,6 +25,12 @@
     &:focus-within {
         background-color: var(--color-background-message-hover);
     }
+
+    /* The whole card shows that its message has the focus. */
+    &:has(> .scheduled-message-body:focus-visible) {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
 }
 
 .scheduled-message-to-channel {
@@ -137,7 +143,6 @@
     cursor: pointer;
 
     &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: -2px;
+        outline: 0;
     }
 }
