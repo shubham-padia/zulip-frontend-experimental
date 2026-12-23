@@ -11,6 +11,7 @@ import "./styles/high_contrast.css";
 import "./styles/print.css";
 import {install_dialog_focus_trap} from "./focus_trap.ts";
 import {set_language} from "./i18n.ts";
+import {install_keyboard_used} from "./keyboard_used.ts";
 import {install_mouse_drag} from "./mouse_drag.ts";
 import {page_ready} from "./page_ready.ts";
 import {signed_out_language} from "./storage/spectator_settings_storage.ts";
@@ -24,5 +25,6 @@ if (root === null) {
 }
 install_dialog_focus_trap(document);
 install_mouse_drag(document);
+install_keyboard_used(document);
 root.replaceChildren();
 render(() => <App />, root);
