@@ -31,9 +31,7 @@
     text-overflow: ellipsis;
 }
 
-/* A channel, or a channel and topic. As in Zulip's mobile apps, the topic says
-   more about the conversation, so the channel's name gives up its
-   room first. */
+/* A channel, or a channel and topic. */
 .narrow-title-channel,
 .narrow-title-conversation {
     display: flex;
@@ -43,12 +41,15 @@
     overflow: visible;
 }
 
+/* When the names of the channel and the topic don't fit, they share
+   the room, and the shorter one keeps what it needs. */
+.narrow-title-conversation {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
+}
+
 .narrow-title-channel-name {
-    /* Shrinking is weighted by width, and topics are often the
-       longer of the two. */
-    flex: 0 100 auto;
-    /* Room for a letter and the ellipsis. */
-    min-width: 2em;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -208,6 +209,7 @@
 @container navbar-title (width < 21.3333em) {
     /* 320px at 15px/1em */
     .narrow-title-conversation {
+        display: flex;
         flex-direction: column;
         align-items: flex-start;
         line-height: 1.2;
