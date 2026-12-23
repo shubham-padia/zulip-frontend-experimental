@@ -185,7 +185,7 @@ describe("GroupsOverlay", () => {
         visibility.value = "all";
         visibility.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
-        const filter = container.querySelector<HTMLInputElement>("input[type='search']")!;
+        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         type(filter, "hamlet");
         expect(rows(container)).toEqual(["hamletcharacters"]);
         type(filter, "");

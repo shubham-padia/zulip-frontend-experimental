@@ -15,8 +15,11 @@ export function FilterField(props: {
     value: string;
     placeholder: string;
     label: string;
-    class?: string;
+    class?: JSX.ClassValue;
+    input_class?: string | undefined;
+    input_ref?: ((element: HTMLInputElement) => void) | undefined;
     on_input: (value: string) => void;
+    on_enter?: (() => void) | undefined;
 }): JSX.Element {
     let input: HTMLInputElement | undefined;
     return (
@@ -25,9 +28,10 @@ export function FilterField(props: {
             <input
                 ref={(element) => {
                     input = element;
+                    props.input_ref?.(element);
                 }}
                 type="text"
-                class="filter-field-input"
+                class={["filter-field-input", props.input_class]}
                 data-nav-tool=""
                 value={props.value}
                 placeholder={props.placeholder}
@@ -35,6 +39,16 @@ export function FilterField(props: {
                 autocomplete="off"
                 onInput={(event) => {
                     props.on_input(event.currentTarget.value);
+                }}
+                onKeyDown={(event) => {
+                    if (
+                        props.on_enter !== undefined &&
+                        event.key === "Enter" &&
+                        !event.isComposing
+                    ) {
+                        event.preventDefault();
+                        props.on_enter();
+                    }
                 }}
             />
             <Show when={props.value !== ""}>

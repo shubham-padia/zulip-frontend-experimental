@@ -192,7 +192,7 @@ describe("PersonalBotsSection", () => {
         expect(cell_texts(container, 1)).toEqual(["Old bot"]);
         expect(container.querySelector("button[aria-label='Reactivate bot']")).not.toBeNull();
 
-        type_into(container.querySelector<HTMLInputElement>("input[type=search]")!, "zzz");
+        type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "zzz");
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "No bots match your current filter.",
         );

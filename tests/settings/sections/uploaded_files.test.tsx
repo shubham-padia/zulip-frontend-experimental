@@ -89,9 +89,9 @@ describe("UploadedFilesSection", () => {
         click(container.querySelector<HTMLButtonElement>(":scope th button")!);
         expect(cell_texts(container, 1)).toEqual(["photo.png", "notes.txt"]);
 
-        type_into(container.querySelector<HTMLInputElement>("input[type=search]")!, "PHO");
+        type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "PHO");
         expect(cell_texts(container, 1)).toEqual(["photo.png"]);
-        type_into(container.querySelector<HTMLInputElement>("input[type=search]")!, "zzz");
+        type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "zzz");
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "No uploaded files match your current filter.",
         );

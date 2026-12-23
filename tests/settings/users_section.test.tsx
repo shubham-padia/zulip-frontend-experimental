@@ -109,7 +109,7 @@ describe("UsersSection", () => {
         role_select.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
 
-        const filter = container.querySelector<HTMLInputElement>("input[type=search]")!;
+        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         filter.value = "hamlet@";
         filter.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
@@ -154,7 +154,8 @@ describe("UsersSection", () => {
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
         expect(names(rendered.container)).toEqual(["Old Timer"]);
         expect(rendered.container.textContent).not.toContain("Last active");
-        const filter = rendered.container.querySelector<HTMLInputElement>("input[type=search]")!;
+        const filter =
+            rendered.container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         const filter_by = (text: string): void => {
             filter.value = text;
             filter.dispatchEvent(new InputEvent("input", {bubbles: true}));
