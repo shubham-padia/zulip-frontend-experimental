@@ -591,7 +591,12 @@
 
 /* On the navy frame, which is dark in both themes. */
 .frame-colors {
-    --color-icon-behind: var(--color-background-frame);
+    /* About the frame's color halfway down the sidebar. */
+    --color-icon-behind: color-mix(
+        in srgb,
+        var(--color-background-frame-top) 60%,
+        var(--color-background-frame)
+    );
     --color-accent-text: hsl(208deg 100% 82%);
     --color-mention-text: hsl(44deg 100% 67%);
     --color-text-default: hsl(0deg 0% 100%);
