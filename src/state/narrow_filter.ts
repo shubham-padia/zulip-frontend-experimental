@@ -51,11 +51,15 @@ export function narrow_terms(narrow: Narrow, current_user_id: number): NarrowTer
     // The server takes a date as the fetch's anchor, not a term.
     return narrow.terms
         .filter((term) => term.operator !== "date")
-        .map((term) => ({
-            operator: term.operator,
-            operand: term.operand,
-            ...(term.negated && {negated: true}),
-        }));
+        .flatMap((term) => {
+            // The server takes one person per "dm-including" term.
+            const operands = term.operator === "dm-including" ? term.operand : [term.operand];
+            return operands.map((operand) => ({
+                operator: term.operator,
+                operand,
+                ...(term.negated && {negated: true}),
+            }));
+        });
 }
 
 const negated = z.boolean();

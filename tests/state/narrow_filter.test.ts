@@ -61,6 +61,21 @@ describe("narrow_terms", () => {
         ]);
     });
 
+    it("sends one person per dm-including term, all that the server takes", () => {
+        expect(
+            narrow_terms(
+                {
+                    kind: "filter",
+                    terms: [{operator: "dm-including", operand: [8, 12], negated: false}],
+                },
+                11,
+            ),
+        ).toEqual([
+            {operator: "dm-including", operand: 8},
+            {operator: "dm-including", operand: 12},
+        ]);
+    });
+
     it("leaves out a date, which is the fetch's anchor", () => {
         expect(
             narrow_terms(
