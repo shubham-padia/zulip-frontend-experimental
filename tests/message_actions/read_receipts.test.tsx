@@ -65,10 +65,10 @@ describe("read receipts dialog", () => {
         expect(document.querySelector(".message-menu")).toBeNull();
         expect(dialog()!.open).toBe(true);
         expect(dialog()!.querySelector(".dialog-title")!.textContent).toBe("Read receipts");
-        expect(dialog()!.querySelector(".read-receipts-loading")).not.toBeNull();
+        expect(dialog()!.querySelector(".loading-indicator")).not.toBeNull();
         receipts.resolve([12, 8, 11]);
         await settle();
-        expect(dialog()!.querySelector(".read-receipts-loading")).toBeNull();
+        expect(dialog()!.querySelector(".loading-indicator")).toBeNull();
         expect(info()).toBe("This message has been read by 3 people:");
         expect(dialog()!.querySelector<HTMLAnchorElement>(".read-receipts-help-link")!.href).toBe(
             "http://localhost:9991/help/read-receipts",
@@ -161,7 +161,7 @@ describe("read receipts dialog", () => {
         expect(dialog()!.querySelector(".read-receipts-error")!.textContent).toBe(
             "Failed to load read receipts.Invalid message(s)",
         );
-        expect(dialog()!.querySelector(".read-receipts-loading")).toBeNull();
+        expect(dialog()!.querySelector(".loading-indicator")).toBeNull();
         fail = false;
         vi.advanceTimersByTime(60_000);
         await settle();
@@ -170,7 +170,7 @@ describe("read receipts dialog", () => {
         fail = true;
         vi.advanceTimersByTime(60_000);
         await settle();
-        expect(dialog()!.querySelector(".read-receipts-error-detail")!.textContent).toBe(
+        expect(dialog()!.querySelector(".load-error-detail")!.textContent).toBe(
             "Invalid message(s)",
         );
         expect(names()).toEqual(["King Hamlet"]);

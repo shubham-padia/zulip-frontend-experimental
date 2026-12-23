@@ -1,0 +1,38 @@
+@layer shared {
+    /* As high as a few lines, so that what loads moves less when it
+       arrives. */
+    .loading-indicator {
+        display: grid;
+        place-items: center;
+        min-height: calc(var(--scaled-px) * 88);
+        color: var(--color-text-muted);
+        animation: loading-indicator-enter 150ms 200ms both;
+    }
+
+    .load-error {
+        padding: 8px 10px;
+        font-size: calc(var(--scaled-px) * 14);
+        line-height: var(--base-line-height-unitless);
+        color: var(--color-danger);
+        background-color: color-mix(
+            in srgb,
+            var(--color-danger) 8%,
+            transparent
+        );
+        border-radius: var(--border-radius-popover-menu-item);
+
+        & p {
+            margin: 0;
+        }
+    }
+
+    .load-error-detail {
+        color: var(--color-text-muted);
+    }
+}
+
+@keyframes loading-indicator-enter {
+    from {
+        opacity: 0;
+    }
+}

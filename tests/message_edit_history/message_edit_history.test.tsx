@@ -172,7 +172,7 @@ describe("MessageEditHistory", () => {
         expect(dialog.querySelector(".dialog-title")!.textContent).toBe(
             "Message edit and move history",
         );
-        expect(dialog.querySelector(".edit-history-status")!.textContent).toBe("Loading…");
+        expect(dialog.querySelector("[role=status]")!.textContent).toBe("Loading…");
         await settle();
         expect(calls).toEqual([5]);
         const versions = [...dialog.querySelectorAll(".edit-history-version")];
@@ -218,7 +218,7 @@ describe("MessageEditHistory", () => {
         open_edit_history({is_spectator: false}, 5);
         flush();
         await settle();
-        expect(document.querySelector(".edit-history-error")!.textContent).toBe(
+        expect(document.querySelector("[role=alert]")!.textContent).toBe(
             "Error fetching message edit history.",
         );
         app.dispose();
