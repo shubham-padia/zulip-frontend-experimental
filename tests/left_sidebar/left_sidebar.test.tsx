@@ -740,6 +740,20 @@ it("goes back up to the direct messages, rather than hiding them", () => {
     expect(scroller.scrollTop).toBe(0);
 });
 
+it("leaves the current view unmarked as a screen of its own", () => {
+    const [marks, set_marks] = createSignal(true);
+    const app = render_with_app(
+        () => <LeftSidebar narrow={undefined} hash="#inbox" marks_current_view={marks()} />,
+        {state: make_state()},
+    );
+    dispose = app.dispose;
+    const inbox = app.container.querySelector(".view-row[href='#inbox']")!;
+    expect(inbox.getAttribute("aria-current")).toBe("page");
+    set_marks(false);
+    flush();
+    expect(inbox.hasAttribute("aria-current")).toBe(false);
+});
+
 it("marks the headings that stay at the top while scrolling", () => {
     const {container} = render_sidebar(undefined, state_with_many_dms());
     const scroller = container.querySelector<HTMLElement>(".left-sidebar-scroll")!;

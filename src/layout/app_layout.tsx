@@ -521,7 +521,11 @@ export function AppLayout(): JSX.Element {
                         }
                     }}
                 >
-                    <LeftSidebar narrow={narrow() ?? channel_topics_narrow()} hash={view_hash()} />
+                    <LeftSidebar
+                        narrow={narrow() ?? channel_topics_narrow()}
+                        hash={view_hash()}
+                        marks_current_view={!is_phone()}
+                    />
                 </nav>
                 <div class="app-sheet">
                     <main

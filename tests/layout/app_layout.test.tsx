@@ -12,8 +12,11 @@ import {render_with_app} from "../fixtures/render_with_app.tsx";
 // The views other streams build are replaced by stubs that show the
 // narrow they get.
 vi.mock("../../src/left_sidebar/left_sidebar.tsx", () => ({
-    LeftSidebar: (props: {narrow: unknown}) => (
-        <div class="stub-left-sidebar">
+    LeftSidebar: (props: {narrow: unknown; marks_current_view: boolean}) => (
+        <div
+            class="stub-left-sidebar"
+            data-marks-current-view={props.marks_current_view ? "true" : "false"}
+        >
             <input class="left-sidebar-filter-input" />
             {JSON.stringify(props.narrow ?? null)}
         </div>
@@ -353,6 +356,8 @@ describe("AppLayout", () => {
         expect(is_open()).toBe(true);
         expect(title()).toBe("Channels");
         expect(tab.getAttribute("aria-expanded")).toBe("true");
+        // The view under the list is not the one on the screen.
+        expect(column.querySelector("[data-marks-current-view='false']")).not.toBeNull();
         const escape = new KeyboardEvent("keydown", {
             key: "Escape",
             bubbles: true,
