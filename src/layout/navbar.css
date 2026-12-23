@@ -68,22 +68,17 @@
     cursor: pointer;
     transition:
         background-color 150ms,
-        color 150ms,
-        transform 150ms;
+        color 150ms;
 
-    &:hover {
+    /* Hovered, or with its menu open. */
+    &:hover,
+    &[aria-haspopup][aria-expanded="true"] {
         color: var(--color-text-default);
-        background-color: var(--color-background-hover-glass);
+        background-color: var(--color-background-quiet-hover);
     }
 
     &:active {
-        transform: scale(0.94);
-    }
-
-    /* A button whose menu is open. */
-    &[aria-haspopup][aria-expanded="true"] {
-        color: var(--color-text-default);
-        background-color: var(--color-background-selected-glass);
+        background-color: var(--color-background-quiet-pressed);
     }
 
     .app-icon {
