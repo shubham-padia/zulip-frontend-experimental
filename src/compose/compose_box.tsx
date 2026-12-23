@@ -814,6 +814,15 @@ export function ComposeBox(props: {
                 >
                     {banners.view()}
                     <ComposeRecipientRow
+                        tools={
+                            <>
+                                <ComposeDraftsLink />
+                                <ComposeSizeButton
+                                    sizing={sizing}
+                                    focus_message={() => textarea?.focus()}
+                                />
+                            </>
+                        }
                         recipient={recipient()}
                         channel={channel()}
                         topic={topic()}
@@ -953,12 +962,7 @@ export function ComposeBox(props: {
                                     handle_newline_key(event);
                                 }}
                             />
-                            <ComposeSizeButton
-                                sizing={sizing}
-                                focus_message={() => textarea?.focus()}
-                            />
                         </div>
-                        <ComposeDraftsLink />
                     </div>
                     <Show when={hint("content")}>
                         {(message) => (

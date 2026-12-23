@@ -32,6 +32,8 @@ export function ComposeRecipientRow(props: {
     narrow: Narrow | undefined;
     target: ComposeTarget;
     has_banners: boolean;
+    // Shown at the end, before the button that closes the box.
+    tools: JSX.Element;
     // Whether closing the box saves a draft.
     has_savable_content: boolean;
     // The id of the error, which the fields name as their description.
@@ -102,6 +104,7 @@ export function ComposeRecipientRow(props: {
             >
                 {/* First, and shown last, so that Tab goes from the
                     recipient to the message, as in Zulip. */}
+                {props.tools}
                 <IconButton
                     {...close_tooltip.anchor_props}
                     class="compose-close-button"
