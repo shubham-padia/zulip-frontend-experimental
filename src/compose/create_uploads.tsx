@@ -15,7 +15,14 @@ import {use_app} from "../state/app_context.ts";
 
 import {insert_block, insert_inline} from "./compose_format.ts";
 import {apply_selection, replace_in_textarea, textarea_selection} from "./compose_textarea.ts";
-import {replace_text, upload_error, upload_markdown, upload_placeholder} from "./compose_upload.ts";
+import {
+    contains_folder,
+    folder_upload_error,
+    replace_text,
+    upload_error,
+    upload_markdown,
+    upload_placeholder,
+} from "./compose_upload.ts";
 
 // A file uploading into the message.
 type Upload = {
@@ -39,7 +46,8 @@ export type Uploads = {
     upload_files: (files: File[]) => void;
     // Shows an error of its own, such as for a dropped folder.
     add_error: (message: string) => void;
-    clear_errors: () => void;
+    // Files dropped into the message. Folders are not uploaded.
+    upload_dropped: (transfer: DataTransfer) => void;
     // Replaces text in the message, such as a placeholder, wherever the
     // user moved it, without moving the focus.
     replace: (text: string, replacement: string) => boolean;
@@ -159,8 +167,13 @@ export function create_uploads(options: {
         is_uploading: () => uploads().some((upload) => !upload.done),
         upload_files,
         add_error,
-        clear_errors() {
-            set_errors([]);
+        upload_dropped(transfer) {
+            if (contains_folder(transfer.items)) {
+                set_errors([]);
+                add_error(folder_upload_error());
+                return;
+            }
+            upload_files([...transfer.files]);
         },
         replace,
         abort() {
