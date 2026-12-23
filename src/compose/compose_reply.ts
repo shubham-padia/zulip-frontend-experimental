@@ -12,7 +12,7 @@ import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_url} from "../message_link.ts";
 import {sorted_other_user_ids} from "../narrow_terms.ts";
 import {get_channel_info} from "../state/channel_info.ts";
-import {find_users_by_name} from "../state/find_by_name.ts";
+import {is_duplicate_full_name} from "../state/find_by_name.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_stream_topic_link_syntax} from "../topic_link_syntax.ts";
@@ -38,7 +38,7 @@ export function get_unused_fence(content: string): string {
 }
 
 function silent_mention(user_id: number, name: string, state: AppState): string {
-    return get_mention_syntax(name, user_id, true, has_shared_name(name, state));
+    return get_mention_syntax(name, user_id, true, is_duplicate_full_name(state, name));
 }
 
 // What the line before a quote says: who said it, with a link to the
@@ -109,16 +109,12 @@ export function quote_content(
         .join("\n\n");
 }
 
-function has_shared_name(name: string, state: AppState): boolean {
-    return find_users_by_name(state, name).filter((user) => user.full_name === name).length > 1;
-}
-
 // The @ key's mention of a message's sender, as the web app's
 // reply_with_mention: by the name the message was sent with, and
 // with the sender's id when another user has the same name.
 export function sender_mention(message: Message, state: AppState): string {
     const name = message.sender_full_name;
-    return get_mention_syntax(name, message.sender_id, false, has_shared_name(name, state));
+    return get_mention_syntax(name, message.sender_id, false, is_duplicate_full_name(state, name));
 }
 
 // How the compose box opens to reply to a message: to its
