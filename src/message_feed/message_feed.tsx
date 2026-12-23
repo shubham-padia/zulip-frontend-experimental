@@ -987,6 +987,7 @@ function NarrowFeed(props: {
     // offset, it goes that far below the top of the feed instead. A
     // message on screen needs no scroll to its block first.
     let center_frame: number | undefined;
+    let center_target: {message_id: number; offset: number | undefined} | undefined;
     function scroll_to_message(
         message_id: number,
         offset: number | undefined,
@@ -1002,6 +1003,7 @@ function NarrowFeed(props: {
             cancelAnimationFrame(center_frame);
         }
         positioning = true;
+        center_target = {message_id, offset};
         if (!is_on_screen) {
             list.scrollToIndex(index, {align: "start"});
         }
@@ -1072,6 +1074,15 @@ function NarrowFeed(props: {
     // At the bottom, the feed stays there instead.
     onSettled(() =>
         register_feed_place(() => {
+            // While a message still moves to its place, such as when the
+            // sidebar is shown and hidden in quick succession, it goes
+            // on to the same place.
+            if (center_frame !== undefined && center_target !== undefined) {
+                const {message_id, offset} = center_target;
+                return () => {
+                    scroll_to_message(message_id, offset, true);
+                };
+            }
             const message_id = selection.current_id();
             const offset = message_id === undefined ? undefined : message_offset(message_id);
             if (at_bottom || positioning || message_id === undefined || offset === undefined) {
