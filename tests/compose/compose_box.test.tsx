@@ -1229,6 +1229,22 @@ describe("keyboard shortcuts", () => {
         expect(pills(container)).toEqual([]);
     });
 
+    it("says why r does not reply to a focused row", () => {
+        const {container, app} = mount(undefined, {open: false});
+        app.update((draft) => {
+            draft.channels[10]!.can_send_message_group = system_group_ids.nobody;
+        });
+        const target = view_reply_target(app.state);
+        target.take();
+        target.set({kind: "topic", channel_id: 10, topic: "plays"});
+        flush();
+        expect(press_key(document.body, "r").defaultPrevented).toBe(true);
+        flush();
+        expect(is_open(container)).toBe(false);
+        expect(hotkey_feedback(app.state).current()?.title).toBe("Reply not allowed");
+        hotkey_feedback(app.state).hide();
+    });
+
     it("marks a message read when replying to it", () => {
         const {container, app} = mount({kind: "combined_feed"}, {open: false});
         const read_ids: number[] = [];
