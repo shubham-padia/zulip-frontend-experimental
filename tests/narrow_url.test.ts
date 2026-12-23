@@ -14,6 +14,9 @@ import {
 } from "../src/narrow_url.ts";
 import type {NarrowUrlContext} from "../src/narrow_url.ts";
 
+import narrow_url_test_cases from "./fixtures/narrow_url_to_narrow_terms.json";
+import url_encoding_test_cases from "./fixtures/url_encoding_test_cases.json";
+
 const channels = new Map([
     [9, "Denmark"],
     [10, "Verona channel"],
@@ -34,6 +37,11 @@ const context: NarrowUrlContext = {
 };
 
 describe("hash components", () => {
+    it.each(url_encoding_test_cases)("encodes $name as the server does", (test_case) => {
+        expect(encode_hash_component(test_case.input)).toBe(test_case.expected_output);
+        expect(decode_hash_component(test_case.expected_output)).toBe(test_case.input);
+    });
+
     it("round-trips text with characters browsers rewrite", () => {
         for (const text of ["topic.with.dots", "100% (done)!", "it's *bold*", "café"]) {
             expect(decode_hash_component(encode_hash_component(text))).toBe(text);
@@ -356,6 +364,57 @@ describe("parse_narrow_hash", () => {
         };
         expect(() => parse_narrow_hash("#narrow/channel/9", broken)).toThrow("broken lookup");
     });
+});
+
+type NarrowUrlTestCase = {
+    name: string;
+    near_link: string;
+    channels?: Partial<Record<string, number>>;
+    expected_output: {operator: string; operand: unknown; negated: boolean}[] | null;
+};
+
+describe("the cases that Zulip's server and web app share", () => {
+    const prefix = "http://testserver/";
+    const cases: NarrowUrlTestCase[] = narrow_url_test_cases;
+
+    // The other cases are about finding the hash in a URL.
+    it.each(cases.filter((test_case) => test_case.near_link.startsWith(`${prefix}#narrow/`)))(
+        "parses $name",
+        ({near_link, channels: ids_by_name = {}, expected_output}) => {
+            const entries = Object.entries(ids_by_name).map(
+                ([name, id]) => [name.toLowerCase(), id!] as const,
+            );
+            const me = 1000;
+            const terms = parse_narrow_terms(near_link.slice(prefix.length), {
+                ...context,
+                channel_name: (channel_id) => entries.find(([, id]) => id === channel_id)?.[0],
+                channel_id_by_name: (name) => new Map(entries).get(name.toLowerCase()),
+                current_user_id: me,
+            });
+            if (expected_output === null) {
+                // The server refuses a channel that cannot be found,
+                // which this client opens to say so.
+                const is_possible_id = (id: number): boolean => id > 0 && Number.isSafeInteger(id);
+                expect(
+                    (terms ?? []).filter(
+                        (term) => term.operator !== "channel" || is_possible_id(term.operand),
+                    ),
+                ).toEqual([]);
+                return;
+            }
+            // The server leaves "me" to its caller.
+            const resolved = expected_output.map((term) => {
+                if (term.operand !== "me") {
+                    return term;
+                }
+                if (term.operator === "mentions") {
+                    return {...term, operator: "is", operand: "mentioned"};
+                }
+                return {...term, operand: term.operator === "sender" ? me : [me]};
+            });
+            expect(terms).toEqual(resolved);
+        },
+    );
 });
 
 describe("channel topic list hashes", () => {
