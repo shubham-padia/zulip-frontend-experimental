@@ -1534,6 +1534,10 @@ describe("typeahead", () => {
 describe("toolbar", () => {
     const topic_narrow: Narrow = {kind: "topic", channel_id: 9, topic: "greetings"};
 
+    function show_formatting(container: HTMLElement): void {
+        click(container, ".compose-formatting-toggle");
+    }
+
     function select(field: HTMLTextAreaElement, start: number, end: number): void {
         field.setSelectionRange(start, end);
     }
@@ -1541,6 +1545,7 @@ describe("toolbar", () => {
     it("formats the selection with a button", () => {
         const {container} = mount(topic_narrow);
         type(textarea(container), "hello world");
+        show_formatting(container);
         select(textarea(container), 6, 11);
         click(container, '[data-format-type="bold"]');
         expect(textarea(container).value).toBe("hello **world**");
@@ -1548,8 +1553,47 @@ describe("toolbar", () => {
         expect(textarea(container).selectionEnd).toBe(13);
     });
 
+    it("shows the formatting buttons with Aa, and remembers that", () => {
+        const {container} = mount(topic_narrow);
+        const bold = (): Element | null => container.querySelector('[data-format-type="bold"]');
+        const toggle = container.querySelector<HTMLElement>(".compose-formatting-toggle")!;
+        expect(bold()).toBeNull();
+        expect(toggle.getAttribute("aria-expanded")).toBe("false");
+        show_formatting(container);
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        click(container, ".compose-close-button");
+        click(container, ".compose-reply-button");
+        expect(bold()).not.toBeNull();
+        show_formatting(container);
+        expect(bold()).toBeNull();
+        cleanup?.();
+        document.body.replaceChildren();
+        expect(mount(topic_narrow).container.querySelector('[data-format-type="bold"]')).toBeNull();
+    });
+
+    it("keeps one of its buttons in the tab order", () => {
+        const {container} = mount(topic_narrow);
+        const tab_stops = (): (string | null)[] =>
+            [
+                ...container.querySelectorAll(
+                    ':scope .compose-toolbar-tools button:not([tabindex="-1"])',
+                ),
+            ].map((button) => button.getAttribute("aria-label"));
+        expect(tab_stops()).toEqual(["Add to message"]);
+        // Preview turns that button off.
+        click(container, ".compose-preview-button");
+        expect(tab_stops()).toEqual(["Preview mode"]);
+        click(container, ".compose-preview-button");
+        show_formatting(container);
+        press_key(container.querySelector<HTMLElement>(".compose-formatting-toggle")!, "End");
+        expect(tab_stops()).toEqual(["Message formatting"]);
+        show_formatting(container);
+        expect(tab_stops()).toEqual(["Formatting"]);
+    });
+
     it("opens the message formatting help, as the web app's ? button", () => {
         const {container, app} = mount(topic_narrow);
+        show_formatting(container);
         const button = container.querySelector<HTMLButtonElement>(".compose-help-button")!;
         expect(button.getAttribute("aria-label")).toBe("Message formatting");
         button.click();
@@ -1560,6 +1604,7 @@ describe("toolbar", () => {
     it("keeps the formatted text as the draft content", () => {
         const {container} = mount(topic_narrow);
         type(textarea(container), "hi");
+        show_formatting(container);
         select(textarea(container), 0, 2);
         click(container, '[data-format-type="code"]');
         click(container, ".compose-close-button");
@@ -1589,6 +1634,7 @@ describe("toolbar", () => {
 
     it("labels the buttons with their shortcuts", () => {
         const {container} = mount(topic_narrow);
+        show_formatting(container);
         const bold = container.querySelector('[data-format-type="bold"]')!;
         expect(bold.getAttribute("aria-label")).toBe("Bold");
         expect(bold.getAttribute("aria-keyshortcuts")).toMatch(/^(Control|Meta)\+B$/);
@@ -1854,6 +1900,7 @@ describe("preview", () => {
     it("shows the server's rendering in place of the textarea", async () => {
         const {container, calls} = mount(topic_narrow);
         type(textarea(container), "**hi**");
+        click(container, ".compose-formatting-toggle");
         click(container, ".compose-preview-button");
         expect(preview(container)?.getAttribute("aria-busy")).toBe("true");
         expect(textarea(container).hidden).toBe(true);

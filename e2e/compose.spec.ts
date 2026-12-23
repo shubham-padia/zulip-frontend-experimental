@@ -317,6 +317,7 @@ test("formats with a shortcut and previews the message", async ({page, me}) => {
     await textarea.press("ControlOrMeta+z");
     await expect(textarea).toHaveValue("bold words");
     await textarea.press("ControlOrMeta+a");
+    await page.getByRole("button", {name: "Formatting", exact: true}).click();
     await page.getByRole("button", {name: "Italic"}).click();
     await expect(textarea).toHaveValue("*bold words*");
 

@@ -69,17 +69,20 @@ export function MessageEditToolbar(props: {
                         focus: () => props.get_textarea()?.focus(),
                         on_error: props.on_error,
                     }}
-                >
-                    <PreviewButton
-                        ref={props.preview_button_ref}
-                        class="message-edit-preview-button"
-                        preview={props.preview}
-                    />
-                    <UploadFilesButton
-                        disabled={props.preview.is_shown()}
-                        on_files={props.upload_files}
-                    />
-                </ComposeToolbar>
+                    upload={
+                        <UploadFilesButton
+                            disabled={props.preview.is_shown()}
+                            on_files={props.upload_files}
+                        />
+                    }
+                    preview={
+                        <PreviewButton
+                            ref={props.preview_button_ref}
+                            class="message-edit-preview-button"
+                            preview={props.preview}
+                        />
+                    }
+                />
             </div>
             {emoji_picker.view()}
         </>

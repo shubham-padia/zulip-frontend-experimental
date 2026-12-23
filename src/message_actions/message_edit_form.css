@@ -67,9 +67,7 @@
 }
 
 .message-edit-toolbar {
-    display: flex;
-    flex: 1 1 calc(var(--scaled-px) * 530);
-    min-width: 0;
+    display: contents;
 }
 
 .message-edit-buttons {
