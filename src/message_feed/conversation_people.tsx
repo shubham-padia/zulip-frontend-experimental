@@ -2,7 +2,7 @@
 // the pictures of the last few, and who a direct message is with.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo} from "solid-js";
+import {For, Show, createMemo, untrack} from "solid-js";
 
 import {intl} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -11,30 +11,40 @@ import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, User} from "../state/types.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {same_ids} from "../util.ts";
 
 import "./conversation_people.css";
 
 const MAX_PICTURES = 4;
 
 // The senders of the narrow's loaded messages, the last one first.
-export function recent_senders(
-    state: Pick<AppState, "narrows" | "messages" | "users">,
+export function recent_sender_ids(
+    state: Pick<AppState, "narrows" | "messages">,
     narrow: Narrow,
-): User[] {
-    const senders = new Set<User>();
-    const message_ids = state.narrows[narrow_key(narrow)]?.message_ids ?? [];
-    for (const message_id of message_ids.toReversed()) {
-        const sender = state.users[state.messages[message_id]?.sender_id ?? -1];
-        if (sender !== undefined) {
-            senders.add(sender);
+): number[] {
+    const message_ids = state.narrows[narrow_key(narrow)]?.message_ids.toReversed() ?? [];
+    // Untracked, as a message keeps its sender. Following thousands of
+    // messages would make each new one slow.
+    return untrack(() => {
+        const sender_ids = new Set<number>();
+        for (const message_id of message_ids) {
+            const sender_id = state.messages[message_id]?.sender_id;
+            if (sender_id !== undefined) {
+                sender_ids.add(sender_id);
+            }
         }
-    }
-    return [...senders];
+        return [...sender_ids];
+    });
 }
 
 export function ConversationPeople(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
-    const senders = createMemo(() => recent_senders(state, props.narrow));
+    const sender_ids = createMemo(() => recent_sender_ids(state, props.narrow), {
+        equals: same_ids,
+    });
+    const senders = createMemo((): User[] =>
+        sender_ids().flatMap((user_id) => state.users[user_id] ?? []),
+    );
     return (
         <Show when={senders().length > 0}>
             <span class="conversation-people-count">{participants_text(senders().length)}</span>
