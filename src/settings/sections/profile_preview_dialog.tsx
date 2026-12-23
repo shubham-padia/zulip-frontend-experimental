@@ -8,6 +8,7 @@ import {For, Match, Show, Switch} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t, intl} from "../../i18n.ts";
+import {RenderedText} from "../../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {current_user_role} from "../../state/permissions.ts";
 import type {AppState} from "../../state/types.ts";
@@ -131,12 +132,12 @@ export function ProfilePreviewDialog(props: {on_close: () => void}): JSX.Element
                                 >
                                     <Match when={field.html}>
                                         {(html) => (
-                                            // Server-rendered Markdown.
-                                            <dd
-                                                class="profile-preview-value rendered_markdown"
-                                                // eslint-disable-next-line solid/no-innerhtml
-                                                innerHTML={html()}
-                                            />
+                                            <dd class="profile-preview-value">
+                                                <RenderedText
+                                                    class="profile-preview-text"
+                                                    html={html()}
+                                                />
+                                            </dd>
                                         )}
                                     </Match>
                                     <Match
