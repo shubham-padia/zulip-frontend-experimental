@@ -15,7 +15,6 @@
     background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
-    box-shadow: var(--box-shadow-control);
     cursor: pointer;
     transition:
         background-color 150ms,
@@ -192,6 +191,12 @@
     &:focus-within {
         background-color: var(--color-background-quiet-hover);
     }
+
+    /* The keys go from row to row, so the ring is around the row. */
+    &:has(.recent-conversation-link:focus-visible) {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
 }
 
 /* The names line up with the text of a feed's messages, and the icons
@@ -286,6 +291,16 @@
 
 .recent-conversation-link {
     flex: 0 1 auto;
+
+    .recent-row &:focus-visible {
+        outline: 0;
+    }
+}
+
+/* As near to the name as a mention's sign is. */
+.recent-cell-conversation .recent-conversation-link + .view-unread-count {
+    min-width: 0;
+    margin-inline-start: -4px;
 }
 
 .recent-narrow-channel-link,
@@ -359,6 +374,8 @@
 }
 
 .recent-cell-time {
+    /* On the line of the larger text beside it. */
+    padding-top: 1px;
     font-size: calc(var(--scaled-px) * 12);
     white-space: nowrap;
     color: var(--color-text-muted);
