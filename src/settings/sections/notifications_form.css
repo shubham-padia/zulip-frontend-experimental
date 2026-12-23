@@ -70,6 +70,11 @@
     text-align: start;
 }
 
+/* On the edge of the other cards' text. */
+.notification-table .notification-table-label {
+    padding-inline-start: 16px;
+}
+
 .notification-table-label-text {
     display: inline-flex;
     gap: 6px;
