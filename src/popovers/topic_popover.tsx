@@ -260,9 +260,7 @@ export function TopicPopover(
                                                 const Icon = item_icon(item);
                                                 return (
                                                     <PopoverMenuItem
-                                                        icon={
-                                                            <Icon class="popover-menu-item-icon" />
-                                                        }
+                                                        icon={Icon}
                                                         label={item_label(item)}
                                                         danger={item === "delete"}
                                                         keep_open={

@@ -73,7 +73,7 @@ export function MoreViewsPopover(
                             <PopoverMenuItem
                                 class="more-views-link"
                                 href={view().href}
-                                icon={view().icon({class: "popover-menu-item-icon"})}
+                                icon={view().icon}
                                 label={
                                     <>
                                         <span class="more-views-label">{view().label}</span>
@@ -113,7 +113,7 @@ export function MoreViewsPopover(
                     </Show>
                     <Show when={Object.keys(state.unread_message_ids).length > 0}>
                         <PopoverMenuItem
-                            icon={<MarkAsReadIcon class="popover-menu-item-icon" />}
+                            icon={MarkAsReadIcon}
                             label={$t({defaultMessage: "Mark messages as read"})}
                             on_click={() => {
                                 open_view_confirm("mark_all_as_read", anchor_element());
@@ -122,11 +122,9 @@ export function MoreViewsPopover(
                     </Show>
                     <PopoverMenuItem
                         icon={
-                            state.user_settings.web_left_sidebar_unreads_count_summary ? (
-                                <EyeOffIcon class="popover-menu-item-icon" />
-                            ) : (
-                                <EyeIcon class="popover-menu-item-icon" />
-                            )
+                            state.user_settings.web_left_sidebar_unreads_count_summary
+                                ? EyeOffIcon
+                                : EyeIcon
                         }
                         label={
                             state.user_settings.web_left_sidebar_unreads_count_summary

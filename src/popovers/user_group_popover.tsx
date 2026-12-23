@@ -254,7 +254,7 @@ export function UserGroupPopover(
                                 aria-label={$t({defaultMessage: "Group actions"})}
                             >
                                 <PopoverMenuItem
-                                    icon={<GearIcon class="popover-menu-item-icon" />}
+                                    icon={GearIcon}
                                     label={$t({defaultMessage: "Group settings"})}
                                     href={group_edit_url(shown_group(), "general")}
                                 />

@@ -11,6 +11,7 @@ import "./navbar_menu.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal, createUniqueId, onCleanup} from "solid-js";
 
+import type {IconComponent} from "../icons.tsx";
 import {menu_focus_key, move_menu_focus} from "../popovers/menu_keys.ts";
 import {MenuHotkey} from "../popovers/popover.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
@@ -218,7 +219,7 @@ export function NavbarMenu(props: {
 // page of the Zulip server.
 export function NavbarMenuLink(props: {
     href: string;
-    icon: JSX.Element;
+    icon: IconComponent;
     label: string;
     external?: boolean;
     // May prevent the default, to do something else than the link.
@@ -234,14 +235,14 @@ export function NavbarMenuLink(props: {
                 props.on_click?.(event);
             }}
         >
-            {props.icon}
+            {props.icon({class: "popover-menu-item-icon"})}
             <span class="popover-menu-item-label">{props.label}</span>
         </a>
     );
 }
 
 export function NavbarMenuButton(props: {
-    icon: JSX.Element;
+    icon: IconComponent;
     label: string;
     // The keyboard shortcut to show, for MenuHotkey.
     hotkey?: string;
@@ -256,7 +257,7 @@ export function NavbarMenuButton(props: {
                 props.on_click();
             }}
         >
-            {props.icon}
+            {props.icon({class: "popover-menu-item-icon"})}
             <span class="popover-menu-item-label">{props.label}</span>
             <Show when={props.hotkey}>{(hotkey) => <MenuHotkey keys={hotkey()} />}</Show>
         </button>

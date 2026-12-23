@@ -78,7 +78,7 @@ export function PersonalMenu(props: {
                     </div>
                 </Show>
                 <NavbarMenuButton
-                    icon={<SmileIcon class="popover-menu-item-icon" />}
+                    icon={SmileIcon}
                     label={
                         account.has_status()
                             ? $t({defaultMessage: "Edit status"})
@@ -90,13 +90,7 @@ export function PersonalMenu(props: {
                     }}
                 />
                 <NavbarMenuButton
-                    icon={
-                        account.invisible() ? (
-                            <EyeIcon class="popover-menu-item-icon" />
-                        ) : (
-                            <EyeOffIcon class="popover-menu-item-icon" />
-                        )
-                    }
+                    icon={account.invisible() ? EyeIcon : EyeOffIcon}
                     label={
                         account.invisible()
                             ? $t({defaultMessage: "Turn off invisible mode"})
@@ -109,23 +103,23 @@ export function PersonalMenu(props: {
                 <PopoverMenuSeparator />
                 <NavbarMenuLink
                     href={user_profile_hash(state.current_user_id)}
-                    icon={<UserIcon class="popover-menu-item-icon" />}
+                    icon={UserIcon}
                     label={$t({defaultMessage: "View your profile"})}
                 />
                 <NavbarMenuLink
                     href={account.own_messages_hash()}
-                    icon={<UserGroupIcon class="popover-menu-item-icon" />}
+                    icon={UserGroupIcon}
                     label={$t({defaultMessage: "View messages with yourself"})}
                 />
                 <NavbarMenuLink
                     href={account.sent_messages_hash()}
-                    icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                    icon={MessageSquareIcon}
                     label={$t({defaultMessage: "View messages sent"})}
                 />
                 <PopoverMenuSeparator />
                 <NavbarMenuLink
                     href="#settings/profile"
-                    icon={<GearIcon class="popover-menu-item-icon" />}
+                    icon={GearIcon}
                     label={$t({defaultMessage: "Settings"})}
                 />
                 <Show when={props.loads_appearance_controls}>
@@ -133,7 +127,7 @@ export function PersonalMenu(props: {
                 </Show>
                 <PopoverMenuSeparator />
                 <NavbarMenuButton
-                    icon={<LogOutIcon class="popover-menu-item-icon" />}
+                    icon={LogOutIcon}
                     label={$t({defaultMessage: "Log out"})}
                     on_click={() => {
                         actions.log_out();

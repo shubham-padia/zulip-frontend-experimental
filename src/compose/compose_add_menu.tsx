@@ -89,7 +89,7 @@ export function ComposeAddMenu(props: {tools: ComposeTool[]; disabled: boolean})
                                     <Show when={tool.is_offered?.() ?? true}>
                                         <PopoverMenuItem
                                             class={tool.class}
-                                            icon={tool.icon({class: "popover-menu-item-icon"})}
+                                            icon={tool.icon}
                                             label={tool.label()}
                                             tooltip={tool.note?.()}
                                             hotkey={tool.shortcut?.hint}

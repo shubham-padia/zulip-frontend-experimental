@@ -3,6 +3,7 @@ import {render} from "@solidjs/web";
 import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {InfoIcon} from "../../src/icons.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "../../src/popovers/popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "../../src/popovers/popover.tsx";
 import type {PopoverPlacement} from "../../src/popovers/popover_position.ts";
@@ -115,7 +116,7 @@ function setup(
                 }}
             >
                 <PopoverMenuItem
-                    icon={<span />}
+                    icon={InfoIcon}
                     label="First"
                     on_click={() => {
                         chosen.push("first");
@@ -123,9 +124,9 @@ function setup(
                     }}
                 />
                 <PopoverMenuSeparator />
-                <PopoverMenuItem icon={<span />} label="Second" href="#feed" />
+                <PopoverMenuItem icon={InfoIcon} label="Second" href="#feed" />
                 <PopoverMenuItem
-                    icon={<span />}
+                    icon={InfoIcon}
                     label="Third"
                     keep_open
                     danger

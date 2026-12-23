@@ -48,7 +48,7 @@ export function UserRowMenu(props: {
                         }}
                     >
                         <PopoverMenuItem
-                            icon={<UserCogIcon class="popover-menu-item-icon" />}
+                            icon={UserCogIcon}
                             label={$t({defaultMessage: "Manage user"})}
                             on_click={() => {
                                 if (props.user.user_id === state.current_user_id) {
@@ -62,14 +62,14 @@ export function UserRowMenu(props: {
                             when={props.user.is_active}
                             fallback={
                                 <PopoverMenuItem
-                                    icon={<UserPlusIcon class="popover-menu-item-icon" />}
+                                    icon={UserPlusIcon}
                                     label={$t({defaultMessage: "Reactivate user"})}
                                     on_click={props.on_reactivate}
                                 />
                             }
                         >
                             <PopoverMenuItem
-                                icon={<UserXIcon class="popover-menu-item-icon" />}
+                                icon={UserXIcon}
                                 label={$t({defaultMessage: "Deactivate user"})}
                                 danger
                                 disabled_reason={
