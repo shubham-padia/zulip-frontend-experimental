@@ -25,9 +25,6 @@ export function GroupSettingPicker(props: {
     value: GroupSettingValue;
     on_change: (value: GroupSettingValue) => void;
     config: PermissionSettingConfig;
-    // Members only count as full members after this many days; 0
-    // hides the full members group.
-    waiting_period_threshold: number;
     disabled?: boolean;
     // Shown while the picker is empty.
     placeholder: string;
@@ -57,7 +54,7 @@ export function GroupSettingPicker(props: {
                     state,
                     config: props.config,
                     pills: pills(),
-                    waiting_period_threshold: props.waiting_period_threshold,
+                    waiting_period_threshold: state.realm.realm_waiting_period_threshold,
                 })
             }
             on_text_change={props.on_text_change}

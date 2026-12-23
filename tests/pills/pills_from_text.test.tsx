@@ -107,7 +107,6 @@ it("adds pasted people and groups to who has a permission", () => {
                     allowed_system_groups: [],
                     require_system_group: false,
                 }}
-                waiting_period_threshold={0}
             />
         ),
         {state: make_app_state({user_groups: {30: staff}})},

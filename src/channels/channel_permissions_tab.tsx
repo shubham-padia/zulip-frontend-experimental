@@ -29,7 +29,6 @@ import {
     SettingsSubsection,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
-import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {is_organization_admin} from "../state/permissions.ts";
@@ -135,13 +134,6 @@ function GroupSettingField(props: {
                 label={props.text_label}
                 value={value()}
                 config={channel_permission_config(state, props.name)}
-                waiting_period_threshold={
-                    read_setting(
-                        state.settings_data,
-                        "realm_waiting_period_threshold",
-                        z.number(),
-                    ) ?? 0
-                }
                 disabled={props.disabled}
                 placeholder={
                     props.disabled
