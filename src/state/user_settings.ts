@@ -74,5 +74,6 @@ function code_of<T>(values: Map<number, T>, value: T): number {
             return code;
         }
     }
+    /* v8 ignore next -- @preserve Each map has every value of its type. */
     throw new Error("Unknown setting value");
 }
