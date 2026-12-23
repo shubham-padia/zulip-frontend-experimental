@@ -1143,7 +1143,7 @@ describe("ChannelsOverlay", () => {
             });
             state.users[11] = make_user({user_id: 11, full_name: "Iago", role: 200});
             state.archived_channels = {
-                12: make_channel_info({stream_id: 12, name: "Old plans", is_archived: true}),
+                13: make_channel_info({stream_id: 13, name: "Old plans", is_archived: true}),
             };
             const {container, update} = await render_overlay("#channels/new", {state});
             const fetch = stub_fetch_sequence([success({})]);
@@ -1159,7 +1159,7 @@ describe("ChannelsOverlay", () => {
             expect(error()?.textContent).toBe(
                 "An archived channel with this name already exists. Rename it",
             );
-            expect(link()).toBe("#channels/12/Old.20plans/general");
+            expect(link()).toBe("#channels/13/Old.20plans/general");
             container
                 .querySelector<HTMLButtonElement>("button.channel-name-conflict-link")!
                 .click();
@@ -1173,13 +1173,13 @@ describe("ChannelsOverlay", () => {
             await next_task();
             flush();
             expect(requests_of(fetch)).toEqual([
-                expect.objectContaining({method: "PATCH", path: "/streams/12"}),
+                expect.objectContaining({method: "PATCH", path: "/streams/13"}),
             ]);
             expect(container.querySelector(".settings-dialog")).toBeNull();
             // The form to create the channel was not submitted.
             expect(container.querySelector(".create-channel-subscribers")).toBeNull();
             update((draft) => {
-                draft.archived_channels[12]!.name = "Older plans";
+                draft.archived_channels[13]!.name = "Older plans";
             });
             expect(error()).toBeNull();
         });

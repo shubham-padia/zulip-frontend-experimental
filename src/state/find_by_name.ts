@@ -1,9 +1,15 @@
-// People by their name. As the web app, the names are kept in an index,
+// People and channels by their name. As the web app, the names are kept in an index,
 // so that a message being written does not go through everyone in the
 // organization for each name in it.
 
-import {create_kept, plain_users} from "./plain_state.ts";
-import type {AppState, User} from "./types.ts";
+import {find_channel} from "./channel_info.ts";
+import {
+    create_kept,
+    plain_channels,
+    plain_unsubscribed_channels,
+    plain_users,
+} from "./plain_state.ts";
+import type {AppState, ChannelInfo, User} from "./types.ts";
 
 const user_ids_by_name = create_kept((state: Pick<AppState, "users">) => {
     const by_name = new Map<string, number[]>();
@@ -26,4 +32,24 @@ export function find_users_by_name(state: Pick<AppState, "users">, name: string)
     return (user_ids_by_name(state).get(name.toLowerCase()) ?? []).flatMap(
         (user_id) => state.users[user_id] ?? [],
     );
+}
+
+type ChannelsState = Pick<AppState, "channels" | "unsubscribed_channels" | "archived_channels">;
+
+const channel_ids_by_name = create_kept(
+    (state: ChannelsState) =>
+        new Map(
+            [
+                ...Object.values(state.archived_channels),
+                ...Object.values(plain_unsubscribed_channels(state)),
+                ...Object.values(plain_channels(state)),
+            ].map(({name, stream_id}) => [name.toLowerCase(), stream_id]),
+        ),
+);
+
+// The channel with a name, which only one can have, in any case. As
+// Zulip's stream_data.get_sub, with archived channels.
+export function find_channel_by_name(state: ChannelsState, name: string): ChannelInfo | undefined {
+    const channel_id = channel_ids_by_name(state).get(name.toLowerCase());
+    return channel_id === undefined ? undefined : find_channel(state, channel_id);
 }

@@ -1,3 +1,4 @@
+import {createStore, flush} from "solid-js";
 import {expect, it} from "vitest";
 
 import {server_event_schema} from "../../src/api/server_events.ts";
@@ -6,6 +7,7 @@ import {apply_events} from "../../src/state/events.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 it("builds and parses narrow URLs from the app state", () => {
     const context = make_narrow_url_context(make_app_state());
@@ -45,9 +47,9 @@ it("knows channels the user is not subscribed to", () => {
 });
 
 it("finds a renamed channel by its old name, unless another has it now", () => {
-    const state = make_app_state();
+    const [state, set_state] = createStore(make_app_state());
     const context = make_narrow_url_context(state);
-    apply_events(state, [
+    const events = [
         server_event_schema.parse({
             id: 0,
             type: "stream",
@@ -56,13 +58,20 @@ it("finds a renamed channel by its old name, unless another has it now", () => {
             property: "name",
             value: "Danmark",
         }),
-    ]);
+    ];
+    set_state((draft) => {
+        apply_events(draft, events);
+    });
+    flush();
     expect(parse_narrow_hash("#narrow/stream/Denmark", context)).toEqual({
         kind: "channel",
         channel_id: 9,
     });
     expect(context.channel_id_by_name("Denmark")).toBeUndefined();
-    state.unsubscribed_channels[20] = make_channel_info({stream_id: 20, name: "Denmark"});
+    set_state((draft) => {
+        draft.unsubscribed_channels[20] = make_channel_info({stream_id: 20, name: "Denmark"});
+    });
+    flush();
     expect(parse_narrow_hash("#narrow/stream/Denmark", context)).toEqual({
         kind: "channel",
         channel_id: 20,
@@ -85,14 +94,24 @@ it("reads the state when called, so it sees later changes", () => {
 });
 
 it("finds users by email, or by a full name only one user has", () => {
-    const state = make_app_state();
+    const [state, set_state] = createStore(make_app_state());
     const context = make_narrow_url_context(state);
     expect(context.user_id_by_email_or_name("HAMLET@zulip.com")).toBe(8);
     expect(context.user_id_by_email_or_name("king hamlet")).toBe(8);
     expect(context.user_id_by_email_or_name("nobody")).toBeUndefined();
-    state.users[8]!.delivery_email = "hamlet@example.com";
+    set_state((draft) => {
+        draft.users[8]!.delivery_email = "hamlet@example.com";
+    });
+    flush();
     expect(context.user_id_by_email_or_name("hamlet@example.com")).toBe(8);
-    state.users[13] = {...state.users[8]!, user_id: 13, email: "other@zulip.com"};
+    set_state((draft) => {
+        draft.users[13] = make_user({
+            user_id: 13,
+            full_name: "King Hamlet",
+            email: "other@zulip.com",
+        });
+    });
+    flush();
     expect(context.user_id_by_email_or_name("King Hamlet")).toBeUndefined();
 });
 

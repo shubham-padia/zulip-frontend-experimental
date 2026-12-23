@@ -9,28 +9,11 @@ import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
-import type {AppState, ChannelInfo} from "../state/types.ts";
+import type {ChannelInfo} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 
 import {can_change_permissions_requiring_metadata_access} from "./channel_permissions.ts";
 import {channel_settings_hash} from "./channels_route.ts";
-
-// Channel names are unique regardless of case.
-export function find_by_name(channels: ChannelInfo[], name: string): ChannelInfo | undefined {
-    const key = name.toLowerCase();
-    return channels.find((channel) => channel.name.toLowerCase() === key);
-}
-
-export function find_channel_by_name(state: AppState, name: string): ChannelInfo | undefined {
-    return find_by_name(
-        [
-            ...Object.values(state.channels),
-            ...Object.values(state.unsubscribed_channels),
-            ...Object.values(state.archived_channels),
-        ],
-        name,
-    );
-}
 
 // As the web app's channel_name_conflict_error.hbs, with a link to the
 // channel that has the name.
