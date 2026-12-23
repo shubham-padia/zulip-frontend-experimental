@@ -603,6 +603,7 @@ body:is(
     }
 
     .login-social {
+        min-width: 0;
         margin-bottom: 8px;
 
         & form {
