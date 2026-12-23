@@ -84,6 +84,28 @@
         border-radius: var(--border-radius-title-tile);
     }
 
+    .recipient-header-channel-menu {
+        border: 0;
+        cursor: pointer;
+
+        &:is(:hover, [aria-expanded="true"]) {
+            background-image: linear-gradient(
+                var(--color-background-quiet-hover) 0 0
+            );
+        }
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: 2px;
+        }
+
+        .app-icon {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    }
+
     .conversation-title-picture {
         margin-inline-end: var(--message-row-column-gap);
     }

@@ -1,5 +1,5 @@
-import {CHANNEL, expect, open_topic, test} from "./fixtures.ts";
-import {set_presence_enabled} from "./zulip_api.ts";
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {send_channel_message, set_presence_enabled} from "./zulip_api.ts";
 
 test.use({user_email: "polonius@zulip.com", viewport: {width: 1440, height: 900}});
 
@@ -70,6 +70,20 @@ test.describe("at 800px wide", () => {
             ),
         ).toBe(false);
     });
+});
+
+test("the channel's icon opens its menu in a topic", async ({page, me}) => {
+    const topic = unique_topic("channel menu");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Here.");
+    await open_topic(page, me, topic);
+    const title = page.locator(".sheet-title");
+    await title.getByRole("button", {name: "Channel actions"}).click();
+    const menu = page.getByRole("menu", {name: CHANNEL});
+    await expect(menu.getByRole("menuitem", {name: "Channel settings"})).toBeVisible();
+    await page.keyboard.press("Escape");
+    // The name beside it leads to the channel.
+    await title.getByRole("link", {name: CHANNEL, exact: true}).click();
+    await expect(page).toHaveURL(/#narrow\/channel\/[^/]+$/);
 });
 
 test("the channel's name opens its menu", async ({page, me}) => {
