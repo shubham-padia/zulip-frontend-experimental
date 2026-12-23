@@ -28,35 +28,12 @@
     position: absolute;
     top: 0;
     inset-inline-end: 2px;
-    display: grid;
-    place-items: center;
-    width: calc(var(--scaled-px) * 24);
     height: 100%;
-    padding: 0;
-    border: 0;
-    border-radius: var(--border-radius-popover-menu-item);
-    background: none;
-    color: var(--color-text-muted);
-    cursor: pointer;
     transition: opacity 120ms;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
-    }
 
     @media (hover: hover) {
         .views-fold-item:not(:hover, :focus-within) > & {
             opacity: 0;
         }
     }
-}
-
-.views-collapse-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
 }

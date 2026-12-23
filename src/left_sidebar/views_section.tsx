@@ -15,6 +15,7 @@ import {load_saved, save} from "../storage/local_storage.ts";
 import {fold_label} from "../tooltips/fold_tooltip.tsx";
 import {EXTRA_LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 
+import "../controls/icon_button.css";
 import "./left_sidebar.css";
 import {CondensedViews, MoreViewsRow} from "./more_views.tsx";
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
@@ -85,14 +86,14 @@ function FoldRow(props: {
             </button>
             <button
                 type="button"
-                class="views-collapse-button"
+                class="icon-button icon-button-small views-collapse-button"
                 aria-label={fold_label("views", false)}
                 data-tooltip={fold_label("views", false)}
                 onClick={() => {
                     props.on_collapse();
                 }}
             >
-                <CollapseIcon class="views-collapse-icon" />
+                <CollapseIcon class="icon-button-icon" />
             </button>
         </li>
     );

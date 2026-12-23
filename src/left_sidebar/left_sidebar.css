@@ -254,7 +254,15 @@
     }
 }
 
-:is(.dm-section-action, .browse-channels-button) > .icon-button-icon {
+:is(
+        .dm-section-action,
+        .browse-channels-button,
+        .channel-new-topic-button,
+        .channel-search-topics-button,
+        .condensed-views-menu-button,
+        .views-collapse-button
+    )
+    > .icon-button-icon {
     width: calc(var(--scaled-px) * 15);
     height: calc(var(--scaled-px) * 15);
 }
@@ -933,45 +941,14 @@
 /* As Zulip's channel-search-topics-button: beside the row's menu
    button, while the row is hovered or has focus. */
 .channel-search-topics-button {
-    position: absolute;
-    top: 0;
     inset-inline-end: calc(var(--scaled-px) * 50);
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: calc(var(--scaled-px) * 24);
-    height: var(--left-sidebar-row-height);
-    padding: 0;
-    border: 0;
-    border-radius: var(--border-radius-popover-menu-item);
-    background: none;
-    color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 14);
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 120ms;
 
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
-    }
-
-    &:focus-visible,
     .channel-row:hover ~ &,
     .channel-new-topic-button:is(:hover, :focus-visible) ~ &,
     .sidebar-popover-trigger:is(:hover, :focus-visible, [aria-expanded="true"])
         ~ & {
         opacity: 1;
     }
-}
-
-.channel-search-topics-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
 }
 
 .left-sidebar-topic-filter {

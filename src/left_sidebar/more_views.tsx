@@ -5,6 +5,7 @@
 // (Apache-2.0); and with the section open, a "Other views" row after
 // the pinned views, which opens the unpinned ones.
 
+import "../controls/icon_button.css";
 import "./more_views.css";
 
 import type {JSX} from "@solidjs/web";
@@ -90,11 +91,11 @@ export function CondensedViews(props: {
             <MoreViewsButton
                 condensed
                 in_home_view={props.in_home_view}
-                class="condensed-views-menu-button"
+                class="icon-button icon-button-small condensed-views-menu-button"
                 // As the web app's label.
                 label={$t({defaultMessage: "Other views"})}
             >
-                <MoreVerticalIcon class="condensed-views-menu-icon" />
+                <MoreVerticalIcon class="icon-button-icon" />
             </MoreViewsButton>
         </span>
     );
