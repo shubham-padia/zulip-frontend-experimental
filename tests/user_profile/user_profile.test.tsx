@@ -7,6 +7,7 @@ import type {AppActions, AppState} from "../../src/state/types.ts";
 import {UserProfileOverlay} from "../../src/user_profile/user_profile.tsx";
 import {open_user_profile} from "../../src/user_profile/user_profile_request.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
@@ -49,60 +50,44 @@ function profile_state(options: {admin?: boolean} = {}): AppState {
             21: make_channel_info({stream_id: 21, name: "Rome", invite_only: true}),
         },
         custom_profile_fields: [
-            {
+            make_custom_profile_field({
                 id: 1,
                 type: 1,
                 order: 1,
                 name: "Phone",
-                field_data: "",
                 display_in_profile_summary: true,
-                required: false,
-            },
-            {
+            }),
+            make_custom_profile_field({
                 id: 2,
                 type: 2,
                 order: 2,
                 name: "Biography",
-                field_data: "",
-                display_in_profile_summary: false,
-                required: false,
-            },
-            {
+            }),
+            make_custom_profile_field({
                 id: 3,
                 type: 5,
                 order: 3,
                 name: "Website",
-                field_data: "",
-                display_in_profile_summary: false,
-                required: false,
-            },
-            {
+            }),
+            make_custom_profile_field({
                 id: 4,
                 type: 6,
                 order: 4,
                 name: "Mentor",
-                field_data: "",
-                display_in_profile_summary: false,
-                required: false,
-            },
-            {
+            }),
+            make_custom_profile_field({
                 id: 5,
                 type: 4,
                 order: 5,
                 name: "Birthday",
-                field_data: "",
-                display_in_profile_summary: false,
-                required: false,
-            },
-            {
+            }),
+            make_custom_profile_field({
                 id: 6,
                 type: 7,
                 order: 6,
                 name: "GitHub",
                 field_data: '{"subtype":"github"}',
-                display_in_profile_summary: false,
-                required: false,
-            },
+            }),
         ],
         user_groups: {
             ...make_system_group("owners"),
@@ -628,10 +613,16 @@ describe("Manage tab", () => {
 
     it("saves the custom profile fields that changed", async () => {
         const state = profile_state({admin: true});
-        state.settings_data["custom_profile_fields"] = [
-            {id: 1, type: 1, order: 1, name: "Phone", hint: "With country code", field_data: ""},
-            {id: 2, type: 2, order: 2, name: "Biography", hint: "", field_data: ""},
-            {id: 4, type: 6, order: 3, name: "Mentor", hint: "", field_data: ""},
+        state.custom_profile_fields = [
+            make_custom_profile_field({
+                id: 1,
+                type: 1,
+                order: 1,
+                name: "Phone",
+                hint: "With country code",
+            }),
+            make_custom_profile_field({id: 2, type: 2, order: 2, name: "Biography"}),
+            make_custom_profile_field({id: 4, type: 6, order: 3, name: "Mentor"}),
         ];
         const app = await render_profile("#user/8", {state});
         tab("manage");

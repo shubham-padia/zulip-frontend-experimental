@@ -47,7 +47,6 @@ function is_settings_field(key: string): boolean {
             "channel_folders",
             "cross_realm_bots",
             "custom_profile_field_types",
-            "custom_profile_fields",
             "delivery_email",
             "demo_organization_scheduled_deletion_date",
             "email",
@@ -282,9 +281,6 @@ export const settings_event_handlers: Record<
     },
     default_streams(data, event) {
         data["realm_default_streams"] = event["default_streams"];
-    },
-    custom_profile_fields(data, event) {
-        data["custom_profile_fields"] = event["fields"];
     },
     realm_user(data, event) {
         apply_realm_user_event(data, event);

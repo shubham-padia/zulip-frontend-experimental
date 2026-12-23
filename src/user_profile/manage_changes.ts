@@ -11,8 +11,7 @@ import {
     embedded_bot_config,
     outgoing_webhook_service,
 } from "../settings/sections/bots_data.ts";
-import type {ProfileField} from "../settings/sections/profile_field_data.ts";
-import type {AppState, User} from "../state/types.ts";
+import type {AppState, CustomProfileField, User} from "../state/types.ts";
 
 // The changes to send: only what differs from the server's values.
 export function user_changes(user: User, full_name: string, role: number): UserChange {
@@ -30,7 +29,7 @@ export function user_changes(user: User, full_name: string, role: number): UserC
 // id: only what differs from the server's values.
 export function profile_data_changes(
     user: User,
-    fields: ProfileField[],
+    fields: CustomProfileField[],
     edited: Record<number, string>,
 ): ProfileDataChange[] {
     return fields.flatMap(({id, type}) => {

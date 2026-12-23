@@ -21,57 +21,6 @@ export function summary_full_reason(): string {
     });
 }
 
-const profile_field_schema = z.object({
-    id: z.number(),
-    type: z.number(),
-    order: z.number(),
-    name: z.string(),
-    hint: z.string(),
-    // JSON: the options of a list of options, or an external
-    // account's subtype and URL pattern.
-    field_data: z.string(),
-    display_in_profile_summary: z.optional(z.boolean()),
-    required: z.optional(z.boolean()),
-    // From feature level 296.
-    editable_by_user: z.optional(z.boolean()),
-    // From feature level 397.
-    use_for_user_matching: z.optional(z.boolean()),
-});
-
-export type ProfileField = {
-    id: number;
-    type: number;
-    order: number;
-    name: string;
-    hint: string;
-    field_data: string;
-    display_in_profile_summary: boolean;
-    required: boolean;
-    editable_by_user: boolean;
-    use_for_user_matching: boolean;
-};
-
-export function read_profile_fields(data: SettingsData): ProfileField[] {
-    const fields = data["custom_profile_fields"];
-    if (!Array.isArray(fields)) {
-        return [];
-    }
-    const result: ProfileField[] = [];
-    for (const field of fields) {
-        const parsed = profile_field_schema.safeParse(field);
-        if (parsed.success) {
-            result.push({
-                ...parsed.data,
-                display_in_profile_summary: parsed.data.display_in_profile_summary ?? false,
-                required: parsed.data.required ?? false,
-                editable_by_user: parsed.data.editable_by_user ?? true,
-                use_for_user_matching: parsed.data.use_for_user_matching ?? false,
-            });
-        }
-    }
-    return result.toSorted((a, b) => a.order - b.order);
-}
-
 const field_types_schema = z.record(z.string(), z.object({id: z.number(), name: z.string()}));
 
 // The field types the server offers, as register's

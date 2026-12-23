@@ -249,13 +249,11 @@ export function convert_custom_profile_fields(
 ): CustomProfileField[] {
     return fields
         .map((field) => ({
-            id: field.id,
-            type: field.type,
-            order: field.order,
-            name: field.name,
-            field_data: field.field_data,
+            ...field,
             display_in_profile_summary: field.display_in_profile_summary ?? false,
             required: field.required ?? false,
+            editable_by_user: field.editable_by_user ?? true,
+            use_for_user_matching: field.use_for_user_matching ?? false,
         }))
         .toSorted((a, b) => a.order - b.order);
 }

@@ -17,6 +17,7 @@ import {
     load_upgrade_nag_dismissal_time,
 } from "../../src/storage/upgrade_nag_storage.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {
@@ -146,15 +147,8 @@ describe("navbar_alert for the user's settings", () => {
 
     it("asks for the required profile fields that are empty", () => {
         const state = make_app_state();
-        const field = {
-            id: 4,
-            type: 1,
-            order: 1,
-            name: "Team",
-            field_data: "",
-            display_in_profile_summary: false,
-        };
-        state.custom_profile_fields = [{...field, required: false}];
+        const field = make_custom_profile_field({id: 4, name: "Team"});
+        state.custom_profile_fields = [field];
         expect(alert_kind(state)).toBeUndefined();
         state.custom_profile_fields = [{...field, required: true}];
         expect(alert_kind(state)).toBe("profile_missing_required_fields");

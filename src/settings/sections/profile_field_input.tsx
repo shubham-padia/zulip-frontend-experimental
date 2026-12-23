@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createUniqueId} from "solid-js";
 
 import {parse_choices, parse_user_ids, profile_field_types} from "../../custom_profile_fields.ts";
+import type {CustomProfileField} from "../../state/types.ts";
 import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
 import {
     SettingsField,
@@ -18,10 +19,8 @@ import {
     SettingsTextarea,
 } from "../settings_controls.tsx";
 
-import type {ProfileField} from "./profile_field_data.ts";
-
 export function ProfileFieldInput(props: {
-    field: ProfileField;
+    field: CustomProfileField;
     value: string;
     on_change: (value: string) => void;
     disabled: boolean;

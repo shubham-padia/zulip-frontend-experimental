@@ -2,7 +2,9 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ProfileSection} from "../../../src/settings/sections/profile.tsx";
+import type {CustomProfileField} from "../../../src/state/types.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../../fixtures/custom_profile_field.ts";
 import {stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
@@ -51,19 +53,23 @@ const fields = [
     {id: 7, name: "Mentor", type: 6, hint: "", field_data: "", order: 6},
     {id: 8, name: "GitHub", type: 7, hint: "", field_data: '{"subtype":"github"}', order: 7},
     {id: 9, name: "Pronouns", type: 8, hint: "", field_data: "", order: 8},
-].map((field) => ({...field, required: false, editable_by_user: true}));
+].map((field) => make_custom_profile_field(field));
 
 function render_profile(
-    options: {role?: number; settings?: Record<string, unknown>} = {},
+    options: {
+        role?: number;
+        settings?: Record<string, unknown>;
+        custom_profile_fields?: CustomProfileField[];
+    } = {},
 ): RenderedApp {
     const state = make_app_state({
+        custom_profile_fields: options.custom_profile_fields ?? fields,
         settings_data: {
             user_id: 11,
             avatar_source: "U",
             avatar_url_medium: "/user_avatars/iago-medium.png",
             date_joined: "2026-11-30T15:52+00:00",
             max_avatar_file_size_mib: 5,
-            custom_profile_fields: fields,
             profile_data: {
                 "1": {value: "+1 555 0100"},
                 "4": {value: "1"},
@@ -299,11 +305,8 @@ describe("ProfileSection", () => {
             settings: {
                 realm_name_changes_disabled: true,
                 realm_avatar_changes_disabled: true,
-                custom_profile_fields: fields.map((field) => ({
-                    ...field,
-                    editable_by_user: false,
-                })),
             },
+            custom_profile_fields: fields.map((field) => ({...field, editable_by_user: false})),
         });
         expect(field_control(container, "Name")).toHaveProperty("disabled", true);
         const phone = field_control(container, "Phone number");
@@ -326,7 +329,7 @@ describe("ProfileSection", () => {
             phone.value = "+1 555 0199";
         }
         app.update((draft) => {
-            draft.settings_data["custom_profile_fields"] = fields.map((field) => ({
+            draft.custom_profile_fields = fields.map((field) => ({
                 ...field,
                 hint: "New hint",
             }));
@@ -338,10 +341,8 @@ describe("ProfileSection", () => {
 
     it("marks a required field without a value", () => {
         const {container} = render_profile({
-            settings: {
-                custom_profile_fields: [{...fields[0]!, required: true}],
-                profile_data: {},
-            },
+            settings: {profile_data: {}},
+            custom_profile_fields: [{...fields[0]!, required: true}],
         });
         const field = container.querySelector(".profile-custom-field-empty-required")!;
         expect(field.querySelector("label")!.dataset["tooltip"]).toBe(

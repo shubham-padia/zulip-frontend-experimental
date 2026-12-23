@@ -5,6 +5,7 @@ import {ProfileFieldsSection} from "../../../src/settings/sections/profile_field
 import type {AppState} from "../../../src/state/types.ts";
 import {find_by_name} from "../../fixtures/accessible_name.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../../fixtures/custom_profile_field.ts";
 import {make_user} from "../../fixtures/example_user.ts";
 import {request_params, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
@@ -45,6 +46,24 @@ function fields_state(fields: Partial<AppState> = {}): AppState {
             8: make_user({user_id: 8, full_name: "King Hamlet"}),
             11: make_user({user_id: 11, full_name: "Iago", role: 200}),
         },
+        custom_profile_fields: [
+            make_custom_profile_field({
+                id: 1,
+                type: 1,
+                order: 1,
+                name: "Phone",
+                hint: "Work phone",
+                display_in_profile_summary: true,
+            }),
+            make_custom_profile_field({
+                id: 2,
+                type: 3,
+                order: 2,
+                name: "Editor",
+                field_data: choices,
+            }),
+            make_custom_profile_field({id: 3, type: 6, order: 3, name: "Mentor"}),
+        ],
         settings_data: {
             custom_profile_field_types: {
                 SHORT_TEXT: {id: 1, name: "Short text"},
@@ -56,19 +75,6 @@ function fields_state(fields: Partial<AppState> = {}): AppState {
             realm_default_external_accounts: {
                 github: {text: "GitHub", name: "GitHub username", hint: "", url_pattern: ""},
             },
-            custom_profile_fields: [
-                {
-                    id: 1,
-                    type: 1,
-                    order: 1,
-                    name: "Phone",
-                    hint: "Work phone",
-                    field_data: "",
-                    display_in_profile_summary: true,
-                },
-                {id: 2, type: 3, order: 2, name: "Editor", hint: "", field_data: choices},
-                {id: 3, type: 6, order: 3, name: "Mentor", hint: "", field_data: ""},
-            ],
             realm_users: [
                 {user_id: 8, profile_data: {"2": {value: "0"}}},
                 {user_id: 11, profile_data: {"2": {value: "1"}}},
@@ -125,14 +131,9 @@ describe("ProfileFieldsSection", () => {
         expect(rendered.container.querySelector("[role=status]")!.textContent).toBe("Saved");
 
         rendered.update((draft) => {
-            const fields = draft.settings_data["custom_profile_fields"];
-            if (Array.isArray(fields)) {
-                draft.settings_data["custom_profile_fields"] = fields.map((field: unknown) =>
-                    typeof field === "object" && field !== null && "id" in field && field.id === 2
-                        ? {...field, display_in_profile_summary: true}
-                        : field,
-                );
-            }
+            draft.custom_profile_fields = draft.custom_profile_fields.map((field) =>
+                field.id === 2 ? {...field, display_in_profile_summary: true} : field,
+            );
         });
         const mentor_required = row(rendered.container, "Mentor").querySelector<HTMLInputElement>(
             "input[type=checkbox]",
@@ -278,16 +279,15 @@ describe("ProfileFieldsSection", () => {
 
     it("saves an edited field only once something changed", () => {
         const state = fields_state();
-        state.settings_data["custom_profile_fields"] = [
-            {id: 1, type: 1, order: 1, name: "Phone", hint: "", field_data: ""},
-            {
+        state.custom_profile_fields = [
+            make_custom_profile_field({id: 1, type: 1, order: 1, name: "Phone"}),
+            make_custom_profile_field({
                 id: 4,
                 type: 7,
                 order: 4,
                 name: "GitHub username",
-                hint: "",
                 field_data: JSON.stringify({subtype: "github"}),
-            },
+            }),
         ];
         rendered = render_with_app(() => <ProfileFieldsSection />, {state});
         const edit = (name: string): HTMLDialogElement => {

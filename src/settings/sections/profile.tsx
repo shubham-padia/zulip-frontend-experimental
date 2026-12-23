@@ -15,6 +15,7 @@ import {$t} from "../../i18n.ts";
 import {CloseIcon, ExternalLinkIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {current_user_role} from "../../state/permissions.ts";
+import type {CustomProfileField} from "../../state/types.ts";
 import {role_name} from "../../user_roles.ts";
 import {
     clear_profile_field,
@@ -39,13 +40,11 @@ import {
 } from "../settings_controls.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
 
-import type {CustomProfileField} from "./account_data.ts";
 import {
     can_change_avatar,
     can_change_name,
     can_edit_profile_field,
     format_date_joined,
-    read_custom_profile_fields,
     read_profile_value,
     time_zone_options,
 } from "./account_data.ts";
@@ -267,7 +266,7 @@ export function ProfileSection(): JSX.Element {
         read_setting(data(), "avatar_url_medium", z.string()) ??
         me()?.avatar_url ??
         `/avatar/${state.current_user_id}/medium`;
-    const fields = createMemo(() => read_custom_profile_fields(data()));
+    const fields = (): CustomProfileField[] => state.custom_profile_fields;
 
     const save_time_zone = (params: Record<string, string | boolean>): void => {
         void time_zone_status.run(async () => {
