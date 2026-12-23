@@ -3,6 +3,7 @@ import {flush} from "solid-js";
 import {afterEach, expect, it} from "vitest";
 
 import type {Submessage} from "../../src/api/server_message.ts";
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import {MessageContent} from "../../src/widgets/message_content.tsx";
@@ -274,11 +275,15 @@ it("lets only the list's author rename it", () => {
     other.dispose();
 });
 
-it("ignores failures to send", async () => {
-    const app = render_with_app(() => <FirstMessage />, {
+function render_offline(sender_id: number, data: unknown): RenderedApp {
+    return render_with_app(() => <FirstMessage />, {
         state: make_app_state({
             messages: {
-                5: make_channel_message({id: 5, submessages: [submessage(8, poll)]}),
+                5: make_channel_message({
+                    id: 5,
+                    sender_id,
+                    submessages: [submessage(sender_id, data)],
+                }),
             },
         }),
         actions: {
@@ -288,10 +293,50 @@ it("ignores failures to send", async () => {
             },
         },
     });
-    app.container.querySelector<HTMLButtonElement>(".poll-vote")!.click();
+}
+
+async function settle(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 0));
+    flush();
+}
+
+it("says when a vote could not be sent", async () => {
+    const app = render_offline(8, poll);
+    app.container.querySelector<HTMLButtonElement>(".poll-vote")!.click();
+    await settle();
     expect(app.container.querySelector(".poll-count")!.textContent).toBe("0");
+    expect(hotkey_feedback(app.state).current()?.text).toBe("Could not reach the Zulip server.");
     app.dispose();
+});
+
+it("keeps what the user typed when it could not be sent", async () => {
+    const poll_app = render_offline(11, poll);
+    const find = (selector: string): HTMLInputElement => document.querySelector(selector)!;
+    find(".poll-start-adding").click();
+    flush();
+    type_into(find(".poll-new-option"), "Soup of the day");
+    press(find(".poll-new-option"), "Enter");
+    expect(find(".poll-new-option").value).toBe("");
+    await settle();
+    expect(find(".poll-new-option").value).toBe("Soup of the day");
+    find(".widget-edit-title").click();
+    flush();
+    type_into(find(".widget-title-input"), "Dinner?");
+    press(find(".widget-title-input"), "Enter");
+    expect(find(".widget-title-input")).toBeNull();
+    await settle();
+    expect(find(".widget-title-input").value).toBe("Dinner?");
+    poll_app.dispose();
+    document.body.replaceChildren();
+
+    const todo_app = render_offline(11, todo);
+    type_into(find(".todo-new-task"), "Cook");
+    type_into(find(".todo-new-desc"), "for ten");
+    find(".todo-add-task").click();
+    await settle();
+    expect(find(".todo-new-task").value).toBe("Cook");
+    expect(find(".todo-new-desc").value).toBe("for ten");
+    todo_app.dispose();
 });
 
 it("answers a bot's choices in its conversation", () => {

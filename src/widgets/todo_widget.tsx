@@ -18,7 +18,8 @@ import {next_idx} from "./widget_data.ts";
 export function TodoWidget(props: {
     todo_list: TodoList;
     sender_id: number;
-    send: (data: WidgetOutboundData) => void;
+    // Whether it was sent.
+    send: (data: WidgetOutboundData) => Promise<boolean>;
 }): JSX.Element {
     const {state} = use_app();
     const [new_task, set_new_task] = createSignal("");
@@ -36,32 +37,39 @@ export function TodoWidget(props: {
         return task_exists() ? $t({defaultMessage: "Cannot add duplicate task."}) : "";
     };
 
-    function add_task(): void {
+    async function add_task(): Promise<void> {
         const task = new_task().trim();
+        const desc = new_desc().trim();
         const is_duplicate = task_exists();
         set_show_exists_error(is_duplicate);
         if (task === "") {
             return;
         }
-        if (!is_duplicate) {
-            props.send({
-                type: "new_task",
-                key: next_idx(props.todo_list, state.current_user_id),
-                task,
-                desc: new_desc().trim(),
-                completed: false,
-            });
-        }
         set_new_task("");
         set_new_desc("");
         task_input?.focus();
+        if (is_duplicate) {
+            return;
+        }
+        const is_sent = await props.send({
+            type: "new_task",
+            key: next_idx(props.todo_list, state.current_user_id),
+            task,
+            desc,
+            completed: false,
+        });
+        // To try again, unless the user went on.
+        if (!is_sent && new_task() === "" && new_desc() === "") {
+            set_new_task(task);
+            set_new_desc(desc);
+        }
     }
 
     function on_input_key(event: KeyboardEvent): void {
         event.stopPropagation();
         if (event.key === "Enter" && !event.isComposing) {
             event.preventDefault();
-            add_task();
+            void add_task();
         }
     }
 
@@ -73,9 +81,7 @@ export function TodoWidget(props: {
                 start_editing={false}
                 placeholder={$t({defaultMessage: "Add todo task list title"})}
                 edit_label={$t({defaultMessage: "Edit task list title"})}
-                on_save={(title) => {
-                    props.send({type: "new_task_list_title", title});
-                }}
+                on_save={async (title) => props.send({type: "new_task_list_title", title})}
             />
             <ul class="todo-tasks">
                 <For each={props.todo_list.tasks} keyed={(task) => task.key}>
@@ -96,7 +102,7 @@ export function TodoWidget(props: {
                                         // the server, which the click asks to
                                         // change.
                                         event.preventDefault();
-                                        props.send({type: "strike", key: task().key});
+                                        void props.send({type: "strike", key: task().key});
                                     }}
                                 />
                                 <span class="todo-task-text">
@@ -142,7 +148,9 @@ export function TodoWidget(props: {
                     class="todo-add-task"
                     disabled={add_task_title() !== ""}
                     data-tooltip={add_task_title()}
-                    onClick={add_task}
+                    onClick={() => {
+                        void add_task();
+                    }}
                 >
                     {$t({defaultMessage: "Add task"})}
                 </Button>
