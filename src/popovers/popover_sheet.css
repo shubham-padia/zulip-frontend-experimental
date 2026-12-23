@@ -1,5 +1,6 @@
 /* A popover on a narrow screen: a sheet along the bottom of the
-   window, with its top corners rounded, over the dialogs' scrim. The :root raises these rules over each popover's own. */
+   window, with its top corners rounded, over the dialogs' scrim. The
+   :root raises these rules over each popover's own. */
 
 :root .popover-sheet,
 :root .popover-sheet:popover-open {
