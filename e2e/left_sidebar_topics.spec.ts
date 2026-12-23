@@ -128,3 +128,34 @@ test("wraps a long topic name to two lines", async ({page, me}) => {
     );
     expect(Math.round(lines)).toBe(2);
 });
+
+test("stays where it was scrolled when the clicked topic moves", async ({page, me, othello}) => {
+    await page.setViewportSize({width: 1440, height: 420});
+    const channel = `e2e moves ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const channel_id = await create_channel(me, channel, [othello]);
+    try {
+        for (const topic of ["one", "two", "three"]) {
+            await send_channel_message(me, {channel, topic}, "Hello.");
+        }
+        await page.goto(`/#narrow/channel/${channel_id}-${encodeURIComponent(channel)}`);
+        const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+        const topics = sidebar.locator(".topic-row:not(.left-sidebar-more-row) .topic-name");
+        await topics.getByText("one", {exact: true}).click();
+        await expect(page).toHaveURL(/topic\/one/);
+        const scroller = sidebar.locator(".left-sidebar-scroll");
+        const scroll_top = async (): Promise<number> => scroller.evaluate((e) => e.scrollTop);
+        await expect.poll(scroll_top).toBeGreaterThan(0);
+        await scroller.evaluate((element) => {
+            element.scrollTop = 0;
+        });
+
+        for (const topic of ["one", "two", "one", "three", "one"]) {
+            await send_channel_message(othello, {channel, topic}, "More.");
+            await expect(topics.first()).toHaveText(topic);
+            expect(await scroll_top()).toBe(0);
+        }
+        await expect(sidebar.locator(".topic-row:focus .topic-name")).toHaveText("one");
+    } finally {
+        await archive_channel(me, channel_id);
+    }
+});
