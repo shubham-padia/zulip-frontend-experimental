@@ -1,8 +1,10 @@
 .narrow-title {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: 8px;
     min-width: 0;
+    padding-inline: var(--message-row-padding-inline);
     white-space: nowrap;
     color: var(--color-text-default);
 }
@@ -10,12 +12,14 @@
 .narrow-title-icon {
     display: flex;
     flex: none;
-    margin-inline-end: -2px;
+    justify-content: center;
+    width: var(--avatar-size);
+    margin-inline-end: calc(var(--message-row-column-gap) - 8px);
     color: var(--color-text-muted);
 
     .app-icon {
-        width: calc(var(--scaled-px) * 20);
-        height: calc(var(--scaled-px) * 20);
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
     }
 }
 
@@ -24,7 +28,7 @@
     min-width: 0;
     max-width: 65%;
     margin: 0;
-    font-size: calc(var(--base-font-size-px) + 1px);
+    font-size: calc(var(--scaled-px) * 16);
     font-weight: 600;
     letter-spacing: -0.011em;
     overflow: hidden;
@@ -147,7 +151,7 @@
         overflow-wrap: anywhere;
         white-space: normal;
         hyphens: auto;
-        background-color: var(--color-background-frame-top);
+        background-color: var(--color-background-popover-menu);
         border: 1px solid var(--color-line-strong);
         border-radius: var(--border-radius-button);
         box-shadow: var(--box-shadow-popover-menu);
@@ -185,7 +189,7 @@
 
 /* On a tablet beside the left sidebar, the channel and topic need the
    room more than the channel's description does. */
-@container navbar-title (width < 32em) {
+@container sheet-title (width < 32em) {
     /* 480px at 15px/1em */
     .narrow-title-conversation {
         max-width: 100%;
@@ -199,7 +203,7 @@
 /* With too little room for a channel and topic on one line, the
    channel's name sits small above the topic, so that both stay
    readable. */
-@container navbar-title (width < 21.3333em) {
+@container sheet-title (width < 21.3333em) {
     /* 320px at 15px/1em */
     .narrow-title-conversation {
         display: flex;

@@ -4,6 +4,7 @@
    each other color has one job. Colors use light-dark(), so the theme
    follows the system or the user's setting. */
 
+    --sheet-title-height: calc(var(--scaled-px) * 48);
 /* As colors, these keep the page's theme on the frame, which is always
    dark. */
 @property --color-background-frame {

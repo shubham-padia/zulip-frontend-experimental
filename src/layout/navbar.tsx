@@ -10,7 +10,6 @@ import type {Narrow} from "../narrow_url.ts";
 import {SearchBox} from "../search/search_box.tsx";
 import {use_app} from "../state/app_context.ts";
 
-import {NarrowTitle} from "./narrow_title.tsx";
 import {NavbarBackButton} from "./navbar_back_button.tsx";
 import {GearMenu, HelpMenu} from "./navbar_menus.tsx";
 import {PersonalMenu} from "./personal_menu.tsx";
@@ -52,8 +51,6 @@ function SidebarToggleButton(props: {
 export function Navbar(props: {
     // Undefined for a view that is not a narrow.
     narrow: Narrow | undefined;
-    // The title of such a view, such as Inbox.
-    view_title?: JSX.Element;
     // How many of the browser's history entries before this one are
     // this app's, for the back button.
     history_depth: number;
@@ -105,11 +102,6 @@ export function Navbar(props: {
                         )}
                     </Show>
                     <RealmBrand />
-                </div>
-                <div class="app-navbar-middle">
-                    <Show when={props.narrow} fallback={props.view_title}>
-                        {(narrow) => <NarrowTitle narrow={narrow()} />}
-                    </Show>
                 </div>
                 <SearchBox narrow={props.narrow} />
                 <div class="app-navbar-right">

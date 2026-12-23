@@ -74,8 +74,7 @@ test.describe("at 800px wide", () => {
 
 test("the channel's name opens its menu", async ({page, me}) => {
     await open_topic(page, me, "channel menu");
-    const navbar = page.getByRole("banner");
-    const button = navbar.getByRole("button", {name: CHANNEL, exact: true});
+    const button = page.locator(".sheet-title").getByRole("button", {name: CHANNEL, exact: true});
     await button.press("Enter");
     const menu = page.getByRole("menu", {name: CHANNEL});
     await expect(menu.getByText(/^\d+ subscribers?$/)).toBeVisible();
@@ -93,72 +92,33 @@ test("the channel's name opens its menu", async ({page, me}) => {
     await expect(page).toHaveURL(/#narrow\/channel\/[^/]+$/);
 });
 
-test.describe("at 768px wide", () => {
-    test.use({viewport: {width: 768, height: 700}});
+test.describe("at 720px wide", () => {
+    test.use({viewport: {width: 720, height: 700}});
 
-    test("a topic's title takes two lines, with room for the topic", async ({page, me}) => {
-        await open_topic(page, me, "a topic name long enough to need room");
-        const title = page.getByRole("banner").getByRole("heading", {level: 1});
-        const channel = title.locator(".narrow-title-channel-name");
-        const topic = title.locator(".narrow-title-topic");
-        await expect(topic).toBeVisible();
-        // The search field gives way to its button.
+    test("the search field gives way to its button", async ({page}) => {
+        await page.goto("/#feed");
         await expect(page.getByRole("button", {name: "Search", exact: true})).toBeVisible();
-        // The title shows the topic once it is known to have no
-        // messages, whose headers would name it.
-        await expect(async () => {
-            const [channel_box, topic_box] = await Promise.all(
-                [channel, topic].map(async (part) =>
-                    part.evaluate((element) => {
-                        const {top, bottom, width} = element.getBoundingClientRect();
-                        return {top, bottom, width};
-                    }),
-                ),
-            );
-            expect(channel_box?.bottom).toBeLessThanOrEqual(topic_box?.top ?? 0);
-            expect(topic_box?.width).toBeGreaterThan(200);
-        }).toPass({timeout: 10_000});
     });
 });
 
 test.describe("on a phone", () => {
     test.use({viewport: {width: 375, height: 760}});
 
-    test("a long title ends in an ellipsis, keeping the topic over the channel", async ({
-        page,
-        me,
-    }) => {
-        await page.goto("/#recent");
-        const title = page.getByRole("banner").getByRole("heading", {level: 1});
-        await expect(title).toHaveText("Recent conversations");
-        // It fits on a common phone, and not on the smallest.
-        expect(await title.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
-            false,
-        );
-        await page.setViewportSize({width: 320, height: 640});
-        const recent = await title.evaluate((element) => ({
-            clipped: element.scrollWidth > element.clientWidth,
-            text_overflow: getComputedStyle(element).textOverflow,
-            display: getComputedStyle(element).display,
-        }));
-        // Text in a flex container gets no ellipsis.
-        expect(recent).toEqual({clipped: true, text_overflow: "ellipsis", display: "block"});
-        await page.setViewportSize({width: 375, height: 760});
-
-        await open_topic(page, me, "a topic name long enough to fill a phone's navbar");
-        const channel = title.locator(".narrow-title-channel-name");
-        const topic = title.locator(".narrow-title-topic");
+    test("a long title keeps to its row, with more room for the topic", async ({page, me}) => {
+        await open_topic(page, me, "a topic name long enough to fill a phone's title row");
+        const row = page.locator(".sheet-title");
+        const channel = row.locator(".narrow-title-channel-name");
+        const topic = row.locator(".narrow-title-topic");
         await expect(topic).toBeVisible();
-        // The title shows the topic once it is known to have no
-        // messages, whose headers would name it.
         await expect(async () => {
-            const widths = await Promise.all(
-                [channel, topic].map(async (part) =>
-                    part.evaluate((element) => element.getBoundingClientRect().width),
-                ),
+            const [row_box, channel_box, topic_box] = await Promise.all(
+                [row, channel, topic].map(async (part) => part.boundingBox()),
             );
-            // The back button leaves the title little room on a phone.
-            expect(widths[1]).toBeGreaterThan(1.5 * (widths[0] ?? 0));
+            expect(topic_box?.width).toBeGreaterThan(1.5 * (channel_box?.width ?? 0));
+            expect((topic_box?.x ?? 0) + (topic_box?.width ?? 0)).toBeLessThanOrEqual(
+                (row_box?.x ?? 0) + (row_box?.width ?? 0),
+            );
+            expect(row_box?.height).toBeLessThan(52);
         }).toPass({timeout: 10_000});
     });
 });

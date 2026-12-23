@@ -1,6 +1,6 @@
 /* The navbar, on the frame: the sidebar button and the organization on
-   the left, as wide as the left sidebar, then the narrow's title,
-   then the navbar buttons. */
+   the left, the search field in the middle, and the buttons on the
+   right. */
 
 .app-navbar {
     position: relative;
@@ -12,8 +12,13 @@
 }
 
 .app-navbar-inner {
-    display: flex;
+    display: grid;
     flex: 1;
+    /* The ends take equal room, so that the search field stays in the
+       middle, but never less than they need. */
+    grid-template-columns:
+        minmax(max-content, 1fr) minmax(0, calc(var(--scaled-px) * 520))
+        minmax(max-content, 1fr);
     align-items: center;
     gap: 10px;
     box-sizing: border-box;
@@ -21,31 +26,18 @@
     padding: 0 12px;
 }
 
-/* As wide as the left sidebar, so that the title lines up with the
-   message sheet. */
 .app-navbar-left {
     display: flex;
-    flex: none;
     align-items: center;
     gap: 8px;
-    width: calc(var(--left-sidebar-width) - 12px);
-    min-width: max-content;
-}
-
-.app-navbar-middle {
-    /* The title lays itself out by the room it gets. */
-    container: navbar-title / inline-size;
-    flex: 1;
     min-width: 0;
-    padding-inline-start: 6px;
 }
 
 .app-navbar-right {
     display: flex;
-    flex: none;
     align-items: center;
+    justify-content: flex-end;
     gap: 2px;
-    margin-inline-start: 6px;
 }
 
 .navbar-icon-button {
@@ -119,44 +111,23 @@
     }
 }
 
-/* With room to spare, the title starts above the text of the messages,
-   and its icon is centered above their pictures. */
-@container app (width >= 66.667em) {
-    .app-navbar-middle {
-        padding-inline-start: calc(var(--scaled-px) * 22);
-
-        .narrow-title-icon {
-            margin-inline-end: calc(var(--scaled-px) * 20 - 8px);
-        }
-    }
-}
-
 /* Below Zulip's md breakpoint, the left sidebar is an overlay. */
 @container app (width < 51.2em) {
     .app-navbar-inner {
-        /* The buttons don't grow with the text here, since the title
-           would have no room left. */
+        /* The buttons don't grow with the text here, since they would
+           not fit. */
         --scaled-px: min(1px, var(--base-font-size-px) / 15);
 
+        grid-template-columns: minmax(0, 1fr) auto auto;
         gap: 4px;
         padding: 0 6px;
     }
 
     .app-navbar-left {
         gap: 4px;
-        width: auto;
-        min-width: 0;
     }
 
-    .app-navbar-middle {
-        padding-inline-start: 2px;
-    }
-
-    .app-navbar-right {
-        margin-inline-start: 0;
-    }
-
-    /* As in Zulip, only an icon, to leave room for the title. */
+    /* As in Zulip, only an icon, to leave room for the organization. */
     .navbar-log-in-button {
         padding: 0 8px;
     }
@@ -170,7 +141,7 @@
     }
 }
 
-/* The title needs all the room that the buttons can give. */
+/* The organization needs all the room that the buttons can give. */
 @media (width <= 420px) {
     .app-navbar-inner {
         gap: 2px;
@@ -183,9 +154,5 @@
 
     .navbar-icon-button {
         width: calc(var(--scaled-px) * 32);
-    }
-
-    .app-navbar .narrow-title-name {
-        font-size: var(--base-font-size-px);
     }
 }
