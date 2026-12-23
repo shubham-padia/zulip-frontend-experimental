@@ -44,6 +44,27 @@
         }
     }
 
+    /* Without a language there is only the button, at the end of the
+       first line. */
+    &:not([data-code-language], .codehilite-with-playground) {
+        position: relative;
+
+        .code-block-header {
+            position: absolute;
+            inset-block-start: calc(var(--scaled-px) * 6);
+            inset-inline-end: 3px;
+            height: auto;
+            padding: 0;
+            background-color: var(--color-markdown-pre-background);
+            border: 0;
+            border-radius: var(--border-radius-button);
+        }
+
+        & pre {
+            padding-inline-end: calc(var(--scaled-px) * 36);
+        }
+    }
+
     .code-block-header .content-icon {
         width: calc(var(--scaled-px) * 15);
         height: calc(var(--scaled-px) * 15);
