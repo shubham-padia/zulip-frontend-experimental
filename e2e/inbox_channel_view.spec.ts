@@ -27,6 +27,11 @@ test("Y opens a channel's list of topics, which updates live", async ({page, me,
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Two.");
     await expect(row.locator(".view-unread-count")).toHaveText("2");
 
+    // The list starts right below the title.
+    const title_box = await page.locator(".sheet-title").boundingBox();
+    const view_box = await page.locator(".view-page").boundingBox();
+    expect(view_box!.y).toBeCloseTo(title_box!.y + title_box!.height, 0);
+
     await search.fill(`${topic} no such topic`);
     await expect(page.getByText("No topics match your filters.")).toBeVisible();
 
