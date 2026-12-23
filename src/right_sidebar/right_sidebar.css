@@ -202,6 +202,11 @@
     border-radius: var(--border-radius-row);
     transition: background-color 150ms;
 
+    /* As tall as a finger needs. */
+    @media (hover: none) {
+        padding-block: 7px;
+    }
+
     &:hover {
         color: var(--color-text-default);
         background-color: var(--color-background-quiet-hover);

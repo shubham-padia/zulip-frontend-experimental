@@ -13,14 +13,12 @@
     color: var(--color-text-sidebar-row);
     /* Where names start: a row's padding, its icon and the gap. */
     --left-sidebar-name-edge: calc(var(--scaled-px) * 16 + 18px);
-}
-
-.left-sidebar-item {
     --left-sidebar-row-padding-block: 5px;
-}
 
-.topic-item {
-    --left-sidebar-row-padding-block: 4px;
+    /* Rows as tall as a finger needs. */
+    @media (hover: none) {
+        --left-sidebar-row-padding-block: 9px;
+    }
 }
 
 .left-sidebar-top:not([hidden]) {
@@ -339,16 +337,22 @@
 .left-sidebar-list {
     --lazy-row-height: calc(
         (var(--base-font-size-px) - 1px) * var(--base-line-height-unitless) +
-            10px
+            2 * var(--left-sidebar-row-padding-block)
     );
 }
 
 .topic-list {
     animation: left-sidebar-enter 300ms var(--easing-frosted);
 
+    --left-sidebar-row-padding-block: 4px;
+
+    @media (hover: none) {
+        --left-sidebar-row-padding-block: 8px;
+    }
+
     --lazy-row-height: calc(
         (var(--base-font-size-px) - 1.5px) * var(--base-line-height-unitless) +
-            8px
+            2 * var(--left-sidebar-row-padding-block)
     );
 }
 
