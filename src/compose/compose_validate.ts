@@ -71,10 +71,10 @@ type DmPermissionState = Pick<
 >;
 
 // Why the user may not send a direct message to user_ids, if they may
-// not, as check_dm_permissions_and_get_error_string. Only members of
-// direct_message_initiator_group may start a conversation; where the
-// client does not know that it is new, the server decides.
-export function dm_permission_error(
+// not. Only members of direct_message_initiator_group may start a
+// conversation; where the client does not know that it is new, the
+// server decides.
+export function check_dm_permissions_and_get_error_string(
     user_ids: readonly number[],
     state: DmPermissionState,
 ): string | undefined {
@@ -137,7 +137,7 @@ export function dm_recipient_error(
     if (user_ids.length === 0) {
         return undefined;
     }
-    const permission_error = dm_permission_error(user_ids, state);
+    const permission_error = check_dm_permissions_and_get_error_string(user_ids, state);
     if (permission_error !== undefined) {
         return permission_error;
     }
@@ -157,8 +157,7 @@ export function get_user_group_mentions(content: string): string[] {
     return Array.from(content.matchAll(/(?:^|[\s"'(/<[{])(?=@\*([^*]+)\*)/g), (match) => match[1]!);
 }
 
-// As the web app's get_message_too_long_for_compose_error.
-export function message_too_long_text(max_length: number): string {
+export function get_message_too_long_for_compose_error(max_length: number): string {
     return $t(
         {defaultMessage: "Message length shouldn't be greater than {max_length} characters."},
         {max_length},
@@ -194,13 +193,18 @@ function validate_mentions(
     }
     return channel === undefined
         ? undefined
-        : validate_wildcard_mention(content, channel.stream_id, state, wildcard_acknowledged);
+        : validate_stream_message_mentions(
+              content,
+              channel.stream_id,
+              state,
+              wildcard_acknowledged,
+          );
 }
 
-// As the web app's validate_stream_message_mentions, for a message
-// that is sent and one that is edited: whether it may notify everyone
-// in a large channel, which the user then has to confirm.
-export function validate_wildcard_mention(
+// For a message that is sent and one that is edited: whether it may
+// notify everyone in a large channel, which the user then has to
+// confirm.
+export function validate_stream_message_mentions(
     content: string,
     channel_id: number,
     state: MentionState,
@@ -251,7 +255,7 @@ export function validate_compose(options: {
     // The recipients of a direct message.
     user_ids: readonly number[];
     users: Record<number, User>;
-    // From dm_permission_error, for a direct message.
+    // From check_dm_permissions_and_get_error_string, for a direct message.
     dm_permission_error?: string | undefined;
     content: string;
     state: PermissionState & Pick<AppState, "fetched_topics">;
@@ -354,7 +358,7 @@ export function validate_compose(options: {
     if (code_point_length(content) > realm.max_message_length) {
         return {
             field: "content",
-            message: message_too_long_text(realm.max_message_length),
+            message: get_message_too_long_for_compose_error(realm.max_message_length),
         };
     }
     if (options.upload_in_progress === true) {

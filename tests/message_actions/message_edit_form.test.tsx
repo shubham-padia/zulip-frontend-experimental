@@ -7,9 +7,9 @@ import {quote_messages} from "../../src/compose/compose_reply.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {plain_text_local_echo} from "../../src/markdown/local_echo.ts";
 import {
-    edit_limit_tooltip,
     edit_seconds_left,
     edit_timer_text,
+    get_edit_time_limit_tooltip,
 } from "../../src/message_actions/message_edit_timer.ts";
 import {message_edits} from "../../src/message_actions/message_edits.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
@@ -461,7 +461,7 @@ describe("the edit time limit", () => {
 
     it("names the limit in its largest exact unit", () => {
         const limit = (seconds: number): string | undefined =>
-            /content to (.+) after/.exec(edit_limit_tooltip(seconds))?.[1];
+            /content to (.+) after/.exec(get_edit_time_limit_tooltip(seconds))?.[1];
         expect(limit(30)).toBe("30 seconds");
         expect(limit(60)).toBe("1 minute");
         expect(limit(90 * 60)).toBe("90 minutes");

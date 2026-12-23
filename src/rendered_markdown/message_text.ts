@@ -31,9 +31,8 @@ function is_user_said_paragraph(element: Element): boolean {
     return remaining_text.trim() === ":";
 }
 
-// As ui_util.potentially_collapse_quotes: quotes become "[…]",
-// unless the message is nothing but quotes.
-function collapse_quotes(content: Element): void {
+// Quotes become "[…]", unless the message is nothing but quotes.
+function potentially_collapse_quotes(content: Element): void {
     const children = [...content.children];
     const collapsible = children.map(
         (child) => child.tagName === "BLOCKQUOTE" || is_user_said_paragraph(child),
@@ -68,7 +67,7 @@ function content_text(html: string): {text: string; has_file: boolean} {
         const latex = katex.querySelector('annotation[encoding="application/x-tex"]');
         katex.replaceWith(`$$${latex?.textContent ?? ""}$$`);
     }
-    collapse_quotes(content);
+    potentially_collapse_quotes(content);
     for (const spoiler of content.querySelectorAll(".spoiler-block")) {
         spoiler.querySelector(".spoiler-content")?.remove();
         const header = spoiler.querySelector(".spoiler-header");

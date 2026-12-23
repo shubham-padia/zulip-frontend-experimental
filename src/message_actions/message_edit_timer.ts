@@ -60,9 +60,8 @@ export function edit_timer_text(seconds_left: number): string {
     return $t({defaultMessage: "{seconds} sec to edit"}, {seconds: seconds.toString()});
 }
 
-// In the largest unit that says the limit exactly, as Zulip's
-// get_edit_time_limit_tooltip.
-export function edit_limit_tooltip(limit_seconds: number): string {
+// In the largest unit that says the limit exactly.
+export function get_edit_time_limit_tooltip(limit_seconds: number): string {
     const minutes = Math.floor(limit_seconds / 60);
     if (minutes === 0) {
         return $t(

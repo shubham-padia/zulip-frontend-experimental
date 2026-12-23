@@ -21,7 +21,7 @@ import {
     SettingsSubsection,
 } from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
-import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
+import {get_subscriber_fetch_failure_message} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
@@ -76,7 +76,9 @@ export function AddSubscribers(props: {
             state,
             actions,
         );
-        return channel_name === undefined ? undefined : subscriber_fetch_failure(channel_name);
+        return channel_name === undefined
+            ? undefined
+            : get_subscriber_fetch_failure_message(channel_name);
     }
 
     async function add(): Promise<void> {

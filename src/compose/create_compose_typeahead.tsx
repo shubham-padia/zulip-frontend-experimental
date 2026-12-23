@@ -15,7 +15,7 @@ import {get_frequently_used_emojis} from "../emoji/emoji_frequency.ts";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
-import {default_code_block_language} from "../state/channel_info.ts";
+import {get_default_code_block_language} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {with_plain_users} from "../state/plain_state.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
@@ -28,7 +28,7 @@ import {
 } from "../typeahead/typeahead_list.tsx";
 
 import {ComposeSuggestionItem} from "./compose_suggestion_item.tsx";
-import {TimePickerPopover, current_time_to_hour} from "./compose_time_picker.tsx";
+import {TimePickerPopover, get_current_time_to_hour} from "./compose_time_picker.tsx";
 import type {
     Completion,
     ComposeSuggestion,
@@ -404,7 +404,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             if (
                 item.language !== "" &&
                 item.language ===
-                    default_code_block_language(state, options.get_context().channel_id)
+                    get_default_code_block_language(state, options.get_context().channel_id)
             ) {
                 return $t({defaultMessage: "(default)"});
             }
@@ -432,7 +432,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
                     {(picker) => (
                         <TimePickerPopover
                             anchor={picker().textarea}
-                            initial={picker().initial ?? current_time_to_hour(new Date())}
+                            initial={picker().initial ?? get_current_time_to_hour(new Date())}
                             twenty_four_hour_time={state.user_settings.twenty_four_hour_time}
                             on_close={() => {
                                 set_time_picker(undefined);

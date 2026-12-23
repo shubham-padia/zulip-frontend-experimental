@@ -11,7 +11,10 @@ import {get_final_topic_display_name} from "../topics.ts";
 import type {Recency, UserItem} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, sort_recipients} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
-import {make_dm_permission_check, query_matches_person} from "../typeahead/person_suggestions.ts";
+import {
+    make_check_message_permission_for_dm_candidate,
+    query_matches_person,
+} from "../typeahead/person_suggestions.ts";
 import {clean_query_lowercase, sorter} from "../typeahead/typeahead.ts";
 import {get_topic_matcher} from "../typeahead/typeahead_helper.ts";
 
@@ -31,9 +34,9 @@ export type TopicOption =
 const MIN_PEOPLE_QUERY_LENGTH = 4;
 const MAX_PEOPLE = 3;
 
-// As the web app's should_suppress_topic_typeahead: no list when the
-// user typed an existing topic and no other topic would show.
-export function should_suppress_topic_suggestions(
+// No list when the user typed an existing topic and no other topic
+// would show.
+export function should_suppress_topic_typeahead(
     query: string,
     topics: string[],
     realm: TopicRealm,
@@ -51,11 +54,11 @@ export function should_suppress_topic_suggestions(
     return topics.every((topic) => normalize(topic) === normalized_query || !matcher(topic));
 }
 
-// As the web app's get_person_suggestion_for_topic_typeahead: the
-// people of the current view whose names start with the query, and,
-// with fewer than 3 of them, the people of recent direct messages;
-// only active people the user may message, ranked as mentions.
-export function get_topic_person_suggestions(
+// The people of the current view whose names start with the query,
+// and, with fewer than 3 of them, the people of recent direct
+// messages; only active people the user may message, ranked as
+// mentions.
+export function get_person_suggestion_for_topic_typeahead(
     raw_query: string,
     state: SuggestionState & Pick<AppState, "recent_dm_conversations">,
     options: {
@@ -66,7 +69,7 @@ export function get_topic_person_suggestions(
     },
 ): UserItem[] {
     const query = clean_query_lowercase(raw_query);
-    const can_message = make_dm_permission_check([], state);
+    const can_message = make_check_message_permission_for_dm_candidate([], state);
     const candidates = (user_ids: Iterable<number>): User[] => {
         const users: User[] = [];
         for (const user_id of user_ids) {
@@ -132,7 +135,7 @@ export function get_topic_suggestions(
 ): TopicOption[] {
     if (
         (query === "" && can_create_topic) ||
-        (people.length === 0 && should_suppress_topic_suggestions(query, topics, realm))
+        (people.length === 0 && should_suppress_topic_typeahead(query, topics, realm))
     ) {
         return [];
     }

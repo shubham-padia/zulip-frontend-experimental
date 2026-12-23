@@ -18,7 +18,7 @@ import {
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {narrow_link} from "../narrow_url.ts";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
-import {is_resolving, toggle_topic_resolved} from "../popovers/topic_actions.ts";
+import {is_resolving, toggle_resolve_topic} from "../popovers/topic_actions.ts";
 import {is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, get_channel_info} from "../state/channel_info.ts";
@@ -67,7 +67,7 @@ export function TopicControls(props: {
         const was_resolved = resolved();
         void (async () => {
             try {
-                await toggle_topic_resolved(state, actions, topic(), props.message.id);
+                await toggle_resolve_topic(state, actions, topic(), props.message.id);
             } catch {
                 message_actions?.show_notice(
                     was_resolved

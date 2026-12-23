@@ -10,7 +10,7 @@ import {PresenceDot} from "../controls/presence_dot.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {last_seen_status} from "../popovers/user_card_data.ts";
+import {user_last_seen_time_status} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {presence_status} from "../state/presence.ts";
@@ -33,7 +33,7 @@ export function PersonalAvatar(props: {
                 status={status()}
                 tooltip={
                     props.explains_presence === true
-                        ? last_seen_status(state, state.current_user_id, new Date())
+                        ? user_last_seen_time_status(state, state.current_user_id, new Date())
                         : undefined
                 }
             />

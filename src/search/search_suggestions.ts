@@ -831,15 +831,14 @@ function topic_multi_word_matches(
 const MAX_STRONG_MULTI_WORD_MATCHES_ABOVE_FREE_TEXT = 2;
 
 // For a space in a channel: or topic: operand, such as "channel:core
-// team", as the web app's
-// get_suggestions_for_multi_word_channel_or_topic, in five tiers:
+// team", in five tiers:
 // 1. the first strong matches, names that start with all the text;
 // 2. the words after the space as a new operator, such as has:link
 //    for "channel:core h", if the operand before it is a channel;
 // 3. the operand before the space, and the rest as a text search;
 // 4. the other strong matches;
 // 5. the weak matches, names that match all the text elsewhere.
-function multi_word_suggestions(
+function get_suggestions_for_multi_word_channel_or_topic(
     options: SearchSuggestionOptions,
     text_terms: SearchTermSuggestion[],
 ): string[] {
@@ -917,7 +916,7 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         last_text_term?.operator === "search" &&
         (previous_text_term?.operator === "channel" || previous_text_term?.operator === "topic")
     ) {
-        return multi_word_suggestions(options, text_terms);
+        return get_suggestions_for_multi_word_channel_or_topic(options, text_terms);
     }
 
     let last: SearchTermSuggestion = last_text_term ?? {

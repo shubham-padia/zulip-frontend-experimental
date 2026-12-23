@@ -13,7 +13,7 @@ import {use_app} from "../state/app_context.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 
 import type {ResolveDialog} from "./topic_actions.ts";
-import {close_resolve_dialog, do_toggle_topic_resolved, resolve_dialog} from "./topic_actions.ts";
+import {close_resolve_dialog, do_toggle_resolve_topic, resolve_dialog} from "./topic_actions.ts";
 
 function IntroDialog(props: {dialog: Extract<ResolveDialog, {kind: "intro"}>}): JSX.Element {
     const {actions} = use_app();
@@ -25,7 +25,7 @@ function IntroDialog(props: {dialog: Extract<ResolveDialog, {kind: "intro"}>}): 
             cancel_label={$t({defaultMessage: "Got it — Cancel"})}
             on_submit={async () => {
                 const {topic, message_id} = props.dialog;
-                await do_toggle_topic_resolved(actions, topic, message_id);
+                await do_toggle_resolve_topic(actions, topic, message_id);
             }}
             // Resolving closes it, or shows the time limit instead.
             keep_open

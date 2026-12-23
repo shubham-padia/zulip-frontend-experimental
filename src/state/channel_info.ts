@@ -88,9 +88,8 @@ export function subscribed_channel(
 }
 
 // The language of code blocks that name none, in messages to the
-// channel or, without one, in direct messages. As Zulip's
-// settings_components.get_default_code_block_language.
-export function default_code_block_language(
+// channel or, without one, in direct messages.
+export function get_default_code_block_language(
     state: Pick<AppState, "channels" | "unsubscribed_channels" | "realm">,
     channel_id: number | undefined,
 ): string {

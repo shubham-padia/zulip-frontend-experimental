@@ -1,8 +1,7 @@
 import {$t} from "../i18n.ts";
 
-// As stream_pill.get_subscriber_fetch_failure_message: why the people
-// that a channel's pill stands for cannot be added.
-export function subscriber_fetch_failure(channel_name: string): string {
+// Why the people that a channel's pill stands for cannot be added.
+export function get_subscriber_fetch_failure_message(channel_name: string): string {
     return $t(
         {
             defaultMessage:

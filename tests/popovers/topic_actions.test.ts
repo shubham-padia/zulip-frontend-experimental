@@ -7,7 +7,7 @@ import {ApiError} from "../../src/api/client.ts";
 import {
     close_resolve_dialog,
     current_narrow,
-    do_toggle_topic_resolved,
+    do_toggle_resolve_topic,
     is_resolving,
     moving_topic,
     resolve_dialog,
@@ -16,7 +16,7 @@ import {
     stop_topic_move,
     stop_topic_summary,
     summarized_topic,
-    toggle_topic_resolved,
+    toggle_resolve_topic,
 } from "../../src/popovers/topic_actions.ts";
 import type {AppActions} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -37,7 +37,7 @@ function setup(actions: Partial<AppActions> = {}): ReturnType<typeof make_fake_a
 
 function refusing(error: Error): Partial<AppActions> {
     return {
-        async toggle_topic_resolved() {
+        async toggle_resolve_topic() {
             await Promise.resolve();
             throw error;
         },
@@ -70,12 +70,12 @@ it("reads the narrow on screen from the URL", () => {
     expect(current_narrow(make_app_state())).toBeUndefined();
 });
 
-describe("toggle_topic_resolved", () => {
+describe("toggle_resolve_topic", () => {
     const first_time = {one_time_notices: {intro_resolve_topic: true}} as const;
 
     it("explains what resolving does the first time", async () => {
         const actions = setup();
-        await toggle_topic_resolved(first_time, actions, lunch, 30);
+        await toggle_resolve_topic(first_time, actions, lunch, 30);
         flush();
         expect(resolve_dialog()).toEqual({kind: "intro", topic: lunch, message_id: 30});
         expect(actions.calls).toEqual([["mark_one_time_notice_as_read", "intro_resolve_topic"]]);
@@ -88,29 +88,29 @@ describe("toggle_topic_resolved", () => {
                 throw new Error("offline");
             },
         });
-        await toggle_topic_resolved(first_time, actions, lunch);
+        await toggle_resolve_topic(first_time, actions, lunch);
         flush();
         expect(resolve_dialog()).toMatchObject({kind: "intro"});
     });
 
     it("resolves without a word later, and unresolves", async () => {
         const actions = setup();
-        await toggle_topic_resolved({one_time_notices: {}}, actions, lunch, 31);
-        await toggle_topic_resolved(first_time, actions, {channel_id: 9, topic: "✔ lunch"}, 31);
+        await toggle_resolve_topic({one_time_notices: {}}, actions, lunch, 31);
+        await toggle_resolve_topic(first_time, actions, {channel_id: 9, topic: "✔ lunch"}, 31);
         flush();
         expect(resolve_dialog()).toBeUndefined();
         expect(actions.calls).toEqual([
-            ["toggle_topic_resolved", 31, "lunch"],
-            ["toggle_topic_resolved", 31, "✔ lunch"],
+            ["toggle_resolve_topic", 31, "lunch"],
+            ["toggle_resolve_topic", 31, "✔ lunch"],
         ]);
     });
 });
 
-describe("do_toggle_topic_resolved", () => {
+describe("do_toggle_resolve_topic", () => {
     it("asks the server for a message of the topic", async () => {
         const actions = setup();
-        await do_toggle_topic_resolved(actions, lunch, undefined);
-        expect(actions.calls).toEqual([["toggle_topic_resolved", 30, "lunch"]]);
+        await do_toggle_resolve_topic(actions, lunch, undefined);
+        expect(actions.calls).toEqual([["toggle_resolve_topic", 30, "lunch"]]);
         // The topic has no messages any more.
         const empty = setup({
             async get_topic_message_id() {
@@ -118,7 +118,7 @@ describe("do_toggle_topic_resolved", () => {
                 return undefined;
             },
         });
-        await do_toggle_topic_resolved(empty, lunch, undefined);
+        await do_toggle_resolve_topic(empty, lunch, undefined);
         expect(empty.calls).toEqual([]);
         flush();
         expect(is_resolving(lunch)).toBe(false);
@@ -129,13 +129,13 @@ describe("do_toggle_topic_resolved", () => {
         const toggle = vi.fn(async () => {
             await promise;
         });
-        const actions = setup({toggle_topic_resolved: toggle});
-        const done = do_toggle_topic_resolved(actions, lunch, 30);
+        const actions = setup({toggle_resolve_topic: toggle});
+        const done = do_toggle_resolve_topic(actions, lunch, 30);
         flush();
         expect(is_resolving(lunch)).toBe(true);
         expect(is_resolving({channel_id: 9, topic: "✔ lunch"})).toBe(true);
         expect(is_resolving({channel_id: 9, topic: "dinner"})).toBe(false);
-        await do_toggle_topic_resolved(actions, lunch, 30);
+        await do_toggle_resolve_topic(actions, lunch, 30);
         expect(toggle).toHaveBeenCalledOnce();
         resolve(undefined);
         await done;
@@ -154,11 +154,11 @@ describe("do_toggle_topic_resolved", () => {
                 total_messages_allowed_to_move: 1,
             },
         });
-        await do_toggle_topic_resolved(setup(refusing(too_old)), lunch, 30);
+        await do_toggle_resolve_topic(setup(refusing(too_old)), lunch, 30);
         flush();
         expect(resolve_dialog()).toEqual({kind: "time_limit", is_resolved: false});
         await expect(
-            do_toggle_topic_resolved(setup(refusing(new Error("offline"))), lunch, 30),
+            do_toggle_resolve_topic(setup(refusing(new Error("offline"))), lunch, 30),
         ).rejects.toThrow("offline");
         flush();
         expect(is_resolving(lunch)).toBe(false);

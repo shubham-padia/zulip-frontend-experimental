@@ -42,9 +42,13 @@ function silent_mention(user_id: number, name: string, state: AppState): string 
 }
 
 // What the line before a quote says: who said it, with a link to the
-// message, and, as the web app's get_quote_context_for_message, where,
-// if the message is forwarded or quoted with others.
-function quote_context(message: Message, state: AppState, with_recipient: boolean): string {
+// message, and where, if the message is forwarded or quoted with
+// others.
+function get_quote_context_for_message(
+    message: Message,
+    state: AppState,
+    with_recipient: boolean,
+): string {
     const url_context = make_narrow_url_context(state);
     const sender_name = state.users[message.sender_id]?.full_name ?? message.sender_full_name;
     const said = {
@@ -104,7 +108,7 @@ export function quote_content(
                 return quote;
             }
             const with_recipient = (forward || quoted.length > 1) && !same_conversation;
-            return `${quote_context(message, state, with_recipient)}\n${quote}`;
+            return `${get_quote_context_for_message(message, state, with_recipient)}\n${quote}`;
         })
         .join("\n\n");
 }

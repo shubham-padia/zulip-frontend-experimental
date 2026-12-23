@@ -13,9 +13,8 @@ import {UserPicture} from "../user_picture/user_picture.tsx";
 
 const GRAVATAR_ORIGIN = "https://secure.gravatar.com";
 
-// As people.medium_avatar_url_for_person. The version makes the
-// browser load a new avatar.
-export function medium_avatar_url(
+// The version makes the browser load a new avatar.
+export function medium_avatar_url_for_person(
     user: Pick<User, "user_id" | "avatar_url" | "avatar_version">,
 ): string {
     if (user.avatar_url !== null) {
@@ -30,7 +29,7 @@ export function medium_avatar_url(
 
 export function LargeAvatar(props: {user: User; class: JSX.ClassValue}): JSX.Element {
     const small_url = (): string => small_avatar_url_for_person(props.user);
-    const medium_url = createMemo(() => medium_avatar_url(props.user));
+    const medium_url = createMemo(() => medium_avatar_url_for_person(props.user));
     const [loaded_url, set_loaded_url] = createSignal<string>();
     createEffect(medium_url, (url) => {
         const image = new Image();

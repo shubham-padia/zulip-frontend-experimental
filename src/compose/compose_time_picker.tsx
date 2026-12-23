@@ -26,8 +26,7 @@ import {
 
 import type {ComposeTool} from "./compose_tool.ts";
 
-// As the web app's get_current_time_to_hour.
-export function current_time_to_hour(now: Date): Date {
+export function get_current_time_to_hour(now: Date): Date {
     const time = new Date(now);
     time.setMinutes(0, 0, 0);
     return time;
@@ -277,7 +276,7 @@ export function create_time_tool(options: {
                 {(current) => (
                     <TimePickerPopover
                         anchor={current()}
-                        initial={current_time_to_hour(options.now?.() ?? new Date())}
+                        initial={get_current_time_to_hour(options.now?.() ?? new Date())}
                         twenty_four_hour_time={options.twenty_four_hour_time()}
                         on_close={close}
                         on_pick={options.insert_inline}

@@ -15,7 +15,7 @@ import {
     SettingsFilterInput,
     SettingsSubsection,
 } from "../settings/settings_controls.tsx";
-import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
+import {get_subscriber_fetch_failure_message} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {
@@ -106,7 +106,7 @@ export function GroupMembersTab(props: {group: UserGroup}): JSX.Element {
             }
         });
         if (failed_channel !== undefined) {
-            add_request.set_error(subscriber_fetch_failure(failed_channel));
+            add_request.set_error(get_subscriber_fetch_failure_message(failed_channel));
             return;
         }
         // The user may have opened another group meanwhile.

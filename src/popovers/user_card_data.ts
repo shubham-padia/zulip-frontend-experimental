@@ -16,8 +16,7 @@ import type {AppState, CustomProfileField, User} from "../state/types.ts";
 import {ROLE_MEMBER, role_name} from "../user_roles.ts";
 
 const MINUTE_SECONDS = 60;
-// As timerender.last_seen_status_from_date.
-function last_seen_from_date(last_active: Date, now: Date): string {
+function last_seen_status_from_date(last_active: Date, now: Date): string {
     const minutes = Math.floor((now.getTime() - last_active.getTime()) / 1000 / MINUTE_SECONDS);
     if (minutes < 60) {
         return $t({defaultMessage: "Active {minutes} minutes ago"}, {minutes});
@@ -45,8 +44,7 @@ function last_seen_from_date(last_active: Date, now: Date): string {
     return $t({defaultMessage: "Active {last_active_date}"}, {last_active_date});
 }
 
-// As buddy_data.user_last_seen_time_status.
-export function last_seen_status(
+export function user_last_seen_time_status(
     state: Pick<AppState, "presences" | "realm" | "current_user_id" | "user_settings" | "users">,
     user_id: number,
     now: Date,
@@ -65,7 +63,7 @@ export function last_seen_status(
     if (last_active === undefined) {
         return $t({defaultMessage: "Not active in the last year"});
     }
-    return last_seen_from_date(new Date(last_active * 1000), now);
+    return last_seen_status_from_date(new Date(last_active * 1000), now);
 }
 
 // As user_card_popover.fetch_presence_for_popover: whether the card
@@ -104,9 +102,8 @@ export function user_card_role_text(user: Pick<User, "is_bot" | "is_system_bot" 
     return $t({defaultMessage: "Bot ({role})"}, {role: role_name(user.role).toLocaleLowerCase()});
 }
 
-// As people.get_user_time: the time in the user's time zone, or
-// undefined when it is unknown.
-export function user_local_time(
+// The time in the user's time zone, or undefined when it is unknown.
+export function get_user_time(
     user: Pick<User, "timezone">,
     now: Date,
     twenty_four_hour_time: boolean,
@@ -191,9 +188,9 @@ function external_account_site(field: CustomProfileField): string | undefined {
     return parse_external_account(field.field_data)?.subtype;
 }
 
-// As settings_profile_fields.get_external_account_link: the site's
-// URL for the account, from the field's own pattern or the site's.
-function external_account_url(
+// The site's URL for the account, from the field's own pattern or the
+// site's.
+function get_external_account_link(
     field: CustomProfileField,
     value: string,
     state: Pick<AppState, "realm">,
@@ -221,7 +218,7 @@ function field_url(
         return /^https?:\/\//i.test(value) ? value : undefined;
     }
     if (field.type === profile_field_types.external_account) {
-        return external_account_url(field, value, state);
+        return get_external_account_link(field, value, state);
     }
     return undefined;
 }

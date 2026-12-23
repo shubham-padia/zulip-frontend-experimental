@@ -76,8 +76,8 @@ export function can_change_own_role(state: AppState): boolean {
     return is_organization_admin(state) && !is_only_owner(state, state.current_user_id);
 }
 
-// As the web app's timerender.get_utc_offset_string: "UTC+05:30".
-export function utc_offset_string(time_zone: string, time: Date): string {
+// Such as "UTC+05:30".
+export function get_utc_offset_string(time_zone: string, time: Date): string {
     const name = new Intl.DateTimeFormat("en-US", {timeZone: time_zone, timeZoneName: "longOffset"})
         .formatToParts(time)
         .find((part) => part.type === "timeZoneName")?.value;
@@ -101,7 +101,7 @@ export function time_zone_options(
     const options: {value: string; label: string}[] = [];
     for (const name of names) {
         try {
-            options.push({value: name, label: `${name} (${utc_offset_string(name, time)})`});
+            options.push({value: name, label: `${name} (${get_utc_offset_string(name, time)})`});
         } catch {
             // A name this browser does not know.
         }

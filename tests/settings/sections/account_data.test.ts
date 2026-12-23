@@ -9,8 +9,8 @@ import {
     can_edit_profile_field,
     email_not_configured,
     format_date_joined,
+    get_utc_offset_string,
     time_zone_options,
-    utc_offset_string,
 } from "../../../src/settings/sections/account_data.ts";
 import {email_address_visibility_options} from "../../../src/settings/user_settings_fields.ts";
 import {is_only_owner} from "../../../src/state/permissions.ts";
@@ -94,9 +94,9 @@ describe("display helpers", () => {
 
     it("writes UTC offsets as the web app", () => {
         const winter = new Date("2026-01-15T12:00:00Z");
-        expect(utc_offset_string("America/St_Johns", winter)).toBe("UTC-03:30");
-        expect(utc_offset_string("Asia/Kolkata", winter)).toBe("UTC+05:30");
-        expect(utc_offset_string("UTC", winter)).toBe("UTC+00:00");
+        expect(get_utc_offset_string("America/St_Johns", winter)).toBe("UTC-03:30");
+        expect(get_utc_offset_string("Asia/Kolkata", winter)).toBe("UTC+05:30");
+        expect(get_utc_offset_string("UTC", winter)).toBe("UTC+00:00");
     });
 
     it("offers the server's time zones, and the user's own", () => {

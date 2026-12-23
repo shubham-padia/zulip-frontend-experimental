@@ -22,7 +22,7 @@ import {
     PinIcon,
     UnpinIcon,
 } from "../icons.tsx";
-import {channel_topic_list_hash, narrow_link, narrow_to_hash} from "../narrow_url.ts";
+import {by_channel_topic_list_url, narrow_link, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
@@ -95,7 +95,7 @@ export function ChannelMenuItems(props: {
                     icon={BulletedListIcon}
                     label={$t({defaultMessage: "Go to list of topics"})}
                     hotkey="Y"
-                    href={channel_topic_list_hash(props.channel.stream_id, url_context)}
+                    href={by_channel_topic_list_url(props.channel.stream_id, url_context)}
                 />
             </Show>
             <PopoverMenuItem

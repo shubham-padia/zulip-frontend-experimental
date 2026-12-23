@@ -32,7 +32,7 @@ import {
 
 import type {TopicOption} from "./topic_suggestions.ts";
 import {
-    get_topic_person_suggestions,
+    get_person_suggestion_for_topic_typeahead,
     get_topic_suggestions,
     wants_people,
 } from "./topic_suggestions.ts";
@@ -139,7 +139,7 @@ export function TopicInput(props: {
     function get_options(): TopicOption[] {
         const people =
             props.on_select_person !== undefined && wants_people(props.value)
-                ? get_topic_person_suggestions(props.value, state, {
+                ? get_person_suggestion_for_topic_typeahead(props.value, state, {
                       participant_ids: props.participant_ids ?? [],
                       recency: recency.get(),
                       stream_id: props.channel_id,

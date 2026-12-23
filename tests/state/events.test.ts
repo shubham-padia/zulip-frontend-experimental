@@ -6,7 +6,7 @@ import type {EventEffects} from "../../src/state/events.ts";
 import {apply_events} from "../../src/state/events.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {is_message_being_edited} from "../../src/state/typing.ts";
+import {is_message_editing} from "../../src/state/typing.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
@@ -1960,11 +1960,11 @@ describe("typing events", () => {
             {...edit_typing, message_id: 33, op: "start", sender_id: 11},
         );
         expect(state.typing_user_ids).toEqual({"edit:31": [12], "edit:32": [8]});
-        expect(is_message_being_edited(state, 31)).toBe(true);
-        expect(is_message_being_edited(state, 33)).toBe(false);
+        expect(is_message_editing(state, 31)).toBe(true);
+        expect(is_message_editing(state, 33)).toBe(false);
         apply(state, {...edit_typing, op: "stop", sender_id: 12});
         expect(state.typing_user_ids).toEqual({"edit:32": [8]});
-        expect(is_message_being_edited(state, 31)).toBe(false);
+        expect(is_message_editing(state, 31)).toBe(false);
     });
 });
 

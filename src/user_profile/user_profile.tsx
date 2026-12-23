@@ -29,7 +29,7 @@ import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, EditIcon, LinkIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
-import {last_seen_status} from "../popovers/user_card_data.ts";
+import {user_last_seen_time_status} from "../popovers/user_card_data.ts";
 import {create_location_hash, view_hash_behind_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
@@ -83,7 +83,7 @@ function ProfileHeader(props: {
                     <Show when={user().is_active && !user().is_bot}>
                         <PresenceDot
                             status={status()}
-                            tooltip={last_seen_status(state, user().user_id, props.now)}
+                            tooltip={user_last_seen_time_status(state, user().user_id, props.now)}
                         />
                     </Show>
                     <Show when={user().is_bot}>
@@ -121,7 +121,7 @@ function ProfileHeader(props: {
                         </Match>
                         <Match when={!user().is_bot}>
                             <span class="user-profile-last-seen">
-                                {last_seen_status(state, user().user_id, props.now)}
+                                {user_last_seen_time_status(state, user().user_id, props.now)}
                             </span>
                         </Match>
                     </Switch>

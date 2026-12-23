@@ -9,7 +9,7 @@ import {For, Show, createMemo, createSignal, flush} from "solid-js";
 
 import {ComposeBannerRow} from "../compose/compose_banner_row.tsx";
 import type {WildcardBanner} from "../compose/compose_validate.ts";
-import {validate_wildcard_mention} from "../compose/compose_validate.ts";
+import {validate_stream_message_mentions} from "../compose/compose_validate.ts";
 import {
     channels_needing_subscribers,
     compose_warnings,
@@ -112,7 +112,7 @@ export function create_edit_warnings(options: {
             // Those who were notified already are not notified again.
             const banner =
                 message?.type === "stream" && !message.is_stream_wildcard_mentioned
-                    ? validate_wildcard_mention(
+                    ? validate_stream_message_mentions(
                           options.content(),
                           message.stream_id,
                           state,

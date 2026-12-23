@@ -13,8 +13,8 @@ import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {get_mention_syntax} from "../people.ts";
 import {
-    default_code_block_language,
     get_channel_info,
+    get_default_code_block_language,
     get_unsorted_subs,
 } from "../state/channel_info.ts";
 import {get_sub_by_name} from "../state/find_by_name.ts";
@@ -367,7 +367,7 @@ function get_all_candidates(
         if (current_token.startsWith(" ")) {
             current_token = current_token.slice(1);
         }
-        const default_language = default_code_block_language(context.state, context.channel_id);
+        const default_language = get_default_code_block_language(context.state, context.channel_id);
         const language_list = get_language_names();
         if (default_language !== "") {
             language_list.unshift(default_language);

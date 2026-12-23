@@ -90,9 +90,8 @@ export function current_narrow(state: AppState): Narrow | undefined {
     );
 }
 
-// As the web app's message_edit.toggle_resolve_topic, which explains
-// resolving to a user who has not done it before.
-export async function toggle_topic_resolved(
+// Explains resolving to a user who has not done it before.
+export async function toggle_resolve_topic(
     state: Pick<AppState, "one_time_notices">,
     actions: AppActions,
     topic: TopicRef,
@@ -111,13 +110,13 @@ export async function toggle_topic_resolved(
         }
         return;
     }
-    await do_toggle_topic_resolved(actions, topic, message_id);
+    await do_toggle_resolve_topic(actions, topic, message_id);
 }
 
 // Resolves the topic, or unresolves it. A recipient header passes
 // a message of the topic; otherwise the server names one. A view of
 // the topic follows it to its new name, from the server's events.
-export async function do_toggle_topic_resolved(
+export async function do_toggle_resolve_topic(
     actions: AppActions,
     topic: TopicRef,
     message_id: number | undefined,
@@ -133,7 +132,7 @@ export async function do_toggle_topic_resolved(
             close_resolve_dialog();
             return;
         }
-        await actions.toggle_topic_resolved(id, topic.topic);
+        await actions.toggle_resolve_topic(id, topic.topic);
         close_resolve_dialog();
     } catch (error) {
         if (move_time_limit_of(error) === undefined) {

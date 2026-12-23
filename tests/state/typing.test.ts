@@ -4,7 +4,7 @@ import type {TypingEditMessageEvent, TypingEvent} from "../../src/api/server_eve
 import {server_event_schema} from "../../src/api/server_events.ts";
 import {apply_events} from "../../src/state/events.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {create_typing_expiry, narrow_typists} from "../../src/state/typing.ts";
+import {create_typing_expiry, get_users_typing_for_narrow} from "../../src/state/typing.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
@@ -42,7 +42,7 @@ function edit_typing_event(fields: Record<string, unknown>): TypingEditMessageEv
     return event;
 }
 
-describe("narrow_typists", () => {
+describe("get_users_typing_for_narrow", () => {
     function state_with(typing_user_ids: AppState["typing_user_ids"]): AppState {
         return make_app_state({
             users: {
@@ -55,25 +55,31 @@ describe("narrow_typists", () => {
 
     it("lists the typists of a topic, whatever the topic's case", () => {
         const state = state_with({"topic:9:lunch": [8, 12]});
-        expect(narrow_typists(state, {kind: "topic", channel_id: 9, topic: "Lunch"})).toEqual([
-            8, 12,
-        ]);
-        expect(narrow_typists(state, {kind: "topic", channel_id: 9, topic: "dinner"})).toEqual([]);
-        expect(narrow_typists(state, {kind: "topic", channel_id: 10, topic: "lunch"})).toEqual([]);
+        expect(
+            get_users_typing_for_narrow(state, {kind: "topic", channel_id: 9, topic: "Lunch"}),
+        ).toEqual([8, 12]);
+        expect(
+            get_users_typing_for_narrow(state, {kind: "topic", channel_id: 9, topic: "dinner"}),
+        ).toEqual([]);
+        expect(
+            get_users_typing_for_narrow(state, {kind: "topic", channel_id: 10, topic: "lunch"}),
+        ).toEqual([]);
     });
 
     it("lists the typists of a direct message conversation", () => {
         const state = state_with({"dm:8,12": [8, 12], "dm:12": [12]});
-        expect(narrow_typists(state, {kind: "dm", user_ids: [8, 12]})).toEqual([8, 12]);
-        expect(narrow_typists(state, {kind: "dm", user_ids: [12]})).toEqual([12]);
-        expect(narrow_typists(state, {kind: "dm", user_ids: [8]})).toEqual([]);
-        expect(narrow_typists(state, {kind: "dm", user_ids: [11]})).toEqual([]);
+        expect(get_users_typing_for_narrow(state, {kind: "dm", user_ids: [8, 12]})).toEqual([
+            8, 12,
+        ]);
+        expect(get_users_typing_for_narrow(state, {kind: "dm", user_ids: [12]})).toEqual([12]);
+        expect(get_users_typing_for_narrow(state, {kind: "dm", user_ids: [8]})).toEqual([]);
+        expect(get_users_typing_for_narrow(state, {kind: "dm", user_ids: [11]})).toEqual([]);
     });
 
     it("lists the typists of a search in a conversation, and of all direct messages", () => {
         const state = state_with({"dm:8,12": [8, 12], "dm:12": [12], "topic:9:lunch": [13]});
         expect(
-            narrow_typists(state, {
+            get_users_typing_for_narrow(state, {
                 kind: "filter",
                 terms: [
                     {operator: "dm", operand: [12], negated: false},
@@ -82,13 +88,13 @@ describe("narrow_typists", () => {
             }),
         ).toEqual([12]);
         expect(
-            narrow_typists(state, {
+            get_users_typing_for_narrow(state, {
                 kind: "filter",
                 terms: [{operator: "is", operand: "dm", negated: false}],
             }),
         ).toEqual([8, 12]);
         expect(
-            narrow_typists(state, {
+            get_users_typing_for_narrow(state, {
                 kind: "filter",
                 terms: [{operator: "is", operand: "dm", negated: true}],
             }),
@@ -97,16 +103,16 @@ describe("narrow_typists", () => {
 
     it("lists nobody in a channel or the combined feed, as the web app", () => {
         const state = state_with({"topic:9:lunch": [8]});
-        expect(narrow_typists(state, {kind: "channel", channel_id: 9})).toEqual([]);
-        expect(narrow_typists(state, {kind: "combined_feed"})).toEqual([]);
+        expect(get_users_typing_for_narrow(state, {kind: "channel", channel_id: 9})).toEqual([]);
+        expect(get_users_typing_for_narrow(state, {kind: "combined_feed"})).toEqual([]);
     });
 
     it("leaves out muted users and users the client does not know", () => {
         const state = state_with({"topic:9:lunch": [8, 12, 13, 99]});
         state.muted_user_ids = {12: true};
-        expect(narrow_typists(state, {kind: "topic", channel_id: 9, topic: "lunch"})).toEqual([
-            8, 13,
-        ]);
+        expect(
+            get_users_typing_for_narrow(state, {kind: "topic", channel_id: 9, topic: "lunch"}),
+        ).toEqual([8, 13]);
     });
 });
 

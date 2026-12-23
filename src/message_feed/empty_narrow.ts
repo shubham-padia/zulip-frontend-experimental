@@ -2,7 +2,7 @@
 // in web/src/narrow_banner.ts (Apache-2.0).
 
 import {can_toggle_subscription} from "../channels/channel_permissions.ts";
-import {dm_permission_error} from "../compose/compose_validate.ts";
+import {check_dm_permissions_and_get_error_string} from "../compose/compose_validate.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
@@ -280,7 +280,7 @@ function dm_error_banner(user_ids: readonly number[], state: AppState): PickedBa
     if (missing_count > 0) {
         return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
     }
-    const error = dm_permission_error(user_ids, state);
+    const error = check_dm_permissions_and_get_error_string(user_ids, state);
     if (error === undefined) {
         return undefined;
     }
