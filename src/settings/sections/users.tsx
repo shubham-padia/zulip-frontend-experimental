@@ -268,7 +268,10 @@ function UserList(props: {
                             <td class="settings-table-cell people-name-column">
                                 <SettingsUserPill user_id={user().user_id} />
                             </td>
-                            <td class="settings-table-cell settings-email-column settings-table-cell-wide-only">
+                            <td
+                                dir="ltr"
+                                class="settings-table-cell settings-email-column settings-table-cell-wide-only"
+                            >
                                 <UserEmail delivery_email={user().delivery_email} />
                             </td>
                             <td class="settings-table-cell">{role_name(user().role)}</td>

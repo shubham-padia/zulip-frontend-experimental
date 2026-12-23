@@ -7,16 +7,35 @@
 .settings-email-column {
     max-width: calc(var(--scaled-px) * 160);
     color: var(--color-text-muted);
+    /* An address reads left to right in every language, and stays
+       under its heading. */
+    /* Chrome and Safari know match-parent only by this name. */
+    /* stylelint-disable-next-line declaration-property-value-no-unknown */
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
 }
 
 /* As the web app, narrower windows leave out the users' emails, so
    that names, roles and actions fit. An invitation shows who can still use it, and until when. */
-@container app (width < 66.133em) {
+@container app (width < 72em) {
     .settings-email-column,
     .invites-invited-by-column,
     .invites-invited-at-column {
         display: none;
     }
+}
+
+/* Longer words for roles and dates than English's need the room. */
+@container app (72em <= width < 84em) {
+    .settings-email-column {
+        max-width: calc(var(--scaled-px) * 120);
+    }
+}
+
+/* So does a long heading over short dates. */
+.settings-table:has(.settings-email-column) .settings-table-header-cell {
+    line-height: 1.2;
+    white-space: normal;
 }
 
 /* An invitation's columns are tighter than others and its dates wrap,
@@ -40,8 +59,16 @@
 }
 
 .settings-actions-column {
+    /* Always in view, should the table scroll sideways. */
+    position: sticky;
+    inset-inline-end: 0;
     width: 1%;
+    background-color: var(--color-background-dialog);
     text-align: end;
+
+    &.settings-table-header-cell {
+        z-index: 1;
+    }
 }
 
 .settings-row-actions {
