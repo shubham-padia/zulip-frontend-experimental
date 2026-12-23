@@ -341,7 +341,9 @@ describe("UserCard", () => {
             element.querySelector(":scope .user-card-status img")!.getAttribute("src"),
         ).toContain("1f4c6");
         expect(text_of(element, ".user-card-last-seen")).toBe("Active now");
-        expect(element.querySelector(".user-card-picture > .presence-dot-active")).not.toBeNull();
+        expect(
+            element.querySelector(":scope .user-card-picture > .presence-dot-active"),
+        ).not.toBeNull();
         expect(text_of(element, ".user-card-local-time")).toBe("4:30 PM local time");
         expect(text_of(element, ".user-card-email")).toBe("hamlet@example.com");
         expect(text_of(element, ".user-card-profile-field")).toBe("Pronounshe/him");
