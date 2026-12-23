@@ -67,15 +67,17 @@ test("changing the setting elsewhere applies to the open feed", async ({page, me
     await expect.poll(async () => get_message_flags(me, second_id)).toContain("read");
 });
 
-test("only in conversation views marks topics but not channels", async ({page, me}) => {
+// In a channel of its own, since messages of other tests would push this
+// one away from the bottom of the feed, where messages are read.
+test("only in conversation views marks topics but not channels", async ({
+    page,
+    me,
+    small_channel: {name: channel, channel_id},
+}) => {
     await set_mark_read_on_scroll_policy(me, 2);
-    // The channel opens at its first unread message, which earlier
-    // runs may have left.
-    await mark_all_as_read(me);
     const topic = unique_topic("conversation");
-    const message_id = await send_channel_message(iago, {channel: CHANNEL, topic}, "Hello.");
-    const channel_id = await get_channel_id(me, CHANNEL);
-    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}`);
+    const message_id = await send_channel_message(iago, {channel, topic}, "Hello.");
+    await page.goto(`/#narrow/channel/${channel_id}`);
 
     const feed = page.locator(".message-feed");
     await expect(feed.locator(`.message-row[data-message-id="${message_id}"]`)).toBeVisible();
@@ -84,7 +86,7 @@ test("only in conversation views marks topics but not channels", async ({page, m
     );
     expect(await get_message_flags(me, message_id)).not.toContain("read");
 
-    await open_topic(page, me, topic);
+    await page.goto(`/#narrow/channel/${channel_id}/topic/${topic}`);
     await expect(feed.locator(`.message-row[data-message-id="${message_id}"]`)).toBeVisible();
     await expect.poll(async () => get_message_flags(me, message_id)).toContain("read");
     await expect(feed.locator(".mark-read-banner")).toHaveCount(0);
