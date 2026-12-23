@@ -18,6 +18,8 @@ export function DialogTextField(props: {
     disabled?: boolean;
     // For patterns and URL templates.
     monospace?: boolean;
+    // For where the user starts, if that is not the first field.
+    autofocus?: boolean;
     error?: string | undefined;
     on_input: (value: string) => void;
 }): JSX.Element {
@@ -39,6 +41,7 @@ export function DialogTextField(props: {
                 {...(props.placeholder !== undefined && {placeholder: props.placeholder})}
                 {...(props.maxlength !== undefined && {maxlength: props.maxlength})}
                 disabled={props.disabled === true}
+                autofocus={props.autofocus === true}
                 on_input={props.on_input}
             />
             <Show when={props.error}>

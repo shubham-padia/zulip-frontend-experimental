@@ -216,6 +216,9 @@ describe("LinkifierSettings", () => {
         // Example, pattern, URL template and reverse template; no
         // alternative templates before feature level 478.
         expect(inputs).toHaveLength(4);
+        // As in the web app, the user starts with the pattern.
+        await settle();
+        expect(document.activeElement).toBe(inputs[1]);
         type_into(inputs[1]!, " #(?P<id>[0-9]+) ");
         type_into(inputs[2]!, "https://x/{id}");
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
