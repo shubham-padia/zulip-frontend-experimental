@@ -1,4 +1,5 @@
 import type {NarrowTermContext} from "../narrow_terms.ts";
+import {name_key} from "../util.ts";
 
 import {find_channel} from "./channel_info.ts";
 import type {AppState} from "./types.ts";
@@ -18,7 +19,7 @@ export function make_narrow_url_context(state: AppState): NarrowTermContext {
                 ...Object.values(state.archived_channels),
             ].find((channel) => channel.name.toLowerCase() === key)?.stream_id;
         },
-        channel_id_by_old_name: (name) => state.channel_ids_by_old_name[name.toLowerCase()],
+        channel_id_by_old_name: (name) => state.channel_ids_by_old_name[name_key(name)],
         user_full_name: (user_id) => state.users[user_id]?.full_name,
         // As the web app's search, an email, or a full name only one
         // user has, without regard to case.

@@ -9,6 +9,7 @@ import {topics_with_local_echoes} from "../state/local_echoes.ts";
 import type {Channel} from "../state/types.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {name_key} from "../util.ts";
 
 import type {ChannelZoom} from "./channel_zoom.ts";
 import type {TopicList as TopicListData} from "./topic_list_data.ts";
@@ -53,7 +54,7 @@ export function create_sidebar_topics(options: {
             // Read from the store, not from shared_unread_counts, so that
             // the list follows its own channel's unread messages, not
             // every channel's.
-            unread_count: (topic) => unread_counts[topic.toLowerCase()] ?? 0,
+            unread_count: (topic) => unread_counts[name_key(topic)] ?? 0,
             visibility_policy: (topic) => listed_visibility_policy(state, channel.stream_id, topic),
             channel_is_muted: channel.is_muted,
             topics_with_unread_mentions: topics_with_unread_mentions(state, channel.stream_id),

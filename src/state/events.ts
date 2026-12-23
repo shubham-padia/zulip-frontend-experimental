@@ -8,7 +8,7 @@ import {channel_topics_policy_schema, group_setting_value_schema} from "../api/r
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
 import {narrow_place} from "../narrow_place.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
-import {lower_same} from "../util.ts";
+import {lower_same, name_key} from "../util.ts";
 
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
 import {dm_conversation_key, has_loaded_dm, note_dm_conversation} from "./dm_conversations.ts";
@@ -675,7 +675,7 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     if (string_value.success) {
         switch (event.property) {
             case "name":
-                draft.channel_ids_by_old_name[channel.name.toLowerCase()] = channel.stream_id;
+                draft.channel_ids_by_old_name[name_key(channel.name)] = channel.stream_id;
                 channel.name = string_value.data;
                 break;
             case "description":

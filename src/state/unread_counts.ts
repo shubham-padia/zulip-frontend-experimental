@@ -5,6 +5,8 @@
 import type {Accessor} from "solid-js";
 import {createMemo, createRoot, runWithOwner} from "solid-js";
 
+import {name_key} from "../util.ts";
+
 import type {AppState, DesktopIconCountDisplay, StreamUnreadsCountDisplayPolicy} from "./types.ts";
 import {get_visibility_policy, is_topic_visible_in_home} from "./user_topics.ts";
 
@@ -89,7 +91,7 @@ export function topic_unread_count(
     channel_id: number,
     topic: string,
 ): number {
-    return counts.topics.get(channel_id)?.get(topic.toLowerCase()) ?? 0;
+    return counts.topics.get(channel_id)?.get(name_key(topic)) ?? 0;
 }
 
 export function combined_feed_unread_count(counts: UnreadCounts): number {

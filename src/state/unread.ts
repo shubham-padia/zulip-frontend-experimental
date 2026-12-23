@@ -5,6 +5,8 @@
 // and conversation, so that reading the counts does not read every
 // unread message.
 
+import {name_key} from "../util.ts";
+
 import type {MessagePlace} from "./narrow_filter.ts";
 import type {AppState, Message} from "./types.ts";
 import {is_topic_visible_in_home} from "./user_topics.ts";
@@ -78,7 +80,7 @@ export function count_unread_topics(
     const counts: AppState["unread_topic_counts"] = {};
     for (const {stream_id, topic} of Object.values(unread_channel_messages)) {
         const topic_counts = (counts[stream_id] ??= {});
-        const key = topic.toLowerCase();
+        const key = name_key(topic);
         topic_counts[key] = (topic_counts[key] ?? 0) + 1;
     }
     return counts;
@@ -86,7 +88,7 @@ export function count_unread_topics(
 
 function change_topic_count(draft: AppState, channel: UnreadChannelMessage, change: number): void {
     const topic_counts = (draft.unread_topic_counts[channel.stream_id] ??= {});
-    const key = channel.topic.toLowerCase();
+    const key = name_key(channel.topic);
     const count = (topic_counts[key] ?? 0) + change;
     if (count > 0) {
         topic_counts[key] = count;

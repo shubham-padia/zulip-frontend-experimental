@@ -1,6 +1,8 @@
 // The user's visibility policies for topics, as in zulip/zulip's
 // web/src/user_topics.ts (Apache-2.0).
 
+import {name_key} from "../util.ts";
+
 import type {AppState, VisibilityPolicy} from "./types.ts";
 
 // The API's numbers for the policies. 0, "none", is no entry.
@@ -24,7 +26,7 @@ export function get_visibility_policy(
     channel_id: number,
     topic: string,
 ): VisibilityPolicy | undefined {
-    return state.user_topics[channel_id]?.[topic.toLowerCase()];
+    return state.user_topics[channel_id]?.[name_key(topic)];
 }
 
 // Whether a topic's messages are in the combined feed ("in:home"),
@@ -50,7 +52,7 @@ export function set_visibility_policy(
     topic: string,
     policy: VisibilityPolicy | undefined,
 ): void {
-    const key = topic.toLowerCase();
+    const key = name_key(topic);
     if (policy !== undefined) {
         (draft.user_topics[channel_id] ??= {})[key] = policy;
         return;
