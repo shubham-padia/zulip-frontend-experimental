@@ -10,17 +10,7 @@
 import "./search_window.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    deep,
-    merge,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {Show, createEffect, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
@@ -33,21 +23,17 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import {with_plain_users} from "../state/plain_state.ts";
-import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
 import {create_typeahead_navigation, typeahead_option_id} from "../typeahead/typeahead_list.tsx";
 
 import {contents_from_suggestions} from "./search_contents.ts";
 import type {SearchContents} from "./search_contents.ts";
 import {SearchFilterChips} from "./search_filter_chips.tsx";
+import {create_search_options} from "./search_options.ts";
 import {SearchPills} from "./search_pills.tsx";
 import {SearchResultRow} from "./search_result_row.tsx";
 import type {SearchGroupKind, SearchOption} from "./search_results.ts";
-import {group_options, group_suggestions_by_kind} from "./search_results.ts";
 import {SearchResults} from "./search_results_list.tsx";
-import {current_narrow_lines, get_search_suggestions} from "./search_suggestions.ts";
-import {read_typed_text} from "./suggestion_descriptions.ts";
 
 export function SearchWindow(props: {
     // The current view, to search in it.
@@ -57,16 +43,13 @@ export function SearchWindow(props: {
     // back to what the user did before.
     on_close: (reason: "narrowed" | "cancelled") => void;
 }): JSX.Element {
-    const {state, actions} = use_app();
+    const {state} = use_app();
     const list_id = createUniqueId();
     const context = make_narrow_url_context(state);
     // The window starts with what the search bar has when it opens.
     const initial = untrack(() => props.initial_contents);
     const [pills, set_pills] = createSignal<NarrowCanonicalTerm[]>(initial.pills);
     const [text, set_text] = createSignal(initial.text);
-    // How recently people wrote and topics had messages, kept while
-    // the window is open.
-    const recency = create_recency_snapshot(state);
     const [shaking, set_shaking] = createSignal(false);
     // An operator that a filter button added, to fill in.
     const [chosen_operator, set_chosen_operator] = createSignal<string>();
@@ -84,67 +67,13 @@ export function SearchWindow(props: {
         }
     }
 
-    // Most keys leave it as it is, and then the suggestions that stay
-    // in the list are not drawn again.
-    const typed = createMemo(() => read_typed_text(text()), {
-        equals: (a, b) =>
-            a.has_operator === b.has_operator &&
-            a.ends_in_topic_operator === b.ends_in_topic_operator,
+    const suggested = create_search_options({
+        narrow: () => props.narrow,
+        pills,
+        text,
+        context,
     });
-
-    const current_view = createMemo(
-        () =>
-            new Set(
-                current_narrow_lines(props.narrow, state.current_user_id).map((line) =>
-                    line.join(" "),
-                ),
-            ),
-    );
-    const is_empty = (): boolean => pills().length === 0 && text().trim() === "";
-    const is_plain_text = (): boolean =>
-        pills().length === 0 && text().trim() !== "" && !typed().has_operator;
-    // The groups that show all their suggestions, until the user types.
-    const [expanded, set_expanded] = createSignal((): ReadonlySet<SearchGroupKind> => {
-        text();
-        return new Set();
-    });
-    // A plain copy, as with the users, since a word is looked for in
-    // all topics on every key.
-    const plain_topics = createMemo(() => deep(state.topics), {lazy: true});
-    const searched_state = merge(with_plain_users(state), {
-        get topics() {
-            return plain_topics();
-        },
-    });
-    const suggestions = createMemo(() =>
-        get_search_suggestions({
-            pill_terms: pills(),
-            text: text(),
-            narrow: props.narrow,
-            state: searched_state,
-            context,
-            get_recency: recency.get,
-            load_channel_topics: actions.load_channel_topics,
-            // Many people must not leave out the topics.
-            ...(is_plain_text() && {limit: Infinity}),
-        }),
-    );
-    const groups = createMemo(() =>
-        group_suggestions_by_kind({
-            suggestions: suggestions(),
-            current_view: is_empty() ? current_view() : new Set(),
-            typed: typed(),
-            is_plain_text: is_plain_text(),
-            expanded: expanded(),
-        }),
-    );
-    const options = createMemo(() => groups().flatMap((group) => group_options(group)));
-    // What names are matched against: the words that are not an operator.
-    const query = createMemo(() =>
-        parse_search_string(text())
-            .map((term) => term.operand)
-            .join(" "),
-    );
+    const {options} = suggested;
 
     // As in the web app, the first suggestion is highlighted once the
     // user types, so that Enter picks it. Before that, Enter searches
@@ -215,7 +144,7 @@ export function SearchWindow(props: {
 
     function show_more(kind: SearchGroupKind): void {
         const index = base_navigation.active_index();
-        set_expanded(new Set([...expanded(), kind]));
+        suggested.expand(kind);
         // On the first of those it adds, once they are there.
         queueMicrotask(() => {
             base_navigation.set_active_index(index);
@@ -234,14 +163,14 @@ export function SearchWindow(props: {
         const contents = contents_from_suggestions(
             parse_search_string(search_string),
             to_term,
-            typed().ends_in_topic_operator,
+            suggested.typed().ends_in_topic_operator,
         );
         // Someone who searches in the current view, or chose a filter,
         // goes on to say what to search for.
         const keep_open =
             asked_to_keep_open ||
             chosen_operator() !== undefined ||
-            (is_empty() && current_view().has(search_string));
+            (suggested.is_empty() && suggested.current_view().has(search_string));
         set_contents(contents);
         set_chosen_operator(undefined);
         input?.focus();
@@ -342,11 +271,6 @@ export function SearchWindow(props: {
             focus_pill(pills().length - 1);
         }
     }
-
-    const topic_timestamp = (channel_id: number, topic: string): number | undefined => {
-        const message_id = recency.get().channel_topics.get(channel_id)?.get(topic);
-        return message_id === undefined ? undefined : state.messages[message_id]?.timestamp;
-    };
 
     return (
         <OverlayModal
@@ -458,20 +382,20 @@ export function SearchWindow(props: {
                 />
                 <SearchResults
                     id={list_id}
-                    groups={groups()}
+                    groups={suggested.groups()}
                     navigation={navigation}
                     on_pick={pick}
                     render_result={(search_string) => (
                         <SearchResultRow
                             search_string={search_string()}
-                            typed={typed()}
-                            query={query()}
+                            typed={suggested.typed()}
+                            query={suggested.query()}
                             context={context}
-                            topic_timestamp={topic_timestamp}
+                            topic_timestamp={suggested.topic_timestamp}
                         />
                     )}
                 />
-                <SearchWindowKeys can_search_text={is_plain_text()} />
+                <SearchWindowKeys can_search_text={suggested.is_plain_text()} />
             </form>
         </OverlayModal>
     );
