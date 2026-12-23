@@ -117,7 +117,11 @@ export function EmojiPicker(props: {
     // Without an IntersectionObserver, which only the unit tests lack,
     // every section is filled.
     const lazy = typeof IntersectionObserver !== "undefined";
-    const [filled, set_filled] = createSignal<ReadonlySet<number>>(new Set());
+    const [filled, set_filled] = createSignal<ReadonlySet<number>>(() => {
+        // Other sections start with the first ones filled again.
+        sections();
+        return new Set(Array.from({length: INITIAL_SECTIONS}).keys());
+    });
     let observer: IntersectionObserver | undefined;
     function observe_sections(): void {
         if (observer === undefined) {
@@ -129,7 +133,6 @@ export function EmojiPicker(props: {
         }
     }
     createEffect(sections, () => {
-        set_filled(new Set(Array.from({length: INITIAL_SECTIONS}).keys()));
         observe_sections();
     });
     const is_filled = (section: number): boolean => !lazy || filled().has(section);
