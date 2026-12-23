@@ -53,6 +53,7 @@
 
     &:focus-within {
         background-color: var(--color-background-input);
+        border-color: var(--color-border-input-focus);
         box-shadow: var(--box-shadow-input-focus);
     }
 }

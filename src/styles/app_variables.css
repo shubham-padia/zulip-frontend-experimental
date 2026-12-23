@@ -247,8 +247,8 @@
         hsl(230deg 28% 16%)
     );
     --color-border-input-focus: light-dark(
-        hsl(223deg 100% 59% / 60%),
-        hsl(223deg 100% 72% / 60%)
+        hsl(223deg 100% 59% / 85%),
+        hsl(223deg 100% 72% / 80%)
     );
     --box-shadow-input-focus: 0 0 0 3px
         light-dark(hsl(223deg 100% 59% / 15%), hsl(223deg 100% 72% / 22%));
