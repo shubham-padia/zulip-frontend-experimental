@@ -23,23 +23,26 @@ export function PasswordResetForm(props: {
     const email_id = createUniqueId();
     const [email, set_email] = createSignal(untrack(() => props.initial_email));
     const [sent, set_sent] = createSignal(false);
-    const submission = create_login_submission(async () => {
-        const result = await request_password_reset(email().trim());
-        switch (result.kind) {
-            case "sent":
-                set_sent(true);
-                return [];
-            case "rate_limited":
-                return [
-                    $t({
-                        defaultMessage:
-                            "You have exceeded the limit for how often a user can perform this action.",
-                    }),
-                ];
-            case "refused":
-                return refusal_errors(result.errors);
-        }
-        return result;
+    const submission = create_login_submission({
+        async submit() {
+            const result = await request_password_reset(email().trim());
+            switch (result.kind) {
+                case "sent":
+                    set_sent(true);
+                    return [];
+                case "rate_limited":
+                    return [
+                        $t({
+                            defaultMessage:
+                                "You have exceeded the limit for how often a user can perform this action.",
+                        }),
+                    ];
+                case "refused":
+                    return refusal_errors(result.errors);
+            }
+            return result;
+        },
+        retry_field_id: email_id,
     });
     return (
         <LoginCard

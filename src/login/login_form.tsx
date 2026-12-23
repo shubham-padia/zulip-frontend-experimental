@@ -39,8 +39,8 @@ function PasswordLogin(props: {
     const password_id = createUniqueId();
     const [username, set_username] = createSignal("");
     const [password, set_password] = createSignal("");
-    const submission = create_login_submission(
-        async () => {
+    const submission = create_login_submission({
+        async submit() {
             const result = await log_in(username().trim(), password());
             if (result.kind === "logged_in") {
                 props.on_login();
@@ -50,10 +50,12 @@ function PasswordLogin(props: {
                 props.on_code_needed(result.step);
                 return [];
             }
+            set_password("");
             return refusal_errors(result.errors);
         },
-        untrack(() => props.initial_errors),
-    );
+        initial_errors: untrack(() => props.initial_errors),
+        retry_field_id: password_id,
+    });
     return (
         <form class="login-form" onSubmit={submission.on_submit}>
             <LoginErrors errors={submission.errors()} />
@@ -161,9 +163,12 @@ export function LoginForm(props: {
         >
             <Show when={props.options.realm.description_html}>
                 {(html) => (
-                    // The server renders and sanitizes the description.
-                    // eslint-disable-next-line solid/no-innerhtml
-                    <div class="login-card-lead login-realm-description" innerHTML={html()} />
+                    <div
+                        class="login-card-lead login-realm-description"
+                        // The server renders and sanitizes the description.
+                        // eslint-disable-next-line solid/no-innerhtml
+                        innerHTML={html()}
+                    />
                 )}
             </Show>
             <Show

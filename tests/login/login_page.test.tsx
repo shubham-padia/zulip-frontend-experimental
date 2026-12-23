@@ -171,6 +171,11 @@ describe("LoginPage", () => {
         await expect_alert(container, error.replaceAll(/<.*?>/g, ""));
         expect(on_login).not.toHaveBeenCalled();
         expect(container.querySelector<HTMLButtonElement>("[type=submit]")!.disabled).toBe(false);
+        // As on the server's page, the user can type the password again.
+        const [username, password] = container.querySelectorAll("input");
+        expect(username!.value.trim()).toBe("iago@zulip.com");
+        expect(password!.value).toBe("");
+        expect(document.activeElement).toBe(password);
     });
 
     it.each<[string, FetchRoute, string]>([
@@ -357,6 +362,7 @@ describe("LoginPage", () => {
             const {container} = await render_code_form(() => code_page(["Invalid token."]));
             await expect_alert(container, "Invalid token.");
             expect(container.querySelector("input")!.value).toBe("");
+            expect(document.activeElement).toBe(container.querySelector("input"));
             container.querySelector<HTMLButtonElement>(".login-card-link")!.click();
             await vi.waitFor(() => {
                 expect(container.querySelector("h1")?.textContent).toBe("Log in to Zulip Dev");
