@@ -125,6 +125,17 @@ describe("create_hotkey_dispatcher", () => {
         expect(bracket).not.toHaveBeenCalled();
     });
 
+    it.each(["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp", "Enter"])(
+        "takes %s with Shift for the same key",
+        (key) => {
+            const dispatcher = make_dispatcher();
+            const run = vi.fn(() => true);
+            dispatcher.register({keys: [key], priority: hotkey_priority.app, run});
+            expect(press(key, {shiftKey: true}).defaultPrevented).toBe(true);
+            expect(run).toHaveBeenCalledExactlyOnceWith(key, expect.any(KeyboardEvent));
+        },
+    );
+
     it("keeps letters for text fields, unless the handler wants them", () => {
         const dispatcher = make_dispatcher();
         const input = document.createElement("input");
