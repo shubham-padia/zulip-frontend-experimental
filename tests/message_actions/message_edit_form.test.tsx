@@ -258,6 +258,25 @@ describe("the edit form's compose tools", () => {
         app.dispose();
     });
 
+    it("says that a dropped folder can't be uploaded", async () => {
+        const {app, field} = await open_editor();
+        const event = new Event("drop", {bubbles: true, cancelable: true});
+        Object.defineProperty(event, "dataTransfer", {
+            value: {
+                files: [new File([""], "photos")],
+                items: [{kind: "file", webkitGetAsEntry: () => ({isDirectory: true})}],
+            },
+        });
+        field.dispatchEvent(event);
+        flush();
+        expect(event.defaultPrevented).toBe(true);
+        expect(row(app, 2).querySelector(".compose-uploads")!.textContent).toContain(
+            "Folders can't be uploaded.",
+        );
+        expect(app.actions.calls).not.toContainEqual(["upload_file", "photos"]);
+        app.dispose();
+    });
+
     it("uploads pasted files into the message", async () => {
         const {app, field} = await open_editor();
         type(field, "See");

@@ -36,12 +36,11 @@ import {use_compose_click_away} from "./compose_click_away.ts";
 import {run_compose_command} from "./compose_commands.ts";
 import {use_field_focus} from "./compose_field_focus.ts";
 import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
-import {format_shortcut, insert_block, insert_inline} from "./compose_format.ts";
+import {insert_block, insert_inline} from "./compose_format.ts";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
-import {handle_list_indent_key, handle_newline_key} from "./compose_lists.ts";
 import {use_page_drops} from "./compose_page_drops.ts";
-import {paste_context, paste_handler, track_shift_key} from "./compose_paste.ts";
+import {track_shift_key} from "./compose_paste.ts";
 import {compose_placeholder} from "./compose_placeholder.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {same_recipient_exactly} from "./compose_recipient.ts";
@@ -56,7 +55,6 @@ import {compose_controller, has_savable_content} from "./compose_state.ts";
 import {use_compose_target} from "./compose_target.ts";
 import {
     apply_selection,
-    handle_page_key,
     has_mac_keyboard,
     text_direction,
     textarea_selection,
@@ -75,10 +73,9 @@ import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
 import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {UploadFilesButton, create_uploads} from "./create_uploads.tsx";
-import {should_enter_send} from "./enter_sends.ts";
+import {handle_message_field_key, handle_message_field_paste} from "./message_field_events.ts";
 import {create_message_preview} from "./message_preview.tsx";
 import {PreviewButton} from "./preview_button.tsx";
-import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {create_textarea_tools} from "./textarea_tools.ts";
 import {use_compose_typing} from "./use_compose_typing.ts";
 
@@ -921,16 +918,11 @@ export function ComposeBox(props: {
                                     typeahead.on_blur();
                                 }}
                                 onPaste={(event) => {
-                                    banners.on_paste(event, event.currentTarget);
-                                    if (event.defaultPrevented) {
-                                        return;
-                                    }
-                                    paste_handler(event, event.currentTarget, paste_context(state));
-                                    const files = event.clipboardData?.files;
-                                    if (files !== undefined && files.length > 0) {
-                                        event.preventDefault();
-                                        uploads.upload_files([...files]);
-                                    }
+                                    handle_message_field_paste(event, {
+                                        state,
+                                        banner: banners,
+                                        uploads,
+                                    });
                                 }}
                                 onKeyDown={(event) => {
                                     if (event.isComposing) {
@@ -941,31 +933,21 @@ export function ComposeBox(props: {
                                     if (typeahead.on_keydown(event)) {
                                         return;
                                     }
-                                    const format_type = format_shortcut(event, is_mac);
-                                    if (format_type !== undefined) {
-                                        event.preventDefault();
-                                        tools.format(format_type);
-                                        return;
-                                    }
-                                    if (
-                                        handle_tab_to_submit(event, send_button) ||
-                                        handle_list_indent_key(event, is_mac) ||
-                                        (!key_leaves_compose(
-                                            event.key,
-                                            compose.snapshot(),
-                                            event.currentTarget,
-                                        ) &&
-                                            handle_page_key(event)) ||
-                                        event.key !== "Enter"
-                                    ) {
-                                        return;
-                                    }
-                                    if (should_enter_send(event, state.user_settings.enter_sends)) {
-                                        event.preventDefault();
-                                        void send();
-                                        return;
-                                    }
-                                    handle_newline_key(event);
+                                    handle_message_field_key(event, {
+                                        is_mac,
+                                        enter_sends: state.user_settings.enter_sends,
+                                        submit_button: send_button,
+                                        format: tools.format,
+                                        submit() {
+                                            void send();
+                                        },
+                                        leaves_field: (key) =>
+                                            key_leaves_compose(
+                                                key,
+                                                compose.snapshot(),
+                                                textarea ?? null,
+                                            ),
+                                    });
                                 }}
                             />
                         </div>
