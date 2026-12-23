@@ -349,6 +349,11 @@ body:is(
                 left 12px center,
                 left 16px center;
         }
+
+        /* High contrast themes drop the gradients. */
+        @media (forced-colors: active) {
+            appearance: auto;
+        }
     }
 
     .password-div input {
