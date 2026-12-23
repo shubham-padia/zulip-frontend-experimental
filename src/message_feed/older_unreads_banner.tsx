@@ -9,14 +9,15 @@ import {Show, createSignal} from "solid-js";
 
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
+import {CircleAlertIcon, CloseIcon} from "../icons.tsx";
 
 export function OlderUnreadsBanner(props: {on_jump: () => void}): JSX.Element {
     const [closed, set_closed] = createSignal(false);
     return (
         <Show when={!closed()}>
             <div class="popup-banners">
-                <div class="popup-banner popup-banner-warning" role="status">
+                <div class="popup-banner popup-banner-warning frame-colors" role="status">
+                    <CircleAlertIcon class="popup-banner-icon" />
                     <span class="popup-banner-label">
                         {$t({
                             defaultMessage:
