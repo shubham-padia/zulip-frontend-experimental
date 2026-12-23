@@ -7,8 +7,8 @@ import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {use_app} from "../state/app_context.ts";
 import {topics_with_local_echoes} from "../state/local_echoes.ts";
 import type {Channel} from "../state/types.ts";
-import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {get_topics_with_unread_mentions} from "../state/unread_counts.ts";
+import {is_topic_muted} from "../state/user_topics.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import {name_key} from "../util.ts";
 
@@ -35,8 +35,6 @@ export function create_sidebar_topics(options: {
     name_matches_search: (name: string) => boolean;
 }): SidebarTopics {
     const {state} = use_app();
-    const is_topic_muted = (channel_id: number, topic: string): boolean =>
-        get_visibility_policy(state, channel_id, topic) === "muted";
     // What the sidebar's filter looks for in a channel's topics. As in
     // Zulip, a channel found by its name shows all its topics.
     const sidebar_topic_term = (channel: Channel): string =>
@@ -58,7 +56,7 @@ export function create_sidebar_topics(options: {
             unread_count: (topic) => unread_counts[name_key(topic)] ?? 0,
             visibility_policy: (topic) => listed_visibility_policy(state, channel.stream_id, topic),
             channel_is_muted: channel.is_muted,
-            topics_with_unread_mentions: topics_with_unread_mentions(state, channel.stream_id),
+            topics_with_unread_mentions: get_topics_with_unread_mentions(state, channel.stream_id),
             zoomed: zoomed !== undefined,
             search_term:
                 zoomed === undefined
@@ -94,7 +92,7 @@ export function create_sidebar_topics(options: {
         }
         return topics_with_local_echoes(state, channel.stream_id).some(
             (summary) =>
-                !is_topic_muted(channel.stream_id, summary.topic) && matches(summary.topic),
+                !is_topic_muted(state, channel.stream_id, summary.topic) && matches(summary.topic),
         );
     };
     return {topic_list, channel_topic_list, has_matching_topic};

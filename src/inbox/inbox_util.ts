@@ -16,7 +16,8 @@ import type {
     TopicSummary,
     VisibilityPolicy,
 } from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {get_topics_with_unread_mentions} from "../state/unread_counts.ts";
+import {get_topic_visibility_policy} from "../state/user_topics.ts";
 import {get_final_topic_display_name, topic_key} from "../topics.ts";
 import {name_key, strcmp} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -144,7 +145,7 @@ export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: 
                 unread_count: 0,
                 has_unread_mention: false,
                 latest_message_id: 0,
-                visibility_policy: get_visibility_policy(state, stream_id, topic),
+                visibility_policy: get_topic_visibility_policy(state, stream_id, topic),
             };
             topics.set(key, row);
         }
@@ -272,17 +273,11 @@ export function get_channel_view_rows(
     search: string,
 ): InboxTopicRow[] {
     const channel_id = channel.stream_id;
-    const mentioned_topics = new Set<string>();
-    for (const id_key of Object.keys(state.unread_mention_ids)) {
-        const message = state.unread_channel_messages[Number(id_key)];
-        if (message?.stream_id === channel_id) {
-            mentioned_topics.add(message.topic.toLowerCase());
-        }
-    }
+    const mentioned_topics = get_topics_with_unread_mentions(state, channel_id);
     const unread_counts = state.unread_topic_counts[channel_id] ?? {};
     const rows: InboxTopicRow[] = [];
     for (const {topic, max_message_id} of topics) {
-        const policy = get_visibility_policy(state, channel_id, topic);
+        const policy = get_topic_visibility_policy(state, channel_id, topic);
         if (
             (filter === "followed_topics" && policy !== "followed") ||
             (filter === "unmuted_topics" && policy === "muted") ||

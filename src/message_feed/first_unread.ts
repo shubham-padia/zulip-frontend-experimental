@@ -12,7 +12,7 @@ import {
 } from "../state/narrow_filter.ts";
 import type {AppState} from "../state/types.ts";
 import {unread_place} from "../state/unread.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {is_topic_muted} from "../state/user_topics.ts";
 
 import {narrow_can_mark_messages_read} from "./read_policy.ts";
 
@@ -66,7 +66,7 @@ function may_be_first_unread(state: UnreadState, narrow: Narrow, message_id: num
     if (
         narrow.kind === "channel" &&
         place?.type === "stream" &&
-        get_visibility_policy(state, place.stream_id, place.topic) === "muted"
+        is_topic_muted(state, place.stream_id, place.topic)
     ) {
         return false;
     }

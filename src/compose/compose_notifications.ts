@@ -8,7 +8,7 @@ import {sorted_other_user_ids} from "../people.ts";
 import {can_apply_locally, message_matches_narrow} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, Message, SentMessage} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {get_topic_visibility_policy} from "../state/user_topics.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -50,7 +50,7 @@ export function get_muted_narrow(
     topic: string,
     state: Pick<AppState, "channels" | "user_topics">,
 ): MutedNarrow | undefined {
-    const policy = get_visibility_policy(state, channel_id, topic);
+    const policy = get_topic_visibility_policy(state, channel_id, topic);
     if (state.channels[channel_id]?.is_muted === true && policy === undefined) {
         return "channel";
     }
