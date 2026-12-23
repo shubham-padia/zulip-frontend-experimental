@@ -75,20 +75,23 @@ export function GlobeIcon(props: IconProps): JSX.Element {
 // whatever their privacy.
 export function ChannelIcon(
     props: IconProps & {
-        channel: Pick<ChannelInfo, "invite_only" | "is_web_public"> & {
-            is_archived?: boolean | undefined;
-        };
+        // Undefined for a channel that the user cannot see.
+        channel:
+            | (Pick<ChannelInfo, "invite_only" | "is_web_public"> & {
+                  is_archived?: boolean | undefined;
+              })
+            | undefined;
     },
 ): JSX.Element {
     return (
         <Switch fallback={<navigation_icons.channel class={props.class} />}>
-            <Match when={props.channel.is_archived === true}>
+            <Match when={props.channel?.is_archived === true}>
                 <navigation_icons.archived_channel class={props.class} />
             </Match>
-            <Match when={props.channel.invite_only}>
+            <Match when={props.channel?.invite_only}>
                 <navigation_icons.private_channel class={props.class} />
             </Match>
-            <Match when={props.channel.is_web_public}>
+            <Match when={props.channel?.is_web_public}>
                 <navigation_icons.web_public_channel class={props.class} />
             </Match>
         </Switch>

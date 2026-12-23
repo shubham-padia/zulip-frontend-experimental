@@ -34,7 +34,7 @@ import {
     format_recipient_date,
 } from "../message_feed/time_format.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {get_recipient_names, is_conversation_with_self, unsent_dm_label} from "../people.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {leave_card_view} from "../routing/history_depth.ts";
 import {open_narrow} from "../routing/open_view.ts";
@@ -89,14 +89,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
         if (draft.user_ids.length === 0) {
             return $t({defaultMessage: "No DM recipients"});
         }
-        if (is_conversation_with_self(draft.user_ids, state)) {
-            return $t({defaultMessage: "You"});
-        }
-        const names = intl.formatList(get_recipient_names(draft.user_ids, state), {
-            style: "long",
-            type: "unit",
-        });
-        return $t({defaultMessage: "You and {recipients}"}, {recipients: names});
+        return unsent_dm_label(draft.user_ids, state);
     });
     return (
         <Show
@@ -140,19 +133,10 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                         style={{"--color-recipient-channel": vivid_channel_color(channel()?.color)}}
                     >
                         <span class="recipient-header-channel-name">
-                            <Show
-                                when={channel()}
-                                fallback={
-                                    <navigation_icons.channel class="recipient-header-channel-icon" />
-                                }
-                            >
-                                {(known) => (
-                                    <ChannelIcon
-                                        class="recipient-header-channel-icon"
-                                        channel={known()}
-                                    />
-                                )}
-                            </Show>
+                            <ChannelIcon
+                                class="recipient-header-channel-icon"
+                                channel={channel()}
+                            />
                             <span
                                 class={[
                                     "recipient-header-channel-label",
