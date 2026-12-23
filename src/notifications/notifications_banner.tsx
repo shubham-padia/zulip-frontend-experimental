@@ -5,6 +5,7 @@ import {Show, createSignal} from "solid-js";
 
 import {Button, ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
+import {BellIcon} from "../icons.tsx";
 import {
     load_dont_ask_for_notifications,
     save_dont_ask_for_notifications,
@@ -48,6 +49,7 @@ export function NotificationsBanner(props: {api: NotificationApi | undefined}): 
                     class="notifications-banner"
                     aria-label={$t({defaultMessage: "Desktop notifications"})}
                 >
+                    <BellIcon class="notifications-banner-icon" />
                     <p class="notifications-banner-message">
                         {$t({
                             defaultMessage:
