@@ -71,17 +71,27 @@
     line-height: 1.4667;
 }
 
+/* In a dialog, a password's field fills its row. */
 .account-password-row {
+    margin-block-end: 12px;
+
+    & > .settings-password-input {
+        display: flex;
+        width: 100%;
+    }
+}
+
+/* With a link at the other end. */
+.account-password-label {
     display: flex;
-    gap: 10px;
-    align-items: center;
-    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    align-items: baseline;
+    justify-content: space-between;
 }
 
 .account-password-strength {
-    width: 100%;
-    max-width: calc(var(--base-font-size-px) * 14.2667);
-    height: calc(var(--scaled-px) * 8);
+    height: calc(var(--scaled-px) * 6);
     overflow: hidden;
     background-color: var(--color-background-segmented-control);
     border-radius: 4px;
@@ -99,7 +109,12 @@
 
 .account-forgot-password {
     color: var(--color-accent-text);
-    font-size: calc(var(--scaled-px) * 14);
+    font-size: calc(var(--scaled-px) * 13);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
 }
 
 .account-dialog-small {
