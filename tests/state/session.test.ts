@@ -6,27 +6,45 @@ import * as z from "zod/mini";
 
 import {get_messages} from "../../src/api/messages.ts";
 import {UnsupportedServerError, min_zulip_feature_level} from "../../src/api/register.ts";
+import {compose_drafts} from "../../src/compose/compose_drafts.ts";
+import type {Draft} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
+import {draft_sync_delay_ms} from "../../src/drafts/draft_sync.ts";
 import {close_login_prompt, login_prompt, open_login_prompt} from "../../src/login/login_prompt.ts";
 import {message_edits} from "../../src/message_actions/message_edits.ts";
+import type {Narrow} from "../../src/narrow_url.ts";
 import {read_user_setting} from "../../src/settings/settings_data.ts";
-import {is_app_outdated, reload_page} from "../../src/state/app_update.ts";
+import {is_app_outdated, leave_for_page, reload_page} from "../../src/state/app_update.ts";
+import {narrow_key} from "../../src/state/narrow_key.ts";
 import {start_session} from "../../src/state/session.ts";
 import {take_open_draft_id} from "../../src/storage/open_draft_storage.ts";
 import {
     load_spectator_settings,
     save_spectator_setting,
 } from "../../src/storage/spectator_settings_storage.ts";
-import {register_payload, server_stream_message} from "../fixtures/server_payloads.ts";
+import {
+    register_payload,
+    server_private_message,
+    server_stream_message,
+} from "../fixtures/server_payloads.ts";
 
 vi.mock(import("../../src/state/app_update.ts"), () => ({
     is_app_outdated: vi.fn<() => Promise<boolean>>(),
     reload_page: vi.fn(),
+    leave_for_page: vi.fn(),
 }));
 
 const account = {csrf_token: "test-csrf-token"};
 
-type Reply = [number, unknown] | Promise<[number, unknown]> | "hang";
+// How long the session waits for a first conversation to load.
+const FIRST_NARROW_WAIT_MS = 3000;
+// How long it waits for the event of a message that was sent.
+const SENT_EVENT_TIMEOUT_MS = 5000;
+
+// A page of the server's own, rather than an answer of its API.
+type Page = {html: string};
+
+type Reply = [number, unknown] | Promise<[number, unknown]> | Page | "hang";
 
 // A fetch stub that answers each "METHOD /path" from its own list of
 // replies, in order. A poll with no reply left waits until aborted.
@@ -54,6 +72,9 @@ function stub_server(routes: Record<string, Reply[]>): {
                 });
             });
         }
+        if ("html" in reply) {
+            return new Response(reply.html);
+        }
         const [status, body_json] = await reply;
         return Response.json(body_json, {status});
     });
@@ -76,10 +97,12 @@ function ok(fields: Record<string, unknown> = {}): Reply {
 beforeEach(() => {
     vi.mocked(is_app_outdated).mockReset().mockResolvedValue(false);
     vi.mocked(reload_page).mockReset();
+    vi.mocked(leave_for_page).mockReset();
 });
 
 afterEach(() => {
     localStorage.clear();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
 });
 
@@ -902,6 +925,215 @@ describe("start_session", () => {
         await vi.waitFor(() => {
             expect(server.params("DELETE /events")).toEqual([{queue_id: "1764500000:1"}]);
         });
+    });
+
+    it("learns more about the server from its own page", async () => {
+        const page_params = JSON.stringify({warn_no_email: true});
+        const page: Page = {
+            html: `<!doctype html><div id="page-params" data-params='${page_params}'></div>`,
+        };
+        stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, spectator_payload()],
+            ],
+            "GET /zulip-web-app": [page, page],
+        });
+        vi.useFakeTimers();
+        const session = await start_session(account, {on_end: vi.fn()});
+        expect(session.context.state.page_params.warn_no_email).toBe(false);
+        // The page waits for the first conversation.
+        await vi.advanceTimersByTimeAsync(FIRST_NARROW_WAIT_MS);
+        await session.terms_accepted;
+        flush();
+        expect(session.context.state.page_params.warn_no_email).toBe(true);
+        void session.stop();
+
+        localStorage.clear();
+        const visit = await start_session(account, {may_spectate: true, on_end: vi.fn()});
+        await vi.advanceTimersByTimeAsync(0);
+        flush();
+        expect(visit.context.state.page_params.warn_no_email).toBe(true);
+        void visit.stop();
+    });
+
+    it("opens the terms of service to who has yet to accept them", async () => {
+        stub_server({
+            "POST /register": [[200, register_payload()]],
+            "GET /zulip-web-app": [
+                {html: "<!doctype html><form action='/accounts/accept_terms/'></form>"},
+            ],
+        });
+        vi.useFakeTimers();
+        const session = await start_session(account, {on_end: vi.fn()});
+        const on_accepted = vi.fn();
+        void (async () => {
+            await session.terms_accepted;
+            on_accepted();
+        })();
+        await vi.advanceTimersByTimeAsync(FIRST_NARROW_WAIT_MS);
+        expect(leave_for_page).toHaveBeenCalledExactlyOnceWith("/accounts/accept_terms/");
+        expect(on_accepted).not.toHaveBeenCalled();
+        void session.stop();
+    });
+
+    it("keeps the drafts of a user who syncs them on the server", async () => {
+        const server = stub_server({
+            "POST /register": [[200, register_payload()]],
+            "POST /drafts": [ok({ids: [7]})],
+            "PATCH /drafts/7": [ok()],
+            "DELETE /drafts/7": [ok()],
+        });
+        vi.useFakeTimers();
+        const session = await start_session(account, {on_end: vi.fn()});
+        const drafts = compose_drafts(session.context.state);
+        const draft: Draft = {
+            kind: "channel",
+            channel_id: 9,
+            topic: "lunch",
+            content: "Soup?",
+            updated_at: Date.now(),
+            is_sending_saving: false,
+        };
+        const id = drafts.add(draft);
+        await vi.advanceTimersByTimeAsync(draft_sync_delay_ms);
+        expect(server.calls()).toContain("POST /drafts");
+        drafts.edit(id, {...draft, content: "Soup or salad?"});
+        await vi.advanceTimersByTimeAsync(draft_sync_delay_ms);
+        expect(server.params("PATCH /drafts/7")[0]?.["draft"]).toContain("Soup or salad?");
+        drafts.delete([id]);
+        await vi.advanceTimersByTimeAsync(draft_sync_delay_ms);
+        expect(server.calls()).toContain("DELETE /drafts/7");
+        void session.stop();
+    });
+
+    it("polls again when the event of a sent message does not come", async () => {
+        const server = stub_server({
+            "POST /register": [[200, register_payload()]],
+            "POST /messages": [ok({id: 42})],
+        });
+        vi.useFakeTimers();
+        const session = await start_session(account, {on_end: vi.fn()});
+        await session.context.actions.send_message({kind: "dm", user_ids: [8]}, "hi");
+        const polls = server.params("GET /events").length;
+        await vi.advanceTimersByTimeAsync(SENT_EVENT_TIMEOUT_MS);
+        expect(server.params("GET /events")).toHaveLength(polls + 1);
+        void session.stop();
+    });
+
+    it("keeps the compose box on the topic that someone moves", async () => {
+        const {promise: poll, resolve: send_events} = Promise.withResolvers<[number, unknown]>();
+        stub_server({"POST /register": [[200, register_payload()]], "GET /events": [poll]});
+        const session = await start_session(account, {on_end: vi.fn()});
+        const compose = compose_controller(session.context.state);
+        compose.start(
+            {message_type: "channel", trigger: "reply_button", channel_id: 9, topic: "lunch"},
+            undefined,
+        );
+        compose.set_content("Soup?");
+        send_events(
+            events({
+                type: "update_message",
+                user_id: 8,
+                edit_timestamp: 1_764_600_000,
+                message_id: 30,
+                message_ids: [30],
+                flags: [],
+                rendering_only: false,
+                stream_id: 9,
+                new_stream_id: 10,
+                orig_subject: "lunch",
+                subject: "brunch",
+                propagate_mode: "change_all",
+                id: 0,
+            }),
+        );
+        await vi.waitFor(() => {
+            expect(compose.snapshot().recipient).toEqual({
+                kind: "channel",
+                channel_id: 10,
+                topic: "brunch",
+            });
+        });
+        void session.stop();
+    });
+
+    it("asks the server what the client cannot tell after an event", async () => {
+        const {promise: poll, resolve: send_events} = Promise.withResolvers<[number, unknown]>();
+        const found = (messages: Record<string, unknown>[]): Reply =>
+            ok({messages, found_oldest: true, found_newest: true});
+        const server = stub_server({
+            "POST /register": [[200, register_payload()]],
+            "GET /messages": [
+                found([{...server_private_message({id: 35}), flags: ["read"]}]),
+                found([]),
+                found([{...server_private_message({id: 31}), flags: ["read"]}]),
+            ],
+            "GET /messages/matches_narrow": [
+                ok({
+                    messages: {
+                        "41": {match_content: "<p>Hello</p>", match_subject: "lunch"},
+                    },
+                }),
+            ],
+            "GET /events": [poll],
+        });
+        const session = await start_session(account, {on_end: vi.fn()});
+        const {state, actions} = session.context;
+        const search: Narrow = {
+            kind: "filter",
+            terms: [{operator: "search", operand: "hello", negated: false}],
+        };
+        await actions.load_narrow({kind: "dm", user_ids: [8]});
+        await actions.load_narrow(search);
+        flush();
+        expect(state.recent_dm_conversations["8"]).toBe(35);
+        send_events(
+            events(
+                {type: "message", message: server_stream_message({id: 41}), flags: [], id: 0},
+                {type: "delete_message", message_type: "private", message_ids: [35], id: 1},
+            ),
+        );
+        // Whether a search finds the new message, and the newest
+        // message left in the conversation.
+        await vi.waitFor(() => {
+            expect(state.narrows[narrow_key(search)]?.message_ids).toEqual([41]);
+            expect(state.recent_dm_conversations["8"]).toBe(31);
+        });
+        expect(server.params("GET /messages/matches_narrow")[0]).toMatchObject({msg_ids: "[41]"});
+        void session.stop();
+    });
+
+    it("ends the session when it registers again signed out", async () => {
+        stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, spectator_payload()],
+            ],
+            "GET /events": [[400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}]],
+        });
+        const on_end = vi.fn();
+        const session = await start_session(account, {on_end});
+        await vi.waitFor(() => {
+            expect(on_end).toHaveBeenCalledExactlyOnceWith("session_lost");
+        });
+        await session.stop();
+    });
+
+    it("offers to load the new app after the server restarted", async () => {
+        stub_server({
+            "POST /register": [
+                [200, register_payload()],
+                [200, register_payload()],
+            ],
+            "GET /events": [[400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}]],
+        });
+        vi.mocked(is_app_outdated).mockResolvedValue(true);
+        const session = await start_session(account, {on_end: vi.fn()});
+        await vi.waitFor(() => {
+            expect(session.context.connection.reload_pending()).toBe(true);
+        });
+        void session.stop();
     });
 
     it("sends messages with the queue id and a local id", async () => {

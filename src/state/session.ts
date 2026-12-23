@@ -17,7 +17,7 @@ import {apply_settings_events} from "../settings/settings_data.ts";
 import {create_actions} from "./actions.ts";
 import {start_activity} from "./activity.ts";
 import type {AppContextValue} from "./app_context.ts";
-import {is_app_outdated, reload_page} from "./app_update.ts";
+import {is_app_outdated, leave_for_page, reload_page} from "./app_update.ts";
 import type {ConnectionStatus, EventQueue} from "./event_loop.ts";
 import {start_event_loop} from "./event_loop.ts";
 import {apply_events, new_event_effects} from "./events.ts";
@@ -209,6 +209,7 @@ export async function start_session(
             options.on_end("log_out");
         },
         // Someone is already logged in.
+        /* v8 ignore next -- @preserve never called */
         on_log_in: () => undefined,
     });
 
@@ -234,9 +235,7 @@ export async function start_session(
             user_id: state.current_user_id,
             server_generation: response.server_generation,
             signal: controller.signal,
-            open_page(path) {
-                window.location.assign(path);
-            },
+            open_page: leave_for_page,
             on_page_params(page_params) {
                 update((draft) => {
                     draft.page_params = page_params;
