@@ -400,6 +400,25 @@ describe("the less used views", () => {
         expect(shown_names(reloaded)).toEqual(leading_names);
     });
 
+    it("take the focus when the keyboard shows them", () => {
+        const {container} = render_sidebar({kind: "my_reactions"});
+        const focused_name = (): string | undefined =>
+            document.activeElement?.querySelector(":scope .row-name")?.textContent;
+        const press = (init: MouseEventInit): void => {
+            const toggle = fold_toggle(container)!;
+            toggle.focus();
+            toggle.dispatchEvent(new MouseEvent("click", {bubbles: true, ...init}));
+            flush();
+        };
+        // Reactions, the current view, showed all along.
+        press({detail: 0});
+        expect(focused_name()).toBe("Starred messages");
+        press({detail: 0});
+        expect(focused_name()).toBe("More views");
+        press({detail: 1});
+        expect(focused_name()).toBe("Fewer views");
+    });
+
     it("show while they are open, and in a search", () => {
         const {container, set_narrow} = render_sidebar({kind: "starred"});
         expect(shown_names(container)).toEqual([...leading_names, "Starred messages"]);
