@@ -133,12 +133,16 @@ test("zooms into all direct message conversations", async ({page, me}) => {
     await filter.pressSequentially("d");
     await expect(zoomed.locator(".dm-item.is-highlighted")).toHaveCount(1);
     await filter.fill("desdemona");
-    // The row's name, without the unread count that other tests leave.
-    await expect(zoomed.locator(".dm-row .row-name")).toHaveText(["Desdemona"]);
+    // The newest conversation comes first; the server may have older
+    // ones of Desdemona with several people. The row's name, without
+    // the unread count that other tests leave.
+    const first_row = zoomed.locator(".dm-row").first();
+    await expect(first_row.locator(".row-name")).toHaveText("Desdemona");
     await filter.press("ArrowDown");
+    await filter.press("ArrowUp");
     await filter.press("Enter");
     await expect(page).toHaveURL(new RegExp(`#narrow/dm/${desdemona.user_id}-Desdemona$`));
-    await expect(zoomed.locator(".dm-row")).toHaveAttribute("aria-current", "page");
+    await expect(first_row).toHaveAttribute("aria-current", "page");
 
     await filter.press("Escape");
     await expect(filter).toHaveValue("");
