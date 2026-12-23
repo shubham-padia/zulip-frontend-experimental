@@ -4,7 +4,7 @@
    headings, and its toast for Undo. */
 
 :root {
-    --color-background-draft-card: var(--color-background-input);
+    --color-background-draft-card: var(--color-background-content-card);
     --color-border-draft-card-selected: light-dark(
         hsl(210deg 94% 42% / 45%),
         hsl(208deg 100% 66% / 45%)
@@ -122,7 +122,8 @@
     overflow: hidden;
     background-color: var(--color-background-draft-card);
     border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-sheet);
+    border-radius: var(--border-radius-content-card);
+    box-shadow: var(--box-shadow-content-card);
     transition: border-color 150ms;
 
     &:focus-visible {
