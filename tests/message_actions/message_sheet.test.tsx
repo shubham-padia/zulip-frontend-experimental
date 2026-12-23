@@ -59,22 +59,22 @@ describe("the message actions on a phone", () => {
         const sheet = await open(await render(), 2);
         expect(sheet.classList).toContain("popover-sheet");
         expect(sheet.getAttribute("role")).toBe("menu");
-        expect(sheet.querySelector(".message-sheet-quote-name")!.textContent).toBe("Iago");
-        expect(sheet.querySelector(".message-sheet-quote-text")!.textContent).toBe("Me");
-        const buttons = [...sheet.querySelectorAll(".message-sheet-button")];
+        expect(sheet.querySelector(".message-actions-sheet-quote-name")!.textContent).toBe("Iago");
+        expect(sheet.querySelector(".message-actions-sheet-quote-text")!.textContent).toBe("Me");
+        const buttons = [...sheet.querySelectorAll(".message-actions-sheet-button")];
         expect(buttons.map((button) => button.textContent)).toEqual([
             "Quote",
             "Forward",
             "Star",
             "Copy link",
         ]);
-        expect(names(sheet, ".message-sheet-button")).toEqual([
+        expect(names(sheet, ".message-actions-sheet-button")).toEqual([
             "Quote message",
             "Forward message",
             "Star message",
             "Copy link to message",
         ]);
-        const cards = [...sheet.querySelectorAll<HTMLElement>(".message-sheet-card")];
+        const cards = [...sheet.querySelectorAll<HTMLElement>(".message-actions-sheet-card")];
         expect(cards.map((card) => names(card, "[role=menuitem]"))).toEqual([
             [
                 "Edit message",
@@ -168,7 +168,7 @@ describe("the message actions on a phone", () => {
             draft.archived_channels[9] = make_channel({stream_id: 9});
         });
         const sheet = await open(rendered, 1);
-        expect(sheet.querySelector(".message-sheet-reactions")).toBeNull();
+        expect(sheet.querySelector(".message-actions-sheet-reactions")).toBeNull();
     });
 
     it("stars and unstars", async () => {
@@ -193,7 +193,7 @@ describe("the message actions on a phone", () => {
             draft.muted_user_ids[8] = true;
         });
         const sheet = await open(rendered, 1);
-        expect(sheet.querySelector(".message-sheet-quote")!.textContent).toBe(
+        expect(sheet.querySelector(".message-actions-sheet-quote")!.textContent).toBe(
             "Message from a muted user.",
         );
     });
@@ -204,7 +204,7 @@ describe("the message actions on a phone", () => {
             press(key, {}, document.activeElement!);
             return document.activeElement!.getAttribute("aria-label");
         };
-        const buttons = names(sheet, ".message-sheet-button");
+        const buttons = names(sheet, ".message-actions-sheet-button");
         sheet.querySelector<HTMLElement>(".message-menu-quote")!.focus();
         expect(move("ArrowRight")).toBe(buttons[1]);
         expect(move("ArrowDown")).toBe(buttons[2]);

@@ -75,29 +75,29 @@ function QuotedMessage(props: {message: Message}): JSX.Element {
     return (
         // Screen readers have just read the message, and a menu holds
         // only items.
-        <div class="message-sheet-quote" aria-hidden="true">
+        <div class="message-actions-sheet-quote" aria-hidden="true">
             <Show
                 when={!is_user_muted(state, props.message.sender_id)}
                 fallback={
                     <>
-                        <MutedSenderAvatar class="message-sheet-quote-picture" />
-                        <div class="message-sheet-quote-text">
+                        <MutedSenderAvatar class="message-actions-sheet-quote-picture" />
+                        <div class="message-actions-sheet-quote-text">
                             {$t({defaultMessage: "Message from a muted user."})}
                         </div>
                     </>
                 }
             >
                 <UserPicture
-                    class="message-sheet-quote-picture"
+                    class="message-actions-sheet-quote-picture"
                     user_id={props.message.sender_id}
                     url={props.message.avatar_url ?? undefined}
                 />
-                <div class="message-sheet-quote-lines">
-                    <div dir="auto" class="message-sheet-quote-name">
+                <div class="message-actions-sheet-quote-lines">
+                    <div dir="auto" class="message-actions-sheet-quote-name">
                         {state.users[props.message.sender_id]?.full_name ??
                             props.message.sender_full_name}
                     </div>
-                    <div dir="auto" class="message-sheet-quote-text">
+                    <div dir="auto" class="message-actions-sheet-quote-text">
                         {message_text(props.message)}
                     </div>
                 </div>
@@ -121,7 +121,7 @@ function QuickReactions(props: {message: Message; message_actions: MessageAction
     const has_reacted = create_has_reacted(() => props.message.id);
     return (
         <div
-            class="message-sheet-reactions"
+            class="message-actions-sheet-reactions"
             role="group"
             aria-label={$t({defaultMessage: "Add emoji reaction"})}
             onKeyDown={on_row_keydown}
@@ -130,7 +130,7 @@ function QuickReactions(props: {message: Message; message_actions: MessageAction
                 {(suggestion) => (
                     <button
                         type="button"
-                        class="popover-menu-item message-sheet-reaction"
+                        class="popover-menu-item message-actions-sheet-reaction"
                         role="menuitemcheckbox"
                         aria-checked={has_reacted(suggestion.emoji) ? "true" : "false"}
                         aria-label={display_name(suggestion)}
@@ -149,7 +149,7 @@ function QuickReactions(props: {message: Message; message_actions: MessageAction
             </For>
             <button
                 type="button"
-                class="popover-menu-item message-sheet-reaction message-menu-react"
+                class="popover-menu-item message-actions-sheet-reaction message-menu-react"
                 role="menuitem"
                 aria-label={$t({defaultMessage: "Add emoji reaction"})}
                 onClick={() => {
@@ -201,21 +201,21 @@ export function MessageSheet(props: {
         ].filter((card) => card.length > 0),
     );
     return (
-        <div class="message-sheet">
+        <div class="message-actions-sheet">
             <QuotedMessage message={props.message} />
             <Show when={can_react()}>
                 <QuickReactions message={props.message} message_actions={props.message_actions} />
             </Show>
-            <div class="message-sheet-buttons" role="group" onKeyDown={on_row_keydown}>
+            <div class="message-actions-sheet-buttons" role="group" onKeyDown={on_row_keydown}>
                 <For each={pick_items(items(), BUTTON_KEYS)} keyed={(item) => item.key}>
                     {(item) => (
                         <button
                             type="button"
                             class={[
-                                "popover-menu-item message-sheet-button",
+                                "popover-menu-item message-actions-sheet-button",
                                 `message-menu-${item().key}`,
                                 {
-                                    "message-sheet-button-starred":
+                                    "message-actions-sheet-button-starred":
                                         item().key === "star" && props.message.is_starred,
                                 },
                             ]}
@@ -226,7 +226,7 @@ export function MessageSheet(props: {
                             }}
                         >
                             {item().icon({class: "popover-menu-item-icon"})}
-                            <span dir="auto" class="message-sheet-button-label">
+                            <span dir="auto" class="message-actions-sheet-button-label">
                                 {short_label(item(), props.message.is_starred)}
                             </span>
                         </button>
@@ -236,7 +236,7 @@ export function MessageSheet(props: {
             {/* Kept by position, as in the menu. */}
             <For each={cards()} keyed={false}>
                 {(card) => (
-                    <div class="message-sheet-card" role="group">
+                    <div class="message-actions-sheet-card" role="group">
                         <For each={card()} keyed={(item) => item.key}>
                             {(item) => (
                                 <PopoverMenuItem
