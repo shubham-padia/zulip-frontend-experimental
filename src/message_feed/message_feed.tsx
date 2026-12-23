@@ -28,6 +28,7 @@ import {CircleAlertIcon} from "../icons.tsx";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
 import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
 import {use_message_click} from "../message_actions/message_click.ts";
+import {message_edits} from "../message_actions/message_edits.ts";
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
@@ -767,6 +768,7 @@ function NarrowFeed(props: {
             const selected_id = selection.current_id();
             if (selected_id !== undefined && narrow_key(next.narrow) !== narrow_key(props.narrow)) {
                 props.dialogs.keep_open_for_next_feed();
+                message_edits(state).keep_focus();
                 open_next_feed_at(next.narrow, {
                     message_id: selected_id,
                     offset: message_offset(selected_id),

@@ -12,6 +12,7 @@ import {
     control,
     narrow as lunch,
     make_state,
+    row,
     settle,
     setup_feed_environment,
 } from "../fixtures/message_actions_feed.tsx";
@@ -34,6 +35,7 @@ async function render_topic(): Promise<TopicFeed> {
     const [narrow, set_narrow] = createSignal<Narrow>(lunch);
     const app = render_with_app(() => <MessageFeed narrow={narrow()} />, {
         state: make_state(),
+        actions: {get_raw_content: vi.fn().mockResolvedValue("Me")},
     });
     await settle();
     async function open_dinner(): Promise<void> {
@@ -97,6 +99,29 @@ describe("when the topic moves", () => {
         await open_move_dialog(app);
         await app.open_dinner();
         expect(document.querySelector(".message-move-dialog")).toBeNull();
+        app.dispose();
+    });
+
+    it("keeps the cursor in a message that the user edits", async () => {
+        const app = await render_topic();
+        control(app, 2, "edit").click();
+        await settle();
+        const textarea = row(app, 2).querySelector("textarea")!;
+        expect(document.activeElement).toBe(textarea);
+        await app.rename();
+        expect(textarea.isConnected).toBe(false);
+        expect(document.activeElement).toBe(row(app, 2).querySelector("textarea"));
+        app.dispose();
+    });
+
+    it("does not give a message the cursor that it did not have", async () => {
+        const app = await render_topic();
+        control(app, 2, "edit").click();
+        await settle();
+        row(app, 2).querySelector("textarea")!.blur();
+        await app.rename();
+        expect(row(app, 2).querySelector("textarea")).not.toBeNull();
+        expect(document.activeElement).toBe(document.body);
         app.dispose();
     });
 });
