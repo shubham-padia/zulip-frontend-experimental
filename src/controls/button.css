@@ -113,6 +113,10 @@
                 var(--color-accent) 15%,
                 transparent
             );
+            color: light-dark(
+                var(--color-accent-hover),
+                var(--color-accent-text)
+            );
         }
     }
 
