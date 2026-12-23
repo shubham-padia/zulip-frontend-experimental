@@ -26,6 +26,9 @@ Adapted from zulip/zulip's testing docs and `.claude/rules/testing.md`
 - Assert that state actually changed, not just that a call succeeded.
 - Cover error conditions, including `BAD_EVENT_QUEUE_ID`, rate limits
   and failed sends.
-- Data and logic modules need 100% line coverage; check the coverage
-  report for the lines you added.
+- Data and logic modules need 100% line coverage. `pnpm test:coverage`
+  fails when a module that is not in `tools/coverage_exempt_files.ts`
+  has a line that no test runs, or when one in it no longer needs to
+  be there. Components may be listed there; test them for what they
+  do, not for their lines.
 - Flaky tests are priority bugs. Never skip a test to get green.
