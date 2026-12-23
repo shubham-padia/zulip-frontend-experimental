@@ -258,6 +258,18 @@ test("the edit form's buttons fit on one line", async ({page, me}) => {
     expect(box?.height).toBeLessThan(50);
 });
 
+test("the menu adds the first reaction to a message", async ({page, me, othello}) => {
+    const topic = unique_topic("first reaction");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "React.");
+    await open_topic(page, me, topic);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await long_press(page, row.locator(".message-body"));
+    await page.getByRole("menuitem", {name: "Add emoji reaction"}).tap();
+    await page.getByRole("dialog").getByRole("textbox").fill("tada");
+    await page.keyboard.press("Enter");
+    await expect(row.locator(".message-reaction")).toHaveAttribute("aria-pressed", "true");
+});
+
 test("a long press on a reaction shows who reacted, without taking it back", async ({
     page,
     me,
