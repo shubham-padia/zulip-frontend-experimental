@@ -15,13 +15,8 @@ import {$t} from "../i18n.ts";
 import {SearchIcon} from "../icons.tsx";
 import {is_dm_feed} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
-import {topics_with_local_echoes} from "../state/local_echoes.ts";
-import type {Channel} from "../state/types.ts";
-import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
 import {draw_rows_near} from "../views/lazy_rows.tsx";
 
 import {ChannelListContext} from "./channel_list_context.ts";
@@ -50,18 +45,12 @@ import {create_row_cursor} from "./row_cursor.ts";
 import {use_search_scroll} from "./search_scroll.ts";
 import {SidebarFilter} from "./sidebar_filter.tsx";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
+import {create_sidebar_topics} from "./sidebar_topics.ts";
 import {create_sidebar_views} from "./sidebar_views.ts";
 import {use_stuck_headings} from "./stuck_headings.ts";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {sidebar_topic_menu} from "./topic_list.tsx";
-import type {TopicList as TopicListData} from "./topic_list_data.ts";
-import {
-    get_topic_list,
-    make_topic_search,
-    offers_topic_search,
-    parse_topic_search,
-    topic_matches_search_term,
-} from "./topic_list_data.ts";
+import {make_topic_search, offers_topic_search, parse_topic_search} from "./topic_list_data.ts";
 import {ViewsSection} from "./views_section.tsx";
 import {ZoomedChannel} from "./zoomed_channel.tsx";
 import {ZoomedDms} from "./zoomed_dms.tsx";
@@ -144,38 +133,13 @@ export function LeftSidebar(props: {
     const zoomed_channel = zoom.channel;
     const active_dm_key = createMemo(() => active_conversation_key(props.narrow, state));
 
-    const is_topic_muted = (channel_id: number, topic: string): boolean =>
-        get_visibility_policy(state, channel_id, topic) === "muted";
-    // What the sidebar's filter looks for in a channel's topics. As in
-    // Zulip, a channel found by its name shows all its topics.
-    const sidebar_topic_term = (channel: Channel): string =>
-        topic_search_term() ?? (name_matches_search(channel.name) ? "" : search_term());
-    function channel_topic_list(channel: Channel): TopicListData | undefined {
-        const zoomed = zoomed_channel();
-        // Copied, since most topics have none: looking each topic up
-        // in the store would track every topic of the channel.
-        const unread_counts = {...state.unread_topic_counts[channel.stream_id]};
-        const list = get_topic_list(topics_with_local_echoes(state, channel.stream_id), {
-            active_topic: channel.stream_id === current_channel_id() ? current_topic() : undefined,
-            // Read from the store, rather than from counts(), so that
-            // the list follows its own channel's unread messages, not
-            // every channel's.
-            unread_count: (topic) => unread_counts[topic.toLowerCase()] ?? 0,
-            visibility_policy: (topic) => listed_visibility_policy(state, channel.stream_id, topic),
-            channel_is_muted: channel.is_muted,
-            topics_with_unread_mentions: topics_with_unread_mentions(state, channel.stream_id),
-            zoomed: zoomed !== undefined,
-            search_term:
-                zoomed === undefined ? sidebar_topic_term(channel) : zoom.search_text().trim(),
-            topic_state_filter: zoomed === undefined ? undefined : zoom.state_filter(),
-            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
-        });
-        return list.items.length > 0 || list.has_more ? list : undefined;
-    }
-    const topic_list = createMemo((): TopicListData | undefined => {
-        const channel_id = zoomed_channel()?.stream_id ?? current_channel_id();
-        const channel = channel_id === undefined ? undefined : state.channels[channel_id];
-        return channel === undefined ? undefined : channel_topic_list(channel);
+    const {topic_list, channel_topic_list, has_matching_topic} = create_sidebar_topics({
+        current_channel_id,
+        current_topic,
+        zoom,
+        search_term,
+        topic_search_term,
+        name_matches_search,
     });
 
     // As Zulip's query_streams: Q filters the left sidebar, or, zoomed
@@ -194,29 +158,6 @@ export function LeftSidebar(props: {
             return true;
         },
     });
-    // As Zulip, the filter also finds the current channel by its
-    // topics, and a topic search finds any channel. A muted topic, or
-    // one without messages, counts only while it is the current one.
-    const has_matching_topic = (channel: Channel): boolean => {
-        const matches = (topic: string): boolean =>
-            topic_matches_search_term(
-                topic,
-                topic_search_term() ?? search_term(),
-                state.realm.realm_empty_topic_display_name,
-            );
-        const topic = current_topic();
-        if (channel.stream_id === current_channel_id()) {
-            if (topic !== undefined && matches(topic)) {
-                return true;
-            }
-        } else if (!is_topic_search()) {
-            return false;
-        }
-        return topics_with_local_echoes(state, channel.stream_id).some(
-            (summary) =>
-                !is_topic_muted(channel.stream_id, summary.topic) && matches(summary.topic),
-        );
-    };
     const sections = createMemo(() =>
         sort_channel_sections(state, search_term(), has_matching_topic, is_topic_search()),
     );
