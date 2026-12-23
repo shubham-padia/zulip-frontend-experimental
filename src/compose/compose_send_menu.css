@@ -14,6 +14,13 @@
     @container message-box (width < 36em) {
         display: none;
     }
+
+    /* The formatting buttons need its room. */
+    @container message-box (48em <= width < 56em) {
+        .compose-toolbar:has(.compose-toolbar-scroller) > & {
+            display: none;
+        }
+    }
 }
 
 .compose-send-menu {

@@ -150,7 +150,7 @@ export function ComposeTargetButton(props: ComposeTargetProps): JSX.Element {
     return (
         <Show
             when={props.target.is_elsewhere()}
-            fallback={<ChevronRightIcon class="compose-recipient-chevron" />}
+            fallback={<span class="compose-recipient-divider" aria-hidden="true" />}
         >
             <GoToConversationButton {...props} />
         </Show>
