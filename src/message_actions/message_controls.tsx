@@ -12,6 +12,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {EditLineIcon, MoreVerticalIcon, MoveIcon, SmilePlusIcon, StarIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {
@@ -20,7 +21,6 @@ import {
     is_in_archived_channel,
 } from "../state/message_permissions.ts";
 import type {Message} from "../state/types.ts";
-import {TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 
 import type {MessageActions} from "./message_actions.ts";
 
@@ -52,26 +52,36 @@ export function hides_first_control(): boolean {
     );
 }
 
-// A control's tooltip: what it does, then its keys.
-function ControlTooltip(props: {
-    tooltip: ReturnType<typeof create_tooltip>;
+// One control. Its label for screen readers names the key too; its
+// tooltip shows the keys apart.
+function MessageControl(props: {
+    kind: "react" | "edit" | "move" | "menu";
     label: string;
-    keys: readonly string[];
-    hidden?: boolean;
+    tooltip: string;
+    // For the tooltip, separated by spaces.
+    hotkey: string;
+    icon: IconComponent;
+    // What it opens, and whether that is open.
+    popup?: "menu" | "dialog";
+    is_open?: boolean;
+    on_click: (button: HTMLElement) => void;
 }): JSX.Element {
     return (
-        // As the web app, no tooltip while the control's menu or
-        // picker is open.
-        <Show when={props.hidden !== true}>
-            <props.tooltip.Tooltip>
-                {() => (
-                    <>
-                        {props.label}
-                        <TooltipHotkeys keys={props.keys} />
-                    </>
-                )}
-            </props.tooltip.Tooltip>
-        </Show>
+        <button
+            type="button"
+            class={["message-control", `message-control-${props.kind}`]}
+            aria-label={props.label}
+            aria-haspopup={props.popup}
+            aria-expanded={props.is_open === undefined ? undefined : `${props.is_open}`}
+            data-tooltip={props.tooltip}
+            data-tooltip-hotkey={props.hotkey}
+            data-tooltip-placement="top"
+            onClick={(event) => {
+                props.on_click(event.currentTarget);
+            }}
+        >
+            {props.icon({class: "message-control-icon"})}
+        </button>
     );
 }
 
@@ -94,13 +104,6 @@ export function MessageControls(props: {
     const menu_open = (): boolean => props.message_actions.menu()?.message_id === props.message.id;
     const picker_open = (): boolean =>
         props.message_actions.reaction_picker()?.message_id === props.message.id;
-    const tooltip = (): ReturnType<typeof create_tooltip> => create_tooltip({placement: "top"});
-    const react_tooltip = tooltip();
-    const edit_tooltip = tooltip();
-    const move_tooltip = tooltip();
-    const menu_tooltip = tooltip();
-    const star_tooltip = tooltip();
-
     return (
         <div
             class="message-controls"
@@ -108,87 +111,57 @@ export function MessageControls(props: {
             aria-label={$t({defaultMessage: "Message actions"})}
         >
             <Show when={first() === "react"}>
-                <button
-                    {...react_tooltip.anchor_props}
-                    type="button"
-                    class="message-control message-control-react"
-                    aria-label={$t({defaultMessage: "Add emoji reaction (:)"})}
-                    aria-haspopup="dialog"
-                    aria-expanded={picker_open() ? "true" : "false"}
-                    onClick={(event) => {
-                        props.message_actions.toggle_reaction_picker(
-                            props.message.id,
-                            event.currentTarget,
-                        );
+                <MessageControl
+                    kind="react"
+                    label={$t({defaultMessage: "Add emoji reaction (:)"})}
+                    tooltip={$t({defaultMessage: "Add emoji reaction"})}
+                    hotkey=":"
+                    icon={SmilePlusIcon}
+                    popup="dialog"
+                    is_open={picker_open()}
+                    on_click={(button) => {
+                        props.message_actions.toggle_reaction_picker(props.message.id, button);
                     }}
-                >
-                    <SmilePlusIcon class="message-control-icon" />
-                    <ControlTooltip
-                        tooltip={react_tooltip}
-                        label={$t({defaultMessage: "Add emoji reaction"})}
-                        keys={[":"]}
-                        hidden={picker_open()}
-                    />
-                </button>
+                />
             </Show>
             <Show when={first() === "edit"}>
-                <button
-                    {...edit_tooltip.anchor_props}
-                    type="button"
-                    class="message-control message-control-edit"
-                    aria-label={$t({defaultMessage: "Edit message (e)"})}
-                    onClick={() => {
+                <MessageControl
+                    kind="edit"
+                    label={$t({defaultMessage: "Edit message (e)"})}
+                    tooltip={$t({defaultMessage: "Edit message"})}
+                    hotkey="E"
+                    icon={EditLineIcon}
+                    on_click={() => {
                         props.message_actions.set_opened_from("control");
                         props.message_actions.start_edit(props.message.id);
                     }}
-                >
-                    <EditLineIcon class="message-control-icon" />
-                    <ControlTooltip
-                        tooltip={edit_tooltip}
-                        label={$t({defaultMessage: "Edit message"})}
-                        keys={["E"]}
-                    />
-                </button>
+                />
             </Show>
             <Show when={first() === "move"}>
-                <button
-                    {...move_tooltip.anchor_props}
-                    type="button"
-                    class="message-control message-control-move"
-                    aria-label={$t({defaultMessage: "Move message (m)"})}
-                    onClick={() => {
+                <MessageControl
+                    kind="move"
+                    label={$t({defaultMessage: "Move message (m)"})}
+                    tooltip={$t({defaultMessage: "Move message"})}
+                    hotkey="M"
+                    icon={MoveIcon}
+                    on_click={() => {
                         props.message_actions.start_move(props.message.id);
                     }}
-                >
-                    <MoveIcon class="message-control-icon" />
-                    <ControlTooltip
-                        tooltip={move_tooltip}
-                        label={$t({defaultMessage: "Move message"})}
-                        keys={["M"]}
-                    />
-                </button>
-            </Show>
-            <button
-                {...menu_tooltip.anchor_props}
-                type="button"
-                class="message-control message-control-menu"
-                aria-label={$t({defaultMessage: "Message actions"})}
-                aria-haspopup="menu"
-                aria-expanded={menu_open() ? "true" : "false"}
-                onClick={(event) => {
-                    props.message_actions.toggle_menu(props.message.id, event.currentTarget);
-                }}
-            >
-                <MoreVerticalIcon class="message-control-icon" />
-                <ControlTooltip
-                    tooltip={menu_tooltip}
-                    label={$t({defaultMessage: "Message actions"})}
-                    keys={["I"]}
-                    hidden={menu_open()}
                 />
-            </button>
+            </Show>
+            <MessageControl
+                kind="menu"
+                label={$t({defaultMessage: "Message actions"})}
+                tooltip={$t({defaultMessage: "Message actions"})}
+                hotkey="I"
+                icon={MoreVerticalIcon}
+                popup="menu"
+                is_open={menu_open()}
+                on_click={(button) => {
+                    props.message_actions.toggle_menu(props.message.id, button);
+                }}
+            />
             <button
-                {...star_tooltip.anchor_props}
                 type="button"
                 class={[
                     "message-control message-control-star",
@@ -199,6 +172,13 @@ export function MessageControls(props: {
                         ? $t({defaultMessage: "Unstar message"})
                         : $t({defaultMessage: "Star message"})
                 }
+                data-tooltip={
+                    starred()
+                        ? $t({defaultMessage: "Unstar this message"})
+                        : $t({defaultMessage: "Star this message"})
+                }
+                data-tooltip-hotkey="Ctrl S"
+                data-tooltip-placement="top"
                 aria-pressed={starred() ? "true" : "false"}
                 onAnimationEnd={() => {
                     set_popping(false);
@@ -213,15 +193,6 @@ export function MessageControls(props: {
                             ? "message-control-icon message-control-star-pop"
                             : "message-control-icon"
                     }
-                />
-                <ControlTooltip
-                    tooltip={star_tooltip}
-                    label={
-                        starred()
-                            ? $t({defaultMessage: "Unstar this message"})
-                            : $t({defaultMessage: "Star this message"})
-                    }
-                    keys={["Ctrl", "S"]}
                 />
             </button>
         </div>
