@@ -72,10 +72,16 @@ test("keeps a message's menu open by it as the feed scrolls", async ({page, me, 
     // The feed also scrolls by itself, such as when a message comes.
     const feed = page.locator(".message-feed-list");
     const menu_top = (await menu.boundingBox())!.y;
-    await feed.evaluate((element) => {
-        element.scrollBy(0, 30);
-    });
-    await expect.poll(async () => (await menu.boundingBox())?.y).toBeLessThan(menu_top - 20);
+    const scroll_top = await feed.evaluate((element) => element.scrollTop);
+    // The feed may still go back to the message it opened at.
+    await expect(async () => {
+        await feed.evaluate((element, top) => {
+            element.scrollTop = top;
+        }, scroll_top + 30);
+        await expect
+            .poll(async () => (await menu.boundingBox())?.y, {timeout: 500})
+            .toBeLessThan(menu_top - 20);
+    }).toPass();
 
     // Out of view, the menu has nothing to belong to.
     await feed.evaluate((element) => {
