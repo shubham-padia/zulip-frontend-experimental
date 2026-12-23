@@ -5,6 +5,7 @@
 
 import * as z from "zod/mini";
 
+import {intl} from "../../i18n.ts";
 import {
     is_only_owner,
     is_organization_admin,
@@ -166,7 +167,7 @@ export function format_date_joined(date_joined: string | undefined): string {
     if (Number.isNaN(date.getTime())) {
         return "";
     }
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(intl.locale, {
         month: "short",
         day: "numeric",
         year: "numeric",

@@ -30,7 +30,7 @@ import {parse_choices, parse_user_ids} from "./profile_field_data.ts";
 
 function local_time(time_zone: string): string {
     try {
-        return new Intl.DateTimeFormat(undefined, {
+        return new Intl.DateTimeFormat(intl.locale, {
             timeZone: time_zone,
             hour: "numeric",
             minute: "2-digit",
