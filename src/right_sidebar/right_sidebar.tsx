@@ -10,18 +10,13 @@ import {$t} from "../i18n.ts";
 import {MoreVerticalIcon} from "../icons.tsx";
 import {invite_hash} from "../invite/invite_state.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {is_popover_open_from, open_popover, toggle_popover} from "../popovers/popover_state.ts";
+import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 
 import {create_buddy_cursor} from "./buddy_cursor.ts";
 import type {BuddyListData} from "./buddy_data.ts";
-import {
-    buddy_list_place,
-    can_invite_to_organization,
-    create_plain_buddy_state,
-    get_buddy_list_data,
-} from "./buddy_data.ts";
+import {buddy_list_place, can_invite_to_organization} from "./buddy_data.ts";
 import {BuddyFilter} from "./buddy_filter.tsx";
 import {
     all_subscribers_link,
@@ -30,12 +25,10 @@ import {
     users_matching_view_tooltip,
 } from "./buddy_list_texts.ts";
 import {BuddySection} from "./buddy_section.tsx";
+import {create_drawn_buddies, use_subscribers_status} from "./drawn_buddies.ts";
 import "./right_sidebar.css";
 
 type SectionKey = keyof BuddyListData["counts"];
-
-// The list as drawn, with the view and search it was drawn for.
-type DrawnList = {narrow: Narrow | undefined; filter_text: string; data: BuddyListData};
 
 const section_keys: readonly SectionKey[] = ["participants", "users_matching_view", "others"];
 
@@ -76,7 +69,7 @@ export function RightSidebar(props: {
     narrow: Narrow | undefined;
     filter_input_ref?: (element: HTMLInputElement) => void;
 }): JSX.Element {
-    const {state, actions} = use_app();
+    const {state} = use_app();
     // By value, as the route parses a new narrow when users or
     // channels change.
     const view_key = createMemo(() =>
@@ -105,57 +98,13 @@ export function RightSidebar(props: {
 
     const place = createMemo(() => buddy_list_place(state, props.narrow));
     const channel_id = createMemo(() => place().channel_id);
-    // The list waits for the channel's subscribers, so that users
-    // do not jump between sections as they load. If they fail to
-    // load, the list shows everyone as others.
-    const subscribers_status = createMemo(() => {
-        const id = channel_id();
-        return id === undefined ? "loaded" : (state.channel_subscribers[id]?.status ?? "loading");
+    const subscribers_status = use_subscribers_status(channel_id);
+    const data = create_drawn_buddies({
+        narrow: () => props.narrow,
+        filter_text,
+        channel_id,
+        get_list: () => scroll_container,
     });
-    createEffect(
-        () => (subscribers_status() === "loading" ? channel_id() : undefined),
-        (id) => {
-            if (id !== undefined) {
-                void (async () => {
-                    try {
-                        await actions.load_channel_subscribers(id);
-                    } catch {
-                        // The list shows everyone, unsplit.
-                    }
-                })();
-            }
-        },
-    );
-
-    // As the web app's activity_ui.set_user_card_open: while a user
-    // card opened from the list is open, the list keeps its rows and
-    // their order, so that the card stays by its row. A new view or
-    // search still redraws it.
-    const is_user_card_open_from_list = (): boolean => {
-        const popover = open_popover();
-        return (
-            popover?.kind === "user_card" &&
-            popover.anchor instanceof HTMLElement &&
-            scroll_container?.contains(popover.anchor) === true
-        );
-    };
-    const plain_state = create_plain_buddy_state(state, channel_id);
-    const drawn = createMemo<DrawnList>((previous) => {
-        const narrow = props.narrow;
-        const text = filter_text();
-        if (
-            previous !== undefined &&
-            // The route parses a new narrow when users or channels
-            // change, so the narrows are compared by value.
-            JSON.stringify(previous.narrow) === JSON.stringify(narrow) &&
-            previous.filter_text === text &&
-            is_user_card_open_from_list()
-        ) {
-            return previous;
-        }
-        return {narrow, filter_text: text, data: get_buddy_list_data(plain_state(), narrow, text)};
-    });
-    const data = (): BuddyListData => drawn().data;
     const is_searching = (): boolean => filter_text().trim() !== "";
     const dm_user_ids = createMemo(() => place().user_ids ?? []);
 
