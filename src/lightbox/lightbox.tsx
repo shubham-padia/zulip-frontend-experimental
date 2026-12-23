@@ -15,6 +15,7 @@ import {$t} from "../i18n.ts";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {chevron_left_icon, chevron_right_icon} from "../rendered_markdown/dom_icons.ts";
+import {on_leave_view} from "../routing/on_leave_view.ts";
 
 import {LightboxButton} from "./lightbox_button.tsx";
 import {LightboxHeader} from "./lightbox_header.tsx";
@@ -82,6 +83,8 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
     function close(): void {
         dialog?.close();
     }
+
+    on_leave_view(close);
 
     function open_original(): void {
         const media = current();

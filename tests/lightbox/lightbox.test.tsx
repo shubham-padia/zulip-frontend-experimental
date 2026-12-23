@@ -230,6 +230,15 @@ it("closes with the close button, V, or a click outside the media", async () => 
     app.dispose();
 });
 
+it("closes when the user goes to another view", async () => {
+    const app = await open_gallery();
+    window.history.replaceState(null, "", "#recent");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    await settle();
+    expect(lightbox()).toBeNull();
+    app.dispose();
+});
+
 it("plays uploaded videos", async () => {
     const app = render_content(
         '<div class="message_inline_image message_inline_video"><a href="/user_uploads/2/ab/clip.mp4"><video src="/user_uploads/2/ab/clip.mp4"></video></a></div>',
