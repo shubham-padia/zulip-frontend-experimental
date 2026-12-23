@@ -4,12 +4,12 @@
 import "./inbox.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, onSettled, untrack} from "solid-js";
+import {For, Show, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
-import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
+import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import {
     BellOffIcon,
@@ -38,7 +38,7 @@ import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
 import {handle_view_keydown} from "../views/grid_navigation.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
-import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
+import {use_view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {
     MarkAsReadCount,
@@ -227,27 +227,7 @@ export function InboxPage(props: {
         if (props.channel_id === undefined && go_to_focused_channel_topics(event, state)) {
             return;
         }
-        // Shift+M toggles the focused topic's visibility, as the web
-        // app's toggle_topic_visibility_policy hotkey.
-        const target = event.target;
-        if (
-            event.key !== "M" ||
-            !event.shiftKey ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.altKey ||
-            !(target instanceof HTMLElement)
-        ) {
-            return;
-        }
-        const row = target.closest<HTMLElement>("[data-channel-id][data-topic]");
-        const channel_id = Number(row?.dataset["channelId"]);
-        const topic = row?.dataset["topic"];
-        if (topic === undefined || state.channels[channel_id] === undefined) {
-            return;
-        }
-        event.preventDefault();
-        void toggle_topic_mute(state, actions, channel_id, topic);
+        toggle_focused_topic_mute(event, state, actions);
     }
 
     // With nothing focused, as when the view opens, the arrow keys
@@ -261,15 +241,7 @@ export function InboxPage(props: {
         search: () => props.search,
         view: () => view,
     });
-    onSettled(() => {
-        const reply_target = view_reply_target(state);
-        const owner = reply_target.take();
-        const stop_tracking = view === undefined ? undefined : track_reply_target(state, view);
-        return () => {
-            stop_tracking?.();
-            reply_target.give_up(owner);
-        };
-    });
+    use_view_reply_target(state, () => view);
 
     return (
         <div

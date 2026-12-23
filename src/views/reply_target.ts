@@ -6,7 +6,7 @@
 // it, as set_standard_text_for_reply_button.
 
 import type {Accessor} from "solid-js";
-import {createSignal} from "solid-js";
+import {createSignal, onSettled} from "solid-js";
 
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState} from "../state/types.ts";
@@ -114,7 +114,7 @@ function set_from_row(state: AppState, row: HTMLElement | undefined): void {
 // When only what was focused in the row goes, as its unread count, the
 // focus moves to the row's conversation.
 // Returns a function that stops it.
-export function track_reply_target(state: AppState, view: HTMLElement): () => void {
+function track_reply_target(state: AppState, view: HTMLElement): () => void {
     let last_row: HTMLElement | undefined;
     let last_element: HTMLElement | undefined;
     let last_index = 0;
@@ -168,4 +168,19 @@ export function track_reply_target(state: AppState, view: HTMLElement): () => vo
         view.removeEventListener("focusin", on_focusin);
         observer.disconnect();
     };
+}
+
+// Makes a view the one that r replies in, while it is mounted.
+export function use_view_reply_target(state: AppState, view: () => HTMLElement | undefined): void {
+    onSettled(() => {
+        const reply_target = view_reply_target(state);
+        const owner = reply_target.take();
+        const container = view();
+        const stop_tracking =
+            container === undefined ? undefined : track_reply_target(state, container);
+        return () => {
+            stop_tracking?.();
+            reply_target.give_up(owner);
+        };
+    });
 }

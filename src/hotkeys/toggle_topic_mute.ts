@@ -49,3 +49,33 @@ export async function toggle_topic_mute(
     }
     await set_policy(toggled_visibility_policy(state, channel_id, topic));
 }
+
+// Shift+M on a topic's row in Inbox and Recent conversations, as the
+// web app's toggle_topic_visibility_policy hotkey. Returns whether it
+// changed the topic.
+export function toggle_focused_topic_mute(
+    event: KeyboardEvent,
+    state: AppState,
+    actions: Pick<AppActions, "set_topic_visibility_policy">,
+): boolean {
+    const target = event.target;
+    if (
+        event.key !== "M" ||
+        !event.shiftKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        !(target instanceof HTMLElement)
+    ) {
+        return false;
+    }
+    const row = target.closest<HTMLElement>("[data-channel-id][data-topic]");
+    const channel_id = Number(row?.dataset["channelId"]);
+    const topic = row?.dataset["topic"];
+    if (topic === undefined || state.channels[channel_id] === undefined) {
+        return false;
+    }
+    event.preventDefault();
+    void toggle_topic_mute(state, actions, channel_id, topic);
+    return true;
+}
