@@ -17,13 +17,14 @@ import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {Playground} from "../api/playgrounds.ts";
 import {add_playground, delete_playground, read_playgrounds} from "../api/playgrounds.ts";
+import {DialogTextField} from "../controls/dialog_text_field.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTypeaheadInput} from "../controls/settings_typeahead_input.tsx";
 import {error_message} from "../save_status.tsx";
-import {SettingsButton, SettingsFilterInput, SettingsTextInput} from "../settings_controls.tsx";
+import {SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";
@@ -135,24 +136,17 @@ function AddPlaygroundForm(): JSX.Element {
                         />
                     </div>
                     <div class="playground-add-form-field">
-                        <label class="org-list-dialog-label" for={`${id}-name`}>
-                            {$t({defaultMessage: "Name"})}
-                        </label>
-                        <SettingsTextInput
-                            id={`${id}-name`}
-                            class="org-list-dialog-input"
+                        <DialogTextField
+                            label={$t({defaultMessage: "Name"})}
                             value={name()}
                             placeholder="Rust playground"
                             on_input={set_name}
                         />
                     </div>
                 </div>
-                <label class="org-list-dialog-label" for={`${id}-url-template`}>
-                    {$t({defaultMessage: "URL template"})}
-                </label>
-                <SettingsTextInput
-                    id={`${id}-url-template`}
-                    class="org-list-dialog-input org-list-monospace-input"
+                <DialogTextField
+                    monospace
+                    label={$t({defaultMessage: "URL template"})}
                     value={url_template()}
                     placeholder="https://play.rust-lang.org/?code={code}"
                     on_input={set_url_template}
