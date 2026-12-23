@@ -10,7 +10,7 @@ import type {PermissionState} from "../state/message_permissions.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
-import {lower_same, sorted_ids} from "../util.ts";
+import {array_compare, same_stream_and_topic, sorted_ids} from "../util.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -50,13 +50,10 @@ export function typing_recipient(
 
 function same_typing_recipient(a: TypingRecipient, b: TypingRecipient): boolean {
     if (a.type === "direct" && b.type === "direct") {
-        return (
-            a.user_ids.length === b.user_ids.length &&
-            a.user_ids.every((id, i) => id === b.user_ids[i])
-        );
+        return array_compare(a.user_ids, b.user_ids);
     }
     if (a.type === "stream" && b.type === "stream") {
-        return a.stream_id === b.stream_id && lower_same(a.topic, b.topic);
+        return same_stream_and_topic(a, b);
     }
     return false;
 }

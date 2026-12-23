@@ -12,6 +12,7 @@ import {
     name_key,
     parse_json,
     robust_url_decode,
+    same_stream_and_topic,
     sha256_hash,
     sorted_ids,
     strcmp,
@@ -24,6 +25,13 @@ afterEach(() => {
 it("compares texts without case", () => {
     expect(lower_same("abc", "AbC")).toBe(true);
     expect(lower_same("abc", "abcd")).toBe(false);
+});
+
+it("compares topics without case", () => {
+    const lunch = {stream_id: 9, topic: "Lunch"};
+    expect(same_stream_and_topic(lunch, {stream_id: 9, topic: "lunch"})).toBe(true);
+    expect(same_stream_and_topic(lunch, {stream_id: 10, topic: "lunch"})).toBe(false);
+    expect(same_stream_and_topic(lunch, {stream_id: 9, topic: "dinner"})).toBe(false);
 });
 
 it("compares strings by locale", () => {

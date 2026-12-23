@@ -15,7 +15,7 @@ import type {MessageOutline} from "../state/message_outlines.ts";
 import {message_outlines} from "../state/message_outlines.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
-import {lower_same} from "../util.ts";
+import {topic_key} from "../topics.ts";
 
 // A link to a message, or to a topic: either unanchored, or anchored
 // on a message, which the link follows if it moves.
@@ -118,14 +118,6 @@ function resolve(state: LinksState, link: TopicLink): TopicLink | undefined {
     return find_channel(state, target.channel_id) === undefined ? undefined : target;
 }
 
-function same_topic(
-    a: {channel_id: number; topic: string},
-    channel_id: number,
-    topic: string,
-): boolean {
-    return a.channel_id === channel_id && lower_same(a.topic, topic);
-}
-
 // The loaded channel messages that links count from, oldest first.
 function linking_messages(state: LinksState): ChannelOutline[] {
     const muted_user_ids = new Set(Object.keys(state.muted_user_ids).map(Number));
@@ -147,15 +139,16 @@ export function topic_links_from(
     topic: string,
 ): TopicLink[] {
     const context = make_narrow_url_context(state);
+    const this_topic = topic_key(channel_id, topic);
     const found: TopicLink[] = [];
     const seen = new Set<string>();
     for (const message of linking_messages(state)) {
-        if (!same_topic({channel_id: message.stream_id, topic: message.topic}, channel_id, topic)) {
+        if (topic_key(message.stream_id, message.topic) !== this_topic) {
             continue;
         }
         for (const link of links_of(state, message.id, context)) {
             const target = resolve(state, link);
-            if (target === undefined || same_topic(target, channel_id, topic)) {
+            if (target === undefined || topic_key(target.channel_id, target.topic) === this_topic) {
                 continue;
             }
             // Two topic links to the same topic are the same, even
@@ -177,11 +170,13 @@ export function topic_links_from(
 // The first message of each other topic that links to the topic.
 export function topic_links_to(state: LinksState, channel_id: number, topic: string): TopicLink[] {
     const context = make_narrow_url_context(state);
+    const this_topic = topic_key(channel_id, topic);
     const found: TopicLink[] = [];
     const seen = new Set<string>();
     for (const message of linking_messages(state)) {
         const source = {channel_id: message.stream_id, topic: message.topic};
-        if (same_topic(source, channel_id, topic)) {
+        const source_key = topic_key(message.stream_id, message.topic);
+        if (source_key === this_topic) {
             continue;
         }
         // First, as most messages have none.
@@ -189,16 +184,17 @@ export function topic_links_to(state: LinksState, channel_id: number, topic: str
         if (links.length === 0) {
             continue;
         }
-        const key = JSON.stringify([source.channel_id, source.topic.toLowerCase()]);
-        if (seen.has(key)) {
+        if (seen.has(source_key)) {
             continue;
         }
         const links_here = links.some((link) => {
             const target = resolve(state, link);
-            return target !== undefined && same_topic(target, channel_id, topic);
+            return (
+                target !== undefined && topic_key(target.channel_id, target.topic) === this_topic
+            );
         });
         if (links_here) {
-            seen.add(key);
+            seen.add(source_key);
             found.push({...source, message_id: message.id, kind: "message"});
         }
     }
