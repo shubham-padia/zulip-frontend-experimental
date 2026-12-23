@@ -170,6 +170,7 @@ export function ChannelPopover(props: {
                                 <PopoverMenuItem
                                     icon={<BulletedListIcon class="popover-menu-item-icon" />}
                                     label={$t({defaultMessage: "Go to list of topics"})}
+                                    hotkey="Y"
                                     href={channel_topic_list_hash(props.channel_id, url_context)}
                                 />
                             </Show>
