@@ -16,6 +16,7 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
+import {visibility_policy_label} from "../views/view_menu.tsx";
 
 import {TopicName, UnreadCount, UnreadMentionMarker} from "./sidebar_row_parts.tsx";
 import type {TopicList as TopicListData, TopicListItem} from "./topic_list_data.ts";
@@ -47,22 +48,34 @@ function is_faded(item: TopicListItem, channel: Channel): boolean {
 }
 
 // As in Zulip, a topic shows the "@" of an unread mention, or else
-// whether the user follows it.
+// whether the user follows or mutes it.
 function TopicMarker(props: {item: TopicListItem}): JSX.Element {
     return (
         <Show
             when={props.item.contains_unread_mention}
             fallback={
-                <Show when={props.item.is_followed}>
-                    <span
-                        class="topic-followed-marker"
-                        data-tooltip={$t({defaultMessage: "You follow this topic."})}
-                        aria-label={$t({defaultMessage: "You follow this topic."})}
-                        role="img"
-                    >
-                        <navigation_icons.followed_topic class="topic-followed-icon" />
-                    </span>
-                </Show>
+                <>
+                    <Show when={props.item.is_followed}>
+                        <span
+                            class="topic-policy-marker"
+                            data-tooltip={visibility_policy_label("followed")}
+                            aria-label={visibility_policy_label("followed")}
+                            role="img"
+                        >
+                            <navigation_icons.followed_topic class="topic-policy-icon" />
+                        </span>
+                    </Show>
+                    <Show when={props.item.is_muted}>
+                        <span
+                            class="topic-policy-marker"
+                            data-tooltip={visibility_policy_label("muted")}
+                            aria-label={visibility_policy_label("muted")}
+                            role="img"
+                        >
+                            <navigation_icons.muted_topic class="topic-policy-icon" />
+                        </span>
+                    </Show>
+                </>
             }
         >
             <UnreadMentionMarker />
