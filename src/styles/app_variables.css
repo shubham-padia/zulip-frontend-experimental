@@ -380,12 +380,12 @@
        that nothing else has. */
     --color-background-direct-mention: light-dark(
         hsl(45deg 100% 94%),
-        hsl(43deg 19% 14%)
+        hsl(43deg 30% 17%)
     );
     --color-background-group-mention: var(--color-background-direct-mention);
     --color-background-mention-hover: light-dark(
         hsl(45deg 100% 89%),
-        hsl(43deg 21% 17%)
+        hsl(43deg 30% 20%)
     );
     --color-text-empty-list-message: var(--color-text-muted);
     /* Rows of Inbox and Recent conversations, under the pointer. */
@@ -480,7 +480,7 @@
     );
     --color-background-text-self-direct-mention: light-dark(
         hsl(45deg 100% 85%),
-        hsl(43deg 54% 20%)
+        hsl(43deg 56% 27%)
     );
     --color-background-text-hover-direct-mention: light-dark(
         hsl(210deg 94% 42% / 17%),
