@@ -533,9 +533,6 @@ export function paste_handler_converter(
                 if (textarea !== undefined && cursor_inside_inline_code_span(textarea)) {
                     return content;
                 }
-                if (!code) {
-                    return "";
-                }
                 const extra_space = /^`|^ .*?[^ ].* $|`$/.test(code) ? " " : "";
                 // The shortest run of backticks not in the code.
                 let delimiter = "`";
