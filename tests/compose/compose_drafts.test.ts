@@ -157,6 +157,23 @@ it("keeps drafts in memory when storage is blocked", () => {
     expect(drafts.get_all()).toEqual({});
 });
 
+it("keeps drafts in memory when storage is full", () => {
+    const drafts = compose_drafts(make_app_state());
+    const saved_id = drafts.add(lunch);
+    const set_item = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("full", "QuotaExceededError");
+    });
+    const draft_id = drafts.add(lunch);
+    expect(Object.keys(drafts.get_all())).toEqual([saved_id, draft_id]);
+    drafts.delete([saved_id]);
+    expect(Object.keys(drafts.get_all())).toEqual([draft_id]);
+
+    set_item.mockRestore();
+    const next_id = drafts.add(lunch);
+    expect(Object.keys(drafts.get_all())).toEqual([draft_id, next_id]);
+    expect(Object.keys(compose_drafts(make_app_state()).get_all())).toEqual([draft_id, next_id]);
+});
+
 it("keeps a draft's server id when the draft is edited", () => {
     const drafts = compose_drafts(make_app_state());
     const draft_id = drafts.put_synced(undefined, {...lunch, server_id: 5});

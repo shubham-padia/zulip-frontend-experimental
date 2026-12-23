@@ -173,14 +173,16 @@ function create_compose_drafts(
     is_known_user: (user_id: number) => boolean,
 ): ComposeDrafts {
     let memory = new Map<string, Draft>();
+    // Whether the storage was full, and so lacks the last changes.
+    let is_storage_stale = false;
     // The last stored text and its drafts. Typing in the compose box
     // reads the drafts several times for each key, so only a change
     // from another tab parses them again.
     let parsed: {text: string; drafts: Map<string, Draft>} | undefined;
     const current = (): Map<string, Draft> => {
-        const text = read_stored_text(key);
+        const text = is_storage_stale ? undefined : read_stored_text(key);
         if (text === undefined) {
-            return memory;
+            return new Map(memory);
         }
         if (parsed?.text !== text) {
             parsed = {text, drafts: parse_drafts(text)};
@@ -206,8 +208,10 @@ function create_compose_drafts(
             const text = JSON.stringify(Object.fromEntries(drafts));
             localStorage.setItem(key, text);
             parsed = {text, drafts: new Map(drafts)};
+            is_storage_stale = false;
         } catch {
             // Blocked or full storage keeps the drafts in memory.
+            is_storage_stale = true;
         }
         bump();
     }
