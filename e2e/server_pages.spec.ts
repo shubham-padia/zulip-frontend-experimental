@@ -53,6 +53,19 @@ test("signing up by email", async ({page}) => {
     ).toBeVisible();
 });
 
+test("an address that has an account leads to the login page", async ({page}) => {
+    await page.setViewportSize({width: 320, height: 600});
+    await page.goto("/register/");
+    await page.getByRole("textbox", {name: "Email"}).fill("hamlet@zulip.com");
+    await page.getByRole("button", {name: "Sign up", exact: true}).click();
+    await expect(page.getByText("You've already registered")).toBeVisible();
+    await expect(page.getByRole("textbox", {name: "Email"})).toHaveValue("hamlet@zulip.com");
+    await expect_own_look(page);
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+});
+
 test("finding accounts, and a link that is not valid", async ({page}) => {
     await page.goto("/accounts/find/");
     await expect_own_look(page);
