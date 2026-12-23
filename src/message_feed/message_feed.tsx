@@ -597,14 +597,31 @@ function NarrowFeed(props: {
         async mark_as_read(message_ids) {
             await actions.mark_as_read(message_ids);
         },
-        can_mark_messages_read(visible) {
+        note_visible(visible) {
             const older_unread_id = older_unreads.first_unread_id();
             if (older_unread_id !== undefined && visible.has(older_unread_id)) {
                 older_unreads.clear();
                 flush();
             }
-            check_near_gate((message_id) => visible.has(message_id));
-            return current_not_marking_reason() === undefined;
+            // Once the feed is at or above the first unread message,
+            // no unread message is left above it.
+            const first_visible_id = Math.min(...visible);
+            check_near_gate((message_id) => message_id >= first_visible_id);
+        },
+        can_mark_messages_read: () => current_not_marking_reason() === undefined,
+        is_end_visible(message_id) {
+            const row = root?.querySelector(
+                `:scope .message-row[data-message-id="${CSS.escape(String(message_id))}"]`,
+            );
+            const feed = row?.closest(".message-feed-list");
+            return (
+                row !== null &&
+                row !== undefined &&
+                feed !== null &&
+                feed !== undefined &&
+                Math.floor(row.getBoundingClientRect().bottom) <=
+                    feed.getBoundingClientRect().bottom
+            );
         },
         on_unread_not_marked() {
             set_banner_wanted(true);
@@ -613,6 +630,22 @@ function NarrowFeed(props: {
     });
     onCleanup(() => {
         read_tracker.dispose();
+    });
+    // As the web app's process_newly_unread_messages.
+    createEffect(
+        () => message_actions.reading_prevented() && has_unread_messages(),
+        (stay_unread) => {
+            if (stay_unread) {
+                set_banner_wanted(true);
+            }
+        },
+    );
+    // The newest messages can be on screen before the feed knows that
+    // no newer ones follow.
+    createEffect(is_newest_loaded, (is_loaded) => {
+        if (is_loaded) {
+            read_tracker.refresh();
+        }
     });
     // Such as after the user changed the setting elsewhere.
     createEffect(not_marking, (reason) => {
@@ -649,6 +682,9 @@ function NarrowFeed(props: {
         root: () => root,
         list: () => list,
         stop_positioning: note_user_move,
+        process_visible() {
+            read_tracker.refresh();
+        },
         is_following_end: () => bottom_frame !== undefined,
         has_end: (direction) =>
             direction === 1 ? is_newest_loaded() : narrow_messages()?.found_oldest === true,
@@ -677,7 +713,11 @@ function NarrowFeed(props: {
             }
             // The same policy as scrolling: the user's
             // web_mark_read_on_scroll_policy, and the view's own.
-            if (current_not_marking_reason() !== undefined || unread_ids.length === 0) {
+            if (unread_ids.length === 0) {
+                return;
+            }
+            if (current_not_marking_reason() !== undefined) {
+                set_banner_wanted(true);
                 return;
             }
             try {
@@ -894,6 +934,11 @@ function NarrowFeed(props: {
         // measuring its blocks, and can seem to be at the bottom.
         if (!positioning) {
             navigation.on_scroll();
+            if (performance.now() < user_move_until) {
+                read_tracker.refresh();
+            } else {
+                read_tracker.check();
+            }
             place_keeper.place_changed();
             // The list itself moves while it measures what was added
             // at the end, until keep_at_bottom scrolls there.
