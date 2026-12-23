@@ -29,6 +29,7 @@ import {create_kept_value, use_first_row_focus, use_view_position} from "../view
 import {use_view_arrow_focus, use_view_tab_focus} from "../views/view_tab_focus.ts";
 import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
 
+import {RecentLoading} from "./recent_loading.tsx";
 import {RecentRow} from "./recent_row.tsx";
 import {SortButton, SortHeader} from "./recent_sort.tsx";
 import type {RecentViewFilters, RecentViewSort} from "./recent_view_data.ts";
@@ -356,10 +357,20 @@ export function RecentView(): JSX.Element {
                         />
                     </Show>
                 </Show>
+                <Show when={rows().length === 0 && is_loading()}>
+                    <RecentLoading />
+                </Show>
                 <div class="recent-load-more" aria-live="polite">
                     <Switch>
                         <Match when={is_loading()}>
-                            <p class="recent-load-more-text">{$t({defaultMessage: "Loading…"})}</p>
+                            <p
+                                class={[
+                                    "recent-load-more-text",
+                                    {"visually-hidden": rows().length === 0},
+                                ]}
+                            >
+                                {$t({defaultMessage: "Loading…"})}
+                            </p>
                         </Match>
                         <Match when={state.recent_view_history.status === "failed"}>
                             <p class="recent-load-more-text">

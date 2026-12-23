@@ -1,0 +1,14 @@
+.recent-loading-row {
+    /* As a .recent-row. */
+    min-height: 47px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--color-line);
+
+    .recent-cell-channel {
+        width: 60%;
+    }
+}
+
+.recent-loading-time {
+    width: 70%;
+}

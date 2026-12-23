@@ -272,11 +272,14 @@ describe("RecentView", () => {
         expect(actions.calls).toEqual([["load_recent_view_history"]]);
         expect(container.textContent).toContain("Loading…");
         expect(container.textContent).not.toContain("No conversations.");
+        // The shape of some rows stands in for the first ones.
+        expect(container.querySelector(".loading-placeholder")).not.toBeNull();
 
         // Nor does a view that failed to load say that it is empty.
         update((draft) => {
             draft.recent_view_history.status = "failed";
         });
+        expect(container.querySelector(".loading-placeholder")).toBeNull();
         expect(container.textContent).toContain("Could not load conversations.");
         expect(container.textContent).not.toContain("No conversations");
     });
