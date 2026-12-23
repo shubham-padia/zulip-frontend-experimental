@@ -1,4 +1,5 @@
 import type {NarrowTermContext} from "../narrow_terms.ts";
+import {get_by_email, get_user_id_from_name} from "../people.ts";
 import {name_key} from "../util.ts";
 
 import {find_channel, get_sub} from "./channel_info.ts";
@@ -16,19 +17,8 @@ export function make_narrow_url_context(state: AppState): NarrowTermContext {
         user_full_name: (user_id) => state.users[user_id]?.full_name,
         // As the web app's search, an email, or a full name only one
         // user has, without regard to case.
-        user_id_by_email_or_name(text) {
-            const key = text.toLowerCase();
-            const users = Object.values(state.users);
-            const by_email = users.find(
-                (user) =>
-                    user.email.toLowerCase() === key || user.delivery_email?.toLowerCase() === key,
-            );
-            if (by_email !== undefined) {
-                return by_email.user_id;
-            }
-            const by_name = users.filter((user) => user.full_name.toLowerCase() === key);
-            return by_name.length === 1 ? by_name[0]!.user_id : undefined;
-        },
+        user_id_by_email_or_name: (text) =>
+            get_by_email(text, state)?.user_id ?? get_user_id_from_name(text, state),
         get current_user_id() {
             return state.current_user_id;
         },

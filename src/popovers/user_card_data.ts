@@ -4,9 +4,9 @@
 
 import * as z from "zod/mini";
 
-import {get_mention_syntax} from "../compose/compose_typeahead.ts";
 import {calendar_days_between} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
+import {get_mention_syntax} from "../people.ts";
 import {last_active_timestamp, presence_status} from "../state/presence.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
@@ -128,13 +128,7 @@ export function user_local_time(
 // The syntax that mentions the user, with their id when another user
 // has the same name; a silent mention for a deactivated user.
 export function user_mention_syntax(state: Pick<AppState, "users">, user: User): string {
-    let same_name_count = 0;
-    for (const other of Object.values(state.users)) {
-        if (other.full_name === user.full_name) {
-            same_name_count += 1;
-        }
-    }
-    return get_mention_syntax(user.full_name, user.user_id, !user.is_active, same_name_count > 1);
+    return get_mention_syntax(user.full_name, user.user_id, !user.is_active, state);
 }
 
 export const profile_field_types = {

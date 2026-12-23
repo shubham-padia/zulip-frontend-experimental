@@ -3,9 +3,14 @@ import {describe, expect, it} from "vitest";
 import {
     build_people_matcher,
     dm_matches_search_string,
+    get_by_email,
     get_display_full_name,
+    get_mention_syntax,
     get_recipient_names,
+    get_user_id_from_name,
+    get_visible_email,
     is_conversation_with_self,
+    is_duplicate_full_name,
     is_valid_user_id,
     pm_lookup_key_from_user_ids,
     sorted_other_user_ids,
@@ -141,4 +146,52 @@ it("names a direct message conversation by its other participants", () => {
     expect(pm_lookup_key_from_user_ids([12, 11, 8], 11)).toBe("8,12");
     expect(pm_lookup_key_from_user_ids([11], 11)).toBe("11");
     expect(user_ids_string_to_ids_array("8,12")).toEqual([8, 12]);
+});
+
+it("finds a user by either email, in any case", () => {
+    const users = {
+        8: make_user({user_id: 8, email: "user8@zulip.com", delivery_email: "Hamlet@zulip.com"}),
+        9: make_user({user_id: 9, email: "user9@zulip.com", delivery_email: null}),
+    };
+    expect(get_by_email("hamlet@ZULIP.com", {users})?.user_id).toBe(8);
+    expect(get_by_email("User9@zulip.com", {users})?.user_id).toBe(9);
+    expect(get_by_email("nobody@zulip.com", {users})).toBeUndefined();
+});
+
+it("finds a user by a name nobody else has", () => {
+    const users = {
+        8: make_user({user_id: 8, full_name: "Hamlet"}),
+        9: make_user({user_id: 9, full_name: "hamlet"}),
+        11: make_user({user_id: 11, full_name: "Iago"}),
+    };
+    expect(get_user_id_from_name("iago", {users})).toBe(11);
+    expect(get_user_id_from_name("Hamlet", {users})).toBeUndefined();
+    expect(get_user_id_from_name("Yorick", {users})).toBeUndefined();
+    expect(is_duplicate_full_name("Hamlet", {users})).toBe(true);
+    expect(is_duplicate_full_name("Iago", {users})).toBe(false);
+});
+
+it("writes mentions, with an id where the name is not enough", () => {
+    const users = {
+        11: make_user({user_id: 11, full_name: "Iago"}),
+        20: make_user({user_id: 20, full_name: "hamlet"}),
+        21: make_user({user_id: 21, full_name: "Hamlet"}),
+    };
+    expect(get_mention_syntax("Iago", 11, false, {users})).toBe("@**Iago**");
+    expect(get_mention_syntax("Hamlet", 21, true, {users})).toBe("@_**Hamlet|21**");
+    expect(get_mention_syntax("all", 23, false, {users})).toBe("@**all|23**");
+    expect(get_mention_syntax("stream", undefined, false, {users})).toBe("@**channel**");
+    expect(get_mention_syntax("topic", undefined, false, {users})).toBe("@**topic**");
+});
+
+it("shows the real email where there is one", () => {
+    expect(get_visible_email({email: "user8@zulip.com", delivery_email: "a@b.com"})).toBe(
+        "a@b.com",
+    );
+    expect(get_visible_email({email: "user8@zulip.com", delivery_email: null})).toBe(
+        "user8@zulip.com",
+    );
+    expect(get_visible_email({email: "user8@zulip.com", delivery_email: ""})).toBe(
+        "user8@zulip.com",
+    );
 });
