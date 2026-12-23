@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import {group_edit_hash, parse_groups_hash} from "../../src/groups/groups_route.ts";
+import {group_edit_url, parse_groups_hash} from "../../src/groups/groups_route.ts";
 
 describe("parse_groups_hash", () => {
     it("reads the web app's group URLs", () => {
@@ -29,9 +29,9 @@ describe("parse_groups_hash", () => {
     });
 
     it("writes a group's URL", () => {
-        expect(group_edit_hash({id: 24, name: "Hamlet's people"}, "permissions")).toBe(
+        expect(group_edit_url({id: 24, name: "Hamlet's people"}, "permissions")).toBe(
             "#groups/24/Hamlet.27s.20people/permissions",
         );
-        expect(group_edit_hash({id: 24, name: "staff"})).toBe("#groups/24/staff/general");
+        expect(group_edit_url({id: 24, name: "staff"})).toBe("#groups/24/staff/general");
     });
 });

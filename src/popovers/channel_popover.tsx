@@ -32,7 +32,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 
 import {ChannelInfoHeader} from "./channel_info_header.tsx";
 import type {ChannelPopoverContext} from "./channel_popover_data.ts";
-import {channel_popover_data, channel_settings_hash} from "./channel_popover_data.ts";
+import {channel_popover_data, channel_popover_settings_url} from "./channel_popover_data.ts";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import "./channel_popover.css";
@@ -194,7 +194,7 @@ export function ChannelPopover(props: {
                                 <PopoverMenuItem
                                     icon={<GearIcon class="popover-menu-item-icon" />}
                                     label={$t({defaultMessage: "Channel settings"})}
-                                    href={channel_settings_hash(state, shown_channel())}
+                                    href={channel_popover_settings_url(state, shown_channel())}
                                 />
                                 <Show when={subscription()}>
                                     {(subscribed_channel) => (

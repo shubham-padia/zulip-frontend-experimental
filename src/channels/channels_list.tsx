@@ -35,7 +35,11 @@ import {ChannelRow} from "./channels_list_row.tsx";
 import {ChannelListSelects} from "./channels_list_selects.tsx";
 import {ChannelsTabs, SortToggle} from "./channels_list_toolbar.tsx";
 import type {ChannelsRoute, ChannelsTab} from "./channels_route.ts";
-import {channel_settings_hash, channels_tab_hash, new_channel_hash} from "./channels_route.ts";
+import {
+    channels_settings_edit_url,
+    channels_settings_section_url,
+    new_channel_hash,
+} from "./channels_route.ts";
 import {create_subscription_toggles} from "./subscription_toggles.ts";
 import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
@@ -90,7 +94,7 @@ export function ChannelList(props: {
                     open_id !== undefined &&
                     channels().every((channel) => channel.stream_id !== open_id)
                 ) {
-                    window.location.hash = channels_tab_hash(tab());
+                    window.location.hash = channels_settings_section_url(tab());
                 }
             });
         },
@@ -114,7 +118,7 @@ export function ChannelList(props: {
             !is_subscribed(state, channel.stream_id) &&
             overlay_shows_both_panes(state.settings_data)
         ) {
-            window.location.hash = channel_settings_hash(channel, remembered_tab());
+            window.location.hash = channels_settings_edit_url(channel, remembered_tab());
         }
         on_toggle(channel);
     }
@@ -215,7 +219,10 @@ export function ChannelList(props: {
                                 !is_current_user_guest(state)
                             }
                         >
-                            <a class="channels-overlay-empty-link" href={channels_tab_hash("all")}>
+                            <a
+                                class="channels-overlay-empty-link"
+                                href={channels_settings_section_url("all")}
+                            >
                                 {$t({defaultMessage: "View all channels"})}
                             </a>
                         </Show>

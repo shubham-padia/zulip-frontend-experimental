@@ -47,7 +47,7 @@ import {channel_announcement_roles} from "./channel_settings_data.ts";
 import {ChannelSubscribersTab} from "./channel_subscribers_tab.tsx";
 import {ChannelTile} from "./channel_tile.tsx";
 import type {ChannelSettingsTab} from "./channels_route.ts";
-import {channel_settings_hash} from "./channels_route.ts";
+import {channels_settings_edit_url} from "./channels_route.ts";
 import {
     set_unsubscribed_created_channel_id,
     unsubscribed_created_channel_id,
@@ -122,7 +122,7 @@ export function ChannelSettingsPane(props: {
     const subscribers_url = (): string | undefined =>
         disabled_tabs().has("subscribers")
             ? undefined
-            : channel_settings_hash(props.channel, "subscribers");
+            : channels_settings_edit_url(props.channel, "subscribers");
     const can_edit = (): boolean =>
         can_change_permissions_requiring_metadata_access(state, props.channel);
     const can_unarchive = (): boolean =>
@@ -311,7 +311,7 @@ export function ChannelSettingsPane(props: {
                 tabs={tabs().map((item) => ({
                     key: item.tab,
                     label: item.label,
-                    href: channel_settings_hash(props.channel, item.tab),
+                    href: channels_settings_edit_url(props.channel, item.tab),
                     disabled: disabled_tabs().has(item.tab),
                 }))}
                 on_click={remember_channel_settings_tab}

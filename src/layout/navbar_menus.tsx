@@ -10,7 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
-import {channels_tab_hash} from "../channels/channels_route.ts";
+import {channels_settings_section_url} from "../channels/channels_route.ts";
 import {
     DEMO_ORGANIZATIONS_HELP_URL,
     open_convert_dialog,
@@ -302,7 +302,7 @@ export function GearMenu(props: {
                 }
             >
                 <NavbarMenuLink
-                    href={channels_tab_hash("subscribed")}
+                    href={channels_settings_section_url("subscribed")}
                     icon={<HashtagIcon class="popover-menu-item-icon" />}
                     label={$t({defaultMessage: "Channel settings"})}
                 />

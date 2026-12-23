@@ -44,8 +44,8 @@ import {UserChannelsTab, UserGroupsTab} from "./user_profile_lists.tsx";
 import {UserProfileManage} from "./user_profile_manage.tsx";
 import type {ProfileRequest, ProfileTab} from "./user_profile_request.ts";
 import {
-    is_overlay_hash,
     modal_request,
+    opens_profile_as_modal,
     requested_tab,
     set_modal_request,
     set_requested_tab,
@@ -296,13 +296,13 @@ export function UserProfileOverlay(): JSX.Element {
     const hash = create_location_hash();
     const route_user_id = createMemo(() => parse_user_profile_hash(hash())?.user_id);
     const view_hash = createMemo<string>((previous = view_hash_behind_overlay()) =>
-        parse_user_profile_hash(hash()) === undefined && !is_overlay_hash(hash())
+        parse_user_profile_hash(hash()) === undefined && !opens_profile_as_modal(hash())
             ? hash()
             : previous,
     );
     // A modal profile closes when its overlay does.
     createEffect(
-        () => !is_overlay_hash(hash()),
+        () => !opens_profile_as_modal(hash()),
         (overlay_closed) => {
             if (overlay_closed) {
                 set_modal_request(undefined);

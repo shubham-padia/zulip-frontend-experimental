@@ -13,7 +13,7 @@ import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 
 import {ChannelInfoHeader} from "./channel_info_header.tsx";
-import {channel_settings_hash} from "./channel_popover_data.ts";
+import {channel_popover_settings_url} from "./channel_popover_data.ts";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
@@ -58,7 +58,7 @@ export function ChannelCard(props: {
                         <PopoverMenuItem
                             icon={<GearIcon class="popover-menu-item-icon" />}
                             label={$t({defaultMessage: "Channel settings"})}
-                            href={channel_settings_hash(state, shown_channel())}
+                            href={channel_popover_settings_url(state, shown_channel())}
                         />
                     </Show>
                 </Popover>

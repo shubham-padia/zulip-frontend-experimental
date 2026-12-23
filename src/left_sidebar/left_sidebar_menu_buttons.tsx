@@ -10,7 +10,7 @@ import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
 import {can_create_channels} from "../channels/channel_permissions.ts";
-import {channels_tab_hash} from "../channels/channels_route.ts";
+import {channels_settings_section_url} from "../channels/channels_route.ts";
 import {IconButton, IconButtonLink} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon, PlusIcon} from "../icons.tsx";
@@ -90,7 +90,7 @@ export function AddChannelsButton(): JSX.Element {
                     icon={PlusIcon}
                     size="small"
                     class="left-sidebar-menu-button left-sidebar-add-channels-button"
-                    href={channels_tab_hash("all")}
+                    href={channels_settings_section_url("all")}
                     label={$t({defaultMessage: "Browse channels"})}
                 />
             }
