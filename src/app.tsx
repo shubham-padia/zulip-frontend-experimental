@@ -18,6 +18,7 @@ import {ApiError} from "./api/client.ts";
 import {DEACTIVATED_PAGE_PATH, SERVER_PAGE_PATH} from "./api/server_page.ts";
 import {Button} from "./controls/button.tsx";
 import {$t, set_language} from "./i18n.ts";
+import {CircleAlertIcon} from "./icons.tsx";
 import {AppLayout} from "./layout/app_layout.tsx";
 import {LoadingScreen} from "./loading_screen.tsx";
 import {LoginPage} from "./login/login_page.tsx";
@@ -29,6 +30,7 @@ import {is_transient_error, wait_to_retry} from "./state/retry.ts";
 import {type Session, start_session} from "./state/session.ts";
 import {signed_out_language} from "./storage/spectator_settings_storage.ts";
 import {clear_stored_api_key} from "./storage/stored_api_key.ts";
+import {EmptyStateIcon} from "./views/empty_state.tsx";
 
 type SessionState =
     | {kind: "loading"}
@@ -238,6 +240,7 @@ function SessionView(props: {
             <Match when={session_error()}>
                 {(failure) => (
                     <div class="app-status">
+                        <EmptyStateIcon icon={<CircleAlertIcon class="app-icon" />} />
                         <p class="app-status-message app-status-error" role="alert">
                             {failure().message}
                         </p>

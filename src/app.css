@@ -25,7 +25,9 @@
 }
 
 .app-status-error {
-    color: var(--color-danger);
+    font-size: calc(var(--base-font-size-px) + 2px);
+    font-weight: 700;
+    color: var(--color-text-default);
 }
 
 .app-status-buttons {

@@ -7,6 +7,10 @@ import "./empty_state.css";
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
+export function EmptyStateIcon(props: {icon: JSX.Element}): JSX.Element {
+    return <span class="empty-state-icon-tile">{props.icon}</span>;
+}
+
 export function EmptyState(props: {
     icon: JSX.Element;
     title: JSX.Element;
@@ -16,7 +20,7 @@ export function EmptyState(props: {
 }): JSX.Element {
     return (
         <div class="empty-state">
-            <span class="empty-state-icon-tile">{props.icon}</span>
+            <EmptyStateIcon icon={props.icon} />
             <p class="empty-state-title">{props.title}</p>
             <Show when={props.description}>
                 {(description) => <p class="empty-state-description">{description()}</p>}
