@@ -3,6 +3,7 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
+import {user_can_direct_message} from "../people.ts";
 import {is_known_empty_dm} from "../state/dm_conversations.ts";
 import type {PermissionState} from "../state/message_permissions.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
@@ -70,19 +71,20 @@ type DmPermissionState = Pick<
 >;
 
 // Why the user may not send a direct message to user_ids, if they may
-// not, as check_dm_permissions_and_get_error_string. Unless the user
-// is in the organization's direct_message_permission_group, the
-// conversation needs a person other than the user who is, while
-// conversations of only bots and the user are always allowed. Only
-// members of direct_message_initiator_group may start a conversation;
-// where the client does not know that it is new, the server decides.
+// not, as check_dm_permissions_and_get_error_string. Only members of
+// direct_message_initiator_group may start a conversation; where the
+// client does not know that it is new, the server decides.
 export function dm_permission_error(
     user_ids: readonly number[],
     state: DmPermissionState,
 ): string | undefined {
-    const error = dm_authorization_error(user_ids, state);
-    if (error !== undefined) {
-        return error;
+    if (!user_can_direct_message(user_ids, state)) {
+        if (is_setting_group_empty(state.realm.realm_direct_message_permission_group, state)) {
+            return $t({defaultMessage: "Direct messages are disabled in this organization."});
+        }
+        return $t({
+            defaultMessage: "This conversation does not include any users who can authorize it.",
+        });
     }
     if (is_known_empty_dm(user_ids, state) && !can_start_dm(user_ids, state)) {
         return $t({defaultMessage: "You are not allowed to start direct message conversations."});
@@ -102,31 +104,6 @@ function can_start_dm(user_ids: readonly number[], state: DmPermissionState): bo
             (user_id) => user_id === state.current_user_id || state.users[user_id]?.is_bot === true,
         )
     );
-}
-
-function dm_authorization_error(
-    user_ids: readonly number[],
-    state: DmPermissionState,
-): string | undefined {
-    const setting = state.realm.realm_direct_message_permission_group;
-    if (is_user_in_setting_group(setting, state.current_user_id, state)) {
-        return undefined;
-    }
-    const humans = user_ids.filter(
-        (user_id) => user_id !== state.current_user_id && state.users[user_id]?.is_bot !== true,
-    );
-    if (
-        humans.length === 0 ||
-        humans.some((user_id) => is_user_in_setting_group(setting, user_id, state))
-    ) {
-        return undefined;
-    }
-    if (is_setting_group_empty(setting, state)) {
-        return $t({defaultMessage: "Direct messages are disabled in this organization."});
-    }
-    return $t({
-        defaultMessage: "This conversation does not include any users who can authorize it.",
-    });
 }
 
 // Why a direct message cannot reach some of its recipients, if any is

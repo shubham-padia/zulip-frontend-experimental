@@ -13,7 +13,6 @@ import {$t, intl} from "../i18n.ts";
 import {get_mention_syntax} from "../people.ts";
 import {last_active_timestamp, presence_status} from "../state/presence.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
 import {ROLE_MEMBER, role_name} from "../user_roles.ts";
 
 const MINUTE_SECONDS = 60;
@@ -279,21 +278,5 @@ export function profile_long_text_fields(
 ): ProfileFieldValue[] {
     return profile_field_values(state, user).filter(
         (field) => field.display_in_profile_summary && field.type === profile_field_types.long_text,
-    );
-}
-
-// As people.user_can_direct_message, for a conversation with the
-// user alone: the organization's permission must allow the current
-// user or the user, unless the user is a bot.
-export function can_direct_message(
-    state: Pick<AppState, "realm" | "current_user_id" | "user_groups">,
-    user: User,
-): boolean {
-    const group = state.realm.realm_direct_message_permission_group;
-    return (
-        user.is_bot ||
-        user.user_id === state.current_user_id ||
-        is_user_in_setting_group(group, state.current_user_id, state) ||
-        is_user_in_setting_group(group, user.user_id, state)
     );
 }

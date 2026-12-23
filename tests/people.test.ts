@@ -14,11 +14,12 @@ import {
     is_valid_user_id,
     pm_lookup_key_from_user_ids,
     sorted_other_user_ids,
+    user_can_direct_message,
     user_ids_string_to_ids_array,
 } from "../src/people.ts";
 
 import {make_app_state} from "./fixtures/app_state.ts";
-import {make_user_group} from "./fixtures/example_group.ts";
+import {make_system_group, make_user_group, system_group_ids} from "./fixtures/example_group.ts";
 import {make_user} from "./fixtures/example_user.ts";
 
 const state = make_app_state();
@@ -194,4 +195,21 @@ it("shows the real email where there is one", () => {
     expect(get_visible_email({email: "user8@zulip.com", delivery_email: ""})).toBe(
         "user8@zulip.com",
     );
+});
+
+it("asks for the permission of anyone in a conversation, unless with bots alone", () => {
+    const can_message = (allowed_ids: number[], user_ids: number[]): boolean => {
+        const state = make_app_state({
+            user_groups: make_system_group("everyone", {members: allowed_ids}),
+        });
+        state.realm.realm_direct_message_permission_group = system_group_ids.everyone;
+        state.users[20] = make_user({user_id: 20, is_bot: true});
+        return user_can_direct_message(user_ids, state);
+    };
+    expect(can_message([11], [8])).toBe(true);
+    expect(can_message([8], [8, 12])).toBe(true);
+    expect(can_message([12], [8])).toBe(false);
+    expect(can_message([], [8, 20])).toBe(false);
+    expect(can_message([], [11])).toBe(true);
+    expect(can_message([], [20])).toBe(true);
 });
