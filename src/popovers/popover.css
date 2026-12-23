@@ -114,8 +114,13 @@
     }
 }
 
-/* A touch screen seldom has the keys. */
+/* A touch screen seldom has the keys, and a finger needs taller
+   items. */
 @media (hover: none) {
+    .popover-menu-item {
+        min-height: 40px;
+    }
+
     .popover-menu-hotkey {
         display: none;
     }
