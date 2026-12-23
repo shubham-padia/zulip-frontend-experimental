@@ -10,7 +10,6 @@ import {For, Show, createEffect, createMemo, createSignal, flush, untrack} from 
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {can_create_channels} from "../channels/channel_permissions.ts";
-import {compose_drafts} from "../compose/compose_drafts.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {SearchIcon} from "../icons.tsx";
@@ -20,9 +19,7 @@ import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
 import {topics_with_local_echoes} from "../state/local_echoes.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
-import {shared_unread_counts} from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {draw_rows_near} from "../views/lazy_rows.tsx";
@@ -47,13 +44,13 @@ import {
     FolderMenuButton,
     LeftSidebarMenuButton,
 } from "./left_sidebar_menu_buttons.tsx";
-import type {BuiltInView, SidebarView} from "./navigation_views.ts";
-import {get_sidebar_views, primary_condensed_views} from "./navigation_views.ts";
 import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {open_clicked_channel} from "./open_clicked_channel.ts";
 import {create_row_cursor} from "./row_cursor.ts";
+import {use_search_scroll} from "./search_scroll.ts";
 import {SidebarFilter} from "./sidebar_filter.tsx";
-import {sidebar_narrow, sidebar_narrow_view} from "./sidebar_narrow.ts";
+import {sidebar_narrow} from "./sidebar_narrow.ts";
+import {create_sidebar_views} from "./sidebar_views.ts";
 import {use_stuck_headings} from "./stuck_headings.ts";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {sidebar_topic_menu} from "./topic_list.tsx";
@@ -69,15 +66,6 @@ import {ViewsSection} from "./views_section.tsx";
 import {ZoomedChannel} from "./zoomed_channel.tsx";
 import {ZoomedDms} from "./zoomed_dms.tsx";
 import {ZoomedTopicsHeader} from "./zoomed_topics.tsx";
-
-// The hashes of the views that are not narrows, as the web app's.
-const view_hashes: [BuiltInView, string[]][] = [
-    ["inbox", ["#inbox"]],
-    ["recent", ["#recent", "#recent_topics"]],
-    ["drafts", ["#drafts"]],
-    ["scheduled", ["#scheduled"]],
-    ["reminders", ["#reminders"]],
-];
 
 // The buttons beside the heading of a section of channels. As in
 // Zulip, browsing channels is beside the last one, and each folder's.
@@ -112,8 +100,6 @@ export function LeftSidebar(props: {
     topic_menu?: TopicMenuHook;
 }): JSX.Element {
     const {state, actions} = use_app();
-    const url_context = make_narrow_url_context(state);
-    const drafts = compose_drafts(state);
 
     const [search_text, set_search_text] = createSignal("");
     const search_term = createMemo(() => search_text().trim());
@@ -132,7 +118,6 @@ export function LeftSidebar(props: {
     let topic_filter_input: HTMLInputElement | undefined;
     let filter_input: HTMLInputElement | undefined;
 
-    const {counts} = shared_unread_counts(state);
     const current = createMemo(() => sidebar_narrow(props.narrow, state), {
         equals: (a, b) => a?.channel_id === b?.channel_id && a?.topic === b?.topic,
     });
@@ -157,18 +142,6 @@ export function LeftSidebar(props: {
         },
     });
     const zoomed_channel = zoom.channel;
-    const current_view = createMemo((): BuiltInView | undefined => {
-        const narrow = props.narrow;
-        if (narrow === undefined) {
-            for (const [view, hashes] of view_hashes) {
-                if (hashes.includes(props.hash)) {
-                    return view;
-                }
-            }
-            return undefined;
-        }
-        return sidebar_narrow_view(narrow, state.current_user_id);
-    });
     const active_dm_key = createMemo(() => active_conversation_key(props.narrow, state));
 
     const is_topic_muted = (channel_id: number, topic: string): boolean =>
@@ -327,26 +300,12 @@ export function LeftSidebar(props: {
         more_dms_button?.focus();
     }
 
-    const all_views = createMemo((): SidebarView[] =>
-        get_sidebar_views(state, {
-            counts: counts(),
-            draft_count: drafts.count(),
-            url_context,
-        }),
-    );
-    // The views section's rows: the pinned views, and the current
-    // view even if it is not pinned. A search looks through every
-    // view, and one that matches the heading finds them all.
-    const views = createMemo((): SidebarView[] => {
-        if (search_term() === "") {
-            return all_views().filter((view) => view.is_pinned || view.id === current_view());
-        }
-        const matches_heading = title_matches_search($t({defaultMessage: "Views"}));
-        return all_views().filter((view) => matches_heading || title_matches_search(view.label));
+    const {current_view, views, has_more_views, condensed_views} = create_sidebar_views({
+        narrow: () => props.narrow,
+        hash: () => props.hash,
+        search_term,
+        title_matches_search,
     });
-    const has_more_views = (): boolean =>
-        search_term() === "" && all_views().some((view) => !view.is_pinned);
-    const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));
 
     const has_matches = (): boolean =>
         views().length > 0 ||
@@ -448,40 +407,21 @@ export function LeftSidebar(props: {
             row.click();
         },
     });
-    // As in Zulip, a new search starts at the top of the sidebar, and
-    // clearing it goes back to where the user was.
-    let scroll_before_search = 0;
+    use_search_scroll(() => scroll_element, search_term);
     createEffect(
         search_term,
-        (term, previous = "") => {
-            if (scroll_element === undefined) {
-                return;
-            }
-            if (term === "") {
-                scroll_element.scrollTop = scroll_before_search;
-            } else {
-                if (previous === "") {
-                    scroll_before_search = scroll_element.scrollTop;
-                }
-                scroll_element.scrollTop = 0;
-            }
+        (term) => {
             if (document.activeElement === filter_input) {
                 cursor.reset(term !== "");
             }
         },
         {defer: true},
     );
-    let scroll_before_topic_search = 0;
+    const zoomed_search_term = createMemo(() => zoom.search_text().trim());
+    use_search_scroll(() => scroll_element, zoomed_search_term);
     createEffect(
-        () => [zoom.search_text().trim(), zoom.state_filter()] as const,
-        ([term, state_filter], previous) => {
-            const previous_term = previous?.[0] ?? "";
-            if (scroll_element !== undefined && term !== previous_term) {
-                if (previous_term === "") {
-                    scroll_before_topic_search = scroll_element.scrollTop;
-                }
-                scroll_element.scrollTop = term === "" ? scroll_before_topic_search : 0;
-            }
+        () => [zoomed_search_term(), zoom.state_filter()] as const,
+        ([term, state_filter]) => {
             if (topic_filter_input !== undefined && document.activeElement === topic_filter_input) {
                 topic_cursor.reset(term !== "" || state_filter !== undefined);
             }
