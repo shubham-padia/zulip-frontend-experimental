@@ -188,7 +188,20 @@
 
 .left-sidebar-section-header[data-stuck] {
     background-color: var(--color-background-stuck-sidebar-heading);
-    box-shadow: var(--box-shadow-stuck-sidebar-heading);
+
+    /* Rows fade out under it. */
+    &::after {
+        content: "";
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline: 0;
+        height: 10px;
+        background-image: linear-gradient(
+            var(--color-background-stuck-sidebar-heading),
+            transparent
+        );
+        pointer-events: none;
+    }
 }
 
 .left-sidebar-section-heading {
