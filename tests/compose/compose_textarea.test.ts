@@ -57,6 +57,35 @@ describe("apply_selection", () => {
         expect(inputs).toEqual(["one *two*"]);
     });
 
+    it("inserts many lines at once where the browser can", () => {
+        const {field} = make_textarea("");
+        const commands: [string, string][] = [];
+        // jsdom has no editing commands. As in Firefox, a textarea
+        // does not take HTML.
+        Object.defineProperty(document, "execCommand", {
+            configurable: true,
+            value(command: string, _show_ui: boolean, text: string) {
+                commands.push([command, text]);
+                if (command === "insertText") {
+                    field.setRangeText(text);
+                }
+                return command === "insertText";
+            },
+        });
+        try {
+            apply_selection(field, {text: "one", start: 3, end: 3});
+            apply_selection(field, {text: "one\n<b>", start: 7, end: 7});
+        } finally {
+            Reflect.deleteProperty(document, "execCommand");
+        }
+        expect(commands).toEqual([
+            ["insertText", "one"],
+            ["insertHTML", "\n&lt;b&gt;"],
+            ["insertText", "\n<b>"],
+        ]);
+        expect(field.value).toBe("one\n<b>");
+    });
+
     it("deletes text", () => {
         const {field, inputs} = make_textarea("one *two*");
         apply_selection(field, {text: "one two", start: 4, end: 7});

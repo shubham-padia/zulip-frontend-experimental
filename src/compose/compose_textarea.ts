@@ -2,6 +2,8 @@
 // textarea, as zulip/zulip's compose_ui.ts does with text-field-edit
 // (Apache-2.0).
 
+import {escape_html} from "../util.ts";
+
 import type {TextSelection} from "./compose_format.ts";
 import {replace_text} from "./compose_upload.ts";
 
@@ -49,7 +51,7 @@ export function changed_range(
     };
 }
 
-function exec_command(command: "insertText" | "delete", text: string): boolean {
+function exec_command(command: "insertText" | "insertHTML" | "delete", text: string): boolean {
     try {
         // execCommand is deprecated, but it is the only way to edit
         // a textarea with undo, and every browser supports it.
@@ -59,6 +61,17 @@ function exec_command(command: "insertText" | "delete", text: string): boolean {
         // Test environments without editing commands.
         return false;
     }
+}
+
+// Chrome inserts text line by line, with an input event for each and
+// the more work the longer the text is, which froze the page for
+// seconds after a long paste. It inserts HTML at once, and a textarea
+// takes only its text. Firefox does not do this in a textarea.
+function insert_text(text: string): boolean {
+    return (
+        (text.includes("\n") && exec_command("insertHTML", escape_html(text))) ||
+        exec_command("insertText", text)
+    );
 }
 
 // Replaces the textarea's text and selection. Only the changed part
@@ -79,8 +92,9 @@ export function apply_selection(
             textarea.focus();
         }
         textarea.setSelectionRange(range.start, range.end);
-        const command = range.text === "" ? "delete" : "insertText";
-        if (!focus || !exec_command(command, range.text) || textarea.value !== result.text) {
+        const edit = (): boolean =>
+            range.text === "" ? exec_command("delete", "") : insert_text(range.text);
+        if (!focus || !edit() || textarea.value !== result.text) {
             textarea.value = result.text;
             textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
         }
