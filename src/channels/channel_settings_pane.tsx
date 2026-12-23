@@ -21,6 +21,7 @@ import {ArchiveIcon, ChannelIcon, EditIcon, EyeIcon, UnarchiveIcon} from "../ico
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {
     KeptChangesContext,
     SettingsBanner,
@@ -189,17 +190,14 @@ export function ChannelSettingsPane(props: {
                     </span>
                 </a>
                 <Show when={can_change_permissions_requiring_metadata_access(state, props.channel)}>
-                    <button
-                        type="button"
-                        class="settings-icon-button channel-settings-edit-button"
-                        aria-label={$t({defaultMessage: "Edit channel name and description"})}
-                        data-tooltip={$t({defaultMessage: "Edit channel name and description"})}
-                        onClick={() => {
+                    <SettingsIconButton
+                        class="channel-settings-edit-button"
+                        label={$t({defaultMessage: "Edit channel name and description"})}
+                        icon={EditIcon}
+                        on_click={() => {
                             set_dialog("edit_name");
                         }}
-                    >
-                        <EditIcon class="channel-settings-button-icon" />
-                    </button>
+                    />
                 </Show>
                 <div class="channel-settings-title-buttons">
                     <SettingsButton
@@ -227,17 +225,15 @@ export function ChannelSettingsPane(props: {
                         </ButtonLink>
                     </Show>
                     <Show when={can_archive_channel(state, props.channel)}>
-                        <button
-                            type="button"
-                            class="settings-icon-button channel-settings-archive-button"
-                            aria-label={$t({defaultMessage: "Archive channel"})}
-                            data-tooltip={$t({defaultMessage: "Archive channel"})}
-                            onClick={() => {
+                        <SettingsIconButton
+                            class="channel-settings-archive-button"
+                            label={$t({defaultMessage: "Archive channel"})}
+                            icon={ArchiveIcon}
+                            intent="danger"
+                            on_click={() => {
                                 set_dialog("archive");
                             }}
-                        >
-                            <ArchiveIcon class="channel-settings-button-icon" />
-                        </button>
+                        />
                     </Show>
                     <Show
                         when={
@@ -245,17 +241,14 @@ export function ChannelSettingsPane(props: {
                             can_administer_channel(state, props.channel)
                         }
                     >
-                        <button
-                            type="button"
-                            class="settings-icon-button channel-settings-unarchive-button"
-                            aria-label={$t({defaultMessage: "Unarchive channel"})}
-                            data-tooltip={$t({defaultMessage: "Unarchive channel"})}
-                            onClick={() => {
+                        <SettingsIconButton
+                            class="channel-settings-unarchive-button"
+                            label={$t({defaultMessage: "Unarchive channel"})}
+                            icon={UnarchiveIcon}
+                            on_click={() => {
                                 set_dialog("unarchive");
                             }}
-                        >
-                            <UnarchiveIcon class="channel-settings-button-icon" />
-                        </button>
+                        />
                     </Show>
                 </div>
             </div>
