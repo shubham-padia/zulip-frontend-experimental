@@ -93,7 +93,14 @@ it("shows a poll in place of its text, and votes", () => {
     const votes = (): HTMLButtonElement[] => [
         ...app.container.querySelectorAll<HTMLButtonElement>(".poll-vote"),
     ];
-    expect(votes().map((button) => button.textContent)).toEqual(["0", "0"]);
+    const counts = (): (string | null)[] =>
+        [...app.container.querySelectorAll(".poll-count")].map((count) => count.textContent);
+    const shares = (): string[] =>
+        [...app.container.querySelectorAll<HTMLElement>(".poll-share")].map(
+            (share) => share.style.width,
+        );
+    expect(counts()).toEqual(["0", "0"]);
+    expect(shares()).toEqual(["0%", "0%"]);
 
     votes()[0]!.click();
     expect(sent_events(app)).toEqual([{type: "vote", key: "canned,0", vote: 1}]);
@@ -101,10 +108,16 @@ it("shows a poll in place of its text, and votes", () => {
     expect(votes()[0]!.getAttribute("aria-pressed")).toBe("false");
     receive(app, 11, {type: "vote", key: "canned,0", vote: 1});
     receive(app, 8, {type: "vote", key: "canned,0", vote: 1});
-    expect(votes()[0]!.textContent).toBe("2");
+    receive(app, 8, {type: "vote", key: "canned,1", vote: 1});
+    receive(app, 12, {type: "vote", key: "canned,1", vote: 1});
+    expect(counts()).toEqual(["2", "2"]);
+    expect(shares()).toEqual(["50%", "50%"]);
+    expect(app.container.querySelector(".poll-footer")!.textContent).toContain("4 votes");
     expect(votes()[0]!.getAttribute("aria-pressed")).toBe("true");
     expect(votes()[0]!.getAttribute("aria-label")).toBe("2 votes for Pizza");
-    expect(app.container.querySelector(".poll-voters")!.textContent).toBe("(Iago, King Hamlet)");
+    expect(votes()[0]!.dataset["tooltip"]).toBe("Iago, King Hamlet");
+    expect(votes()[0]!.getAttribute("aria-description")).toBe("Iago, King Hamlet");
+    expect(votes()[0]!.querySelectorAll(".poll-voter")).toHaveLength(2);
 
     votes()[0]!.click();
     expect(sent_events(app).at(-1)).toEqual({type: "vote", key: "canned,0", vote: -1});
@@ -114,7 +127,11 @@ it("shows a poll in place of its text, and votes", () => {
 it("adds poll options, but not duplicates", () => {
     const app = render_widget(8, poll);
     receive(app, 11, {type: "new_option", idx: 3, option: "Soup"});
+    expect(app.container.querySelector(".poll-new-option")).toBeNull();
+    app.container.querySelector<HTMLButtonElement>(".poll-start-adding")!.click();
+    flush();
     const input = app.container.querySelector<HTMLInputElement>(".poll-new-option")!;
+    expect(document.activeElement).toBe(input);
     const add = app.container.querySelector<HTMLButtonElement>(".poll-add-option")!;
 
     type_into(input, " Tacos ");
@@ -133,10 +150,10 @@ it("adds poll options, but not duplicates", () => {
     expect(sent_events(app)).toEqual([{type: "new_option", idx: 4, option: "Salad"}]);
     expect(input.value).toBe("");
 
+    // Escape closes the field, without the option in it.
     type_into(input, "Curry");
     press(input, "Escape");
-    expect(input.value).toBe("");
-    add.click();
+    expect(app.container.querySelector(".poll-new-option")).toBeNull();
     expect(sent_events(app)).toHaveLength(1);
     app.dispose();
 });
@@ -264,7 +281,7 @@ it("ignores failures to send", async () => {
     });
     app.container.querySelector<HTMLButtonElement>(".poll-vote")!.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(app.container.querySelector(".poll-vote")!.textContent).toBe("0");
+    expect(app.container.querySelector(".poll-count")!.textContent).toBe("0");
     app.dispose();
 });
 
