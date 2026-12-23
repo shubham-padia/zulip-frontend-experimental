@@ -5,9 +5,10 @@ import {get_channel_id, send_channel_message} from "./zulip_api.ts";
 
 test.use({user_email: "iago@zulip.com"});
 
+// Along the first line, as a long name takes two in the sidebar.
 async function drag_across(page: Page, element: Locator): Promise<void> {
     const box = (await element.boundingBox())!;
-    const y = box.y + box.height / 2;
+    const y = box.y + Math.min(box.height / 2, 8);
     await page.mouse.move(box.x + 2, y);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, y, {steps: 5});
@@ -37,6 +38,8 @@ test("dragging over a conversation's name selects it, and does not open it", asy
             const box = await name.boundingBox();
             await page.waitForTimeout(200);
             expect(await name.boundingBox()).toEqual(box);
+            // Pressing on selected text would drag that text.
+            await page.evaluate(() => document.getSelection()?.empty());
             await drag_across(page, name);
             const text = (await selected_text(page)).trim();
             expect(text.length).toBeGreaterThan(5);
