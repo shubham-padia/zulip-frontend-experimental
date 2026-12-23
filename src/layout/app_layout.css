@@ -125,7 +125,7 @@
     min-width: 0;
     min-height: 0;
     padding-bottom: env(safe-area-inset-bottom);
-    border-inline-start: 1px solid var(--color-line-strong);
+    border-inline-start: 1px solid var(--color-line);
 }
 
 .sidebar-backdrop {
