@@ -201,10 +201,6 @@ describe("drafts", () => {
         compose.set_content("Pizza!");
         expect(Object.keys(drafts.get_all())).toEqual([draft_id]);
         expect(drafts.get(draft_id)?.content).toBe("Pizza!");
-        expect(compose.take_requested_focus()).toBeUndefined();
-        compose.request_focus("content");
-        expect(compose.take_requested_focus()).toBe("content");
-        expect(compose.take_requested_focus()).toBeUndefined();
     });
 
     it("saves the content when the box closes, and restores it", () => {

@@ -2412,7 +2412,7 @@ describe("typing notifications", () => {
     });
 });
 
-it("focuses the field that code outside the box asked for, as it shows", () => {
+it("focuses the field that code outside the box asked for", async () => {
     const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
     const [visible, set_visible] = createSignal(false);
     let app_state: AppState | undefined;
@@ -2430,10 +2430,16 @@ it("focuses the field that code outside the box asked for, as it shows", () => {
     cleanup = app.dispose;
     const compose = compose_controller(app_state!);
     compose.start({message_type: "channel", trigger: "restore_draft", content: "Hi"}, lunch);
-    compose.request_focus("content");
+    compose.request_when_shown({kind: "focus", field: "content"});
     set_visible(true);
     flush();
+    // The box takes the request once it has finished showing.
+    await Promise.resolve();
     expect(textarea(app.container).value).toBe("Hi");
+    expect(document.activeElement).toBe(textarea(app.container));
+
+    textarea(app.container).blur();
+    compose.request_when_shown({kind: "focus", field: "content"});
     expect(document.activeElement).toBe(textarea(app.container));
 });
 

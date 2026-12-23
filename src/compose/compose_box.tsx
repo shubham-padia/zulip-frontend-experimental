@@ -516,15 +516,8 @@ export function ComposeBox(props: {
         );
     }
 
-    onSettled(() => {
-        // Opened from elsewhere, such as by restoring a draft.
-        const requested_focus = compose.take_requested_focus();
-        if (requested_focus !== undefined) {
-            focus_field(requested_focus);
-        }
-        return () => {
-            update_typing(undefined);
-        };
+    onSettled(() => () => {
+        update_typing(undefined);
     });
 
     // Where a message starts, if not from a focused row.
@@ -611,6 +604,11 @@ export function ComposeBox(props: {
             switch (request.kind) {
                 case "start":
                     start(request.options);
+                    flush();
+                    return;
+                case "focus":
+                    preview.hide();
+                    focus_field(request.field);
                     flush();
                     return;
                 case "insert_block":
