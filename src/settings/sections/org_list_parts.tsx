@@ -1,12 +1,10 @@
 // Parts shared by the organization's list sections.
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch} from "solid-js";
+import {For, Show} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {navigation_icons} from "../../icons.tsx";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
-import type {SettingsChannel} from "../api/channels.ts";
 import {TaggedText} from "../controls/settings_list.tsx";
 
 // An example of the values to enter, as the redesign's card of label
@@ -57,20 +55,5 @@ export function HelpCenterText(props: {text: string; path: string}): JSX.Element
                 </a>
             )}
         />
-    );
-}
-
-// A channel's privacy icon, as Zulip's: a lock for a private
-// channel, a globe for a web-public one, and a hashtag otherwise.
-export function ChannelPrivacyIcon(props: {channel: SettingsChannel; class: string}): JSX.Element {
-    return (
-        <Switch fallback={<navigation_icons.channel class={props.class} />}>
-            <Match when={props.channel.invite_only}>
-                <navigation_icons.private_channel class={props.class} />
-            </Match>
-            <Match when={props.channel.is_web_public}>
-                <navigation_icons.web_public_channel class={props.class} />
-            </Match>
-        </Switch>
     );
 }

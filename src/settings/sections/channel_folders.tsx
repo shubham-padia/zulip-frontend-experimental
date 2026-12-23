@@ -15,7 +15,7 @@ import {UserError} from "../../api/error_text.ts";
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
+import {ChannelIcon, CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
 import {CardButton} from "../../popovers/card_button.tsx";
 import {RenderedContent} from "../../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -45,8 +45,6 @@ import {
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
-
-import {ChannelPrivacyIcon} from "./org_list_parts.tsx";
 
 function FolderDescription(props: {folder: ChannelFolderSettings}): JSX.Element {
     return (
@@ -267,10 +265,7 @@ export function ManageFolderDialog(props: {
                                 class="channel-folder-channel-name"
                                 card={{kind: "channel_card", channel_id: channel.stream_id}}
                             >
-                                <ChannelPrivacyIcon
-                                    channel={channel}
-                                    class="org-list-channel-icon"
-                                />
+                                <ChannelIcon channel={channel} class="org-list-channel-icon" />
                                 <span dir="auto" class="channel-folder-channel-name-text">
                                     {channel.name}
                                 </span>
