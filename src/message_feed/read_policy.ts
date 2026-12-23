@@ -4,18 +4,9 @@
 // https://zulip.com/help/marking-messages-as-read.
 
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
+import {term_type} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {MarkReadOnScrollPolicy} from "../state/types.ts";
-
-// As the web app's Filter.term_type: the operator, with the operand
-// for the operators whose operand names a kind of message, such as
-// "is-dm", and "not-" for a negated term.
-function term_type(term: NarrowCanonicalTerm): string {
-    const kind = ["is", "has", "in", "channels"].includes(term.operator)
-        ? `${term.operator}-${String(term.operand)}`
-        : term.operator;
-    return term.negated ? `not-${kind}` : kind;
-}
 
 function term_types_key(terms: NarrowCanonicalTerm[]): string {
     return terms
