@@ -140,6 +140,66 @@ export function UserCardActions(props: {
         >
             <Switch>
                 <Match when={view() === "menu"}>
+                    <Show when={!state.is_spectator && !is_me()}>
+                        <div class="user-card-main-actions" role="none">
+                            <Show
+                                when={props.user.is_active && can_direct_message(state, props.user)}
+                            >
+                                <PopoverMenuItem
+                                    class="user-card-main-action"
+                                    icon={<SendDirectMessageIcon class="popover-menu-item-icon" />}
+                                    label={$t({defaultMessage: "Message"})}
+                                    full_name={$t({defaultMessage: "Send direct message"})}
+                                    hotkey={is_sender_card() ? "Shift R" : undefined}
+                                    on_click={() => {
+                                        void start_direct_message();
+                                    }}
+                                />
+                            </Show>
+                            <Show
+                                when={message()}
+                                fallback={
+                                    <PopoverMenuItem
+                                        class="user-card-main-action"
+                                        icon={<AtSignIcon class="popover-menu-item-icon" />}
+                                        label={$t({defaultMessage: "Copy mention"})}
+                                        full_name={$t({
+                                            defaultMessage: "Copy mention syntax",
+                                        })}
+                                        on_click={() => {
+                                            void copy_mention();
+                                        }}
+                                    />
+                                }
+                            >
+                                {(shown_message) => (
+                                    <PopoverMenuItem
+                                        class="user-card-main-action"
+                                        icon={<AtSignIcon class="popover-menu-item-icon" />}
+                                        label={$t({defaultMessage: "Mention"})}
+                                        full_name={
+                                            props.user.is_bot
+                                                ? $t({
+                                                      defaultMessage: "Reply mentioning bot",
+                                                  })
+                                                : $t({
+                                                      defaultMessage: "Reply mentioning user",
+                                                  })
+                                        }
+                                        hotkey={is_sender_card() ? "@" : undefined}
+                                        on_click={() => {
+                                            reply_mentioning({
+                                                message: shown_message(),
+                                                mention: user_mention_syntax(state, props.user),
+                                                state,
+                                                compose: compose_controller(state),
+                                            });
+                                        }}
+                                    />
+                                )}
+                            </Show>
+                        </div>
+                    </Show>
                     {/* As user_card_popover_custom_fields.hbs:
                         long text fields are only named, and
                         open the full profile. */}
@@ -172,62 +232,6 @@ export function UserCardActions(props: {
                             href={profile_href()}
                             on_click={show_profile_over_overlay}
                         />
-                        <Show
-                            when={
-                                !is_me() &&
-                                props.user.is_active &&
-                                can_direct_message(state, props.user)
-                            }
-                        >
-                            <PopoverMenuItem
-                                icon={<SendDirectMessageIcon class="popover-menu-item-icon" />}
-                                label={$t({defaultMessage: "Send direct message"})}
-                                hotkey={is_sender_card() ? "Shift R" : undefined}
-                                on_click={() => {
-                                    void start_direct_message();
-                                }}
-                            />
-                        </Show>
-                        <Show when={!is_me()}>
-                            <Show
-                                when={message()}
-                                fallback={
-                                    <PopoverMenuItem
-                                        icon={<AtSignIcon class="popover-menu-item-icon" />}
-                                        label={$t({
-                                            defaultMessage: "Copy mention syntax",
-                                        })}
-                                        on_click={() => {
-                                            void copy_mention();
-                                        }}
-                                    />
-                                }
-                            >
-                                {(shown_message) => (
-                                    <PopoverMenuItem
-                                        icon={<AtSignIcon class="popover-menu-item-icon" />}
-                                        label={
-                                            props.user.is_bot
-                                                ? $t({
-                                                      defaultMessage: "Reply mentioning bot",
-                                                  })
-                                                : $t({
-                                                      defaultMessage: "Reply mentioning user",
-                                                  })
-                                        }
-                                        hotkey={is_sender_card() ? "@" : undefined}
-                                        on_click={() => {
-                                            reply_mentioning({
-                                                message: shown_message(),
-                                                mention: user_mention_syntax(state, props.user),
-                                                state,
-                                                compose: compose_controller(state),
-                                            });
-                                        }}
-                                    />
-                                )}
-                            </Show>
-                        </Show>
                         <Show when={is_me()}>
                             <PopoverMenuItem
                                 icon={<WrenchIcon class="popover-menu-item-icon" />}

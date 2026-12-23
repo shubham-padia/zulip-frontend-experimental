@@ -350,6 +350,8 @@ export function PopoverMenuItem(props: {
     icon: JSX.Element;
     // Text, or text with markup, such as a name in bold.
     label: JSX.Element;
+    // The whole name of an item whose label shortens it.
+    full_name?: string | undefined;
     on_click?: () => void;
     // A link, such as to a narrow, instead of a button.
     href?: string | undefined;
@@ -371,7 +373,9 @@ export function PopoverMenuItem(props: {
             <span dir="auto" class="popover-menu-item-label">
                 {props.label}
             </span>
-            <Show when={props.hotkey}>{(hotkey) => <MenuHotkey keys={hotkey()} />}</Show>
+            <Show when={props.full_name === undefined ? props.hotkey : undefined}>
+                {(hotkey) => <MenuHotkey keys={hotkey()} />}
+            </Show>
         </>
     );
     return (
@@ -382,6 +386,9 @@ export function PopoverMenuItem(props: {
                     type="button"
                     class={classes()}
                     role="menuitem"
+                    aria-label={props.full_name}
+                    data-tooltip={props.full_name}
+                    data-tooltip-hotkey={props.full_name === undefined ? undefined : props.hotkey}
                     data-keep-open={props.keep_open === true ? "" : undefined}
                     onClick={() => props.on_click?.()}
                 >

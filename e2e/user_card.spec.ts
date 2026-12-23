@@ -27,7 +27,10 @@ test("the user card's actions work from a message and from a mention", async ({
     await page.keyboard.press("u");
     const card = page.getByRole("dialog", {name: othello.full_name});
     await expect(card).toBeVisible();
-    await expect(card.getByRole("menuitem", {name: /Send direct message/})).toContainText("Shift");
+    await expect(card.getByRole("menuitem", {name: /Send direct message/})).toHaveAttribute(
+        "data-tooltip-hotkey",
+        "Shift R",
+    );
     await page.keyboard.press("u");
     await expect(card).toBeHidden();
 
