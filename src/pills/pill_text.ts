@@ -34,17 +34,28 @@ function item_names(item: NamedItem): (string | null)[] {
 
 // The items that a text names in full, and the text that is left. The
 // text is one name, or names between commas or on lines of their own.
+// A person's id names them too, as it is what Zulip's own pills copy.
 // The input's suggestions tell what may be added.
 export function items_from_text<T extends NamedItem>(
     text: string,
     get_suggestions: (query: string) => readonly T[],
+    get_user_name: (user_id: number) => string | undefined = () => undefined,
 ): {items: T[]; rest: string} {
     const items = new Map<string, T>();
+    const find_user = (user_id: number): T | undefined => {
+        const name = get_user_name(user_id);
+        return name === undefined
+            ? undefined
+            : get_suggestions(name).find(
+                  (suggestion) => suggestion.type === "user" && suggestion.user.user_id === user_id,
+              );
+    };
     const add = (name: string): boolean => {
         const lower_name = name.toLowerCase();
-        const item = get_suggestions(name).find((suggestion) =>
-            item_names(suggestion).some((item_name) => item_name?.toLowerCase() === lower_name),
-        );
+        const item =
+            get_suggestions(name).find((suggestion) =>
+                item_names(suggestion).some((item_name) => item_name?.toLowerCase() === lower_name),
+            ) ?? (/^\d+$/.test(name) ? find_user(Number(name)) : undefined);
         if (item === undefined) {
             return false;
         }
