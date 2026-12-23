@@ -8,6 +8,10 @@
     column-gap: 11px;
     /* The time lines up with the first line of the row. */
     --message-row-padding-top: 4px;
+    /* Where the controls float, high enough to leave the message
+       readable: above the row, beside the text of the message
+       before it, or over the sender's line. */
+    --message-controls-raised-top: calc(var(--scaled-px) * -28);
     /* Room on the right for the time. */
     padding-block: var(--message-row-padding-top) 4px;
     padding-inline: 16px calc(24px + (var(--base-font-size-px) - 3px) * 4.9);
@@ -16,6 +20,7 @@
 
     &.message-row-includes-sender {
         --message-row-padding-top: 9px;
+        --message-controls-raised-top: -7px;
 
         grid-template-areas:
             "left sender"
@@ -232,7 +237,12 @@
         opacity: 0;
     }
 
-    .message-row:not(.message-row-includes-sender):is(:hover, :focus-within) & {
+    .message-row:not(.message-row-includes-sender):is(
+            :hover,
+            :focus-within,
+            .message-row-touch-controls
+        )
+        & {
         opacity: 1;
     }
 }
@@ -246,13 +256,39 @@
     overflow-wrap: anywhere;
 }
 
+/* On a phone the text takes the whole width: only the sender's line
+   keeps room for the time. The time of a message without that line
+   floats above its text, beside the message's controls. */
 @media (width < 768px) {
     .message-row {
-        padding-inline: 10px calc(14px + (var(--base-font-size-px) - 3px) * 4.9);
+        padding-inline: 10px;
+    }
+
+    /* The controls are beside that time. */
+    .message-row:not(.message-row-includes-sender) {
+        --message-controls-raised-top: calc(var(--scaled-px) * -25);
+    }
+
+    .message-sender {
+        padding-inline-end: calc(4px + (var(--base-font-size-px) - 3px) * 4.9);
+    }
+
+    .message-row:not(.message-row-includes-sender):has(
+            .message-control-starred
+        ) {
+        padding-inline-end: calc(var(--scaled-px) * 38);
     }
 
     .message-time {
         inset-inline-end: 10px;
+
+        .message-row:not(.message-row-includes-sender) & {
+            top: calc(-1 * var(--line-height-px) + 2px);
+            z-index: 0;
+            padding: 0 6px;
+            background-color: var(--color-background-message-controls);
+            border-radius: 7px;
+        }
     }
 }
 

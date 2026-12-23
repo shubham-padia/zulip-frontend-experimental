@@ -4,10 +4,11 @@
 
 .message-controls {
     position: absolute;
-    /* 3px above the first line, left of the time. */
-    top: calc(var(--message-row-padding-top, 4px) - 3px);
+    /* Left of the time, on the message's first line. */
+    top: calc(var(--message-row-padding-top) - 3px);
     inset-inline-end: calc(20px + (var(--base-font-size-px) - 3px) * 4.9);
-    z-index: 2;
+    /* Over the message above, and under the stuck header. */
+    z-index: 0;
     display: flex;
     gap: 1px;
     padding: 2px;
@@ -30,6 +31,7 @@
         box-shadow: var(--box-shadow-message-controls);
         backdrop-filter: blur(8px);
         pointer-events: auto;
+        top: var(--message-controls-raised-top);
     }
 
     /* A touch screen, where a hover would stick and the selection
@@ -41,6 +43,7 @@
             box-shadow: var(--box-shadow-message-controls);
             backdrop-filter: blur(8px);
             pointer-events: auto;
+            top: var(--message-controls-raised-top);
         }
     }
 }

@@ -22,8 +22,11 @@
 }
 
 /* As on hover, the selected message shows its time even when it
-   does not start a sender run. */
-.message-row.message-row-selected:not(.message-row-includes-sender)
-    .message-time {
-    opacity: 1;
+   does not start a sender run. On a phone that time would cover the
+   message above, and on a touch screen a star may have its place. */
+@media (width >= 768px) and (hover: hover) {
+    .message-row.message-row-selected:not(.message-row-includes-sender)
+        .message-time {
+        opacity: 1;
+    }
 }
