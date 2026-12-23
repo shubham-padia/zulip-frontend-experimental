@@ -9,6 +9,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {get_unarchived_subs} from "../../state/channel_info.ts";
 import type {ChannelInfo} from "../../state/types.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {language_options} from "../language_list.ts";
@@ -95,10 +96,7 @@ export function AutomatedMessages(): JSX.Element {
     const digest_enabled = create_realm_field(pending, "digest_emails_enabled", z.boolean(), false);
     const digest_weekday = create_realm_field(pending, "digest_weekday", z.number(), 0);
     const send_digest_emails = use_realm_setting("settings_send_digest_emails", z.boolean(), false);
-    const channels = createMemo(() => [
-        ...Object.values(state.channels),
-        ...Object.values(state.unsubscribed_channels),
-    ]);
+    const channels = createMemo(() => get_unarchived_subs(state));
     return (
         <RealmSubsection
             title={$t({defaultMessage: "Automated messages and emails"})}

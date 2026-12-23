@@ -10,7 +10,7 @@ import {
 } from "../channels/channel_permissions.ts";
 import {strcmp} from "../util.ts";
 
-import {get_channel_info, is_subscribed} from "./channel_info.ts";
+import {get_channel_info, get_unarchived_subs, is_subscribed} from "./channel_info.ts";
 import {
     can_administer_channel,
     is_current_user_guest,
@@ -299,11 +299,7 @@ export function channels_for_move(
     from: {stream_id: number; topic: string},
 ): ChannelInfo[] {
     const current = get_channel_info(state, from.stream_id);
-    const channels = [
-        ...Object.values(state.channels),
-        ...Object.values(state.unsubscribed_channels),
-    ];
-    return channels
+    return get_unarchived_subs(state)
         .filter((channel) => {
             if (channel.stream_id === from.stream_id) {
                 return true;
