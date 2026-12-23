@@ -4,6 +4,7 @@ import {createEffect, createMemo, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
+import {collect_feed_media, use_feed_message_ids} from "../lightbox/feed_media.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
 import {format_quoted_time} from "../message_feed/time_format.ts";
@@ -63,6 +64,7 @@ export function RenderedContent(props: {
     class?: string;
 }): JSX.Element {
     const {state, actions} = use_app();
+    const feed_message_ids = use_feed_message_ids();
     const playgrounds = createMemo(() =>
         group_playgrounds_by_language(read_playgrounds(state.settings_data)),
     );
@@ -142,8 +144,9 @@ export function RenderedContent(props: {
         const media = clicked_lightbox_media(event.target);
         if (media !== undefined) {
             event.preventDefault();
+            const feed_media = collect_feed_media(feed_message_ids?.() ?? [], state);
             open_lightbox({
-                ...collect_lightbox_media(media),
+                ...collect_lightbox_media(media, feed_media.values().toArray().flat()),
                 sender_full_name,
             });
             return;
