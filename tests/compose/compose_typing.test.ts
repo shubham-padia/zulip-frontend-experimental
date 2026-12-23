@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import type {TypingRecipient} from "../../src/api/typing.ts";
 import {create_typing_status, typing_recipient} from "../../src/compose/compose_typing.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, nobody_group} from "../fixtures/app_state.ts";
 
 describe("typing_recipient", () => {
     const state = make_app_state();
@@ -42,6 +42,14 @@ describe("typing_recipient", () => {
         });
         expect(
             typing_recipient({kind: "channel", channel_id: 9, topic: ""}, "hi", strict),
+        ).toBeUndefined();
+    });
+
+    it("has no recipient in a channel where the user may not post", () => {
+        const state = make_app_state();
+        state.channels[9]!.can_send_message_group = nobody_group;
+        expect(
+            typing_recipient({kind: "channel", channel_id: 9, topic: "a"}, "hi", state),
         ).toBeUndefined();
     });
 
