@@ -98,6 +98,7 @@
 
 .compose-area {
     flex: none;
+    padding: 6px 12px 12px;
 }
 
 .unsupported-view {
