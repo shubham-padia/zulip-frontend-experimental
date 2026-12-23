@@ -39,17 +39,7 @@ export function use_channel_list_hotkeys(options: {
         overlay: options.dialog,
         while_typing: true,
         run(key) {
-            // Not from a dialog over the overlay, such as a
-            // confirmation.
             const focused = document.activeElement;
-            // The page has the focus once the focused row left the list.
-            if (
-                focused instanceof Element &&
-                focused !== document.body &&
-                focused.closest("dialog") !== options.dialog()
-            ) {
-                return false;
-            }
             if (
                 is_typing_target(focused) &&
                 (focused !== options.filter_input() || !["ArrowUp", "ArrowDown"].includes(key))
