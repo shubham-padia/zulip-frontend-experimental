@@ -5,22 +5,18 @@ import "../controls/icon_button.css";
 import "./view_menu.css";
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createSignal, omit} from "solid-js";
+import {Show, createSignal, omit} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {
-    BellLineIcon,
-    BellOffLineIcon,
-    BellRingLineIcon,
-    ChevronDownIcon,
-    FolderChevronIcon,
-    FolderSearchIcon,
-    FollowLineIcon,
-} from "../icons.tsx";
+import {ChevronDownIcon, FolderChevronIcon, FolderSearchIcon} from "../icons.tsx";
 import {Popover} from "../popovers/popover.tsx";
 import type {PopoverChoice} from "../popovers/popover_choices.tsx";
 import {PopoverChoices} from "../popovers/popover_choices.tsx";
 import type {PopoverPlacement} from "../popovers/popover_position.ts";
+import {
+    VisibilityPolicyIcon,
+    visibility_choice_label,
+} from "../popovers/topic_visibility_picker.tsx";
 import type {Channel, VisibilityPolicy} from "../state/types.ts";
 
 import type {TopicsFilter} from "./views_util.ts";
@@ -144,25 +140,6 @@ export function FolderFilterDropdown<T>(props: {
     );
 }
 
-export function VisibilityPolicyIcon(props: {
-    policy: VisibilityPolicy | undefined;
-    class: string;
-}): JSX.Element {
-    return (
-        <Switch fallback={<BellLineIcon class={props.class} />}>
-            <Match when={props.policy === "followed"}>
-                <FollowLineIcon class={props.class} />
-            </Match>
-            <Match when={props.policy === "unmuted"}>
-                <BellRingLineIcon class={props.class} />
-            </Match>
-            <Match when={props.policy === "muted"}>
-                <BellOffLineIcon class={props.class} />
-            </Match>
-        </Switch>
-    );
-}
-
 export function visibility_policy_label(policy: VisibilityPolicy | undefined): string {
     switch (policy) {
         case "followed":
@@ -187,29 +164,15 @@ export function VisibilityPolicyButton(props: {
     on_change: (policy: VisibilityPolicy | undefined) => void;
 }): JSX.Element {
     const choices = (): PopoverChoice<VisibilityPolicy | undefined>[] => {
-        const unmute: PopoverChoice<VisibilityPolicy | undefined> = {
-            value: "unmuted",
-            label: $t({defaultMessage: "Unmute"}),
-            icon: <VisibilityPolicyIcon policy="unmuted" class="popover-menu-item-icon" />,
-        };
-        return [
-            {
-                value: "followed",
-                label: $t({defaultMessage: "Follow"}),
-                icon: <VisibilityPolicyIcon policy="followed" class="popover-menu-item-icon" />,
-            },
-            ...(props.channel?.is_muted === true ? [unmute] : []),
-            {
-                value: undefined,
-                label: $t({defaultMessage: "Default"}),
-                icon: <VisibilityPolicyIcon policy={undefined} class="popover-menu-item-icon" />,
-            },
-            {
-                value: "muted",
-                label: $t({defaultMessage: "Mute"}),
-                icon: <VisibilityPolicyIcon policy="muted" class="popover-menu-item-icon" />,
-            },
-        ];
+        const policies: (VisibilityPolicy | undefined)[] =
+            props.channel?.is_muted === true
+                ? ["followed", "unmuted", undefined, "muted"]
+                : ["followed", undefined, "muted"];
+        return policies.map((value) => ({
+            value,
+            label: visibility_choice_label(value),
+            icon: <VisibilityPolicyIcon policy={value} class="popover-menu-item-icon" />,
+        }));
     };
     const tooltip_note = (): string =>
         props.policy === undefined && props.channel !== undefined
