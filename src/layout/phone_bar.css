@@ -11,6 +11,8 @@
 }
 
 .phone-bar {
+    --color-icon-behind: var(--color-background-frame-top);
+
     position: relative;
     z-index: 30;
     display: flex;
