@@ -23,7 +23,7 @@ import {with_plain_users} from "../state/plain_state.ts";
 import {topic_display_name} from "../topics.ts";
 import {ChannelTypeaheadItem} from "../typeahead/channel_typeahead_item.tsx";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
-import {build_recency} from "../typeahead/people_ranking.ts";
+import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {get_caret_coordinates} from "../typeahead/textarea_caret.ts";
 import {
@@ -137,7 +137,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
     // Worked out when a mention or emoji is first completed, and
     // kept while the list is open.
     const frequently_used_emojis = create_lazy_snapshot(() => get_frequently_used_emojis(state));
-    const recency = create_lazy_snapshot(() => build_recency(state));
+    const recency = create_recency_snapshot(state);
     const url_context = make_narrow_url_context(state);
     const list_id = createUniqueId();
 

@@ -50,7 +50,8 @@ export function get_frequently_used_emojis(
     );
     const usage = new Map<string, ReactionUsage>();
     for (const message of Object.values(state.messages)) {
-        if (is_ignored(message, state)) {
+        // First, as most messages have none, and it takes the least.
+        if (message.reactions.length === 0 || is_ignored(message, state)) {
             continue;
         }
         const counted = new Set<string>();

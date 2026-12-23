@@ -3,10 +3,14 @@
 // so that people come in the same order as in the Zulip web app.
 
 import {$t} from "../i18n.ts";
+import {message_outlines} from "../state/message_outlines.ts";
+import type {MessageOutline} from "../state/message_outlines.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 import {topic_key} from "../topics.ts";
 
+import {create_lazy_snapshot} from "./lazy_snapshot.ts";
+import type {LazySnapshot} from "./lazy_snapshot.ts";
 import {contains_diacritics, triage_raw} from "./typeahead.ts";
 
 // Typeaheads show at most this many items, as in the web app.
@@ -31,6 +35,8 @@ export type Recency = {
     // The newest message of each topic of the loaded messages, by
     // channel id and topic.
     channel_topics: Map<number, Map<string, number>>;
+    // The loaded messages of each topic, by topic_key.
+    topic_message_ids: Map<string, number[]>;
     // The senders of the loaded messages and the participants of
     // their direct messages, as the web app's
     // people.get_message_people.
@@ -52,14 +58,18 @@ function entries_of<K, L>(map: Map<K, Map<L, number>>, key: K): Map<L, number> {
     return entries;
 }
 
+type RecencyState = Pick<AppState, "messages" | "recent_dm_conversations" | "current_user_id">;
+
 export function build_recency(
-    state: Pick<AppState, "messages" | "recent_dm_conversations" | "current_user_id">,
+    state: RecencyState,
+    messages: Iterable<MessageOutline> = Object.values(state.messages),
 ): Recency {
     const recency: Recency = {
         latest_dm_message_id: new Map(),
         channel_senders: new Map(),
         topic_senders: new Map(),
         channel_topics: new Map(),
+        topic_message_ids: new Map(),
         message_user_ids: new Set(),
     };
     for (const [key, message_id] of Object.entries(state.recent_dm_conversations)) {
@@ -69,11 +79,19 @@ export function build_recency(
             }
         }
     }
-    for (const message of Object.values(state.messages)) {
+    for (const message of messages) {
         recency.message_user_ids.add(message.sender_id);
         if (message.type === "private") {
             for (const user_id of message.recipient_ids) {
                 recency.message_user_ids.add(user_id);
+            }
+        } else {
+            const key = topic_key(message.stream_id, message.topic);
+            const message_ids = recency.topic_message_ids.get(key);
+            if (message_ids === undefined) {
+                recency.topic_message_ids.set(key, [message.id]);
+            } else {
+                message_ids.push(message.id);
             }
         }
         if (message.is_local_echo) {
@@ -98,6 +116,12 @@ export function build_recency(
         }
     }
     return recency;
+}
+
+// The recency that suggestions rank by, worked out when a typeahead
+// first needs it. The state must be the app's store.
+export function create_recency_snapshot(state: RecencyState): LazySnapshot<Recency> {
+    return create_lazy_snapshot(() => build_recency(state, message_outlines(state)));
 }
 
 // A channel's topics, newest first, as far as the client knows them,

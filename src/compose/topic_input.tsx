@@ -21,8 +21,7 @@ import {
 } from "../state/topics_policy.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
-import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
-import {build_recency} from "../typeahead/people_ranking.ts";
+import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {
     TypeaheadItem,
@@ -89,7 +88,7 @@ export function TopicInput(props: {
     const [open, set_open_signal] = createSignal(false);
     // How recently people wrote, for the people it offers, worked
     // out when first needed and kept while the list is open.
-    const recency = create_lazy_snapshot(() => build_recency(state));
+    const recency = create_recency_snapshot(state);
     function set_open(value: boolean): void {
         if (!value) {
             recency.clear();
