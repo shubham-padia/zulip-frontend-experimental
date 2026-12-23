@@ -26,6 +26,8 @@ it("shows files on lines of their own as tiles", () => {
     expect(
         tiles(`<p>The numbers:<br>\n${link("a.pdf")}<br>\n${link("b.CSV")}<br>\n${link("c")}</p>`),
     ).toEqual(["PDF pdf", "CSV sheet", "File other"]);
+    // Spaces before the end of the line do not show.
+    expect(tiles(`<p>${link("a.pdf")} <br>\nIt has the numbers.</p>`)).toEqual(["PDF pdf"]);
 });
 
 it("leaves links within text, media and other sites' files alone", () => {
