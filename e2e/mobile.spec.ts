@@ -194,6 +194,26 @@ test("the tabs lead to the main views, and back leads to the list of channels", 
     await expect(heading).toHaveText("Channels");
 });
 
+test("back does not open settings again after they were closed", async ({page}) => {
+    await page.goto("/#inbox");
+    const tabs = page.getByRole("navigation", {name: "Views"});
+    await tabs.getByRole("button", {name: "Channels and topics"}).tap();
+    await page.locator(".left-sidebar .channel-row").first().tap();
+    await expect(page).toHaveURL(/#narrow\/channel\//);
+
+    await page.goto("/#settings/profile");
+    const settings = page.getByRole("dialog", {name: "Settings"});
+    await expect(settings).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(settings).toBeHidden();
+    await expect(page).toHaveURL(/#narrow\/channel\//);
+
+    await page.getByRole("link", {name: "Back", exact: true}).tap();
+    await expect(page).toHaveURL(/#inbox$/);
+    await expect(page.locator(".left-sidebar")).toBeVisible();
+    await expect(settings).toBeHidden();
+});
+
 test("the closed compose box shows under Mentions, but not under Inbox", async ({page}) => {
     await page.goto("/#narrow/is/mentioned");
     const compose = page.locator(".compose-area");

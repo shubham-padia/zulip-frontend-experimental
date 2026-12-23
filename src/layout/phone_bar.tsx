@@ -193,7 +193,7 @@ export function PhoneBar(props: {
     view_name: string | undefined;
     // What the search field starts from.
     search_narrow: Narrow | undefined;
-    history_depth: number;
+    steps_to_view_before: number;
     can_start_message: boolean;
     on_new_message: () => void;
     // On the screen of the channels and direct messages, what its button
@@ -232,7 +232,7 @@ export function PhoneBar(props: {
                     <>
                         <NavbarBackButton
                             narrow={props.narrow}
-                            history_depth={props.history_depth}
+                            steps_to_view_before={props.steps_to_view_before}
                         />
                         <Show
                             when={props.narrow}

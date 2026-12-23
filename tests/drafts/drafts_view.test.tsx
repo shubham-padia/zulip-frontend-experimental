@@ -8,7 +8,7 @@ import type {ComposeRequest} from "../../src/compose/compose_state.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {DraftsView} from "../../src/drafts/drafts_view.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {create_history_depth} from "../../src/routing/history_depth.ts";
+import {create_steps_to_view_before} from "../../src/routing/history_depth.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -341,7 +341,7 @@ it.each(["Escape", "d"])("goes back to the view before on %s", async (key) => {
     });
     window.history.replaceState(null, "");
     app = render_with_app(() => {
-        create_history_depth();
+        create_steps_to_view_before();
         return <DraftsView previous_narrow={{kind: "channel", channel_id: 9}} />;
     });
     window.location.hash = "#drafts";
