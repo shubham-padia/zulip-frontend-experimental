@@ -1,13 +1,12 @@
 // Rows that can be dragged into a new order, as the web app's
 // SortableJS lists.
 
-import "./row_reorder.css";
-
 import type {JSX} from "@solidjs/web";
 import {createSignal} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {GripIcon} from "../icons.tsx";
+
+import {RowMoveHandle} from "./row_move_handle.tsx";
 
 // The ids in their new order after moving one before or after
 // another, or by a step with the keyboard.
@@ -74,12 +73,10 @@ export function create_row_reorder(options: {
         },
         Handle(props) {
             return (
-                <button
-                    type="button"
-                    class="row-move-handle"
+                <RowMoveHandle
                     draggable="true"
-                    aria-label={props.label}
-                    data-tooltip={$t({defaultMessage: "Drag to reorder"})}
+                    label={props.label}
+                    tooltip={$t({defaultMessage: "Drag to reorder"})}
                     onDragStart={(event) => {
                         set_dragged(props.id);
                         set_preview([...options.ids()]);
@@ -99,22 +96,15 @@ export function create_row_reorder(options: {
                             set_dragged(undefined);
                         }
                     }}
-                    onKeyDown={(event) => {
-                        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
-                            return;
-                        }
-                        event.preventDefault();
+                    on_move={(step) => {
                         const ids = options.ids();
-                        const index = ids.indexOf(props.id);
-                        const target = event.key === "ArrowUp" ? index - 1 : index + 1;
+                        const target = ids.indexOf(props.id) + step;
                         if (target < 0 || target >= ids.length) {
                             return;
                         }
                         options.on_reorder(move_id(ids, props.id, target));
                     }}
-                >
-                    <GripIcon class="row-move-icon" />
-                </button>
+                />
             );
         },
     };

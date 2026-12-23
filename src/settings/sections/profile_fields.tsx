@@ -9,8 +9,9 @@ import "./profile_fields.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
+import {RowMoveHandle} from "../../controls/row_move_handle.tsx";
 import {$t} from "../../i18n.ts";
-import {EditIcon, GripIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
+import {EditIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
@@ -156,37 +157,23 @@ export function ProfileFieldsSection(): JSX.Element {
                             <td class="settings-table-cell settings-table-cell-wrap profile-fields-label-column">
                                 <span class="profile-fields-label">
                                     <Show when={is_admin()}>
-                                        <button
-                                            type="button"
+                                        <RowMoveHandle
                                             class="profile-field-move-handle"
-                                            aria-label={$t(
+                                            label={$t(
                                                 {defaultMessage: "Move {name}"},
                                                 {name: field.name},
                                             )}
-                                            data-tooltip={$t({
+                                            tooltip={$t({
                                                 defaultMessage:
                                                     "Drag, or use the up and down arrow keys, to reorder",
                                             })}
-                                            onKeyDown={(event) => {
-                                                if (
-                                                    event.key === "ArrowUp" ||
-                                                    event.key === "ArrowDown"
-                                                ) {
-                                                    event.preventDefault();
-                                                    const target = event.currentTarget;
-                                                    move(
-                                                        index(),
-                                                        index() +
-                                                            (event.key === "ArrowUp" ? -1 : 1),
-                                                    );
-                                                    queueMicrotask(() => {
-                                                        target.focus();
-                                                    });
-                                                }
+                                            on_move={(step, handle) => {
+                                                move(index(), index() + step);
+                                                queueMicrotask(() => {
+                                                    handle.focus();
+                                                });
                                             }}
-                                        >
-                                            <GripIcon class="settings-icon-button-icon" />
-                                        </button>
+                                        />
                                     </Show>
                                     <span id={name_id(field.id)}>{field.name}</span>
                                 </span>

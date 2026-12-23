@@ -10,9 +10,10 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
+import {RowMoveHandle} from "../../controls/row_move_handle.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
+import {EditIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import type {ProfileFieldParams} from "../api/organization.ts";
@@ -124,23 +125,17 @@ function ChoicesEditor(props: {
                                 dragged = undefined;
                             }}
                         >
-                            <button
-                                type="button"
+                            <RowMoveHandle
                                 class={[
                                     "profile-field-move-handle",
                                     {"profile-field-move-handle-hidden": is_empty_row()},
                                 ]}
-                                aria-label={$t({defaultMessage: "Move choice"})}
+                                label={$t({defaultMessage: "Move choice"})}
                                 tabindex={is_empty_row() ? -1 : 0}
-                                onKeyDown={(event) => {
-                                    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-                                        event.preventDefault();
-                                        move(index(), index() + (event.key === "ArrowUp" ? -1 : 1));
-                                    }
+                                on_move={(step) => {
+                                    move(index(), index() + step);
                                 }}
-                            >
-                                <GripIcon class="settings-icon-button-icon" />
-                            </button>
+                            />
                             <SettingsTextInput
                                 value={choice.text}
                                 placeholder={$t({defaultMessage: "New option"})}
