@@ -476,7 +476,7 @@ describe("ChannelSettingsPane", () => {
         button_with_text(pane(container), "Generate email address").click();
         await settle();
         const address = (): string | undefined =>
-            settings_dialog().querySelector(".channel-email-address")?.textContent;
+            settings_dialog().querySelector(".settings-copy-value")?.textContent;
         expect(address()).toBe("denmark.abc.show-sender@zulip.test");
         checkbox_with_label(settings_dialog(), "Email footers").click();
         flush();

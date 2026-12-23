@@ -319,7 +319,7 @@ describe("AccountAndPrivacySection", () => {
         expect(form_body(fetch_mock.mock.calls[0]![1])).toEqual({
             password: "secret",
         });
-        expect(container.querySelector(".account-api-key-value")?.textContent).toBe("abc123");
+        expect(container.querySelector(".settings-copy-value")?.textContent).toBe("abc123");
         const download = container.querySelector<HTMLAnchorElement>(".account-download-zuliprc")!;
         expect(decodeURIComponent(download.href)).toContain("key=abc123");
 
@@ -332,7 +332,7 @@ describe("AccountAndPrivacySection", () => {
         expect(new Headers(regenerate_mock.mock.calls[0]![1]!.headers).get("Authorization")).toBe(
             `Basic ${btoa("iago@zulip.com:abc123")}`,
         );
-        expect(container.querySelector(".account-api-key-value")?.textContent).toBe("def456");
+        expect(container.querySelector(".settings-copy-value")?.textContent).toBe("def456");
     });
 
     it("shows the API key at once without password authentication", async () => {
@@ -342,7 +342,7 @@ describe("AccountAndPrivacySection", () => {
         const {container} = render_account({settings: {realm_password_auth_enabled: false}});
         button(container, "Manage your API key").click();
         await settle();
-        expect(container.querySelector(".account-api-key-value")?.textContent).toBe("abc123");
+        expect(container.querySelector(".settings-copy-value")?.textContent).toBe("abc123");
     });
 
     it("logs out after deactivation", async () => {
