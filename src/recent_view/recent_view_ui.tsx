@@ -11,6 +11,7 @@ import * as z from "zod/mini";
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {folder_filter_name, folder_filter_tooltip} from "../channels/folder_filter.ts";
 import {create_clock} from "../clock.ts";
+import {compose_controller} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
@@ -24,7 +25,7 @@ import {handle_view_keydown, move_grid_focus} from "../views/grid_navigation.ts"
 import {LazyRows} from "../views/lazy_rows.tsx";
 import {use_view_reply_target} from "../views/reply_target.ts";
 import {FolderFilterDropdown, TopicsFilterDropdown} from "../views/view_menu.tsx";
-import {create_kept_value, use_view_position} from "../views/view_position.ts";
+import {create_kept_value, use_first_row_focus, use_view_position} from "../views/view_position.ts";
 import {use_view_arrow_focus, use_view_tab_focus} from "../views/view_tab_focus.ts";
 import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
 
@@ -171,6 +172,12 @@ export function RecentView(): JSX.Element {
     use_view_arrow_focus(() => view);
     use_view_reply_target(state, () => view);
     const position = use_view_position({state, name: () => "recent", search, view: () => view});
+    // After going back to the row that the user was on, if any.
+    use_first_row_focus({
+        ready: () => !is_loading(),
+        is_composing: () => compose_controller(state).is_open(),
+        view: () => view,
+    });
 
     function change_search(value: string): void {
         kept_search.set(state, value);
