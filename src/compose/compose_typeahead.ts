@@ -17,7 +17,7 @@ import {
     get_channel_info,
     subscribed_channels,
 } from "../state/channel_info.ts";
-import {find_users_by_name} from "../state/find_by_name.ts";
+import {is_duplicate_full_name} from "../state/find_by_name.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
@@ -547,13 +547,6 @@ export type Insertion = {
     selection_end: number;
 };
 
-function is_duplicate_full_name(full_name: string, state: ComposeTypeaheadState): boolean {
-    return (
-        find_users_by_name(state, full_name).filter((user) => user.full_name === full_name).length >
-        1
-    );
-}
-
 function mention_text(
     item: PersonItem | GroupItem,
     is_silent: boolean,
@@ -572,7 +565,7 @@ function mention_text(
     const is_dm_recipient =
         context.dm_user_ids?.length === 1 && context.dm_user_ids[0] === user.user_id;
     const silent = is_silent || (is_dm_recipient && !user.is_bot);
-    const duplicate = is_duplicate_full_name(user.full_name, context.state);
+    const duplicate = is_duplicate_full_name(context.state, user.full_name);
     return `${get_mention_syntax(user.full_name, user.user_id, silent, duplicate)} `;
 }
 
