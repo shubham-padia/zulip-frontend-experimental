@@ -134,6 +134,8 @@ export function PhoneBar(props: {
     // The large title of a screen with the tabs, or undefined in a
     // conversation.
     title: string | undefined;
+    // Leaves out the buttons, on a screen without messages.
+    is_only_title: boolean;
     // What a conversation's bar names, unless view_name does.
     narrow: Narrow | undefined;
     view_name: string | undefined;
@@ -166,6 +168,7 @@ export function PhoneBar(props: {
                 {
                     "phone-bar-main": props.title !== undefined,
                     "phone-bar-with-search": shows_search(),
+                    "phone-bar-only-title": props.is_only_title,
                 },
             ]}
         >
@@ -222,7 +225,9 @@ export function PhoneBar(props: {
                 </button>
             </Show>
             <SearchBox narrow={props.search_narrow} />
-            <Show when={props.title !== undefined && props.can_start_message}>
+            <Show
+                when={props.title !== undefined && props.can_start_message && !props.is_only_title}
+            >
                 <button
                     type="button"
                     class="navbar-icon-button"
@@ -237,7 +242,7 @@ export function PhoneBar(props: {
             <Show
                 when={props.title === undefined}
                 fallback={
-                    <Show when={props.user_list}>
+                    <Show when={!props.is_only_title && props.user_list}>
                         {(user_list) => (
                             <button
                                 ref={(element) => {

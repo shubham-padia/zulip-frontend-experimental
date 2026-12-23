@@ -1,0 +1,160 @@
+/* The page of a phone's You tab: cards on the sheet, between the bar
+   and the tabs. */
+.phone-you {
+    position: absolute;
+    z-index: 12;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+    padding: 0 14px 16px;
+    overflow-y: auto;
+    background-color: var(--color-background-behind-cards);
+    border-radius: 16px 16px 0 0;
+    visibility: hidden;
+
+    &:focus {
+        outline: none;
+    }
+}
+
+.phone-you-open {
+    visibility: visible;
+}
+
+.phone-you-header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding-block-start: 13px;
+}
+
+.phone-you-avatar {
+    width: calc(var(--scaled-px) * 48);
+    height: calc(var(--scaled-px) * 48);
+    border-radius: 14px;
+}
+
+.phone-you-header-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.phone-you-name {
+    overflow: hidden;
+    font-size: calc(var(--scaled-px) * 18);
+    font-weight: 600;
+    line-height: calc(24 / 18);
+    letter-spacing: -0.016em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-default);
+}
+
+.phone-you-role {
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: calc(20 / 14);
+}
+
+.phone-you-profile {
+    flex: none;
+    height: max(36px, var(--scaled-px) * 36);
+}
+
+.phone-you-card {
+    flex: none;
+    overflow: hidden;
+    background-color: var(--color-background-dialog);
+    border-radius: 10px;
+    box-shadow: var(--box-shadow-card);
+}
+
+/* The controls load a moment after the page. */
+.phone-you-appearance {
+    min-height: calc(
+        max(42px, var(--scaled-px) * 42) + 24px +
+            max(44px, var(--scaled-px) * 44)
+    );
+}
+
+.phone-you-row {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: max(45px, var(--scaled-px) * 45);
+    padding: 4px 14px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 16);
+    line-height: 1.35;
+    letter-spacing: -0.011em;
+    text-align: start;
+    text-decoration: none;
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+/* The line between rows starts at their text. */
+.phone-you-card:not(.phone-you-card-halves) > * + .phone-you-row::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: calc(28px + var(--scaled-px) * 20) 0;
+    border-top: 1px solid var(--color-line);
+}
+
+.phone-you-row-label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.phone-you-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    color: var(--color-text-muted);
+}
+
+.phone-you-chevron {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-text-muted);
+}
+
+.phone-you-status {
+    display: flex;
+    align-items: center;
+}
+
+.phone-you-clear-status {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-inline-end: 2px;
+}
+
+.phone-you-card-halves {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    > * + * {
+        border-inline-start: 1px solid var(--color-line);
+    }
+}

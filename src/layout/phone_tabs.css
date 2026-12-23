@@ -21,8 +21,7 @@
     visibility: visible;
 }
 
-.phone-tab,
-.phone-tabs .personal-menu-button {
+.phone-tab {
     display: flex;
     flex: 1;
     flex-direction: column;

@@ -20,20 +20,27 @@ export function set_history_entry_shows_all_topics(shows_all_topics: boolean): v
     }
 }
 
-const channels_list_schema = z.object({zulip_channels_list_over: z.string()});
+// The screens of a phone that lie over the view, each under a tab.
+export type PhoneScreen = "channels" | "you";
 
-// Whether a phone showed the list of channels over the view when the
-// user left the entry. The entry names the view, in case a new entry
-// starts with the state of the one before.
-export function history_entry_shows_channels_list(): boolean {
-    const parsed = channels_list_schema.safeParse(window.history.state);
-    return parsed.success && parsed.data.zulip_channels_list_over === window.location.hash;
+const phone_screen_schema = z.object({
+    zulip_phone_screen: z.object({name: z.enum(["channels", "you"]), over: z.string()}),
+});
+
+// The screen that a phone showed over the view when the user left the
+// entry. The entry names the view, in case a new entry starts with the
+// state of the one before.
+export function history_entry_phone_screen(): PhoneScreen | undefined {
+    const parsed = phone_screen_schema.safeParse(window.history.state);
+    return parsed.success && parsed.data.zulip_phone_screen.over === window.location.hash
+        ? parsed.data.zulip_phone_screen.name
+        : undefined;
 }
 
-export function set_history_entry_shows_channels_list(shows_list: boolean): void {
-    if (history_entry_shows_channels_list() !== shows_list) {
+export function set_history_entry_phone_screen(name: PhoneScreen | undefined): void {
+    if (history_entry_phone_screen() !== name) {
         update_history_entry({
-            zulip_channels_list_over: shows_list ? window.location.hash : undefined,
+            zulip_phone_screen: name === undefined ? undefined : {name, over: window.location.hash},
         });
     }
 }

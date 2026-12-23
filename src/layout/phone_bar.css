@@ -88,6 +88,13 @@
     }
 }
 
+/* The search window still opens with its hotkey. */
+.phone-bar-only-title .search-box {
+    .search-box-open-button {
+        display: none;
+    }
+}
+
 .phone-bar-title-button {
     display: block;
     width: 100%;

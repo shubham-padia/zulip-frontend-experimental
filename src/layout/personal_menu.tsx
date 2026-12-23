@@ -34,11 +34,6 @@ import {PersonalAvatar, PersonalStatus, use_personal_account} from "./personal_a
 export function PersonalMenu(props: {
     // Whether to load the controls the menu shares with the settings.
     loads_appearance_controls: boolean;
-    // Shown under the picture, where the button is a tab, and names
-    // the menu there.
-    tab_label?: string;
-    // More items, before the one to log out.
-    children?: JSX.Element;
 }): JSX.Element {
     const {state, actions} = use_app();
     const account = use_personal_account();
@@ -48,16 +43,11 @@ export function PersonalMenu(props: {
     return (
         <>
             <NavbarMenu
-                label={props.tab_label ?? $t({defaultMessage: "Personal menu"})}
+                label={$t({defaultMessage: "Personal menu"})}
                 button_class="personal-menu-button"
                 tooltip_hotkey="G →"
                 menu_class="personal-menu"
-                button={
-                    <>
-                        <PersonalAvatar class="personal-avatar-navbar" />
-                        {props.tab_label}
-                    </>
-                }
+                button={<PersonalAvatar class="personal-avatar-navbar" />}
                 header={
                     <div class="personal-menu-header">
                         <PersonalAvatar class="personal-avatar-large" explains_presence />
@@ -141,7 +131,6 @@ export function PersonalMenu(props: {
                 <Show when={props.loads_appearance_controls}>
                     <AppearanceControls />
                 </Show>
-                {props.children}
                 <PopoverMenuSeparator />
                 <NavbarMenuButton
                     icon={<LogOutIcon class="popover-menu-item-icon" />}

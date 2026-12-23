@@ -1,7 +1,7 @@
 // The tabs at the bottom of a phone's main screens, for a thumb to
 // reach: Inbox, Recent, Channels, which is the left sidebar's content
-// on the whole screen, Mentions, and You, with the personal menu, the
-// settings and help.
+// on the whole screen, Mentions, and You, with what the personal menu
+// has on wide screens, the organization and help.
 
 import "./phone_tabs.css";
 
@@ -10,15 +10,14 @@ import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {GearIcon, HashtagIcon, HelpIcon, navigation_icons} from "../icons.tsx";
+import {HashtagIcon, navigation_icons} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {shared_unread_counts} from "../state/unread_counts.ts";
 
-import {NavbarMenuButton} from "./navbar_menu.tsx";
 import {GearMenu, HelpMenu} from "./navbar_menus.tsx";
-import {PersonalMenu} from "./personal_menu.tsx";
+import {PersonalAvatar} from "./personal_account.tsx";
 
-export type PhoneTab = "inbox" | "recent" | "channels" | "mentions";
+export type PhoneTab = "inbox" | "recent" | "channels" | "mentions" | "you";
 
 function TabCount(props: {count: number}): JSX.Element {
     return (
@@ -69,13 +68,17 @@ export function PhoneTabs(props: {
     loads_appearance_controls: boolean;
     channels_button_ref: (element: HTMLButtonElement) => void;
     on_channels: () => void;
+    you_button_ref: (element: HTMLButtonElement) => void;
+    you_page_id: string;
+    on_you: () => void;
+    // The menus that the You tab's page opens.
+    help_menu_ref: (element: HTMLElement) => void;
+    gear_menu_ref: (element: HTMLElement) => void;
     // For the tab of the view that lies under the list of channels.
     on_view: () => void;
 }): JSX.Element {
     const {state} = use_app();
     const {counts, mentions} = shared_unread_counts(state);
-    let help_menu: HTMLElement | undefined;
-    let gear_menu: HTMLElement | undefined;
     return (
         <nav
             class={["phone-tabs frame-colors", {"phone-tabs-hidden": !props.shown}]}
@@ -129,39 +132,31 @@ export function PhoneTabs(props: {
                     current={props.current === "mentions"}
                     on_open={props.on_view}
                 />
-                <PersonalMenu
-                    loads_appearance_controls={props.loads_appearance_controls}
-                    tab_label={$t({defaultMessage: "You"})}
+                <button
+                    ref={(element) => {
+                        props.you_button_ref(element);
+                    }}
+                    type="button"
+                    class={["phone-tab", {"phone-tab-current": props.current === "you"}]}
+                    aria-expanded={props.current === "you" ? "true" : "false"}
+                    aria-controls={props.you_page_id}
+                    onClick={() => {
+                        props.on_you();
+                    }}
                 >
-                    <NavbarMenuButton
-                        icon={<GearIcon class="popover-menu-item-icon" />}
-                        label={$t({defaultMessage: "Organization"})}
-                        on_click={() => {
-                            gear_menu?.showPopover();
-                        }}
-                    />
-                    <NavbarMenuButton
-                        icon={<HelpIcon class="popover-menu-item-icon" />}
-                        label={$t({defaultMessage: "Help"})}
-                        on_click={() => {
-                            help_menu?.showPopover();
-                        }}
-                    />
-                </PersonalMenu>
+                    <PersonalAvatar class="personal-avatar-navbar" />
+                    {$t({defaultMessage: "You"})}
+                </button>
             </Show>
             {/* A spectator has no personal menu, so both are tabs. */}
             <div class={state.is_spectator ? "phone-tabs-menus" : "phone-tabs-hidden-menus"}>
                 <HelpMenu
                     tab_label={state.is_spectator ? $t({defaultMessage: "Help"}) : undefined}
-                    menu_ref={(element) => {
-                        help_menu = element;
-                    }}
+                    menu_ref={props.help_menu_ref}
                 />
                 <GearMenu
                     tab_label={state.is_spectator ? $t({defaultMessage: "Settings"}) : undefined}
-                    menu_ref={(element) => {
-                        gear_menu = element;
-                    }}
+                    menu_ref={props.gear_menu_ref}
                     loads_appearance_controls={props.loads_appearance_controls}
                 />
             </div>

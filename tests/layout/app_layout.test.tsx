@@ -392,6 +392,36 @@ describe("AppLayout", () => {
         expect(container.querySelector(".phone-bar-name")!.textContent).toBe("Denmark");
     });
 
+    it("shows the page of a phone's You tab, and leaves it", async () => {
+        const {container} = await render_at("#inbox");
+        const tab = [...container.querySelectorAll<HTMLButtonElement>(".phone-tab")].at(-1)!;
+        const page = container.querySelector<HTMLElement>(".phone-you")!;
+        expect(tab.getAttribute("aria-controls")).toBe(page.id);
+        const is_open = (): boolean => {
+            flush();
+            return page.classList.contains("phone-you-open");
+        };
+        expect(is_open()).toBe(false);
+        expect(page.childElementCount).toBe(0);
+
+        tab.click();
+        expect(is_open()).toBe(true);
+        expect(tab.getAttribute("aria-expanded")).toBe("true");
+        expect(document.activeElement).toBe(page);
+        expect(container.querySelector(".phone-bar-large-title")!.textContent).toBe("You");
+        expect(container.querySelector(":scope .phone-bar [aria-label='Users']")).toBeNull();
+        expect(container.querySelector(":scope .phone-bar [aria-label='New message']")).toBeNull();
+
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+        expect(is_open()).toBe(false);
+        expect(document.activeElement).toBe(tab);
+
+        tab.click();
+        expect(is_open()).toBe(true);
+        await go_to("#narrow/channel/9-Denmark");
+        expect(is_open()).toBe(false);
+    });
+
     it("shows a search in place of a phone's title", async () => {
         const {container} = await render_at("#narrow/search/lunch");
         const shows_search = (): boolean => {
@@ -532,12 +562,15 @@ describe("AppLayout", () => {
     it("offers a spectator to log in, without a user list or personal menu", async () => {
         const {container, update, actions} = await render_at("");
         expect(container.querySelector(".navbar-log-in-button")).toBeNull();
-        expect(container.querySelector(".personal-menu-button")).not.toBeNull();
+        const you_tab = (): Element | undefined =>
+            [...container.querySelectorAll(".phone-tab")].find((tab) => tab.textContent === "You");
+        expect(you_tab()).toBeDefined();
         update((draft) => {
             draft.is_spectator = true;
         });
         expect(container.querySelector(".app-right-column")).toBeNull();
-        expect(container.querySelector(".personal-menu-button")).toBeNull();
+        expect(you_tab()).toBeUndefined();
+        expect(container.querySelector(".phone-you")).toBeNull();
         container.querySelector<HTMLButtonElement>(".navbar-log-in-button")!.click();
         expect(actions.calls).toContainEqual(["log_in"]);
     });

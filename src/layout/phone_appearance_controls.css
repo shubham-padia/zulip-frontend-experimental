@@ -1,0 +1,102 @@
+/* The theme, font size and line spacing on a phone's You page. */
+.phone-theme {
+    margin: 8px;
+}
+
+.phone-theme-option {
+    display: flex;
+    flex: auto;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: max(36px, var(--scaled-px) * 36);
+    padding: 0 4px;
+}
+
+.phone-theme-option-selected {
+    color: var(--color-text-segmented-control-selected);
+    background-color: var(--color-background-segmented-control-selected);
+    box-shadow: var(--box-shadow-segmented-control-selected);
+}
+
+.phone-theme-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 17);
+    height: calc(var(--scaled-px) * 17);
+
+    /* The words need the room. */
+    @container app (width < 22em) {
+        display: none;
+    }
+}
+
+.phone-densities {
+    display: flex;
+    gap: 8px;
+    padding: 0 8px 8px;
+}
+
+.phone-density {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: max(44px, var(--scaled-px) * 44);
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+.phone-density-button,
+.phone-density-default {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0;
+    color: var(--color-accent-text);
+    background: none;
+    border: 0;
+    border-radius: 9px;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+
+    &:active:not([aria-disabled="true"]) {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    .info-density-icon {
+        flex: none;
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
+    }
+}
+
+.phone-density-button {
+    flex: none;
+    width: 44px;
+
+    &[aria-disabled="true"] {
+        color: var(--color-text-muted);
+        cursor: default;
+        opacity: 0.6;
+    }
+}
+
+/* Its value, which a tap sets to the default. */
+.phone-density-default {
+    flex: 1;
+    gap: 7px;
+    color: var(--color-text-muted);
+    font: inherit;
+
+    .info-density-value {
+        width: auto;
+        color: var(--color-text-default);
+        font-size: calc(var(--scaled-px) * 16);
+        font-weight: 600;
+    }
+}
