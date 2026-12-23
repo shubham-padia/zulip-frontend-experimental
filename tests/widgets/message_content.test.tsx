@@ -182,8 +182,14 @@ it("lets the poll's author set and change the question", () => {
     type_into(input, "Dinner?");
     press(input, "Enter");
     expect(sent_events(app)).toEqual([{type: "question", question: "Dinner?"}]);
+    const title = (): string | null => app.container.querySelector(".widget-title")!.textContent;
+    expect(title()).toBe("Dinner?");
     receive(app, 11, {type: "question", question: "Dinner?"});
-    expect(app.container.querySelector(".widget-title")!.textContent).toBe("Dinner?");
+    expect(title()).toBe("Dinner?");
+    // Such as from the author's other device.
+    receive(app, 11, {type: "question", question: "Supper?"});
+    expect(title()).toBe("Supper?");
+    receive(app, 11, {type: "question", question: "Dinner?"});
 
     app.container.querySelector<HTMLButtonElement>(".widget-edit-title")!.click();
     const editor = app.container.querySelector<HTMLInputElement>(".widget-title-input")!;
@@ -330,8 +336,11 @@ it("keeps what the user typed when it could not be sent", async () => {
     type_into(find(".widget-title-input"), "Dinner?");
     press(find(".widget-title-input"), "Enter");
     expect(find(".widget-title-input")).toBeNull();
+    expect(find(".widget-title").textContent).toBe("Dinner?");
     await settle();
     expect(find(".widget-title-input").value).toBe("Dinner?");
+    press(find(".widget-title-input"), "Escape");
+    expect(find(".widget-title").textContent).toBe("Lunch?");
     poll_app.dispose();
     document.body.replaceChildren();
 
