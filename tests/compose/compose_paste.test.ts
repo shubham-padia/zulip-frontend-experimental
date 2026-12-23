@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import {describe, expect, it} from "vitest";
+import {beforeAll, describe, expect, it} from "vitest";
 
 import type {PasteContext, PasteConverterContext} from "../../src/compose/compose_paste.ts";
 import {
@@ -11,6 +11,7 @@ import {
     position_inside_code_block,
     try_stream_topic_syntax_text,
 } from "../../src/compose/compose_paste.ts";
+import {load_linkifier_engine} from "../../src/markdown/linkifier_regex.ts";
 import type {NarrowUrlContext} from "../../src/narrow_url.ts";
 
 // As zulip/zulip's web/tests/compose_paste.test.cjs (Apache-2.0).
@@ -688,6 +689,8 @@ describe("paste_handler", () => {
 });
 
 describe("paste_handler reverse linkify", () => {
+    beforeAll(load_linkifier_engine);
+
     const linkifier_context: PasteContext = {
         ...context,
         linkifiers: [

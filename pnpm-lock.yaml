@@ -196,6 +196,9 @@ importers:
       katex:
         specifier: 0.17.0
         version: 0.17.0
+      re2js:
+        specifier: 2.9.0
+        version: 2.9.0
       solid-js:
         specifier: 2.0.6
         version: 2.0.6
@@ -1884,6 +1887,10 @@ packages:
   quote-js-string@0.1.0:
     resolution: {integrity: sha512-Y3NoRtprEEZQD8RfxMCfS0ZTqc4e+i18OrXEXAvpM6TfC/3y+0L5rNbZiSnbBBEkDfFzbpd8o+cE8q3/anjMGA==}
     engines: {node: '>=22'}
+
+  re2js@2.9.0:
+    resolution: {integrity: sha512-rZpqkd4ETP3GrQ5mDLzADr14OleeKdb/40lG84WE8absRfsVLJpWt2ifjtYYeoPqeouIkcxhTlurxIXfR5kR5Q==}
+    engines: {node: '>=20.0.0'}
 
   regexp-tree@0.1.27:
     resolution: {integrity: sha512-iETxpjK6YoRWJG5o6hXLwvjYAoW+FEZn9os0PD/b6AP6xQwsa/Y7lCVgIixBbUPMfhu+i2LtdeAqVTgGlQarfA==}
@@ -3639,6 +3646,8 @@ snapshots:
       hookified: 2.2.0
 
   quote-js-string@0.1.0: {}
+
+  re2js@2.9.0: {}
 
   regexp-tree@0.1.27: {}
 

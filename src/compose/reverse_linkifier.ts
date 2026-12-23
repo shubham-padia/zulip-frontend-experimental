@@ -3,25 +3,21 @@
 // template expands to becomes the linkifier's text for it, such as
 // "#1234" for a link to issue 1234.
 
-import {bounded_linkifier_regex} from "../markdown/linkifier_regex.ts";
+import type {RE2JS} from "re2js";
+
+import {bounded_linkifier_regex, named_groups} from "../markdown/linkifier_regex.ts";
 import type {Linkifier} from "../state/types.ts";
 import type {TemplateValue, UrlTemplate} from "../url_template.ts";
 import {compile_url_template} from "../url_template.ts";
 
 type ReverseLinkifier = {
     // The pattern with the boundaries the server adds around it.
-    regex: RegExp;
+    regex: RE2JS;
     templates: UrlTemplate[];
     reverse_template: string;
 };
 
-const compiled = new WeakMap<readonly Linkifier[], ReverseLinkifier[]>();
-
 function compile(linkifiers: readonly Linkifier[]): ReverseLinkifier[] {
-    const cached = compiled.get(linkifiers);
-    if (cached !== undefined) {
-        return cached;
-    }
     const result: ReverseLinkifier[] = [];
     for (const linkifier of linkifiers) {
         const reverse_template = linkifier.reverse_template;
@@ -46,7 +42,6 @@ function compile(linkifiers: readonly Linkifier[]): ReverseLinkifier[] {
             // A template that does not compile reverses nothing.
         }
     }
-    compiled.set(linkifiers, result);
     return result;
 }
 
@@ -99,18 +94,11 @@ function reverse_linkify_segment(
             }
             // The text must be what the linkifier links, and link
             // back to the same URL.
-            const match = regex.exec(reversed_text);
-            if (match === null) {
+            const matcher = regex.matcher(reversed_text);
+            if (!matcher.find()) {
                 continue;
             }
-            const groups: Record<string, string> = {};
-            const matched_groups = Object.entries(match.groups ?? {});
-            for (const [name, value] of matched_groups) {
-                if (value !== undefined) {
-                    groups[name] = value;
-                }
-            }
-            if (template.expand(groups) !== segment) {
+            if (template.expand(named_groups(matcher)) !== segment) {
                 continue;
             }
             return reversed_text;

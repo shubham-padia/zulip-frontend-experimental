@@ -20,6 +20,7 @@ import {$t} from "../i18n.ts";
 import {SendIcon} from "../icons.tsx";
 import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
+import {use_linkifier_engine} from "../markdown/linkifier_regex.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -187,6 +188,7 @@ export function ComposeBox(props: {
 
     let preview_button: HTMLButtonElement | undefined;
     use_tex_renderer(content);
+    use_linkifier_engine();
     const preview = create_message_preview({
         content,
         channel_id() {

@@ -1,6 +1,6 @@
-import {expect, it} from "vitest";
+import {beforeAll, expect, it} from "vitest";
 
-import {linkifier_regex} from "../../src/markdown/linkifier_regex.ts";
+import {load_linkifier_engine} from "../../src/markdown/linkifier_regex.ts";
 import {get_topic_links} from "../../src/markdown/linkifiers.ts";
 import type {Linkifier} from "../../src/state/types.ts";
 
@@ -17,9 +17,15 @@ const linkifiers: Linkifier[] = [
         pattern: "ZBUG_(?P<id>[0-9]{2,8})",
         url_template: "https://trac2.zulip.net/ticket/{id}",
     },
-    // Not readable without re2.
-    {id: 4, pattern: "(?i)abc", url_template: "https://example.com"},
+    // Not readable by re2.
+    {id: 4, pattern: "a(?=b)c", url_template: "https://example.com"},
 ];
+
+beforeAll(async () => {
+    // The server links topics until the engine has loaded.
+    expect(get_topic_links("#123", linkifiers)).toEqual([]);
+    await load_linkifier_engine();
+});
 
 it("finds the links of a topic", () => {
     const ticket = (id: number): {url: string; text: string} => ({
@@ -49,27 +55,31 @@ it("links overlapping matches once, by the first linkifier", () => {
     ]);
 });
 
-it("reads the escapes of re2", () => {
-    const check = (pattern: string, text: string): string | undefined =>
-        linkifier_regex(pattern)?.exec(text)?.[0];
-    expect(check(String.raw`\_\#\-[\-\w]+\pL`, "x _#--a-é")).toBe("_#--a-é");
-    expect(check(String.raw`\\\d\x{00e9}\.`, String.raw`\5é.`)).toBe(String.raw`\5é.`);
-    // Only without Unicode mode, which this syntax rules out.
-    expect(check(String.raw`a}\_`, "a}_")).toBe("a}_");
-    expect(linkifier_regex(String.raw`a}\pL`)).toBeUndefined();
-    expect(linkifier_regex("a(?i)bc")).toBeUndefined();
+it("reads what only re2 understands", () => {
+    const text_of_link = (pattern: string, topic: string): string | undefined =>
+        get_topic_links(topic, [{id: 1, pattern, url_template: "https://example.com"}])[0]?.text;
+    expect(text_of_link(String.raw`\_\#\-[\-\w]+\pL`, "x _#--a-é")).toBe("_#--a-é");
+    expect(text_of_link(String.raw`\\\d\x{00e9}\.`, String.raw`\5é.`)).toBe(String.raw`\5é.`);
+    expect(text_of_link(String.raw`a}\pL`, "a}é")).toBe("a}é");
+    expect(text_of_link("a(?i)bc", "aBC")).toBe("aBC");
+    expect(text_of_link("(?i)bug-[0-9]+", "debug-9 BUG-7")).toBe("BUG-7");
+    // Not re2's syntax.
+    expect(text_of_link("(?L)foo", "foo")).toBeUndefined();
 });
 
-it("reads the flags that a pattern starts with", () => {
-    const linkifiers = [
-        {id: 1, pattern: "(?i)bug-(?P<id>[0-9]+)", url_template: "https://example.com/{id}"},
-    ];
-    expect(get_topic_links("BUG-7 and Bug-8, debug-9", linkifiers)).toEqual([
-        {url: "https://example.com/7", text: "BUG-7"},
-        {url: "https://example.com/8", text: "Bug-8"},
+it("fills in the named groups that matched", () => {
+    const pattern = "(?P<repo>[a-z]+)?#(?P<id>[0-9]+)";
+    const linkifiers = [{id: 1, pattern, url_template: "https://example.com/{repo}/{id}"}];
+    expect(get_topic_links("web#7 #8", linkifiers)).toEqual([
+        {url: "https://example.com/web/7", text: "web#7"},
+        {url: "https://example.com//8", text: "#8"},
     ]);
-    // Flags that JavaScript lacks.
-    expect(
-        get_topic_links("foo", [{id: 1, pattern: "(?L)foo", url_template: "https://example.com"}]),
-    ).toEqual([]);
+});
+
+// The browser's own regular expressions would take years for this.
+it("does not freeze on text that nearly matches", () => {
+    const linkifiers = [
+        {id: 1, pattern: "(?P<id>([a-z]+-?)+[0-9]+)", url_template: "https://example.com/{id}"},
+    ];
+    expect(get_topic_links("a".repeat(60), linkifiers)).toEqual([]);
 });

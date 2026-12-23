@@ -2,6 +2,7 @@
 
 import {describe, expect, it} from "vitest";
 
+import {load_linkifier_engine} from "../../src/markdown/linkifier_regex.ts";
 import type {LocalEcho} from "../../src/markdown/local_echo.ts";
 import {plain_text_local_echo, render_local_echo} from "../../src/markdown/local_echo.ts";
 import {postprocess_content} from "../../src/rendered_markdown/postprocess_content.ts";
@@ -257,7 +258,7 @@ describe("render_local_echo", () => {
         expect(render("$$x^2$$")).toBeUndefined();
     });
 
-    it("links what the organization's linkifiers match", () => {
+    it("links what the organization's linkifiers match", async () => {
         const state = make_state({
             realm_linkifiers: [
                 {
@@ -274,6 +275,10 @@ describe("render_local_echo", () => {
         });
         const link = (url: string, text: string): string =>
             `<a href="${url}" title="${url}">${text}</a>`;
+        // The server links the text until the engine has loaded.
+        expect(render("This is #1234", state)).toBeUndefined();
+        await load_linkifier_engine();
+
         const ticket = (id: number): string =>
             link(`https://trac.example.com/ticket/${id}`, `#${id}`);
 
@@ -296,7 +301,7 @@ describe("render_local_echo", () => {
 
     it("leaves every message to the server with a linkifier it cannot read", () => {
         const state = make_state({
-            realm_linkifiers: [{id: 1, pattern: "a(?i)bc", url_template: "/"}],
+            realm_linkifiers: [{id: 1, pattern: "a(?=b)c", url_template: "/"}],
         });
         expect(render("hello", state)).toBeUndefined();
     });

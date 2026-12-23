@@ -40,6 +40,7 @@ import {copy_text} from "../copy_text.ts";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CopyIcon} from "../icons.tsx";
+import {use_linkifier_engine} from "../markdown/linkifier_regex.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -172,6 +173,7 @@ export function MessageEditForm(props: {
     });
 
     use_tex_renderer(content);
+    use_linkifier_engine();
     const preview = create_message_preview({
         content,
         channel_id() {
