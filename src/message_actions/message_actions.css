@@ -15,10 +15,6 @@
     border: 1px solid transparent;
     border-radius: 10px;
     pointer-events: none;
-    transition:
-        background-color 180ms,
-        border-color 180ms,
-        box-shadow 180ms;
 
     /* A message without a sender's line keeps its time hidden, so a
        star can have that place. */
@@ -80,18 +76,10 @@
     opacity: 0;
     transform: translateX(calc(4px * var(--inline-direction)));
     transition:
-        opacity 160ms,
-        transform 220ms var(--easing-frosted),
+        opacity 80ms,
+        transform 130ms var(--easing-frosted),
         background-color 150ms,
         color 150ms;
-
-    &:nth-child(2) {
-        transition-delay: 20ms;
-    }
-
-    &:nth-child(3) {
-        transition-delay: 40ms;
-    }
 
     &:hover,
     &[aria-expanded="true"] {
@@ -204,7 +192,7 @@
     cursor: pointer;
     opacity: 0;
     transition:
-        opacity 150ms,
+        opacity 80ms,
         background-color 150ms,
         border-color 150ms;
 
@@ -432,7 +420,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     .message-control,
-    .message-controls,
     .message-add-reaction {
         transition: none;
     }

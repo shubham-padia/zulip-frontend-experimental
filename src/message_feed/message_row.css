@@ -223,7 +223,7 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     user-select: none;
-    transition: opacity 150ms;
+    transition: opacity 80ms;
     text-decoration: none;
 
     &[href]:hover {
