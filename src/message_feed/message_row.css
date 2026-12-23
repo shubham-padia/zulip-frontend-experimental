@@ -7,8 +7,10 @@
     grid-template-areas: "left body";
     column-gap: var(--message-row-column-gap);
 
-    --message-row-padding-top: 1px;
-    --message-row-padding-bottom: 1px;
+    /* As in Zulip, messages of one sender are as far apart as the
+       paragraphs of a message. */
+    --message-row-padding-top: var(--markdown-interelement-space-px);
+    --message-row-padding-bottom: var(--markdown-interelement-space-px);
     --message-row-padding-inline-end: var(--message-row-padding-inline);
     /* The controls float on the row's top edge, off its text. */
     --message-controls-raised-top: calc(var(--scaled-px) * -15);
@@ -18,7 +20,8 @@
         var(--message-row-padding-inline-end);
 
     &.message-row-includes-sender {
-        --message-row-padding-top: 11px;
+        --message-row-padding-top: 8px;
+        --message-controls-raised-top: calc(var(--scaled-px) * -18);
 
         grid-template-areas:
             "left sender"
@@ -55,27 +58,15 @@
 
     /* Room for the color around the text: as much above the picture as
        below the last line, whose letters end above its lower edge. */
-    &:is(.message-row-direct-mention, .message-row-group-mention) {
-        --message-row-padding-top: 5px;
-        --message-row-padding-bottom: 5px;
-
-        &.message-row-includes-sender.message-row-includes-sender {
-            --message-row-padding-top: 9px;
-            --message-row-padding-bottom: 7px;
-        }
+    &:is(
+            .message-row-direct-mention,
+            .message-row-group-mention
+        ).message-row-includes-sender.message-row-includes-sender {
+        --message-row-padding-top: 9px;
+        --message-row-padding-bottom: 7px;
 
         &:not(:first-child) {
             margin-block-start: 4px;
-        }
-    }
-
-    /* Several of them are one area of color. */
-    &:is(.message-row-direct-mention, .message-row-group-mention)
-        + &:is(.message-row-direct-mention, .message-row-group-mention):not(
-            .message-row-includes-sender
-        ) {
-        &:not(:first-child) {
-            margin-block-start: 0;
         }
     }
 
@@ -103,7 +94,7 @@
         content: "";
         position: absolute;
         top: 2px;
-        bottom: calc(var(--message-row-padding-bottom) + 1px);
+        bottom: var(--message-unread-bar-bottom, 2px);
         inset-inline-start: var(
             --message-unread-bar-inline-start,
             calc(var(--message-row-padding-inline) / 3)

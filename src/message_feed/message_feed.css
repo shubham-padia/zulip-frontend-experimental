@@ -35,7 +35,7 @@
 }
 
 .recipient-block-messages {
-    padding-bottom: 14px;
+    padding-bottom: 10px;
 
     .recipient-block-continues > & {
         padding-bottom: 0;
@@ -95,6 +95,7 @@
            reaches the card's edge. */
         > .message-row:last-child {
             --message-row-padding-bottom: 8px;
+            --message-unread-bar-bottom: 9px;
 
             border-end-start-radius: var(--border-radius-message-feed-card);
             border-end-end-radius: var(--border-radius-message-feed-card);
