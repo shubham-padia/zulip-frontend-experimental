@@ -23,8 +23,8 @@
     border-radius: 16px;
 
     .app-icon {
-        width: calc(var(--scaled-px) * 18);
-        height: calc(var(--scaled-px) * 18);
+        width: calc(var(--scaled-px) * 24);
+        height: calc(var(--scaled-px) * 24);
     }
 }
 
