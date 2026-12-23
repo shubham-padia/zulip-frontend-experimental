@@ -1705,6 +1705,18 @@ describe("poll and to-do list buttons", () => {
         );
     });
 
+    it("goes from field to field with Tab, past the handles last", () => {
+        const {container} = mount(topic_narrow);
+        click(container, ".compose-add-poll-button");
+        fill(row_inputs()[0]!, "Soup");
+        const row = dialog()!.querySelector(".compose-widget-row")!;
+        expect([...row.children].map((element) => element.classList[0])).toEqual([
+            "field-input",
+            "icon-button",
+            "row-move-handle",
+        ]);
+    });
+
     it("puts options in another order, with the empty row last", () => {
         const {container} = mount(topic_narrow);
         click(container, ".compose-add-poll-button");
