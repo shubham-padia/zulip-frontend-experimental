@@ -6,20 +6,10 @@
 import {createEffect} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
+import {activity_events} from "../state/activity.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ReloadScheduler} from "../state/reload_scheduler.ts";
 import {schedule_reload} from "../state/reload_scheduler.ts";
-
-// The events that show the user is active, as in reload.ts.
-const ACTIVITY_EVENTS = [
-    "focus",
-    "keydown",
-    "mousedown",
-    "mousemove",
-    "touchmove",
-    "touchstart",
-    "wheel",
-] as const;
 
 export function use_server_reload(): void {
     const {state, connection} = use_app();
@@ -40,13 +30,13 @@ export function use_server_reload(): void {
             const note_activity = (): void => {
                 pending_reload.note_activity();
             };
-            for (const type of ACTIVITY_EVENTS) {
+            for (const type of activity_events) {
                 window.addEventListener(type, note_activity, {passive: true});
             }
             return () => {
                 pending_reload.stop();
                 scheduler = undefined;
-                for (const type of ACTIVITY_EVENTS) {
+                for (const type of activity_events) {
                     window.removeEventListener(type, note_activity);
                 }
             };
