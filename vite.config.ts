@@ -143,7 +143,14 @@ export default defineConfig({
         },
     },
     test: {
-        setupFiles: ["tests/support/solid_diagnostics.ts"],
+        setupFiles: ["tests/support/solid_diagnostics.ts", "tests/support/page_crypto.ts"],
+        // Each test file starts afresh, in a context of its own in a
+        // process that goes on to the next file, which takes less
+        // than half the time of a process for each file.
+        pool: "vmForks",
+        // Node loads these packages' CommonJS files, which fail in
+        // such a context.
+        server: {deps: {inline: [/@zxcvbn-ts/]}},
         coverage: {
             include: ["src/**"],
         },
@@ -157,11 +164,23 @@ export default defineConfig({
                 // Without a page, packages give their code for servers,
                 // where Solid's signals and stores do not update.
                 resolve: {conditions: solid_conditions},
-                ssr: {resolve: {conditions: solid_conditions}},
+                ssr: {resolve: {conditions: solid_conditions, mainFields: ["module", "main"]}},
                 test: {
                     name: "data",
                     include: ["tests/**/*.test.ts"],
+                    exclude: ["tests/tools/**"],
                     environment: "node",
+                },
+            },
+            {
+                // The tools run Node's own programs, such as a build,
+                // which need a process rather than a context.
+                extends: true,
+                test: {
+                    name: "tools",
+                    include: ["tests/tools/**/*.test.ts"],
+                    environment: "node",
+                    pool: "forks",
                 },
             },
             {
