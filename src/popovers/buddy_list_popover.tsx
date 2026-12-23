@@ -7,8 +7,8 @@ import {Show} from "solid-js";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {UserPlusIcon} from "../icons.tsx";
+import {can_invite_users} from "../invite/invite_form.ts";
 import {invite_hash} from "../invite/invite_state.ts";
-import {can_invite_to_organization} from "../right_sidebar/buddy_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {UserListStyle} from "../state/types.ts";
 
@@ -42,7 +42,7 @@ export function BuddyListPopover(props: PopoverFrame): JSX.Element {
                     void report_failure(state, actions.set_user_list_style(style));
                 }}
             />
-            <Show when={can_invite_to_organization(state)}>
+            <Show when={can_invite_users(state)}>
                 <PopoverMenuSeparator />
                 <PopoverMenuItem
                     icon={<UserPlusIcon class="popover-menu-item-icon" />}

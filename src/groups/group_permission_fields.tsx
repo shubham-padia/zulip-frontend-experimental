@@ -5,10 +5,12 @@
 import type {JSX} from "@solidjs/web";
 import {For, createMemo} from "solid-js";
 
+import type {GroupPermissionSettingConfig} from "../api/register.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {$t} from "../i18n.ts";
 import {SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
+import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
@@ -18,7 +20,7 @@ import {
     setting_value_from_selection,
 } from "./browse_groups.ts";
 import {GroupMemberInput} from "./group_member_input.tsx";
-import {group_permission_settings, group_setting_configs} from "./group_permissions.ts";
+import {group_permission_settings} from "./group_permissions.ts";
 
 export function group_setting_label(setting: GroupPermissionSetting): string {
     switch (setting) {
@@ -46,10 +48,10 @@ export type GroupPermissionValues = Record<GroupPermissionSetting, GroupSettingV
 function setting_groups(
     roles: readonly UserGroup[],
     groups: readonly UserGroup[],
-    setting: GroupPermissionSetting,
+    config: GroupPermissionSettingConfig | undefined,
     group_id: number | undefined,
 ): UserGroup[] {
-    const allow_everyone = group_setting_configs[setting].allow_everyone_group;
+    const allow_everyone = config?.allow_everyone_group === true;
     return [
         ...roles.filter((role) => allow_everyone || role.name !== "role:everyone"),
         ...groups.filter((group) => !group.deactivated && group.id !== group_id),
@@ -105,7 +107,12 @@ export function GroupPermissionFields(props: {
                                 on_text_change={(has_text) => {
                                     props.on_text_change(setting, has_text);
                                 }}
-                                groups={setting_groups(roles(), groups(), setting, props.group_id)}
+                                groups={setting_groups(
+                                    roles(),
+                                    groups(),
+                                    get_group_permission_setting_config(setting, "group", state),
+                                    props.group_id,
+                                )}
                                 placeholder={
                                     props.disabled === true
                                         ? $t({defaultMessage: "Nobody"})

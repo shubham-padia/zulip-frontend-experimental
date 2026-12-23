@@ -20,8 +20,8 @@ import {
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
+import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
 
 // The parts of the emails that the address asks the server to keep,
 // in the order the web app lists them.
@@ -69,7 +69,13 @@ export function channel_email_senders(
                 user.is_bot &&
                 user.is_active &&
                 user.bot_owner_id === state.current_user_id &&
-                is_user_in_setting_group(channel.can_send_message_group, user.user_id, state),
+                user_has_permission_for_group_setting(
+                    channel.can_send_message_group,
+                    "can_send_message_group",
+                    "stream",
+                    state,
+                    user.user_id,
+                ),
         )
         .toSorted((a, b) => a.full_name.localeCompare(b.full_name));
     return [

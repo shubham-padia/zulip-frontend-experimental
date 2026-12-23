@@ -165,7 +165,7 @@ export function same_setting_value(a: GroupSettingValue, b: GroupSettingValue): 
 // group.
 export function default_setting_value(
     state: GroupsState,
-    default_group_name: string,
+    default_group_name = "role:nobody",
 ): GroupSettingValue {
     if (default_group_name === "group_creator") {
         return {direct_members: [state.current_user_id], direct_subgroups: []};

@@ -7,7 +7,6 @@
 import "./people_table.css";
 import "./users.css";
 import "../../controls/text_link.css";
-
 import type {JSX} from "@solidjs/web";
 import {
     For,
@@ -21,12 +20,11 @@ import {
 } from "solid-js";
 
 import {error_text} from "../../api/error_text.ts";
-import {group_setting_value_schema} from "../../api/register.ts";
 import {HelpLink} from "../../controls/help_link.tsx";
 import {relative_time_string} from "../../dates.ts";
 import {$t, intl} from "../../i18n.ts";
 import {CheckIcon, PlusIcon, SendIcon, TrashIcon} from "../../icons.tsx";
-import {can_invite_users} from "../../invite/invite_form.ts";
+import {can_invite_users, can_invite_users_by_email} from "../../invite/invite_form.ts";
 import {open_invite_dialog} from "../../invite/invite_state.ts";
 import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
@@ -39,7 +37,6 @@ import {
 import {plain_users} from "../../state/plain_state.ts";
 import {presence_status} from "../../state/presence.ts";
 import type {User} from "../../state/types.ts";
-import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {ROLE_GUEST, ROLE_MEMBER, ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
@@ -55,7 +52,6 @@ import {
     SettingsFilterInput,
     SettingsSelect,
 } from "../settings_controls.tsx";
-import {read_setting} from "../settings_data.ts";
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
@@ -386,14 +382,7 @@ function InvitationList(): JSX.Element {
         void load();
     });
 
-    const can_invite = createMemo(() => {
-        const group = read_setting(
-            state.settings_data,
-            "realm_can_invite_users_group",
-            group_setting_value_schema,
-        );
-        return group === undefined || is_user_in_setting_group(group, state.current_user_id, state);
-    });
+    const can_invite = createMemo(() => can_invite_users_by_email(state));
     const invitee = (invite: Invite): string =>
         invite.is_multiuse ? $t({defaultMessage: "Invite link"}) : invite.email;
     const referrer = (invite: Invite): string =>

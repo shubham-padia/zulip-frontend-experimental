@@ -359,11 +359,6 @@ describe("Channels tab", () => {
             direct_members: [11],
             direct_subgroups: [],
         };
-        state.settings_data = {
-            server_supported_permission_settings: {
-                stream: {can_remove_subscribers_group: {allow_everyone_group: true}},
-            },
-        };
         state.user_subscriptions[8] = {status: "loaded", subscribed: {9: true}};
         await render_profile("#user/8", {state});
         tab("channels");

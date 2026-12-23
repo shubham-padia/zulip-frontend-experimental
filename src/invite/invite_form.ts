@@ -5,7 +5,7 @@ import {can_subscribe_others} from "../channels/channel_permissions.ts";
 import {can_add_members_to_user_group} from "../groups/group_permissions.ts";
 import type {GroupPermissionState} from "../groups/group_permissions.ts";
 import {$t} from "../i18n.ts";
-import {current_user_role, has_group_permission} from "../state/permissions.ts";
+import {current_user_role, user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, UserGroup} from "../state/types.ts";
 import {get_realm_user_groups} from "../state/user_groups.ts";
 import {sorter} from "../typeahead/typeahead.ts";
@@ -20,14 +20,25 @@ import {
 type InviteState = GroupPermissionState & Pick<AppState, "channels" | "unsubscribed_channels">;
 
 export function can_invite_users_by_email(state: GroupPermissionState): boolean {
-    return has_group_permission(state, state.realm.realm_can_invite_users_group);
+    return user_has_permission_for_group_setting(
+        state.realm.realm_can_invite_users_group,
+        "can_invite_users_group",
+        "realm",
+        state,
+    );
 }
 
 export function can_create_multiuse_invite(state: GroupPermissionState): boolean {
-    return has_group_permission(state, state.realm.realm_create_multiuse_invite_group);
+    return user_has_permission_for_group_setting(
+        state.realm.realm_create_multiuse_invite_group,
+        "create_multiuse_invite_group",
+        "realm",
+        state,
+    );
 }
 
-// Whether the gear menu offers to invite users.
+// Whether the user may invite others, by email or with a reusable
+// link.
 export function can_invite_users(state: GroupPermissionState): boolean {
     return can_invite_users_by_email(state) || can_create_multiuse_invite(state);
 }

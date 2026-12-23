@@ -18,8 +18,7 @@ export const HAMLET = 10;
 export const POLONIUS = 13;
 
 export function dev_state(user_id: number, fields: Record<string, unknown> = {}): AppState {
-    const state = build_initial_state(parse_register_response(register_payload));
-    Object.assign(state.settings_data, fields);
+    const state = build_initial_state(parse_register_response({...register_payload, ...fields}));
     return {...state, current_user_id: user_id};
 }
 

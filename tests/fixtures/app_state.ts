@@ -5,6 +5,7 @@ import {default_page_params} from "../../src/api/server_page.ts";
 import type {AppState, NarrowMessages} from "../../src/state/types.ts";
 import {count_unread_topics} from "../../src/state/unread.ts";
 
+import register_payload from "./dev_server/register.json";
 import {make_channel} from "./example_channel.ts";
 import {make_system_group} from "./example_group.ts";
 import {make_user} from "./example_user.ts";
@@ -32,6 +33,8 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_url: "http://localhost:9991",
             realm_default_external_accounts: {github: "https://github.com/%(username)s"},
             zulip_feature_level: 527,
+            server_supported_permission_settings:
+                register_payload.server_supported_permission_settings,
             max_message_length: 10_000,
             max_topic_length: 60,
             max_file_upload_size_mib: 25,
