@@ -481,29 +481,32 @@ export function ChannelFoldersSection(): JSX.Element {
                     has_rows={rows().length > 0}
                     empty_message={$t({defaultMessage: "No channel folders configured."})}
                 >
-                    <For each={rows()}>
+                    <For each={rows()} keyed={(folder) => folder.id}>
                         {(folder) => (
                             <tr
                                 class={[
                                     "settings-table-row",
-                                    {"settings-table-row-dragged": reorder.dragged() === folder.id},
+                                    {
+                                        "settings-table-row-dragged":
+                                            reorder.dragged() === folder().id,
+                                    },
                                 ]}
-                                data-channel-folder-id={folder.id}
-                                {...(can_reorder() ? reorder.row_props(folder.id) : {})}
+                                data-channel-folder-id={folder().id}
+                                {...(can_reorder() ? reorder.row_props(folder().id) : {})}
                             >
                                 <td class="settings-table-cell settings-table-cell-wrap">
                                     <span dir="auto" class="channel-folder-name">
                                         <Show when={can_reorder()}>
                                             <reorder.Handle
-                                                id={folder.id}
+                                                id={folder().id}
                                                 label={$t({defaultMessage: "Move channel folder"})}
                                             />
                                         </Show>
-                                        {folder.name}
+                                        {folder().name}
                                     </span>
                                 </td>
                                 <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
-                                    <FolderDescription folder={folder} />
+                                    <FolderDescription folder={folder()} />
                                 </td>
                                 <td class="settings-table-cell settings-table-actions-cell">
                                     <div class="settings-table-actions">
@@ -516,7 +519,7 @@ export function ChannelFoldersSection(): JSX.Element {
                                                     on_click={() => {
                                                         set_dialog({
                                                             kind: "manage",
-                                                            folder_id: folder.id,
+                                                            folder_id: folder().id,
                                                         });
                                                     }}
                                                 />
@@ -529,7 +532,7 @@ export function ChannelFoldersSection(): JSX.Element {
                                                 on_click={() => {
                                                     set_dialog({
                                                         kind: "manage",
-                                                        folder_id: folder.id,
+                                                        folder_id: folder().id,
                                                     });
                                                 }}
                                             />
@@ -540,7 +543,7 @@ export function ChannelFoldersSection(): JSX.Element {
                                                 on_click={() => {
                                                     set_dialog({
                                                         kind: "delete",
-                                                        folder_id: folder.id,
+                                                        folder_id: folder().id,
                                                     });
                                                 }}
                                             />

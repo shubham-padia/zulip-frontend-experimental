@@ -98,9 +98,12 @@ function ProfileFieldInput(props: {
         void save_status.run(async () => props.save(value));
     };
     const id = createUniqueId();
-    const value = (): string =>
-        read_profile_value(state.settings_data, props.field.id)?.value ?? "";
-    const editable = (): boolean => can_edit_profile_field(state, props.field);
+    // Memos, as a field takes its value again, over what the user is
+    // typing, whenever one of its properties is set.
+    const value = createMemo(
+        () => read_profile_value(state.settings_data, props.field.id)?.value ?? "",
+    );
+    const editable = createMemo(() => can_edit_profile_field(state, props.field));
     const save_text = (text: string): void => {
         save(text === "" ? undefined : text);
     };
@@ -346,14 +349,14 @@ export function ProfileSection(): JSX.Element {
                             save_time_zone({web_suggest_update_timezone: checked});
                         }}
                     />
-                    <For each={fields()}>
+                    <For each={fields()} keyed={(field) => field.id}>
                         {(field) => (
                             <ProfileFieldInput
-                                field={field}
+                                field={field()}
                                 save={async (value) => {
                                     await (value === undefined
-                                        ? clear_profile_field(account, field.id)
-                                        : update_profile_field(account, field.id, value));
+                                        ? clear_profile_field(account, field().id)
+                                        : update_profile_field(account, field().id, value));
                                 }}
                             />
                         )}

@@ -318,6 +318,24 @@ describe("ProfileSection", () => {
         expect(container.querySelector(".image-upload-button")).toBeNull();
     });
 
+    it("keeps what the user is typing when an administrator changes the fields", () => {
+        const app = render_profile();
+        const phone = field_control(app.container, "Phone number");
+        phone.focus();
+        if (phone instanceof HTMLInputElement) {
+            phone.value = "+1 555 0199";
+        }
+        app.update((draft) => {
+            draft.settings_data["custom_profile_fields"] = fields.map((field) => ({
+                ...field,
+                hint: "New hint",
+            }));
+        });
+        expect(app.container.textContent).toContain("New hint");
+        expect(document.activeElement).toBe(phone);
+        expect(phone).toHaveProperty("value", "+1 555 0199");
+    });
+
     it("marks a required field without a value", () => {
         const {container} = render_profile({
             settings: {

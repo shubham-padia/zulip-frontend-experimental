@@ -480,26 +480,29 @@ export function LinkifierSettings(): JSX.Element {
                         : $t({defaultMessage: "No linkifiers configured."})
                 }
             >
-                <For each={rows()}>
+                <For each={rows()} keyed={(linkifier) => linkifier.id}>
                     {(linkifier) => (
                         <tr
                             class={[
                                 "settings-table-row",
-                                {"settings-table-row-dragged": reorder.dragged() === linkifier.id},
+                                {
+                                    "settings-table-row-dragged":
+                                        reorder.dragged() === linkifier().id,
+                                },
                             ]}
-                            data-linkifier-id={linkifier.id}
-                            {...(can_drag() ? reorder.row_props(linkifier.id) : {})}
+                            data-linkifier-id={linkifier().id}
+                            {...(can_drag() ? reorder.row_props(linkifier().id) : {})}
                         >
                             <Show when={has_examples()}>
                                 <td class="settings-table-cell settings-table-cell-truncate linkifier-example-cell">
                                     <span class="linkifier-example-cell-content">
                                         <Show when={can_drag()}>
                                             <reorder.Handle
-                                                id={linkifier.id}
+                                                id={linkifier().id}
                                                 label={$t({defaultMessage: "Move linkifier"})}
                                             />
                                         </Show>
-                                        <LinkifierExample linkifier={linkifier} />
+                                        <LinkifierExample linkifier={linkifier()} />
                                     </span>
                                 </td>
                             </Show>
@@ -507,22 +510,22 @@ export function LinkifierSettings(): JSX.Element {
                                 <span class="linkifier-pattern-content">
                                     <Show when={can_drag() && !has_examples()}>
                                         <reorder.Handle
-                                            id={linkifier.id}
+                                            id={linkifier().id}
                                             label={$t({defaultMessage: "Move linkifier"})}
                                         />
                                     </Show>
-                                    <span class="org-list-monospace">{linkifier.pattern}</span>
+                                    <span class="org-list-monospace">{linkifier().pattern}</span>
                                 </span>
                             </td>
                             <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
-                                <span class="org-list-monospace">{linkifier.url_template}</span>
+                                <span class="org-list-monospace">{linkifier().url_template}</span>
                             </td>
                             <Show when={has_examples()}>
                                 <td class="settings-table-cell linkifier-convert-cell settings-table-cell-wide-only">
                                     <input
                                         type="checkbox"
                                         class="field-checkbox settings-checkbox-input"
-                                        checked={(linkifier.reverse_template ?? "") !== ""}
+                                        checked={(linkifier().reverse_template ?? "") !== ""}
                                         disabled
                                         aria-label={$t({
                                             defaultMessage:
@@ -547,7 +550,7 @@ export function LinkifierSettings(): JSX.Element {
                                             icon={EditIcon}
                                             class="org-list-edit-button"
                                             on_click={() => {
-                                                set_dialog({kind: "edit", linkifier});
+                                                set_dialog({kind: "edit", linkifier: linkifier()});
                                             }}
                                         />
                                         <SettingsIconButton
@@ -555,7 +558,10 @@ export function LinkifierSettings(): JSX.Element {
                                             icon={TrashIcon}
                                             intent="danger"
                                             on_click={() => {
-                                                set_dialog({kind: "delete", linkifier});
+                                                set_dialog({
+                                                    kind: "delete",
+                                                    linkifier: linkifier(),
+                                                });
                                             }}
                                         />
                                     </div>
