@@ -2,6 +2,11 @@
 // people without one. The API doesn't say which is which for other
 // users, so this looks at the pictures themselves.
 
+import {
+    add_generated_pictures,
+    load_generated_pictures,
+} from "../storage/generated_pictures_storage.ts";
+
 const GRAVATAR_ORIGIN = "https://secure.gravatar.com";
 
 // Jdenticon, with which the server generates pictures, writes its name
@@ -12,7 +17,9 @@ const MARK_SEARCH_BYTES = 512;
 export type PictureKind = "uploaded" | "generated";
 
 // A changed picture has another URL.
-const known_kinds = new Map<string, PictureKind>();
+const known_kinds = new Map<string, PictureKind>(
+    load_generated_pictures().map((url) => [url, "generated"]),
+);
 // The same picture often shows in many places at once.
 const pending_kinds = new Map<string, Promise<PictureKind>>();
 
@@ -53,12 +60,29 @@ async function is_generated_picture(url: string): Promise<boolean> {
     }
 }
 
+// Many pictures load at about the same time, so they are saved together.
+const SAVE_DELAY_MS = 1000;
+let unsaved_urls: string[] = [];
+
+function save_generated_picture(url: string): void {
+    if (unsaved_urls.length === 0) {
+        setTimeout(() => {
+            add_generated_pictures(unsaved_urls);
+            unsaved_urls = [];
+        }, SAVE_DELAY_MS);
+    }
+    unsaved_urls.push(url);
+}
+
 async function look_up_picture_kind(url: string): Promise<PictureKind> {
     // A Gravatar that loads is one that the person has.
     const generated = await (is_gravatar(url) ? Promise.resolve(false) : is_generated_picture(url));
     const kind = generated ? "generated" : "uploaded";
     known_kinds.set(url, kind);
     pending_kinds.delete(url);
+    if (generated) {
+        save_generated_picture(url);
+    }
     return kind;
 }
 
