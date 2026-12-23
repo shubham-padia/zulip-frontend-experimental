@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {InfoOverlayDialog} from "../../src/help/info_overlay.tsx";
 import {info_overlay} from "../../src/help/info_overlay_state.ts";
+import {set_language} from "../../src/i18n.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -52,6 +53,20 @@ function selected_tab(dialog: HTMLElement): string | null | undefined {
 }
 
 describe("InfoOverlayDialog", () => {
+    it("names its tabs in a language chosen later", async () => {
+        const {dialog} = render_overlay();
+        const last_tab = (): string | null | undefined =>
+            [...dialog.querySelectorAll('[role="tab"]')].at(-1)?.textContent;
+        expect(last_tab()).toBe("Search filters");
+        try {
+            await set_language("de");
+            flush();
+            expect(last_tab()).toBe("Suchfilter");
+        } finally {
+            await set_language("en");
+        }
+    });
+
     it("opens on the tab asked for, and switches tabs", () => {
         const {app, dialog} = render_overlay();
         const overlay = info_overlay(app.state);
