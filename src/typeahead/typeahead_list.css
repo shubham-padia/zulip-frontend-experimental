@@ -79,7 +79,6 @@
     color: var(--color-text-sidebar-row);
     border-radius: var(--border-radius-popover-menu-item);
     cursor: pointer;
-    transition: background-color 120ms;
 
     &[aria-selected="true"] {
         color: var(--color-text-default);

@@ -149,7 +149,6 @@
     border: 0;
     border-radius: var(--border-radius-popover-menu-item);
     cursor: pointer;
-    transition: background-color 120ms;
 
     &:hover,
     &:focus {

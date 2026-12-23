@@ -16,7 +16,6 @@
     padding-block: var(--message-row-padding-top) 5px;
     padding-inline: 16px calc(24px + (var(--scaled-px) * 12) * 4.9);
     border-radius: var(--border-radius-message);
-    transition: background-color 180ms;
 
     &.message-row-includes-sender {
         --message-row-padding-top: 11px;

@@ -189,7 +189,6 @@
     font-size: calc(var(--scaled-px) * 14);
     line-height: var(--base-line-height-unitless);
     border-bottom: 1px solid var(--color-line);
-    transition: background-color 150ms;
 
     &:hover,
     &:focus-within {

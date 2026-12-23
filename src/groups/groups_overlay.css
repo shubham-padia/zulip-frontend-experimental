@@ -96,7 +96,6 @@
     height: calc(var(--scaled-px) * 16);
     color: var(--color-text-muted);
     opacity: 0;
-    transition: opacity 150ms;
 
     .is-highlighted &,
     .groups-overlay-row:hover & {

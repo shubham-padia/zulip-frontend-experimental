@@ -57,7 +57,6 @@
     border: 0;
     border-radius: var(--border-radius-popover-menu-item);
     cursor: pointer;
-    transition: background-color 120ms;
 
     /* Opening a menu focuses its first item, so that the arrow keys
        work at once; only a keyboard user sees that focus. */

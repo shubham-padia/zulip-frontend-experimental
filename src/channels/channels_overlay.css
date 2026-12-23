@@ -182,7 +182,6 @@
     /* Room for the line below. */
     border-bottom: 1px solid transparent;
     border-radius: var(--border-radius-row);
-    transition: background-color 150ms;
 
     /* A border would curl up at the round corners. */
     &::after {

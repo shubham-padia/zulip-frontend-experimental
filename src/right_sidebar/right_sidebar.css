@@ -200,7 +200,6 @@
     line-height: var(--base-line-height-unitless);
     text-decoration: none;
     border-radius: var(--border-radius-row);
-    transition: background-color 150ms;
 
     /* As tall as a finger needs. */
     @media (hover: none) {

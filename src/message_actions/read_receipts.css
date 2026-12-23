@@ -104,7 +104,6 @@
     border: 0;
     border-radius: var(--border-radius-row);
     cursor: pointer;
-    transition: background-color 150ms;
 
     &:hover,
     &[aria-expanded="true"] {
