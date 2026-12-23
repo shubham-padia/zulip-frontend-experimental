@@ -13,26 +13,24 @@ import {Show, createSignal, flush, onCleanup, onSettled, untrack} from "solid-js
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
-import {format_shortcut} from "../compose/compose_format.ts";
 import {message_length_status} from "../compose/compose_limit.ts";
-import {handle_list_indent_key, handle_newline_key} from "../compose/compose_lists.ts";
-import {paste_context, paste_handler} from "../compose/compose_paste.ts";
+import {paste_context} from "../compose/compose_paste.ts";
 import type {MessageEditor} from "../compose/compose_state.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {
-    handle_page_key,
     has_mac_keyboard,
     replace_in_textarea,
     text_direction,
 } from "../compose/compose_textarea.ts";
-import {contains_folder, folder_upload_error} from "../compose/compose_upload.ts";
 import {message_too_long_text} from "../compose/compose_validate.ts";
 import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
 import {create_uploads} from "../compose/create_uploads.tsx";
-import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
+import {
+    handle_message_field_key,
+    handle_message_field_paste,
+} from "../compose/message_field_events.ts";
 import {create_message_preview} from "../compose/message_preview.tsx";
-import {handle_tab_to_submit} from "../compose/tab_to_submit.ts";
 import {create_textarea_tools} from "../compose/textarea_tools.ts";
 import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
@@ -347,26 +345,15 @@ export function MessageEditForm(props: {
         if (read_only()) {
             return;
         }
-        const format_type = format_shortcut(event, is_mac);
-        if (format_type !== undefined) {
-            event.preventDefault();
-            tools.format(format_type);
-            return;
-        }
-        if (
-            handle_tab_to_submit(event, save_button) ||
-            handle_list_indent_key(event, is_mac) ||
-            handle_page_key(event) ||
-            event.key !== "Enter"
-        ) {
-            return;
-        }
-        if (should_enter_send(event, state.user_settings.enter_sends)) {
-            event.preventDefault();
-            void save();
-        } else {
-            handle_newline_key(event);
-        }
+        handle_message_field_key(event, {
+            is_mac,
+            enter_sends: state.user_settings.enter_sends,
+            submit_button: save_button,
+            format: tools.format,
+            submit() {
+                void save();
+            },
+        });
     }
 
     return (
@@ -406,11 +393,7 @@ export function MessageEditForm(props: {
                     return;
                 }
                 event.preventDefault();
-                if (contains_folder(transfer.items)) {
-                    props.message_actions.show_notice(folder_upload_error());
-                    return;
-                }
-                uploads.upload_files([...transfer.files]);
+                uploads.upload_dropped(transfer);
             }}
         >
             {long_paste.view()}
@@ -454,13 +437,7 @@ export function MessageEditForm(props: {
                         typeahead.on_blur();
                     }}
                     onPaste={(event) => {
-                        long_paste.on_paste(event, event.currentTarget);
-                        paste_handler(event, event.currentTarget, paste_context(state));
-                        const files = event.clipboardData?.files;
-                        if (!read_only() && files !== undefined && files.length > 0) {
-                            event.preventDefault();
-                            uploads.upload_files([...files]);
-                        }
+                        handle_message_field_paste(event, {state, banner: long_paste, uploads});
                     }}
                     onKeyDown={on_textarea_keydown}
                 />
