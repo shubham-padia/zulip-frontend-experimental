@@ -37,11 +37,19 @@ export function PollWidget(props: {
     // Whether the field for a new option is open.
     const [adding, set_adding] = createSignal(false);
     let option_input: HTMLInputElement | undefined;
+    let start_adding_button: HTMLButtonElement | undefined;
 
     function start_adding(): void {
         set_adding(true);
         flush();
         option_input?.focus();
+    }
+
+    function stop_adding(): void {
+        set_new_option("");
+        set_adding(false);
+        flush();
+        start_adding_button?.focus();
     }
 
     // The first few, whose pictures show.
@@ -148,7 +156,14 @@ export function PollWidget(props: {
                     )}
                 </span>
                 <Show when={!adding()}>
-                    <button type="button" class="poll-start-adding" onClick={start_adding}>
+                    <button
+                        ref={(element) => {
+                            start_adding_button = element;
+                        }}
+                        type="button"
+                        class="poll-start-adding"
+                        onClick={start_adding}
+                    >
                         <PlusIcon class="app-icon" />
                         {$t({defaultMessage: "Add option"})}
                     </button>
@@ -174,8 +189,7 @@ export function PollWidget(props: {
                                 event.preventDefault();
                                 add_option();
                             } else if (event.key === "Escape") {
-                                set_new_option("");
-                                set_adding(false);
+                                stop_adding();
                             }
                         }}
                     />

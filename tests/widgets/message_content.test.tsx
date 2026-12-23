@@ -150,10 +150,12 @@ it("adds poll options, but not duplicates", () => {
     expect(sent_events(app)).toEqual([{type: "new_option", idx: 4, option: "Salad"}]);
     expect(input.value).toBe("");
 
-    // Escape closes the field, without the option in it.
+    // Escape closes the field, without the option in it, and gives the
+    // focus back.
     type_into(input, "Curry");
     press(input, "Escape");
     expect(app.container.querySelector(".poll-new-option")).toBeNull();
+    expect(document.activeElement).toBe(app.container.querySelector(".poll-start-adding"));
     expect(sent_events(app)).toHaveLength(1);
     app.dispose();
 });
