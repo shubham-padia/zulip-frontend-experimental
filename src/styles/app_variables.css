@@ -85,6 +85,8 @@
     --border-radius-sheet: 8px;
     --border-radius-row: 6px;
     --border-radius-message: 6px;
+    /* Pictures of people, small ones outside the messages. */
+    --border-radius-avatar-small: 27%;
     --border-radius-field: 6px;
     --border-radius-button: 6px;
     --border-radius-popover-menu: 8px;

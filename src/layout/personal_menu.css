@@ -7,7 +7,7 @@
     padding: 0;
     background: none;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--border-radius-avatar-small);
     cursor: pointer;
     transition: transform 150ms;
 
@@ -33,7 +33,7 @@
 .personal-avatar-navbar {
     width: calc(var(--scaled-px) * 26);
     height: calc(var(--scaled-px) * 26);
-    border-radius: 50%;
+    border-radius: var(--border-radius-avatar-small);
 }
 
 .personal-avatar-large {
