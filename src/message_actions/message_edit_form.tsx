@@ -37,6 +37,7 @@ import {create_textarea_tools} from "../compose/textarea_tools.ts";
 import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {copy_text} from "../copy_text.ts";
+import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CopyIcon} from "../icons.tsx";
@@ -131,7 +132,7 @@ export function MessageEditForm(props: {
                 set_original(raw);
                 set_content_signal(typed?.content ?? raw);
                 queueMicrotask(() => {
-                    show_text(take_focus);
+                    show_text(take_focus && document.activeElement === textarea);
                 });
             } catch (error_) {
                 if (current) {
@@ -242,9 +243,17 @@ export function MessageEditForm(props: {
 
     function cancel(): void {
         const message_actions = props.message_actions;
+        // On a slow connection, the user may be writing elsewhere by the
+        // time that the edit is saved.
+        const is_user_elsewhere =
+            is_typing_target(document.activeElement) &&
+            textarea?.form?.contains(document.activeElement) !== true;
         message_actions.stop_edit(props.message_id);
         // The message's controls come back with the form gone.
         flush();
+        if (is_user_elsewhere) {
+            return;
+        }
         const button = document.querySelector<HTMLElement>(
             `.message-row[data-message-id="${CSS.escape(String(props.message_id))}"] .message-control-menu`,
         );

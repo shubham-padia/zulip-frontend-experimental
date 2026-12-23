@@ -78,6 +78,55 @@ function options(): string[] {
     );
 }
 
+describe("on a slow connection, while the user writes elsewhere", () => {
+    // Another field, such as the compose box, that the user goes to.
+    function go_elsewhere(app: RenderedApp): HTMLInputElement {
+        const elsewhere = document.createElement("input");
+        app.container.append(elsewhere);
+        elsewhere.focus();
+        return elsewhere;
+    }
+
+    it("does not take the focus once the message has loaded", async () => {
+        const loaded = Promise.withResolvers<string>();
+        const app = render_with_app(() => <MessageFeed narrow={narrow} />, {
+            state: make_state(),
+            actions: {get_raw_content: async () => loaded.promise},
+        });
+        await settle();
+        control(app, 2, "edit").click();
+        await settle();
+        const field = row(app, 2).querySelector(".message-edit-textarea");
+        expect(document.activeElement).toBe(field);
+        const elsewhere = go_elsewhere(app);
+        loaded.resolve("Raw");
+        await settle();
+        expect(field).toHaveProperty("value", "Raw");
+        expect(document.activeElement).toBe(elsewhere);
+        app.dispose();
+    });
+
+    it("does not take the focus once the edit is saved", async () => {
+        const saved = Promise.withResolvers<[]>();
+        const app = render_with_app(() => <MessageFeed narrow={narrow} />, {
+            state: make_state(),
+            actions: {edit_message: async () => saved.promise},
+        });
+        await settle();
+        control(app, 2, "edit").click();
+        await settle();
+        type(row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!, "Edited");
+        row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.click();
+        await settle();
+        const elsewhere = go_elsewhere(app);
+        saved.resolve([]);
+        await settle();
+        expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
+        expect(document.activeElement).toBe(elsewhere);
+        app.dispose();
+    });
+});
+
 describe("quoting while editing", () => {
     it("quotes into the field that the user wrote in last, until its form closes", async () => {
         const {app, field} = await open_editor();
@@ -628,6 +677,21 @@ describe("local echo of an edit", () => {
         flush();
         expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
         expect(row(app, 2).querySelector(".message-body")!.textContent).toBe("Me");
+        app.dispose();
+    });
+
+    it("opens the form again without the focus while the user writes elsewhere", async () => {
+        const edits = echoing_edits();
+        const {app} = await edit(edits);
+        const elsewhere = document.createElement("input");
+        app.container.append(elsewhere);
+        elsewhere.focus();
+        await edits.finish(new Error("No answer"));
+        expect(row(app, 2).querySelector(".message-edit-textarea")).toHaveProperty(
+            "value",
+            "Edited",
+        );
+        expect(document.activeElement).toBe(elsewhere);
         app.dispose();
     });
 });
