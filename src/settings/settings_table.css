@@ -167,7 +167,15 @@ span.settings-icon-button {
         background-color: var(--color-background-dialog);
         box-shadow: inset 0 -1px 0 var(--color-line);
 
-        &:not(:has(.settings-table-sort-button)) {
+        /* Nor is there a choice with a single one. */
+        &:not(
+            :has(
+                .settings-table-header-cell
+                    ~ .settings-table-header-cell
+                    .settings-table-sort-button,
+                .settings-table-sort-button + .settings-table-sort-button
+            )
+        ) {
             display: none;
         }
 
