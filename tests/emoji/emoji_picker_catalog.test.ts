@@ -55,33 +55,33 @@ describe("get_picker_sections", () => {
 });
 
 describe("get_next_emoji_position", () => {
-    const sizes = [8, 12, 3];
+    const sizes = [10, 16, 3];
 
     it("moves within a section", () => {
         expect(get_next_emoji_position(sizes, {section: 0, index: 0}, 1)).toEqual({
             section: 0,
             index: 1,
         });
-        expect(get_next_emoji_position(sizes, {section: 0, index: 1}, 6)).toEqual({
+        expect(get_next_emoji_position(sizes, {section: 0, index: 1}, 8)).toEqual({
             section: 0,
-            index: 7,
+            index: 9,
         });
-        expect(get_next_emoji_position(sizes, {section: 1, index: 7}, -6)).toEqual({
+        expect(get_next_emoji_position(sizes, {section: 1, index: 9}, -8)).toEqual({
             section: 1,
             index: 1,
         });
     });
 
     it("moves into the next section, keeping the column by rows", () => {
-        expect(get_next_emoji_position(sizes, {section: 0, index: 7}, 1)).toEqual({
+        expect(get_next_emoji_position(sizes, {section: 0, index: 9}, 1)).toEqual({
             section: 1,
             index: 0,
         });
-        expect(get_next_emoji_position(sizes, {section: 0, index: 3}, 6)).toEqual({
+        expect(get_next_emoji_position(sizes, {section: 0, index: 3}, 8)).toEqual({
             section: 1,
             index: 3,
         });
-        expect(get_next_emoji_position(sizes, {section: 1, index: 11}, 6)).toEqual({
+        expect(get_next_emoji_position(sizes, {section: 1, index: 15}, 8)).toEqual({
             section: 2,
             index: 2,
         });
@@ -90,19 +90,19 @@ describe("get_next_emoji_position", () => {
     it("moves into the previous section's last row", () => {
         expect(get_next_emoji_position(sizes, {section: 1, index: 0}, -1)).toEqual({
             section: 0,
-            index: 7,
+            index: 9,
         });
-        expect(get_next_emoji_position(sizes, {section: 1, index: 1}, -6)).toEqual({
+        expect(get_next_emoji_position(sizes, {section: 1, index: 1}, -8)).toEqual({
             section: 0,
-            index: 7,
+            index: 9,
         });
-        expect(get_next_emoji_position(sizes, {section: 1, index: 4}, -6)).toEqual({
+        expect(get_next_emoji_position(sizes, {section: 1, index: 4}, -8)).toEqual({
             section: 0,
             index: 4,
         });
-        expect(get_next_emoji_position(sizes, {section: 2, index: 2}, -6)).toEqual({
+        expect(get_next_emoji_position(sizes, {section: 2, index: 2}, -8)).toEqual({
             section: 1,
-            index: 8,
+            index: 10,
         });
     });
 
