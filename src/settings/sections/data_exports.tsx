@@ -245,7 +245,6 @@ export function DataExportsSection(): JSX.Element {
                             </>
                         }
                     >
-                        <SettingsListHeader title={$t({defaultMessage: "Data exports"})} />
                         <SettingsTable
                             label={$t({defaultMessage: "Data exports"})}
                             columns={[

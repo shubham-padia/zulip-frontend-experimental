@@ -17,7 +17,7 @@
 .settings-page {
     position: relative;
     display: grid;
-    grid-template-columns: calc(var(--scaled-px) * 236) minmax(0, 1fr);
+    grid-template-columns: calc(var(--scaled-px) * 264) minmax(0, 1fr);
     /* With small text, the tables still need room for their icons and
        checkboxes. */
     width: min(max(860px, var(--scaled-px) * 960), 100vw - 40px);
