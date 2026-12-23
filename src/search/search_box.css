@@ -195,6 +195,13 @@
     font-style: italic;
 }
 
+/* Centered on the capitals of the name, without lifting its line off
+   the operator's. */
+.search-pill-user .typeahead-item-status-emoji {
+    font-size: 0.9em;
+    vertical-align: -0.15em;
+}
+
 .search-pill-user {
     display: inline-flex;
     align-items: center;
