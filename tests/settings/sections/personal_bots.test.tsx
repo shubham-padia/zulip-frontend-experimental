@@ -160,17 +160,17 @@ function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: numbe
 }
 
 function bot_names(container: HTMLElement): string[] {
-    return [
-        ...container.querySelectorAll(":scope .settings-bots-name-column .settings-user-pill"),
-    ].map((name) => name.textContent);
+    return [...container.querySelectorAll(":scope .person-cell .settings-user-pill")].map(
+        (name) => name.textContent,
+    );
 }
 
 describe("PersonalBotsSection", () => {
     it("lists the user's bots, or all, active or deactivated", async () => {
         const {container} = render_section();
         expect(bot_names(container)).toEqual(["Alpha hook", "Zed bot"]);
-        expect(cell_texts(container, 4)).toEqual(["Iago", "Iago"]);
-        expect(cell_texts(container, 5)).toEqual(["Outgoing webhook", "Generic bot"]);
+        expect(cell_texts(container, 3)).toEqual(["Iago", "Iago"]);
+        expect(cell_texts(container, 4)).toEqual(["Outgoing webhook", "Generic bot"]);
         expect(container.querySelector("table")!.getAttribute("aria-label")).toBe("Your bots");
 
         await choose_tab(container, "All bots");
@@ -183,9 +183,9 @@ describe("PersonalBotsSection", () => {
         ).toHaveLength(0);
 
         click(container.querySelectorAll<HTMLButtonElement>(":scope th button")[3]!);
-        expect(cell_texts(container, 4)).toEqual(["Iago", "Iago", "King Hamlet"]);
+        expect(cell_texts(container, 3)).toEqual(["Iago", "Iago", "King Hamlet"]);
         click(container.querySelectorAll<HTMLButtonElement>(":scope th button")[4]!);
-        expect(cell_texts(container, 5)).toEqual([
+        expect(cell_texts(container, 4)).toEqual([
             "Generic bot",
             "Incoming webhook",
             "Outgoing webhook",

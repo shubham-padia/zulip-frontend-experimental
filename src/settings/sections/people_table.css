@@ -76,3 +76,98 @@
     gap: 2px;
     align-items: center;
 }
+
+/* A row of a person or a bot: a large picture beside the name, over the email. */
+.settings-table:has(.person-cell) {
+    --lazy-row-height: calc(var(--scaled-px) * 46);
+}
+
+@container app (width >= 38.4em) {
+    .settings-table-row:has(> .person-cell) > .settings-table-cell {
+        height: calc(var(--scaled-px) * 46);
+        padding-block: 4px;
+    }
+}
+
+.person-cell {
+    width: 100%;
+}
+
+.settings-table-header-cell.person-cell,
+.settings-table-cell.person-cell {
+    padding-inline-start: calc(26px + var(--scaled-px) * 32);
+}
+
+.settings-table-header-cell.person-cell
+    > .settings-table-sort-button
+    + .settings-table-sort-button {
+    margin-inline-start: 14px;
+}
+
+/* The long names and emails give way to the other columns. */
+.settings-table-row > .person-cell {
+    position: relative;
+    max-width: 0;
+
+    & .settings-user-pill {
+        display: flex;
+        line-height: calc(19 / 14);
+    }
+
+    & .settings-user-pill-avatar {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 12px;
+        width: calc(var(--scaled-px) * 32);
+        height: calc(var(--scaled-px) * 32);
+        margin-block: auto;
+        border-radius: calc(var(--scaled-px) * 9);
+    }
+
+    & .settings-user-pill-name {
+        font-weight: 500;
+    }
+}
+
+/* The line between rows starts at the names. */
+.settings-table-row + .settings-table-row > .person-cell {
+    border-top: 0;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: calc(26px + var(--scaled-px) * 32) 0;
+        border-top: 1px solid var(--color-line);
+    }
+}
+
+.person-email {
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: calc(17 / 13);
+    /* An address reads left to right in every language, and stays
+       under the name. */
+    /* Chrome and Safari know match-parent only by this name. */
+    /* stylelint-disable-next-line declaration-property-value-no-unknown */
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@container app (width < 38.4em) {
+    .settings-table-row:has(> .person-cell) {
+        padding-inline-start: calc(26px + var(--scaled-px) * 32);
+    }
+
+    .settings-table-row > .person-cell:nth-child(n) {
+        position: static;
+        padding: 0;
+    }
+
+    .settings-table-row + .settings-table-row > .person-cell::before {
+        content: none;
+    }
+}

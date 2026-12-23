@@ -131,14 +131,15 @@ export function BotRow(props: {
     const {state} = use_app();
     return (
         <tr class={["settings-table-row", {"settings-bot-row-inactive": !props.bot.is_active}]}>
-            <td class="settings-table-cell settings-table-cell-truncate settings-bots-name-column">
+            <td class="settings-table-cell person-cell">
                 <SettingsUserPill user_id={props.bot.user_id} />
-                <div class="settings-bots-email-line">{props.bot.email}</div>
+                <div dir="ltr" class="person-email">
+                    {props.bot.email}
+                </div>
             </td>
-            <td class="settings-table-cell settings-table-cell-truncate settings-table-cell-muted settings-bots-email-column settings-table-cell-wide-only">
-                {props.bot.email}
+            <td class="settings-table-cell settings-bots-role-column">
+                {role_name(props.bot.role)}
             </td>
-            <td class="settings-table-cell">{role_name(props.bot.role)}</td>
             <td class="settings-table-cell settings-table-cell-truncate settings-bots-owner-column">
                 <Show
                     when={bot_owner(state, props.bot)}

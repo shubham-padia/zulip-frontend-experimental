@@ -188,7 +188,7 @@ describe("UsersSection", () => {
         const container = rendered.container;
         const button = [
             ...container.querySelectorAll<HTMLButtonElement>(
-                ":scope .user-name-column .settings-table-sort-button",
+                ":scope .person-cell .settings-table-sort-button",
             ),
         ][1]!;
         expect(button.textContent).toBe("Email");
