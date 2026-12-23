@@ -23,7 +23,7 @@ test("a poll shows votes from the user and from others live", async ({page, me, 
     await pizza.click();
     const my_vote = poll.getByRole("button", {name: "1 vote for Pizza"});
     await expect(my_vote).toHaveAttribute("aria-pressed", "true");
-    await expect(poll.locator(".poll-voters")).toHaveText(`(${me.full_name})`);
+    await expect(my_vote).toHaveAccessibleDescription(me.full_name);
 
     // Othello's vote arrives as an event.
     await send_widget_event(othello, message_id, {type: "vote", key: "canned,1", vote: 1});
@@ -32,6 +32,7 @@ test("a poll shows votes from the user and from others live", async ({page, me, 
         "false",
     );
 
+    await poll.getByRole("button", {name: "Add option"}).click();
     await poll.getByRole("textbox", {name: "New option"}).fill("Soup");
     await poll.getByRole("button", {name: "Add option"}).click();
     await expect(poll.getByRole("button", {name: "0 votes for Soup"})).toBeVisible();
