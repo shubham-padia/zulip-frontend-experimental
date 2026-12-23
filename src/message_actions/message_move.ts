@@ -12,6 +12,7 @@ import {
     is_empty_topic_only_channel,
 } from "../state/topics_policy.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
+import {lower_same} from "../util.ts";
 
 export type PropagateMode = MessageMove["propagate_mode"];
 
@@ -21,10 +22,7 @@ export type MessagePlacement = "first" | "intermediate" | "last";
 export type TopicRef = {stream_id: number; topic: string};
 
 function same_topic(message: ChannelMessage, topic: TopicRef): boolean {
-    return (
-        message.stream_id === topic.stream_id &&
-        message.topic.toLowerCase() === topic.topic.toLowerCase()
-    );
+    return message.stream_id === topic.stream_id && lower_same(message.topic, topic.topic);
 }
 
 // As the web app's get_message_placement_in_conversation, from the
@@ -242,7 +240,7 @@ export function merges_topics(options: {
     if (options.mode === "change_one") {
         return false;
     }
-    if (options.new_topic.toLowerCase() === options.old_topic.trim().toLowerCase()) {
+    if (lower_same(options.new_topic, options.old_topic.trim())) {
         return false;
     }
     return includes_topic(options.channel_topics, options.new_topic);

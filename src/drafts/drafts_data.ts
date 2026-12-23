@@ -8,6 +8,7 @@ import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {is_valid_user_id} from "../people.ts";
 import type {AppState} from "../state/types.ts";
+import {lower_same} from "../util.ts";
 
 // The drafts view's hash, as Zulip's.
 export const drafts_hash = "#drafts";
@@ -48,8 +49,7 @@ export function is_draft_in_conversation(draft: Draft, conversation: DraftsConve
         return (
             draft.kind === "channel" &&
             draft.channel_id === conversation.channel_id &&
-            (conversation.topic === undefined ||
-                draft.topic.toLowerCase() === conversation.topic.toLowerCase())
+            (conversation.topic === undefined || lower_same(draft.topic, conversation.topic))
         );
     }
     if (draft.kind !== "dm") {

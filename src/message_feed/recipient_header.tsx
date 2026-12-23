@@ -21,6 +21,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo, ChannelMessage, Message} from "../state/types.ts";
 import {ResolvedTopicCheck, TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
+import {lower_same} from "../util.ts";
 
 import {ConversationPeople} from "./conversation_people.tsx";
 import {DirectMessageHeader} from "./direct_message_header.tsx";
@@ -29,6 +30,7 @@ import {open_next_feed_at_shown_message} from "./opening_place.ts";
 import {TopicControls} from "./topic_controls.tsx";
 import type {TopicEdit, TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
+
 import "./recipient_header.css";
 
 type HeaderProps = {
@@ -139,7 +141,7 @@ function ChannelHeader(
         const in_conversation =
             selected?.type === "stream" &&
             selected.stream_id === props.message.stream_id &&
-            selected.topic.toLowerCase() === props.message.topic.toLowerCase();
+            lower_same(selected.topic, props.message.topic);
         open_next_feed_at_shown_message(
             {state, actions},
             topic_narrow(),

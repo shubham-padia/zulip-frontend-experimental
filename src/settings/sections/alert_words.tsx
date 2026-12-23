@@ -14,6 +14,7 @@ import {$t} from "../../i18n.ts";
 import {PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
+import {lower_same} from "../../util.ts";
 import {add_alert_words, remove_alert_words} from "../api/personal_lists.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
@@ -43,9 +44,7 @@ function AddAlertWordDialog(props: {words: readonly string[]; on_close: () => vo
             on_submit={async () => {
                 const trimmed = word().trim();
                 // Alert words are not case sensitive.
-                if (
-                    props.words.some((existing) => existing.toLowerCase() === trimmed.toLowerCase())
-                ) {
+                if (props.words.some((existing) => lower_same(existing, trimmed))) {
                     throw new UserError($t({defaultMessage: "Alert word already exists!"}));
                 }
                 await add_alert_words(account, [trimmed]);

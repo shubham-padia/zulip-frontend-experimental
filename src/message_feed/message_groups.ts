@@ -8,6 +8,7 @@
 // conversation is cut into several blocks, which look like one.
 
 import type {Message} from "../state/types.ts";
+import {lower_same} from "../util.ts";
 
 // What the user did between two messages of a channel.
 export type SubscriptionChange = "subscribed" | "unsubscribed";
@@ -63,7 +64,7 @@ function is_block_cut(message: Message): boolean {
 export function same_recipient(a: Message, b: Message): boolean {
     if (a.type === "stream" && b.type === "stream") {
         // Topics are case-insensitive.
-        return a.stream_id === b.stream_id && a.topic.toLowerCase() === b.topic.toLowerCase();
+        return a.stream_id === b.stream_id && lower_same(a.topic, b.topic);
     }
     if (a.type === "private" && b.type === "private") {
         return a.recipient_ids.join(",") === b.recipient_ids.join(",");

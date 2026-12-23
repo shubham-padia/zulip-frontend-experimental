@@ -10,6 +10,7 @@ import type {Narrow} from "../narrow_url.ts";
 import type {MessagesMoved} from "../state/message_moves.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState} from "../state/types.ts";
+import {lower_same} from "../util.ts";
 
 function narrow_in_topic(narrow: Narrow, to: MessagesMoved["to"]): Narrow {
     if (narrow.kind !== "filter") {
@@ -39,7 +40,8 @@ export function view_after_move(
     if (
         move.propagate_mode === "change_one" ||
         channel_id !== move.from.stream_id ||
-        topic?.toLowerCase() !== move.from.topic.toLowerCase() ||
+        topic === undefined ||
+        !lower_same(topic, move.from.topic) ||
         selected_id === undefined ||
         !move.message_ids.includes(selected_id)
     ) {

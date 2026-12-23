@@ -6,6 +6,7 @@ import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
+import {lower_same} from "../util.ts";
 
 // Where the message in the compose box goes. The user edits it in
 // the compose box, independently of the narrow.
@@ -93,7 +94,7 @@ function same_user_ids(a: readonly number[], b: readonly number[]): boolean {
 // direct message recipients in any order.
 export function same_recipient(a: ComposeRecipient, b: ComposeRecipient): boolean {
     if (a.kind === "channel" && b.kind === "channel") {
-        return a.channel_id === b.channel_id && a.topic.toLowerCase() === b.topic.toLowerCase();
+        return a.channel_id === b.channel_id && lower_same(a.topic, b.topic);
     }
     if (a.kind === "dm" && b.kind === "dm") {
         return same_user_ids(a.user_ids, b.user_ids);
