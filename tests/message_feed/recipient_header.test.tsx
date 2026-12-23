@@ -107,6 +107,32 @@ it("shows who writes in a topic in its title, the last one first", () => {
     expect(pictures.dataset["tooltip"]).toBe(`${second!.full_name} and ${first!.full_name}`);
 });
 
+it("leaves bots out of who writes in a topic, as the user list does", () => {
+    const narrow: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const state = make_app_state();
+    const [person, bot] = Object.values(state.users);
+    state.users[bot!.user_id] = {...bot!, is_bot: true};
+    const messages = [person!, bot!].map((sender, index) =>
+        make_channel_message({
+            id: index + 1,
+            stream_id: 9,
+            topic: "lunch",
+            sender_id: sender.user_id,
+        }),
+    );
+    for (const message of messages) {
+        state.messages[message.id] = message;
+    }
+    state.narrows["topic:9:lunch"] = make_narrow_messages({message_ids: [1, 2]});
+    const {container} = render_with_app(
+        () => <RecipientHeader message={messages[0]!} narrow={narrow} is_title={true} />,
+        {state},
+    );
+    expect(container.querySelector(".conversation-people-count")!.textContent).toBe(
+        "1 participant",
+    );
+});
+
 it("links the channel to its list of topics when the setting says so", () => {
     const state = make_app_state();
     state.user_settings.web_channel_default_view = "list_of_topics";
