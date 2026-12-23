@@ -3,7 +3,18 @@
 // message, as in zulip/zulip's send_later_popover.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createSignal, createUniqueId, flush, onSettled} from "solid-js";
+import {
+    For,
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    flush,
+    onSettled,
+} from "solid-js";
 
 import {shown_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {drafts_hash} from "../drafts/drafts_data.ts";
@@ -25,6 +36,8 @@ import {
 } from "../scheduled_messages/scheduled_messages_data.ts";
 
 import "./compose_send_menu.css";
+
+const TIMES_UPDATE_INTERVAL_MS = 60 * 1000;
 
 // The menu's schedule items, for a compose box that can schedule.
 export type SendMenuSchedule = {
@@ -54,8 +67,14 @@ export function EnterSendsMenu(props: {
     const menu_id = createUniqueId();
     const [open, set_open] = createSignal(false);
     const [page, set_page] = createSignal<MenuPage>("main");
-    // When the menu opened, for the times it offers.
+    // For the times that the menu offers.
     const [now, set_now] = createSignal(new Date());
+    const send_later_times = createMemo(
+        () => send_later_options(now(), props.schedule?.twenty_four_hour_time === true),
+        // Their buttons, one of which may have the focus, stay until
+        // the times change.
+        {equals: (a, b) => JSON.stringify(a) === JSON.stringify(b)},
+    );
     let root: HTMLDivElement | undefined;
     let button: HTMLButtonElement | undefined;
     let menu: HTMLDivElement | undefined;
@@ -126,6 +145,25 @@ export function EnterSendsMenu(props: {
             focus_item(0);
         }
     }
+
+    // While the menu is open, a time may become too near to schedule
+    // for, and midnight changes which days it offers.
+    createEffect(open, (is_open) => {
+        if (!is_open) {
+            return undefined;
+        }
+        const timer = setInterval(() => {
+            const had_focus = menu?.contains(document.activeElement) === true;
+            set_now(new Date());
+            flush();
+            if (had_focus && menu?.contains(document.activeElement) !== true) {
+                focus_item(0);
+            }
+        }, TIMES_UPDATE_INTERVAL_MS);
+        return () => {
+            clearInterval(timer);
+        };
+    });
 
     function schedule(choice: ScheduleChoice): void {
         set_open(false);
@@ -381,19 +419,14 @@ export function EnterSendsMenu(props: {
                                 </a>
                             </Show>
                         </Match>
-                        <Match when={page() === "schedule" ? props.schedule : undefined}>
-                            {(schedule) => (
-                                <ScheduleOptions
-                                    options={send_later_options(
-                                        now(),
-                                        schedule().twenty_four_hour_time,
-                                    )}
-                                    on_choose={schedule_choice}
-                                    on_custom_time={() => {
-                                        show_page("custom_time");
-                                    }}
-                                />
-                            )}
+                        <Match when={page() === "schedule"}>
+                            <ScheduleOptions
+                                options={send_later_times()}
+                                on_choose={schedule_choice}
+                                on_custom_time={() => {
+                                    show_page("custom_time");
+                                }}
+                            />
                         </Match>
                         <Match when={page() === "custom_time"}>
                             <CustomTimeForm
