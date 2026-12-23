@@ -7,15 +7,9 @@ import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
-import {ConversationIcon} from "../conversation_icon.tsx";
 import {$t, intl} from "../i18n.ts";
-import {
-    ChannelIcon,
-    ChevronRightIcon,
-    ResolvedTopicIcon,
-    SearchIcon,
-    navigation_icons,
-} from "../icons.tsx";
+import {ChannelIcon, ResolvedTopicIcon, SearchIcon, navigation_icons} from "../icons.tsx";
+import {ConversationPicture} from "../message_feed/conversation_people.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -194,10 +188,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                         }
                     >
                         <h1 class="narrow-title-name narrow-title-conversation">
-                            <ChannelMenuButton channel={channel()} />
-                            <span class="narrow-title-separator">
-                                <ChevronRightIcon class="app-icon" />
-                            </span>
+                            <ChannelMenuButton channel={channel()} />{" "}
                             <TopicName topic={props.topic ?? ""} />
                         </h1>
                     </Show>
@@ -395,8 +386,8 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
                 <Match when={props.narrow.kind === "dm" && props.narrow}>
                     {(narrow) => (
                         <>
-                            <span class="narrow-title-icon">
-                                <ConversationIcon user_ids={narrow().user_ids} class="app-icon" />
+                            <span class="narrow-title-icon narrow-title-picture">
+                                <ConversationPicture user_ids={narrow().user_ids} />
                             </span>
                             <h1 dir="auto" class="narrow-title-name">
                                 {direct_message_title(narrow().user_ids, state)}

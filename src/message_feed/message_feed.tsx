@@ -1482,6 +1482,7 @@ function NarrowFeed(props: {
                                     message={message()}
                                     narrow={props.narrow}
                                     topic_edits={topic_edits}
+                                    is_title={true}
                                 />
                             </>
                         )}

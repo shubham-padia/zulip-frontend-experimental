@@ -168,7 +168,6 @@ describe("NarrowTitle", () => {
     it("names the channel and topic of a topic", () => {
         const {container} = render_title({kind: "topic", channel_id: 9, topic: "lunch"});
         expect(text(container, ".narrow-title-channel-name")).toBe("Denmark");
-        expect(container.querySelector(".narrow-title-separator")).not.toBeNull();
         expect(text(container, ".narrow-title-topic")).toBe("lunch");
         expect(container.querySelector(".narrow-title-description")).toBeNull();
     });

@@ -100,7 +100,12 @@
         --message-row-padding-inline: 16px;
     }
 
-    --sheet-title-height: calc(var(--scaled-px) * 48);
+    --sheet-title-height: calc(var(--scaled-px) * 64);
+    /* The tile behind a title's icon, tinted with the icon's color. */
+    --color-background-title-tile: light-dark(
+        color-mix(in srgb, currentcolor 12%, transparent),
+        color-mix(in srgb, currentcolor 24%, transparent)
+    );
     /* Line icons on buttons, in the 24 units they are drawn in. */
     --button-icon-stroke-width: 1.8;
     /* opening_place.ts knows this height too. */
@@ -113,6 +118,7 @@
     /* Pictures of people. */
     --border-radius-avatar: calc(var(--scaled-px) * 8);
     --border-radius-avatar-small: 27%;
+    --border-radius-title-tile: calc(var(--scaled-px) * 10);
     --border-radius-field: 6px;
     --border-radius-button: 6px;
     --border-radius-popover-menu: 8px;

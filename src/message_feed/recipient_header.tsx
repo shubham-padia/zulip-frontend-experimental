@@ -42,6 +42,7 @@ import {ResolvedTopicCheck, TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 
+import {ConversationPeople, ConversationPicture} from "./conversation_people.tsx";
 import {direct_message_recipients} from "./direct_message_recipients.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {open_next_feed_at_shown_message} from "./opening_place.ts";
@@ -57,6 +58,8 @@ type HeaderProps = {
     narrow: Narrow;
     // For a search, the topic as HTML with the server's highlights.
     match_topic?: string | undefined;
+    // Whether it is the title of its conversation, above the feed.
+    is_title?: boolean | undefined;
     // The feed's topics being renamed in place.
     topic_edits?: TopicEdits | undefined;
 };
@@ -206,6 +209,9 @@ function ChannelHeader(
                     </Show>
                 </a>
                 <ChevronRightIcon class="recipient-header-separator" />
+            </Show>
+            <Show when={props.is_title}>
+                <ConversationPeople narrow={props.narrow} />
             </Show>
             <Show
                 when={topic_edits.find(props.message.id)}
@@ -495,10 +501,17 @@ function DirectMessageHeader(
     );
     return (
         <div class="recipient-header recipient-header-dm">
-            <ConversationIcon
-                user_ids={props.message.recipient_ids}
-                class="recipient-header-dm-icon"
-            />
+            <Show
+                when={props.is_title}
+                fallback={
+                    <ConversationIcon
+                        user_ids={props.message.recipient_ids}
+                        class="recipient-header-dm-icon"
+                    />
+                }
+            >
+                <ConversationPicture user_ids={props.message.recipient_ids} />
+            </Show>
             <a
                 class="recipient-header-dm-label text-selectable-link"
                 href={url()}
@@ -536,11 +549,18 @@ export function RecipientHeader(props: HeaderProps): JSX.Element {
                         narrow={props.narrow}
                         match_topic={props.match_topic}
                         topic_edits={props.topic_edits}
+                        is_title={props.is_title}
                     />
                 )}
             </Match>
             <Match when={props.message.type === "private" ? props.message : undefined}>
-                {(message) => <DirectMessageHeader message={message()} narrow={props.narrow} />}
+                {(message) => (
+                    <DirectMessageHeader
+                        message={message()}
+                        narrow={props.narrow}
+                        is_title={props.is_title}
+                    />
+                )}
             </Match>
         </Switch>
     );
