@@ -5,9 +5,10 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo} from "solid-js";
 
 import {ChannelTile} from "../channels/channel_tile.tsx";
+import {SubscriberCount} from "../channels/subscriber_count.tsx";
 import {relative_time_string} from "../dates.ts";
-import {$t, intl} from "../i18n.ts";
-import {SearchIcon, UsersIcon} from "../icons.tsx";
+import {$t} from "../i18n.ts";
+import {SearchIcon} from "../icons.tsx";
 import type {NarrowTermContext} from "../narrow_terms.ts";
 import {parse_search_string} from "../narrow_terms.ts";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
@@ -92,17 +93,10 @@ function ChannelResult(props: {channel: ChannelInfo; query: string}): JSX.Elemen
             </span>
             <Show when={subscriber_count() > 0}>
                 <span class="search-result-aside">
-                    <UsersIcon class="search-result-aside-icon" />
-                    <span aria-hidden="true">{intl.formatNumber(subscriber_count())}</span>
-                    <span class="visually-hidden">
-                        {$t(
-                            {
-                                defaultMessage:
-                                    "{count, plural, =0 {No subscribers} =1 {1 subscriber} other {# subscribers}}",
-                            },
-                            {count: subscriber_count()},
-                        )}
-                    </span>
+                    <SubscriberCount
+                        count={subscriber_count()}
+                        icon_class="search-result-aside-icon"
+                    />
                 </span>
             </Show>
         </>

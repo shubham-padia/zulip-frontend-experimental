@@ -6,11 +6,12 @@ import "./channel_people.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
-import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
+
+import {subscriber_count_text} from "./subscriber_count.tsx";
 
 const MAX_PICTURES = 4;
 
@@ -49,13 +50,7 @@ export function ChannelPeople(props: {
                     </For>
                 </span>
             </Show>
-            {$t(
-                {
-                    defaultMessage:
-                        "{count, plural, =0 {No subscribers} =1 {1 subscriber} other {# subscribers}}",
-                },
-                {count: props.channel.subscriber_count ?? 0},
-            )}
+            {subscriber_count_text(props.channel.subscriber_count ?? 0)}
         </>
     );
     return (
