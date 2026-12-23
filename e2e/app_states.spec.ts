@@ -55,17 +55,21 @@ test("offers to subscribe in a channel the user is not subscribed to", async ({p
     }
 });
 
-test("says so when the app's code does not load", async ({page}) => {
-    await page.route(/render_app/, async (route) => route.abort());
-    await page.goto("/#feed");
-    await expect(page.getByRole("alert")).toHaveText(
-        "Error loading Zulip. Try reloading the page.",
-    );
-    await expect(page.locator(".app-loading-icon")).toBeHidden();
+test.describe("without the app's code", () => {
+    test.use({allows_page_errors: true});
 
-    await page.unroute(/render_app/);
-    await page.getByRole("link", {name: "reloading"}).click();
-    await expect(page.locator(".message-row").first()).toBeVisible();
+    test("says so when the app's code does not load", async ({page}) => {
+        await page.route(/render_app/, async (route) => route.abort());
+        await page.goto("/#feed");
+        await expect(page.getByRole("alert")).toHaveText(
+            "Error loading Zulip. Try reloading the page.",
+        );
+        await expect(page.locator(".app-loading-icon")).toBeHidden();
+
+        await page.unroute(/render_app/);
+        await page.getByRole("link", {name: "reloading"}).click();
+        await expect(page.locator(".message-row").first()).toBeVisible();
+    });
 });
 
 test("offers to reload the page when loading takes long", async ({page}) => {

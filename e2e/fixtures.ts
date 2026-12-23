@@ -1,4 +1,4 @@
-import {type Page, test as base} from "@playwright/test";
+import {type Page, test as base, expect} from "@playwright/test";
 
 import {
     type ZulipUser,
@@ -19,12 +19,15 @@ export const CHANNEL = "Verona";
 // counts. Other users act through the API.
 export const test = base.extend<{
     user_email: string | undefined;
+    allows_page_errors: boolean;
     me: ZulipUser;
     othello: ZulipUser;
     small_channel: {name: string; channel_id: number};
 }>({
     // undefined starts the app logged out.
     user_email: [undefined, {option: true}],
+    // For a test that breaks the page on purpose.
+    allows_page_errors: [false, {option: true}],
     async me({user_email}, use) {
         if (user_email === undefined) {
             throw new Error("This test starts logged out.");
@@ -46,9 +49,18 @@ export const test = base.extend<{
         await archive_channel(me, channel_id);
     },
     // A route callback may still wait for the server as a test ends.
-    async page({page}, use) {
+    async page({page, allows_page_errors}, use) {
+        // An error that nothing catches can stop the whole app, even
+        // where what the test looks at still works.
+        const errors: string[] = [];
+        page.on("pageerror", (error) => {
+            errors.push(error.stack ?? error.message);
+        });
         await use(page);
         await page.unrouteAll({behavior: "ignoreErrors"});
+        if (!allows_page_errors) {
+            expect(errors, "uncaught errors in the page").toEqual([]);
+        }
     },
     async storageState({user_email, baseURL}, use) {
         if (user_email === undefined) {
