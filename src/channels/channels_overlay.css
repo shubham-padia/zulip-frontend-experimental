@@ -214,6 +214,15 @@
         color: var(--color-text-default);
         background-color: var(--color-background-quiet-hover);
     }
+
+    /* It would repeat in every row, so a pointer brings it out, and
+       the row shows by itself which channels are joined. */
+    @media (hover: hover) {
+        .channels-overlay-row:not(:hover, :focus-within, .is-highlighted)
+            > &:not([aria-busy]) {
+            opacity: 0;
+        }
+    }
 }
 
 .channels-overlay-row-link {
