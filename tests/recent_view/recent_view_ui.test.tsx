@@ -484,6 +484,21 @@ describe("RecentView", () => {
         ]);
     });
 
+    it("grays the unread count of muted topics only", () => {
+        const app = render_recent();
+        const is_gray = (): boolean =>
+            app.container
+                .querySelector(":scope [data-topic='lunch'] .view-unread-count")!
+                .classList.contains("view-unread-count-muted");
+        expect(is_gray()).toBe(false);
+        // A followed topic counts in a muted channel, too.
+        app.update((draft) => {
+            draft.channels[9]!.is_muted = true;
+            draft.user_topics[9] = {lunch: "followed"};
+        });
+        expect(is_gray()).toBe(false);
+    });
+
     it("goes to a topic's channel's list of topics with y", () => {
         const {container} = render_recent();
         press(
