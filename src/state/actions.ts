@@ -2,7 +2,7 @@
 // app's message_fetch.ts, echo.ts, message_flags.ts and
 // reactions.ts (Apache-2.0).
 
-import {flush, untrack} from "solid-js";
+import {untrack} from "solid-js";
 
 import {
     create_channel,
@@ -25,7 +25,6 @@ import {
     get_raw_message_contents,
     get_read_receipts,
     render_message,
-    send_message,
     send_submessage,
     update_message,
     update_message_flags,
@@ -51,8 +50,7 @@ import {
 import {update_user_topic} from "../api/user_topics.ts";
 import {update_muted_user, update_status} from "../api/users.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
-import {get_topic_links} from "../markdown/linkifiers.ts";
-import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
+import {render_local_echo} from "../markdown/local_echo.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
 import {save_spectator_setting} from "../storage/spectator_settings_storage.ts";
 import {sha256_hash} from "../util.ts";
@@ -64,13 +62,13 @@ import type {DeleteEcho} from "./delete_echo.ts";
 import {echo_delete} from "./delete_echo.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
-import {add_local_echo, remove_local_echo} from "./local_echoes.ts";
 import {create_message_fetch} from "./message_fetch.ts";
 import type {TopicPlace} from "./message_moves.ts";
 import {notify_messages_moved} from "./message_moves.ts";
 import {can_rename_topics_of_any_age} from "./message_permissions.ts";
+import {create_message_send} from "./message_send.ts";
 import {create_message_store} from "./message_store.ts";
-import {add_to_narrows, echo_edit, end_pending_edit} from "./messages.ts";
+import {echo_edit, end_pending_edit} from "./messages.ts";
 import {echo_move, whole_topic_move} from "./move_echo.ts";
 import {narrow_terms} from "./narrow_filter.ts";
 import {create_people_actions} from "./people_actions.ts";
@@ -79,31 +77,17 @@ import {create_recent_view_fetch} from "./recent_view_fetch.ts";
 import {retry_in_background} from "./retry.ts";
 import {apply_spectator_setting} from "./spectator_settings.ts";
 import {create_topic_fetch} from "./topic_fetch.ts";
-import type {
-    AppState,
-    Message,
-    MessageRecipient,
-    Reaction,
-    SentMessage,
-    UserSettings,
-} from "./types.ts";
+import type {AppState, MessageRecipient, Reaction, UserSettings} from "./types.ts";
 import {create_unread_ops} from "./unread_ops.ts";
 import {
     channel_default_view_code,
     stream_unreads_count_display_policy_code,
 } from "./user_settings.ts";
-import {
-    convert_visibility_policy,
-    get_visibility_policy,
-    visibility_policy_number,
-} from "./user_topics.ts";
+import {get_visibility_policy, visibility_policy_number} from "./user_topics.ts";
 
 // How often to repeat a request to delete a topic that timed out
 // before it was done, as the web app's message_delete.delete_topic.
 const delete_topic_max_attempts = 10;
-
-// As the web app's wait for the event of a sent message.
-const SENT_EVENT_TIMEOUT_MS = 5000;
 
 function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"] {
     return to.kind === "channel"
@@ -119,17 +103,6 @@ export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
 
     const pending_reactions = new Set<string>();
-    // Messages being sent, or whose send failed, by local id.
-    type PendingSend = {
-        transmit: () => Promise<SentMessage>;
-        make_echo: (id: number, is_local_echo: boolean) => Message;
-        in_flight: boolean;
-        // The message's id, once its event has come.
-        delivered_id: number | undefined;
-        on_delivered_late: (() => void) | undefined;
-        on_sent: ((sent: SentMessage) => void) | undefined;
-    };
-    const pending_sends = new Map<number, PendingSend>();
 
     // Shows a change before the server confirms it, and undoes it if
     // the request fails.
@@ -338,95 +311,6 @@ export function create_actions(context: ActionContext): DataActions {
             },
         );
     }
-
-    // Sends a local echo's message. As Zulip's echo.ts, a failed send
-    // leaves the echo in place, marked failed, to resend or dismiss.
-    // As the web app's transmit.send_message: when the server has a
-    // sent message but its event does not come, the connection for
-    // events has probably died unnoticed.
-    const awaiting_events = new Set<number>();
-    function expect_event(local_id: number): void {
-        awaiting_events.add(local_id);
-        setTimeout(() => {
-            if (awaiting_events.delete(local_id) && !signal.aborted) {
-                context.restart_events();
-            }
-        }, SENT_EVENT_TIMEOUT_MS);
-    }
-
-    async function transmit(local_id: number, pending: PendingSend): Promise<void> {
-        let sent: SentMessage;
-        pending.in_flight = true;
-        try {
-            sent = await pending.transmit();
-        } catch (error) {
-            if (pending.delivered_id === undefined) {
-                update((draft) => {
-                    const failed = draft.messages[local_id];
-                    if (failed?.is_local_echo === true) {
-                        failed.failed_request = true;
-                        // A narrow fetched meanwhile leaves out an
-                        // echo that the server may have had.
-                        add_to_narrows(draft, failed);
-                    }
-                });
-                throw error;
-            }
-            // Only the server's answer was lost.
-            sent = {
-                message_id: pending.delivered_id,
-                automatic_new_visibility_policy: undefined,
-            };
-        } finally {
-            pending.in_flight = false;
-        }
-
-        // Unless the message event came first, show the echo under
-        // its server id until the event brings the rendered message.
-        update((draft) => {
-            const local_echo = draft.messages[local_id];
-            if (local_echo?.is_local_echo !== true) {
-                return;
-            }
-            remove_local_echo(draft, local_id);
-            if (draft.messages[sent.message_id] === undefined) {
-                const confirmed = pending.make_echo(sent.message_id, false);
-                draft.messages[sent.message_id] = confirmed;
-                add_to_narrows(draft, confirmed);
-            }
-        });
-        if (pending.delivered_id === undefined) {
-            expect_event(local_id);
-        }
-        // on_sent looks the message up, and a store shows what was
-        // written to it only once flushed.
-        flush();
-        pending.on_sent?.(sent);
-    }
-
-    // As the web app's echo.reify_message_id: the event of a sent
-    // message shows that the server has it, even where the request
-    // failed because its answer was lost.
-    function note_delivered(local_id: number, message_id: number): void {
-        awaiting_events.delete(local_id);
-        const pending = pending_sends.get(local_id);
-        if (pending === undefined) {
-            return;
-        }
-        pending.delivered_id = message_id;
-        if (!pending.in_flight) {
-            pending_sends.delete(local_id);
-            pending.on_delivered_late?.();
-        }
-    }
-
-    // A local id just above every known message id, as in the web
-    // app's local_message.ts.
-    function next_local_id(): number {
-        const known_ids = Object.keys(state.messages).map(Number);
-        const latest = Math.max(context.max_message_id(), ...known_ids);
-        return Number.parseFloat((latest + 0.01).toFixed(3));
-    }
     const topics = create_topic_fetch(context);
     const message_store = create_message_store(context);
     const message_fetch = create_message_fetch(context, topics, message_store);
@@ -440,8 +324,7 @@ export function create_actions(context: ActionContext): DataActions {
         ...message_fetch,
         ...create_recent_view_fetch(context, message_store),
         ...unread_ops,
-
-        note_delivered,
+        ...create_message_send(context),
 
         carry_over(new_state) {
             message_fetch.keep_shown_narrow(new_state);
@@ -452,98 +335,6 @@ export function create_actions(context: ActionContext): DataActions {
                 }
             }
             unread_ops.keep_unsent_changes(new_state);
-        },
-
-        async send_message(to, content, options) {
-            const local_id = next_local_id();
-            const sender = state.users[state.current_user_id];
-            // As the web app, render the Markdown when the client can
-            // match the server. Where only the server can, the web
-            // app shows no echo, but this client keeps a failed send
-            // in the feed to retry, so it shows the plain text.
-            const local_echo =
-                render_local_echo(
-                    content,
-                    state,
-                    get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
-                ) ?? plain_text_local_echo(content);
-            // A fresh message each call, so the store never shares one
-            // object, or its reactions, between two ids.
-            const make_echo = (id: number, is_local_echo: boolean): Message => {
-                const base = {
-                    id,
-                    sender_id: state.current_user_id,
-                    sender_full_name: sender?.full_name ?? "",
-                    sender_email: sender?.email ?? "",
-                    avatar_url: sender?.avatar_url ?? null,
-                    timestamp: Math.floor(Date.now() / 1000),
-                    ...local_echo,
-                    reactions: [],
-                    submessages: [],
-                    is_read: true,
-                    is_starred: false,
-                    hide_link_previews: false,
-                    // Our own message, which never notifies.
-                    is_mentioned_directly: false,
-                    has_alert_word: false,
-                    is_collapsed: false,
-                    is_local_echo,
-                    last_edit_timestamp: undefined,
-                    last_moved_timestamp: undefined,
-                    is_historical:
-                        to.kind === "channel" && state.channels[to.channel_id] === undefined,
-                };
-                return to.kind === "channel"
-                    ? {
-                          ...base,
-                          type: "stream",
-                          stream_id: to.channel_id,
-                          topic: to.topic,
-                          topic_links: get_topic_links(to.topic, state.realm_linkifiers),
-                      }
-                    : {
-                          ...base,
-                          type: "private",
-                          recipient_ids: [
-                              ...new Set([...to.user_ids, state.current_user_id]),
-                          ].toSorted((a, b) => a - b),
-                      };
-            };
-            const echo = make_echo(local_id, true);
-            update((draft) => {
-                add_local_echo(draft, echo);
-            });
-            const pending: PendingSend = {
-                async transmit() {
-                    const response = await send_message({
-                        account,
-                        to:
-                            to.kind === "channel"
-                                ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
-                                : {type: "private", user_ids: to.user_ids},
-                        content,
-                        echo: {queue_id: context.queue_id(), local_id: String(local_id)},
-                        signal,
-                    });
-                    return {
-                        message_id: response.id,
-                        automatic_new_visibility_policy:
-                            response.automatic_new_visibility_policy === undefined
-                                ? undefined
-                                : convert_visibility_policy(
-                                      response.automatic_new_visibility_policy,
-                                  ),
-                    };
-                },
-                make_echo,
-                in_flight: false,
-                delivered_id: undefined,
-                on_delivered_late: options?.on_delivered_late,
-                on_sent: options?.on_sent,
-            };
-            pending_sends.set(local_id, pending);
-            await transmit(local_id, pending);
-            pending_sends.delete(local_id);
         },
 
         async schedule_message(to, content, scheduled_delivery_timestamp) {
@@ -568,38 +359,6 @@ export function create_actions(context: ActionContext): DataActions {
 
         async delete_reminder(id) {
             await delete_reminder(account, id, signal);
-        },
-
-        async resend_message(message_id) {
-            const pending = pending_sends.get(message_id);
-            // The store shows that a resend started only after a
-            // flush, so a double click gets here twice.
-            if (
-                state.messages[message_id]?.failed_request !== true ||
-                pending === undefined ||
-                pending.in_flight
-            ) {
-                return;
-            }
-            update((draft) => {
-                const failed = draft.messages[message_id];
-                if (failed !== undefined) {
-                    failed.failed_request = false;
-                }
-            });
-            await transmit(message_id, pending);
-            pending_sends.delete(message_id);
-            pending.on_delivered_late?.();
-        },
-
-        dismiss_failed_message(message_id) {
-            if (state.messages[message_id]?.failed_request !== true) {
-                return;
-            }
-            pending_sends.delete(message_id);
-            update((draft) => {
-                remove_local_echo(draft, message_id);
-            });
         },
 
         async set_topic_visibility_policy(channel_id, topic, policy) {
