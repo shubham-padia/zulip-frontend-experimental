@@ -5,9 +5,13 @@
 import "./settings_table.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect} from "solid-js";
+import {For, Show, createEffect, useContext} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {EmptyStateIcon} from "../views/empty_state.tsx";
+
+import {SectionPageContext} from "./section_page.ts";
+import {SettingsIcon} from "./settings_icons.tsx";
 
 type ColumnSort = {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
 
@@ -51,6 +55,7 @@ export function SettingsTable(props: {
     is_loading?: boolean;
     children: JSX.Element;
 }): JSX.Element {
+    const page = useContext(SectionPageContext);
     let wrapper: HTMLDivElement | undefined;
     const scroll_to_start = (): void => {
         if (wrapper !== undefined) {
@@ -71,55 +76,72 @@ export function SettingsTable(props: {
             class="settings-table-wrapper"
             data-lazy-scroller=""
         >
-            <table class="settings-table" aria-label={props.label}>
-                <thead>
-                    <tr>
-                        <For each={props.columns}>
-                            {(column) => (
-                                <th
-                                    class={["settings-table-header-cell", column.class]}
-                                    scope="col"
-                                    aria-sort={
-                                        column.sort?.sorted ?? column.second_sort?.sort.sorted
-                                    }
-                                >
-                                    <Show when={column.sort} fallback={column.label}>
-                                        {(sort) => (
-                                            <SortButton
-                                                label={column.label}
-                                                sort={sort()}
-                                                on_click={() => {
-                                                    sort_by(sort());
-                                                }}
-                                            />
-                                        )}
-                                    </Show>
-                                    <Show when={column.second_sort}>
-                                        {(second) => (
-                                            <SortButton
-                                                label={second().label}
-                                                sort={second().sort}
-                                                on_click={() => {
-                                                    sort_by(second().sort);
-                                                }}
-                                            />
-                                        )}
-                                    </Show>
-                                </th>
-                            )}
-                        </For>
-                    </tr>
-                </thead>
-                <tbody>{props.children}</tbody>
-            </table>
-            <Show when={props.is_loading === true || !props.has_rows}>
-                <p
-                    class="settings-empty-state"
-                    role={props.is_loading === true ? "status" : undefined}
-                >
-                    {props.is_loading === true
-                        ? $t({defaultMessage: "Loading…"})
-                        : (props.empty_message ?? $t({defaultMessage: "None."}))}
+            <Show when={props.has_rows || props.is_loading === true}>
+                <table class="settings-table" aria-label={props.label}>
+                    <thead>
+                        <tr>
+                            <For each={props.columns}>
+                                {(column) => (
+                                    <th
+                                        class={["settings-table-header-cell", column.class]}
+                                        scope="col"
+                                        aria-sort={
+                                            column.sort?.sorted ?? column.second_sort?.sort.sorted
+                                        }
+                                    >
+                                        <Show when={column.sort} fallback={column.label}>
+                                            {(sort) => (
+                                                <SortButton
+                                                    label={column.label}
+                                                    sort={sort()}
+                                                    on_click={() => {
+                                                        sort_by(sort());
+                                                    }}
+                                                />
+                                            )}
+                                        </Show>
+                                        <Show when={column.second_sort}>
+                                            {(second) => (
+                                                <SortButton
+                                                    label={second().label}
+                                                    sort={second().sort}
+                                                    on_click={() => {
+                                                        sort_by(second().sort);
+                                                    }}
+                                                />
+                                            )}
+                                        </Show>
+                                    </th>
+                                )}
+                            </For>
+                        </tr>
+                    </thead>
+                    <tbody>{props.children}</tbody>
+                </table>
+            </Show>
+            <Show
+                when={props.is_loading === true}
+                fallback={
+                    <Show when={!props.has_rows}>
+                        <div class="settings-table-empty">
+                            <Show when={page}>
+                                {(current) => (
+                                    <EmptyStateIcon
+                                        icon={
+                                            <SettingsIcon name={current().icon} class="app-icon" />
+                                        }
+                                    />
+                                )}
+                            </Show>
+                            <p class="settings-empty-state">
+                                {props.empty_message ?? $t({defaultMessage: "None."})}
+                            </p>
+                        </div>
+                    </Show>
+                }
+            >
+                <p class="settings-empty-state" role="status">
+                    {$t({defaultMessage: "Loading…"})}
                 </p>
             </Show>
         </div>

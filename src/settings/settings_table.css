@@ -120,6 +120,19 @@
     justify-content: flex-end;
 }
 
+.settings-table-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    padding: 36px 24px;
+    text-align: center;
+}
+
+.settings-table-empty > .settings-empty-state {
+    padding: 0;
+}
+
 /* Around a button, as a disabled one shows no tooltip itself. */
 .settings-icon-button-wrapper {
     display: inline-flex;

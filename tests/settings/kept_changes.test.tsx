@@ -93,6 +93,19 @@ describe("section titles", () => {
         expect(titles()).toEqual([]);
         expect(app.container.querySelector(":scope .settings-header .help-link")).toBeNull();
     });
+
+    it("give an empty table their page's icon, without column headers", () => {
+        const {app, go_to} = open();
+        go_to("linkifier-settings");
+        type_into(app.container.querySelector(":scope .settings-filter-input")!, "zzzz");
+        expect(app.container.querySelector("table")).toBeNull();
+        expect(app.container.querySelector(".settings-empty-state")!.textContent).toBe(
+            "No linkifiers match your current filter.",
+        );
+        expect(
+            app.container.querySelector(":scope .settings-table-empty .empty-state-icon-tile svg"),
+        ).not.toBeNull();
+    });
 });
 
 describe("unsaved changes", () => {
