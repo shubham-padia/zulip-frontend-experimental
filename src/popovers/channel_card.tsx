@@ -6,9 +6,9 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
-import {ChannelDescription} from "../channels/channel_description.tsx";
 import {$t} from "../i18n.ts";
 import {GearIcon} from "../icons.tsx";
+import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 
@@ -46,9 +46,9 @@ export function ChannelCard(props: {
                                 </p>
                             }
                         >
-                            <ChannelDescription
+                            <RenderedText
                                 class="channel-popover-description"
-                                rendered_description={shown_channel().rendered_description}
+                                html={shown_channel().rendered_description}
                             />
                         </Show>
                     </ChannelInfoHeader>

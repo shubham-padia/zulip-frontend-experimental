@@ -26,12 +26,8 @@ import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
+import {content_context} from "../rendered_markdown/content_context.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
-import {
-    content_show_guest_indicator,
-    content_user_group,
-} from "../rendered_markdown/rendered_content.tsx";
-import {image_preview_settings} from "../rendered_markdown/thumbnail.ts";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
@@ -216,21 +212,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
 function ChannelDescription(props: {rendered_description: string}): JSX.Element {
     const {state} = use_app();
     const content = createMemo(() => {
-        const {fragment} = postprocess_content(props.rendered_description, {
-            current_user_id: state.current_user_id,
-            is_stream_wildcard_mentioned: false,
-            is_topic_wildcard_mentioned: false,
-            user_full_name: (user_id) => state.users[user_id]?.full_name,
-            show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
-            user_group: (group_id) => content_user_group(group_id, state),
-            channel_name: (channel_id) => find_channel(state, channel_id)?.name,
-            channel_color: (channel_id) =>
-                vivid_channel_color(subscription_color(state, channel_id)),
-            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
-            twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
-            image_previews: image_preview_settings(state.settings_data),
-            emojiset: state.user_settings.emojiset,
-        });
+        const {fragment} = postprocess_content(props.rendered_description, content_context(state));
         const line: Node[] = [];
         // Paragraphs run together on the one line.
         for (const [index, node] of [...fragment.childNodes].entries()) {

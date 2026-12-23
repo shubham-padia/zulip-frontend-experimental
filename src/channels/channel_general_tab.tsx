@@ -10,6 +10,7 @@ import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
+import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {
@@ -25,7 +26,6 @@ import {can_administer_channel} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {ChannelAdminOnlyTip} from "./channel_admin_only_tip.tsx";
-import {ChannelDescription} from "./channel_description.tsx";
 import {ChannelEmailDialog} from "./channel_email_dialog.tsx";
 import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
 import {
@@ -76,9 +76,9 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                             </p>
                         }
                     >
-                        <ChannelDescription
+                        <RenderedText
                             class="channel-settings-description"
-                            rendered_description={props.channel.rendered_description}
+                            html={props.channel.rendered_description}
                         />
                     </Show>
                     <Show when={may_edit()}>

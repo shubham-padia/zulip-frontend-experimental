@@ -27,6 +27,7 @@ import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {Modal} from "../layout/modal.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
+import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {open_narrow} from "../routing/open_view.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
@@ -38,7 +39,6 @@ import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
 
 import type {ArchivedFilter, ChannelSort, ShownList} from "./browse_channels.ts";
 import {browse_channels, in_archived_filter, next_shown_list} from "./browse_channels.ts";
-import {ChannelDescription} from "./channel_description.tsx";
 import {
     can_create_channels,
     can_toggle_subscription,
@@ -205,9 +205,9 @@ function ChannelRow(props: {
                         {props.channel.name}
                     </span>
                     <Show when={props.channel.rendered_description !== ""}>
-                        <ChannelDescription
+                        <RenderedText
                             class="channels-overlay-row-description"
-                            rendered_description={props.channel.rendered_description}
+                            html={props.channel.rendered_description}
                         />
                     </Show>
                 </span>
