@@ -20,15 +20,24 @@
 }
 
 .view-tools {
+    /* As high as the search field, also on touch screens. */
+    --view-tool-height: calc(var(--scaled-px) * 34);
+
+    @media (hover: none) {
+        --view-tool-height: max(44px, var(--scaled-px) * 44);
+    }
+
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     margin-bottom: 12px;
 
-    /* It takes a line of its own rather than less. */
+    /* It takes a line of its own rather than less, and always ends
+       where the list does. */
     & > .filter-field {
         min-width: calc(var(--scaled-px) * 160);
+        max-width: none;
     }
 }
 
@@ -75,6 +84,10 @@
         width: calc(var(--scaled-px) * 700);
         height: var(--sheet-title-height);
         margin: 0;
+
+        > .filter-field {
+            max-width: calc(var(--scaled-px) * 360);
+        }
     }
 
     .sheet-title:has(+ .recent-view) .narrow-title {
