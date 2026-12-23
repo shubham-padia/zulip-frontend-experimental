@@ -13,7 +13,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {DownloadIcon, PlusIcon} from "../../icons.tsx";
+import {DownloadIcon} from "../../icons.tsx";
 import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
@@ -21,14 +21,9 @@ import type {User} from "../../state/types.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {error_message} from "../save_status.tsx";
-import {
-    SettingsBanner,
-    SettingsButton,
-    SettingsFilterInput,
-    SettingsSelect,
-} from "../settings_controls.tsx";
+import {SettingsBanner, SettingsFilterInput, SettingsSelect} from "../settings_controls.tsx";
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
@@ -189,15 +184,12 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                     }}
                 />
                 <Show when={bot_types().length > 0}>
-                    <SettingsButton
-                        variant="quiet"
-                        icon={<PlusIcon class="settings-button-icon" />}
+                    <SettingsAddButton
+                        text={$t({defaultMessage: "Add a new bot"})}
                         on_click={() => {
                             set_dialog({kind: "add"});
                         }}
-                    >
-                        {$t({defaultMessage: "Add a new bot"})}
-                    </SettingsButton>
+                    />
                 </Show>
             </div>
             <Show when={tab() === "your-bots" && botserver_bots(state).length > 0}>

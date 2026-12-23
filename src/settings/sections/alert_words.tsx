@@ -11,20 +11,15 @@ import * as z from "zod/mini";
 
 import {UserError} from "../../api/error_text.ts";
 import {$t} from "../../i18n.ts";
-import {PlusIcon, TrashIcon} from "../../icons.tsx";
+import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {add_alert_words, remove_alert_words} from "../api/personal_lists.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
-import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {
-    SettingsBanner,
-    SettingsButton,
-    SettingsField,
-    SettingsTextInput,
-} from "../settings_controls.tsx";
+import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsBanner, SettingsField, SettingsTextInput} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
@@ -94,15 +89,12 @@ export function AlertWordsSection(): JSX.Element {
                 })}
             </SettingsListIntro>
             <SettingsListHeader title={$t({defaultMessage: "Alert words"})}>
-                <SettingsButton
-                    variant="quiet"
-                    icon={<PlusIcon class="settings-button-icon" />}
+                <SettingsAddButton
+                    text={$t({defaultMessage: "Add alert word"})}
                     on_click={() => {
                         set_adding(true);
                     }}
-                >
-                    {$t({defaultMessage: "Add alert word"})}
-                </SettingsButton>
+                />
             </SettingsListHeader>
             <Show when={status()} keyed>
                 {(current) => (

@@ -12,7 +12,7 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 import {RowMoveHandle} from "../../controls/row_move_handle.tsx";
 import {create_moved_handle_focus} from "../../controls/row_reorder.tsx";
 import {$t} from "../../i18n.ts";
-import {EditIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
+import {EditIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
@@ -23,9 +23,8 @@ import {
 } from "../api/organization.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
-import {SettingsButton} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {read_user_details} from "./people_data.ts";
@@ -123,15 +122,12 @@ export function ProfileFieldsSection(): JSX.Element {
             <SettingsListHeader title={$t({defaultMessage: "Custom profile fields"})}>
                 <SaveStatusIndicator status={save_status.status()} />
                 <Show when={is_admin()}>
-                    <SettingsButton
-                        variant="quiet"
-                        icon={<PlusIcon class="settings-button-icon" />}
+                    <SettingsAddButton
+                        text={$t({defaultMessage: "Add a new profile field"})}
                         on_click={() => {
                             set_dialog({kind: "add"});
                         }}
-                    >
-                        {$t({defaultMessage: "Add a new profile field"})}
-                    </SettingsButton>
+                    />
                 </Show>
             </SettingsListHeader>
             <SettingsTable
