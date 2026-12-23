@@ -1,6 +1,6 @@
 import {render} from "@solidjs/web";
 import {Show, createSignal, flush} from "solid-js";
-import {afterEach, beforeEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {Popover, PopoverMenuItem} from "../../src/popovers/popover.tsx";
 import {end_popover, is_sheet_mode, place_popover} from "../../src/popovers/popover_sheet.ts";
@@ -93,6 +93,43 @@ describe("popover sheets", () => {
         expect(element.style.top).toBe("126px");
         expect(element.style.left).toBe("100px");
         expect(scrim()).toBeNull();
+    });
+
+    it("place a popover again once late content changes its size", () => {
+        const observers = new Set<() => void>();
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                callback: () => void;
+                constructor(callback: () => void) {
+                    this.callback = callback;
+                }
+                observe(): void {
+                    observers.add(this.callback);
+                }
+                disconnect(): void {
+                    observers.delete(this.callback);
+                }
+            },
+        );
+        set_window_width(1024);
+        const element = document.createElement("div");
+        const place = vi.fn();
+        place_popover(element, place);
+        place_popover(element, place);
+        expect(observers).toHaveLength(1);
+        place.mockClear();
+        const [on_size_change] = observers;
+        on_size_change!();
+        expect(place).toHaveBeenCalledTimes(1);
+        // A sheet takes the size of what it holds.
+        set_window_width(375);
+        on_size_change!();
+        expect(place).toHaveBeenCalledTimes(1);
+        end_popover(element);
+        expect(observers).toHaveLength(0);
+        // The query stubbed for all tests stays.
+        vi.stubGlobal("ResizeObserver", undefined);
     });
 
     it("follow the window across the breakpoint", () => {
