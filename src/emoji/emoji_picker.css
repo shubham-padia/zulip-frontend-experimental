@@ -124,7 +124,8 @@
 
 .emoji-picker-map {
     position: relative;
-    overflow-y: auto;
+    /* Not sideways, where the last emoji of a row grows. */
+    overflow: hidden auto;
     /* Shorter in a short window. */
     flex: 0 1 calc(var(--scaled-px) * 268);
     min-height: 0;
