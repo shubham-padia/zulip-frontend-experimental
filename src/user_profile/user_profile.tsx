@@ -17,10 +17,10 @@ import {
     createMemo,
     createSignal,
     createUniqueId,
-    onSettled,
     untrack,
 } from "solid-js";
 
+import {create_clock} from "../clock.ts";
 import {Button} from "../controls/button.tsx";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
@@ -144,15 +144,7 @@ function ProfileBody(props: {
 }): JSX.Element {
     const {state} = use_app();
     const user = (): User => props.user;
-    const [now, set_now] = createSignal(new Date());
-    onSettled(() => {
-        const timer = setInterval(() => {
-            set_now(new Date());
-        }, CLOCK_INTERVAL_MS);
-        return () => {
-            clearInterval(timer);
-        };
-    });
+    const {now} = create_clock(CLOCK_INTERVAL_MS);
     const can_manage = createMemo(() => can_manage_profile(state, user()));
     const tabs = createMemo((): {key: ProfileTab; label: string}[] => [
         {key: "profile", label: $t({defaultMessage: "Profile"})},

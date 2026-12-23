@@ -8,6 +8,7 @@ import "./user_card.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
+import {create_clock} from "../clock.ts";
 import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
@@ -272,15 +273,7 @@ export function UserCard(props: {
 }): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
-    const [now, set_now] = createSignal(new Date());
-    onSettled(() => {
-        const timer = setInterval(() => {
-            set_now(new Date());
-        }, CLOCK_INTERVAL_MS);
-        return () => {
-            clearInterval(timer);
-        };
-    });
+    const {now, update: update_now} = create_clock(CLOCK_INTERVAL_MS);
 
     // As the web app, the card shows "Loading…" while it asks the
     // server when a user the client knows no activity of was last
@@ -295,7 +288,7 @@ export function UserCard(props: {
             await actions.load_user_presence(props.user_id);
         } finally {
             // The answer may be of activity after the card opened.
-            set_now(new Date());
+            update_now();
             set_presence_loading(false);
         }
     }

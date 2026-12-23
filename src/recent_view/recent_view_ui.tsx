@@ -5,22 +5,13 @@
 import "./recent_view.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    For,
-    Match,
-    Show,
-    Switch,
-    createEffect,
-    createMemo,
-    createSignal,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {For, Match, Show, Switch, createEffect, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {folder_filter_name, folder_filter_tooltip} from "../channels/folder_filter.ts";
+import {create_clock} from "../clock.ts";
 import {Button} from "../controls/button.tsx";
 import {relative_time_string} from "../dates.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
@@ -137,7 +128,7 @@ export function RecentView(): JSX.Element {
         set_sort_signal(value);
     }
     // The time that relative times count from, updated each minute.
-    const [now, set_now] = createSignal(new Date());
+    const {now} = create_clock(60_000);
     const show_folder_filter = createMemo(() => user_has_folders(state));
     const folder_options = createMemo(() => folder_filter_options(state));
     // The chosen folder, or any folder once the filter is gone or the
@@ -232,15 +223,6 @@ export function RecentView(): JSX.Element {
         kept_search.set(state, value);
         set_search(value);
     }
-
-    onSettled(() => {
-        const timer = setInterval(() => {
-            set_now(new Date());
-        }, 60_000);
-        return () => {
-            clearInterval(timer);
-        };
-    });
 
     // As in the web app, Enter on an unread count goes on to the next
     // row, to read conversations one after another. With only unread

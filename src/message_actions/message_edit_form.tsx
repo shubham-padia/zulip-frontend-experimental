@@ -13,6 +13,7 @@ import {For, Show, createSignal, flush, onCleanup, onSettled, untrack} from "sol
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
+import {create_clock} from "../clock.ts";
 import {ComposeCallButtons} from "../compose/compose_call_buttons.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import type {FormatType} from "../compose/compose_format.ts";
@@ -201,15 +202,7 @@ export function MessageEditForm(props: {
     // The edit time limit, counted down each second, as Zulip's
     // message_edit_countdown_timer.
     const limit_seconds = (): number | null => state.realm.realm_message_content_edit_limit_seconds;
-    const [now, set_now] = createSignal(Date.now());
-    onSettled(() => {
-        const timer = setInterval(() => {
-            set_now(Date.now());
-        }, 1000);
-        return () => {
-            clearInterval(timer);
-        };
-    });
+    const {now} = create_clock(1000);
     // Fixed when the form opens, as in Zulip, which then counts down.
     const opened_at = Date.now();
     const seconds_left = (): number | undefined => {
@@ -220,7 +213,7 @@ export function MessageEditForm(props: {
         const at_open = edit_seconds_left(sent, limit_seconds(), opened_at);
         return at_open === undefined
             ? undefined
-            : Math.max(0, at_open - Math.floor((now() - opened_at) / 1000));
+            : Math.max(0, at_open - Math.floor((now().getTime() - opened_at) / 1000));
     };
     const time_is_up = (): boolean => seconds_left() === 0;
 
