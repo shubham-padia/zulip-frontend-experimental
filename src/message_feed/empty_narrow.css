@@ -20,6 +20,10 @@
         border-color: var(--color-message-reaction-border-hover);
     }
 
+    @media (hover: none) {
+        height: max(44px, var(--scaled-px) * 44);
+    }
+
     @media (prefers-reduced-motion: reduce) {
         transition: none;
     }
