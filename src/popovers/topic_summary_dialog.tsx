@@ -7,8 +7,9 @@ import {Portal} from "@solidjs/web";
 import {Match, Show, Switch, createSignal, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
+import {LoadError, LoadingIndicator} from "../controls/load_status.tsx";
 import {$t} from "../i18n.ts";
-import {DialogError, FormDialog} from "../layout/dialog.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {topic_display_name} from "../topics.ts";
@@ -84,7 +85,7 @@ function SummaryDialog(props: {topic: TopicRef}): JSX.Element {
             }
             on_close={stop_topic_summary}
         >
-            <Switch fallback={<p role="status">{$t({defaultMessage: "Loading…"})}</p>}>
+            <Switch fallback={<LoadingIndicator />}>
                 <Match when={html() !== undefined}>
                     <RenderedContent
                         message={{
@@ -94,7 +95,7 @@ function SummaryDialog(props: {topic: TopicRef}): JSX.Element {
                         }}
                     />
                 </Match>
-                <Match when={failure()}>{(error) => <DialogError>{error()}</DialogError>}</Match>
+                <Match when={failure()}>{(error) => <LoadError message={error()} />}</Match>
             </Switch>
         </FormDialog>
     );

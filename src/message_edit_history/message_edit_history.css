@@ -30,15 +30,6 @@
     --dialog-width: calc(var(--base-font-size-px) * 42.6667);
 }
 
-.edit-history-status {
-    margin: 0;
-    color: var(--color-text-muted);
-}
-
-.edit-history-error {
-    color: var(--color-danger);
-}
-
 .edit-history-versions {
     display: flex;
     flex-direction: column;

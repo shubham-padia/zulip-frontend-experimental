@@ -11,6 +11,7 @@ import {For, Match, Show, Switch, createEffect, createSignal} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import type {MessageHistoryEntry} from "../api/messages.ts";
+import {LoadError, LoadingIndicator} from "../controls/load_status.tsx";
 import {$t} from "../i18n.ts";
 import {Dialog, DialogBody} from "../layout/dialog.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
@@ -195,17 +196,9 @@ function EditHistoryDialog(props: {message: Message}): JSX.Element {
             <DialogBody>
                 <Switch>
                     <Match when={load().status === "loading"}>
-                        <p class="edit-history-status" role="status">
-                            {$t({defaultMessage: "Loading…"})}
-                        </p>
+                        <LoadingIndicator />
                     </Match>
-                    <Match when={failure()}>
-                        {(error) => (
-                            <p class="edit-history-status edit-history-error" role="alert">
-                                {error()}
-                            </p>
-                        )}
-                    </Match>
+                    <Match when={failure()}>{(error) => <LoadError message={error()} />}</Match>
                     <Match when={load().status === "loaded"}>
                         <ol
                             ref={(element) => {
