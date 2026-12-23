@@ -3,6 +3,7 @@ import {
     archive_channel,
     create_channel,
     get_channel_id,
+    mark_all_as_read,
     send_channel_message,
 } from "./zulip_api.ts";
 
@@ -19,6 +20,8 @@ test("shows more topics, zooms in to them and filters them", async ({page, me, o
             await send_channel_message(me, {channel, topic: `topic ${i}`}, "Hello.");
         }
         await send_channel_message(othello, {channel, topic: "✔ topic 1"}, "Done.");
+        // Topics with unread messages would show beyond the newest six.
+        await mark_all_as_read(me);
 
         await page.goto(`/#narrow/channel/${channel_id}-${encodeURIComponent(channel)}`);
         const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
