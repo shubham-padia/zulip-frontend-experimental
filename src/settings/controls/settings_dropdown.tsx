@@ -491,6 +491,7 @@ export function SettingsDropdown<T extends number | string>(props: {
                         class="settings-dropdown-list"
                         role="listbox"
                         aria-label={props.label}
+                        aria-labelledby={props.label === undefined ? props.id : undefined}
                         tabindex="-1"
                         aria-activedescendant={show_search() ? undefined : active_descendant()}
                     >

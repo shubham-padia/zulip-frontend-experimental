@@ -158,6 +158,23 @@ describe("place_dropdown_list", () => {
 });
 
 describe("SettingsDropdown", () => {
+    it("names its list by the label of the field", () => {
+        rendered = render_with_app(() => (
+            <>
+                <label for="channel-field">Channel</label>
+                <SettingsDropdown
+                    id="channel-field"
+                    value={1}
+                    options={channels}
+                    text_if_value_not_in_options="Unknown channel"
+                    on_change={vi.fn()}
+                />
+            </>
+        ));
+        const list = rendered.container.querySelector("[role='listbox']")!;
+        expect(list.getAttribute("aria-labelledby")).toBe("channel-field");
+    });
+
     it("shows the current value, in italics for the disabled option", () => {
         const {container} = render_dropdown(channels, -1);
         const value = button(container).querySelector(".settings-dropdown-label")!;
