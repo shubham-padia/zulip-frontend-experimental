@@ -16,11 +16,21 @@
     background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-field);
+    box-shadow: var(--box-shadow-control);
     cursor: pointer;
-    transition: border-color 150ms;
+    transition: background-color 150ms;
 
+    /* The tints are translucent, so they go over its surface. */
     &:hover {
-        border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+        background-image: linear-gradient(
+            var(--color-background-quiet-hover) 0 0
+        );
+    }
+
+    &:active {
+        background-image: linear-gradient(
+            var(--color-background-quiet-pressed) 0 0
+        );
     }
 
     &:focus-visible {
@@ -46,14 +56,24 @@
     background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-field);
+    box-shadow: var(--box-shadow-control);
     cursor: pointer;
     transition:
-        border-color 150ms,
+        background-color 150ms,
         color 150ms;
 
+    /* The tints are translucent, so they go over its surface. */
     &:hover {
         color: var(--color-text-default);
-        border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+        background-image: linear-gradient(
+            var(--color-background-quiet-hover) 0 0
+        );
+    }
+
+    &:active {
+        background-image: linear-gradient(
+            var(--color-background-quiet-pressed) 0 0
+        );
     }
 
     &:focus-visible {

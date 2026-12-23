@@ -6,7 +6,7 @@
     flex: none;
     align-items: center;
     gap: 6px;
-    height: calc(var(--scaled-px) * 32);
+    height: calc(var(--scaled-px) * 34);
     padding: 0 12px;
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 2px);
@@ -40,6 +40,19 @@
     &:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    /* The tints are translucent, so they go over its surface. */
+    &:hover:not(:disabled) {
+        background-image: linear-gradient(
+            var(--color-background-quiet-hover) 0 0
+        );
+    }
+
+    &:active:not(:disabled) {
+        background-image: linear-gradient(
+            var(--color-background-quiet-pressed) 0 0
+        );
     }
 }
 
