@@ -11,7 +11,8 @@
         .new-style .white-box,
         .portico-landing.integrations .main,
         .stats-page .chart-container,
-        .digest-email-html
+        .digest-email-html,
+        body:has(> .alert-success > p.container) > .container
     ) {
         outline: 1px solid CanvasText;
         outline-offset: -1px;
