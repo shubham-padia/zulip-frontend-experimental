@@ -103,6 +103,7 @@ import {create_scroll_to_bottom_button} from "./scroll_to_bottom_button.ts";
 import type {ScrollToBottomButtonMode} from "./scroll_to_bottom_button.tsx";
 import {ScrollToBottomButtonView} from "./scroll_to_bottom_button.tsx";
 import {ScrollToDateButton} from "./scroll_to_date_button.tsx";
+import {create_selected_messages} from "./selected_messages.ts";
 import {SubscriptionChangeText, SubscriptionNote} from "./subscription_note.tsx";
 import {format_recipient_date} from "./time_format.ts";
 import type {TopicEdits} from "./topic_edits.ts";
@@ -460,8 +461,17 @@ function NarrowFeed(props: {
     });
     let root: HTMLDivElement | undefined;
     const used_messages = create_used_messages(() => root);
-    const used_blocks = createMemo(
-        () => [...used_messages()].map((id) => block_index(id)).filter((index) => index !== -1),
+    const selected_messages = create_selected_messages(() => root);
+    const kept_blocks = createMemo(
+        () => {
+            const kept = new Set([...used_messages()].map((id) => block_index(id)));
+            const [first = -1, last = -1] = selected_messages().map((id) => block_index(id));
+            for (let index = first; index <= last; index += 1) {
+                kept.add(index);
+            }
+            kept.delete(-1);
+            return [...kept];
+        },
         {equals: array_compare},
     );
     let block_count = 0;
@@ -1614,7 +1624,7 @@ function NarrowFeed(props: {
                         itemSize={estimated_block_height()}
                         cache={initial_heights()}
                         shift={prepended()}
-                        keepMounted={used_blocks()}
+                        keepMounted={kept_blocks()}
                         onScroll={(offset) => {
                             untrack(() => {
                                 on_scroll(offset);

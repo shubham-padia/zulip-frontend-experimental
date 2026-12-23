@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 
-import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
     add_linkifier,
     delete_linkifier,
@@ -312,4 +312,45 @@ test("prints the messages without the rest of the app", async ({page, me}) => {
     await expect(overlay).toBeVisible();
     await overlay.press("ControlOrMeta+p");
     await expect(page.locator("body")).toHaveAttribute("data-printed", "Keyboard shortcuts");
+});
+
+test("text stays selected while its message is scrolled far away", async ({page, me}) => {
+    // Sending the messages takes a while on the development server.
+    test.setTimeout(90_000);
+    const topic = unique_topic("select far");
+    const lines = Array.from({length: 9}, (_, index) => `Line ${index + 1}`).join("\n\n");
+    // Array.fromAsync sends them one at a time, in order.
+    const ids = await Array.fromAsync(
+        Array.from({length: 16}, (_, index) => `Message ${index + 1}.\n\n${lines}`),
+        async (content) => send_channel_message(me, {channel: CHANNEL, topic}, content),
+    );
+    await open_topic(page, me, topic);
+    const list = page.locator(".message-feed-list");
+    const first = list.getByText("Message 1.", {exact: true});
+    const last = list.getByText("Message 16.", {exact: true});
+
+    await expect(async () => {
+        await list.hover();
+        await page.mouse.wheel(0, -20_000);
+        await expect(first).toBeInViewport({timeout: 1000});
+    }).toPass();
+    await first.selectText();
+    await list.hover();
+    await page.mouse.wheel(0, 20_000);
+    await expect(last).toBeInViewport();
+    const selected_text = async (): Promise<string | undefined> =>
+        page.evaluate(() => document.getSelection()?.toString().trim());
+    expect(await selected_text()).toBe("Message 1.");
+
+    // Everything up to here, with the messages no longer on screen.
+    await last.click({modifiers: ["Shift"]});
+    await expect(list.locator(".message-row")).toHaveCount(ids.length);
+    const copied = await page.evaluate(() => {
+        const clipboard_data = new DataTransfer();
+        document.dispatchEvent(
+            new ClipboardEvent("copy", {cancelable: true, clipboardData: clipboard_data}),
+        );
+        return clipboard_data.getData("text/plain");
+    });
+    expect(copied.match(/^Message \d+/gm)).toHaveLength(ids.length);
 });
