@@ -1009,7 +1009,9 @@ export function ComposeBox(props: {
                             }
                         >
                             <SendIcon class="compose-send-icon" />
-                            <span class="compose-send-label">{$t({defaultMessage: "Send"})}</span>
+                            <span class="visually-hidden-narrow">
+                                {$t({defaultMessage: "Send"})}
+                            </span>
                         </button>
                         <EnterSendsMenu
                             enter_sends={state.user_settings.enter_sends}

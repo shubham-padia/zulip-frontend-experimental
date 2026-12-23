@@ -183,7 +183,7 @@ export function EnterSendsMenu(props: {
                     }
                 }}
             >
-                <span class="compose-send-hint-label">
+                <span class="visually-hidden-narrow">
                     {$t(
                         {defaultMessage: "Press {shortcut} to send"},
                         {shortcut: props.enter_sends ? "Enter" : modifier_enter(props.is_mac)},
