@@ -16,6 +16,7 @@ import {
 import {UpgradeBanner} from "../settings/upgrade_banner.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelTopicsPolicy} from "../state/types.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import type {RetentionChoice} from "./channel_settings_data.ts";
 import {
@@ -82,7 +83,7 @@ export function TopicsPolicyField(props: {
     on_change: (value: ChannelTopicsPolicy) => void;
 }): JSX.Element {
     const {state} = use_app();
-    const empty_topic_name = (): string => state.realm.realm_empty_topic_display_name;
+    const empty_topic_name = (): string => get_final_topic_display_name("", state.realm);
     const options = createMemo(() => {
         const allow = $t(
             {defaultMessage: "Allow “{empty_topic_name}”"},

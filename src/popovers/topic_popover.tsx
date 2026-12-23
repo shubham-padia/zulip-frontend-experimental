@@ -35,7 +35,7 @@ import {topic_in_list} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
 import {TopicLabel} from "../topic_label.tsx";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import {narrow_link} from "./channel_popover.tsx";
 import {keep_topic_visibility_on_mute} from "./kept_topic_visibility.ts";
@@ -163,7 +163,7 @@ export function TopicPopover(props: {
     const data = createMemo(() =>
         topic_popover_data(state, props.channel_id, props.topic, narrow_on_screen),
     );
-    const display_name = (): string => topic_display_name(props.topic, state.realm);
+    const display_name = (): string => get_final_topic_display_name(props.topic, state.realm);
     const topic_narrow = (): Narrow => ({
         kind: "topic",
         channel_id: props.channel_id,

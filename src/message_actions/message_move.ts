@@ -12,6 +12,7 @@ import {
     is_empty_topic_only_channel,
 } from "../state/topics_policy.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
+import {is_topic_name_considered_empty} from "../topics.ts";
 import {lower_same, sorted_ids} from "../util.ts";
 
 export type PropagateMode = MessageMove["propagate_mode"];
@@ -279,7 +280,11 @@ export function move_blocker(
 ): MoveBlocker | undefined {
     const channel = get_channel_info(state, options.channel_id);
     const typed = options.typed_topic?.trim();
-    if (!can_use_empty_topic(state, channel) && (typed === "" || typed === "(no topic)")) {
+    if (
+        !can_use_empty_topic(state, channel) &&
+        typed !== undefined &&
+        is_topic_name_considered_empty(typed, state.realm)
+    ) {
         return "empty_topic";
     }
     if (

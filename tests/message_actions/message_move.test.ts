@@ -198,6 +198,7 @@ describe("move_blocker", () => {
         state.channels[9]!.topics_policy = "disable_empty_topic";
         expect(move_blocker(state, {...options, typed_topic: " "})).toBe("empty_topic");
         expect(move_blocker(state, {...options, typed_topic: "(no topic)"})).toBe("empty_topic");
+        expect(move_blocker(state, {...options, typed_topic: "general chat"})).toBe("empty_topic");
     });
 
     it("needs an existing topic where the user may not start one", () => {

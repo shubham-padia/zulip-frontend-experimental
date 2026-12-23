@@ -38,7 +38,7 @@ import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {is_click_in_message, move_card_focus} from "../views/card_list.ts";
 import {CardListHint} from "../views/card_list_hint.tsx";
 import {use_card_view_hotkeys} from "../views/card_view_hotkeys.ts";
@@ -130,7 +130,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                     // As Zulip, which can name the empty topic only
                     // in a channel that allows it.
                     return can_use_empty_topic(state, channel())
-                        ? {text: state.realm.realm_empty_topic_display_name, empty: true}
+                        ? {text: get_final_topic_display_name("", state.realm), empty: true}
                         : {text: $t({defaultMessage: "No topic entered"}), empty: true};
                 });
                 return (
@@ -389,7 +389,7 @@ function conversation_heading(
     if (conversation.topic === undefined) {
         return $t({defaultMessage: "Drafts from #{channel}"}, {channel});
     }
-    const topic = topic_display_name(conversation.topic, state.realm);
+    const topic = get_final_topic_display_name(conversation.topic, state.realm);
     return $t({defaultMessage: "Drafts from #{channel} > {topic}"}, {channel, topic});
 }
 
