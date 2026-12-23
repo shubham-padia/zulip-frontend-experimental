@@ -22,7 +22,7 @@
 .user-card {
     width: calc(var(--scaled-px) * 304);
     padding: 0;
-    border-radius: 14px;
+    border-radius: var(--border-radius-dialog);
 }
 
 /* A quiet band in the colors of Zulip's logo, which suits any picture,

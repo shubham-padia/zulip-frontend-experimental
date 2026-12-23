@@ -21,7 +21,7 @@
     background-color: var(--color-background-dialog);
     border: 1px solid var(--color-border-popover-menu);
     border-bottom: 0;
-    border-radius: 8px 8px 0 0;
+    border-radius: var(--border-radius-dialog) var(--border-radius-dialog) 0 0;
     box-shadow: var(--box-shadow-popover-menu);
     transform-origin: bottom center;
     animation: popover-sheet-enter 280ms var(--easing-frosted);
