@@ -30,6 +30,38 @@
         border-block-start-color: transparent;
     }
 
+    /* The names of the channel and the topic show whole when they fit.
+       When they don't, they share the room, and the shorter one keeps
+       what it needs. */
+    &.recipient-header-channel {
+        display: grid;
+        grid-template-columns:
+            [topic-start] minmax(0, max-content) [controls-start] 1fr
+            [date-start] auto;
+
+        &:has(> .recipient-header-channel-name) {
+            grid-template-columns:
+                minmax(0, max-content) auto
+                [topic-start] minmax(0, max-content) [controls-start] 1fr
+                [date-start] auto;
+        }
+
+        /* Hidden controls take no room from the names, and cover the
+           end of a long one when they show. */
+        @media (hover: hover) {
+            grid-template-columns:
+                [topic-start] minmax(0, max-content) [controls-start]
+                minmax(0, 1fr) [date-start] auto;
+
+            &:has(> .recipient-header-channel-name) {
+                grid-template-columns:
+                    minmax(0, max-content) auto
+                    [topic-start] minmax(0, max-content) [controls-start]
+                    minmax(0, 1fr) [date-start] auto;
+            }
+        }
+    }
+
     & a {
         color: inherit;
         text-decoration: none;
@@ -49,9 +81,7 @@
     flex: 0 0 auto;
     align-items: center;
     gap: 3px;
-    /* The topic gives way first; a long channel name keeps at most
-       40% of the header. */
-    max-width: 40%;
+    min-width: 0;
     font-weight: 650;
 
     /* Beats the header's own link color. */
@@ -119,7 +149,7 @@
    buttons. */
 .recipient-header-topic-edit {
     display: flex;
-    flex: 1 1 auto;
+    grid-column: topic-start / date-start;
     align-items: center;
     gap: 2px;
     min-width: 0;
@@ -151,12 +181,24 @@
    its menu open. */
 .recipient-header-controls {
     display: flex;
-    flex: none;
+    grid-column: controls-start;
+    justify-self: end;
     gap: 1px;
-    margin-inline-start: auto;
     transition: opacity 200ms;
 
     @media (hover: hover) {
+        /* A long name fades out under them. The header's color is not
+           quite opaque, so it lies here twice. */
+        --recipient-header-controls-fade: linear-gradient(
+            calc(90deg * var(--inline-direction)),
+            transparent,
+            var(--color-background-recipient-header) 24px
+        );
+
+        padding-inline-start: 28px;
+        background-image:
+            var(--recipient-header-controls-fade),
+            var(--recipient-header-controls-fade);
         opacity: 0;
 
         &:has([aria-expanded="true"]),
@@ -248,6 +290,7 @@
 /* A button, which opens the "Scroll to" popover. */
 .recipient-header-date {
     flex: none;
+    grid-column: date-start;
     margin-inline: auto -6px;
     padding: 2px 6px;
     font: inherit;
@@ -280,10 +323,6 @@
     @media (prefers-reduced-motion: reduce) {
         transition: none;
     }
-}
-
-.recipient-header-controls + .recipient-header-date {
-    margin-inline-start: 0;
 }
 
 @media (width < 768px) {

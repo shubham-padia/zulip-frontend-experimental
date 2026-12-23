@@ -1,5 +1,9 @@
+import type {Locator} from "@playwright/test";
+
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
+    archive_channel,
+    create_channel,
     get_channel_id,
     get_topic_message_ids,
     mark_onboarding_step_as_read,
@@ -114,6 +118,44 @@ test("deletes a topic after asking", async ({page, me, othello}) => {
     await question.getByRole("button", {name: "Delete", exact: true}).click();
     await expect(page.locator(".message-feed .message-row")).toHaveCount(0);
     await expect.poll(async () => get_topic_message_ids(me, {channel: CHANNEL, topic})).toEqual([]);
+});
+
+test("a long channel name shows whole beside a short topic, and shares its room with a long one", async ({
+    page,
+    me,
+}) => {
+    await page.setViewportSize({width: 1000, height: 800});
+    const word = `names${Date.now().toString(36)}`;
+    const channel = unique_topic("long name of infrastructure channel");
+    const channel_id = await create_channel(me, channel);
+    try {
+        await send_channel_message(me, {channel, topic: "RFC"}, word);
+        await send_channel_message(
+            me,
+            {channel, topic: "Postmortem of the messages delayed for eleven minutes today"},
+            word,
+        );
+        await page.goto(`/#narrow/search/${word}`);
+        const header = (topic: string): Locator =>
+            page.locator(".message-feed .recipient-header", {hasText: channel}).filter({
+                hasText: topic,
+            });
+        const channel_label = header("RFC").locator(".recipient-header-channel-label");
+        await expect(channel_label).toBeVisible();
+        expect(
+            await channel_label.evaluate((label) => label.scrollWidth - label.clientWidth),
+        ).toBeLessThanOrEqual(1);
+
+        const channel_box = await header("Postmortem")
+            .locator(".recipient-header-channel-name")
+            .boundingBox();
+        const topic_box = await header("Postmortem")
+            .locator(".recipient-header-topic")
+            .boundingBox();
+        expect(Math.abs((channel_box?.width ?? 0) - (topic_box?.width ?? 0))).toBeLessThan(2);
+    } finally {
+        await archive_channel(me, channel_id);
+    }
 });
 
 test.describe("on a phone", () => {
