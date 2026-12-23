@@ -15,6 +15,7 @@ import type {MessageOutline} from "../state/message_outlines.ts";
 import {message_outlines} from "../state/message_outlines.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
+import {lower_same} from "../util.ts";
 
 // A link to a message, or to a topic: either unanchored, or anchored
 // on a message, which the link follows if it moves.
@@ -122,7 +123,7 @@ function same_topic(
     channel_id: number,
     topic: string,
 ): boolean {
-    return a.channel_id === channel_id && a.topic.toLowerCase() === topic.toLowerCase();
+    return a.channel_id === channel_id && lower_same(a.topic, topic);
 }
 
 // The loaded channel messages that links count from, oldest first.

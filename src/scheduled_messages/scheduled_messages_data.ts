@@ -8,7 +8,7 @@ import {$t, intl} from "../i18n.ts";
 import {time_format_options} from "../message_feed/time_format.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState, ScheduledMessage} from "../state/types.ts";
-import {same_ids} from "../util.ts";
+import {lower_same, same_ids} from "../util.ts";
 
 // The server sends a scheduled message no sooner than this.
 export const MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS = 5 * 60;
@@ -108,7 +108,7 @@ export function scheduled_messages_for_narrow(
             return (
                 scheduled_message.type === "stream" &&
                 scheduled_message.stream_id === narrow.channel_id &&
-                scheduled_message.topic.toLowerCase() === narrow.topic.toLowerCase()
+                lower_same(scheduled_message.topic, narrow.topic)
             );
         }
         if (narrow.kind === "dm") {

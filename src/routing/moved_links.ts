@@ -18,6 +18,7 @@ import {type MessagesMoved, on_messages_moved} from "../state/message_moves.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState, Message} from "../state/types.ts";
+import {lower_same} from "../util.ts";
 
 import {current_route} from "./narrow_route.ts";
 import type {NarrowRoute} from "./narrow_route.ts";
@@ -94,8 +95,7 @@ export function moved_link_hash(
         state.realm.realm_message_edit_history_visibility_policy === "none" ||
         location.past_places.some(
             (place) =>
-                place.stream_id === narrow.channel_id &&
-                place.topic.toLowerCase() === narrow.topic.toLowerCase(),
+                place.stream_id === narrow.channel_id && lower_same(place.topic, narrow.topic),
         );
     return was_there ? narrow_near_hash(target, anchor_message_id, context) : undefined;
 }

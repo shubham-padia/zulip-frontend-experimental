@@ -8,6 +8,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {can_apply_locally, message_matches_narrow} from "../state/narrow_filter.ts";
 import type {AppState, Message, SentMessage} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {lower_same} from "../util.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -111,7 +112,7 @@ function is_same_conversation(conversation: Narrow, narrow: Narrow): boolean {
     if (conversation.kind === "topic" && narrow.kind === "topic") {
         return (
             conversation.channel_id === narrow.channel_id &&
-            conversation.topic.toLowerCase() === narrow.topic.toLowerCase()
+            lower_same(conversation.topic, narrow.topic)
         );
     }
     if (conversation.kind === "dm" && narrow.kind === "dm") {

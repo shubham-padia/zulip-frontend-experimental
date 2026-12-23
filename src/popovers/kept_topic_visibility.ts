@@ -8,6 +8,7 @@ import {createEffect, createSignal, onCleanup} from "solid-js";
 
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {lower_same} from "../util.ts";
 
 export const MUTED_TOPIC_UPDATE_DELAY_MS = 500;
 
@@ -57,7 +58,7 @@ export function listed_visibility_policy(
     topic: string,
 ): VisibilityPolicy | undefined {
     const kept = kept_topic();
-    return kept?.channel_id === channel_id && kept.topic.toLowerCase() === topic.toLowerCase()
+    return kept?.channel_id === channel_id && lower_same(kept.topic, topic)
         ? kept.policy
         : get_visibility_policy(state, channel_id, topic);
 }

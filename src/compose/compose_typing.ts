@@ -10,6 +10,7 @@ import type {PermissionState} from "../state/message_permissions.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
+import {lower_same} from "../util.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -55,7 +56,7 @@ function same_typing_recipient(a: TypingRecipient, b: TypingRecipient): boolean 
         );
     }
     if (a.type === "stream" && b.type === "stream") {
-        return a.stream_id === b.stream_id && a.topic.toLowerCase() === b.topic.toLowerCase();
+        return a.stream_id === b.stream_id && lower_same(a.topic, b.topic);
     }
     return false;
 }

@@ -10,7 +10,7 @@ import {sorted_other_user_ids} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_terms} from "../narrow_url.ts";
 import {is_resolved} from "../resolved_topic.ts";
-import {same_ids} from "../util.ts";
+import {lower_same, same_ids} from "../util.ts";
 
 import {get_channel_info} from "./channel_info.ts";
 import type {AppState, Message} from "./types.ts";
@@ -254,10 +254,7 @@ function term_matches(
             return channel !== undefined && !channel.invite_only;
         }
         case "topic":
-            return (
-                message.type === "stream" &&
-                message.topic.toLowerCase() === term.operand.toLowerCase()
-            );
+            return message.type === "stream" && lower_same(message.topic, term.operand);
         case "dm":
             return (
                 message.type === "private" &&

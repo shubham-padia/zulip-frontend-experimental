@@ -1,9 +1,22 @@
 import {afterEach, expect, it, vi} from "vitest";
 
-import {clamp, escape_html, escape_regexp, parse_json, same_ids, sha256_hash} from "../src/util.ts";
+import {
+    clamp,
+    escape_html,
+    escape_regexp,
+    lower_same,
+    parse_json,
+    same_ids,
+    sha256_hash,
+} from "../src/util.ts";
 
 afterEach(() => {
     vi.unstubAllGlobals();
+});
+
+it("compares texts without case", () => {
+    expect(lower_same("abc", "AbC")).toBe(true);
+    expect(lower_same("abc", "abcd")).toBe(false);
 });
 
 it("compares lists of ids in order", () => {

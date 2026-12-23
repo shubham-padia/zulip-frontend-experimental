@@ -26,6 +26,7 @@ import {TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
+import {lower_same} from "../util.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, TopicMenuButton, UnreadMentionMarker} from "../views/view_parts.tsx";
 
@@ -141,7 +142,7 @@ function TopicCells(props: {conversation: RecentTopic}): JSX.Element {
             return (
                 message !== undefined &&
                 message.stream_id === props.conversation.channel_id &&
-                message.topic.toLowerCase() === props.conversation.topic.toLowerCase()
+                lower_same(message.topic, props.conversation.topic)
             );
         });
     return (

@@ -43,6 +43,7 @@ import {
     sort_slash_commands,
     sort_streams,
 } from "../typeahead/typeahead_helper.ts";
+import {lower_same} from "../util.ts";
 
 // A topic name is at most 60 characters, so a "#**channel>topic"
 // token is never much longer than this.
@@ -329,8 +330,7 @@ function get_topic_candidates(
         return completion;
     }
     const topics = known_topics(context.state, () => context.recency, channel.stream_id);
-    const is_new_topic =
-        token !== "" && topics.every((topic) => topic.toLowerCase() !== token.toLowerCase());
+    const is_new_topic = token !== "" && topics.every((topic) => !lower_same(topic, token));
     if (is_new_topic) {
         topics.push(token);
     }

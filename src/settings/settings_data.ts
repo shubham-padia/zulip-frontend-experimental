@@ -12,7 +12,7 @@
 import * as z from "zod/mini";
 
 import {ROLE_ADMINISTRATOR, ROLE_GUEST, ROLE_MODERATOR, ROLE_OWNER} from "../user_roles.ts";
-import {is_record} from "../util.ts";
+import {is_record, lower_same} from "../util.ts";
 
 import {apply_realm_bot_event} from "./realm_bot_events.ts";
 import {apply_realm_user_event} from "./realm_user_events.ts";
@@ -503,7 +503,7 @@ export const settings_event_handlers: Record<
         const others = (existing.success ? existing.data : []).filter(
             (user_topic) =>
                 user_topic.stream_id !== stream_id ||
-                user_topic.topic_name.toLowerCase() !== topic_name.toLowerCase(),
+                !lower_same(user_topic.topic_name, topic_name),
         );
         data["user_topics"] =
             visibility_policy === 0

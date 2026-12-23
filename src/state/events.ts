@@ -8,6 +8,7 @@ import {channel_topics_policy_schema, group_setting_value_schema} from "../api/r
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
 import {narrow_place} from "../narrow_place.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
+import {lower_same} from "../util.ts";
 
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
 import {dm_conversation_key, has_loaded_dm, note_dm_conversation} from "./dm_conversations.ts";
@@ -171,11 +172,10 @@ export function apply_move(
         }
     }
 
-    const only_case_changed =
-        new_stream_id === old_stream_id && new_topic.toLowerCase() === orig_topic.toLowerCase();
+    const only_case_changed = new_stream_id === old_stream_id && lower_same(new_topic, orig_topic);
     if (only_case_changed) {
-        const summary = draft.topics[old_stream_id]?.find(
-            (topic) => topic.topic.toLowerCase() === orig_topic.toLowerCase(),
+        const summary = draft.topics[old_stream_id]?.find((topic) =>
+            lower_same(topic.topic, orig_topic),
         );
         if (summary !== undefined) {
             summary.topic = new_topic;
@@ -439,7 +439,7 @@ function refresh_combined_feed(
             (message) =>
                 message.type === "stream" &&
                 message.stream_id === channel_id &&
-                (topic === undefined || message.topic.toLowerCase() === topic.toLowerCase()),
+                (topic === undefined || lower_same(message.topic, topic)),
         )
         .map((message) => message.id);
     refresh_narrows(draft, message_ids);

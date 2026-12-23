@@ -1,3 +1,5 @@
+import {lower_same} from "../util.ts";
+
 import {is_subscribed_channel} from "./initial_state.ts";
 import type {AppState, Channel, ChannelInfo} from "./types.ts";
 
@@ -28,9 +30,8 @@ export function newest_known_message_id(
     channel_id: number,
     topic: string,
 ): number | undefined {
-    return state.topics[channel_id]?.find(
-        (summary) => summary.topic.toLowerCase() === topic.toLowerCase(),
-    )?.max_message_id;
+    return state.topics[channel_id]?.find((summary) => lower_same(summary.topic, topic))
+        ?.max_message_id;
 }
 
 // The channels the user is subscribed to, archived ones included, as
