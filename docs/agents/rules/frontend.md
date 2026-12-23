@@ -38,7 +38,9 @@ through Solid's own diagnostics, catch most mistakes with these.
   used, or wrap it in a function.
 - Derive values with a function, or `createMemo` when the work is
   costly or many places read it. Never set one signal from another
-  in an effect.
+  in an effect: a signal that starts again with something else is
+  `createSignal(() => ...)`, which reads that and returns the first
+  value.
 - `createEffect(compute, apply)` is for the world outside Solid, such
   as the DOM, timers and requests. Read signals in `compute` only,
   and return a cleanup function from `apply`.
@@ -80,6 +82,9 @@ a shared place once a second part of the app needs it.
 | Whether the user may do something                        | `src/state/permissions.ts`                                                       |
 | Topic names and keys                                     | `src/topics.ts`                                                                  |
 | Days and durations                                       | `src/dates.ts`                                                                   |
+| The time now, kept up to date                            | `create_clock` in `src/clock.ts`                                                 |
+| Opening a view from code                                 | `src/routing/open_view.ts`                                                       |
+| Text that the server rendered, outside messages          | `RenderedText` in `src/rendered_markdown/rendered_text.tsx`                      |
 | Choices kept in the browser                              | `src/storage/local_storage.ts`                                                   |
 | Parsing JSON, matching text                              | `src/util.ts`                                                                    |
 | Links with `{placeholders}`                              | `src/url_template.ts`                                                            |
