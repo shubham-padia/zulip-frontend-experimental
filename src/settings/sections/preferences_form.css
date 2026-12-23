@@ -1,10 +1,5 @@
 /* The preferences form. */
 
-.preferences-theme-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-}
-
 .preferences-kbd {
     position: relative;
     top: -1px;
@@ -33,13 +28,6 @@
     font: inherit;
     text-decoration: underline;
     cursor: pointer;
-}
-
-.information-density-settings {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 32px;
-    margin-bottom: 20px;
 }
 
 .preferences-emoji-preview {
@@ -133,9 +121,7 @@
 /* The forms on the default user settings page are one list of
    subsections. */
 .preferences-form + .notifications-form > .settings-subsection:first-child {
-    margin-top: 32px;
-    padding-top: 24px;
-    border-top: 1px solid var(--color-line);
+    margin-top: 24px;
 }
 
 /* As the web app's language lists: wide enough for every language's
