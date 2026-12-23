@@ -17,4 +17,6 @@
 /* After a name in running text, where the gap is a space's width. */
 .user-status-emoji-spaced {
     margin-inline-start: 0.25em;
+    /* Centers the image on the capitals. */
+    vertical-align: -0.15em;
 }
