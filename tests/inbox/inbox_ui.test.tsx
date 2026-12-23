@@ -373,6 +373,12 @@ describe("InboxView", () => {
         ).toBe("#recent");
     });
 
+    it("goes to the filter with the down arrow when there is nothing unread", () => {
+        const {container} = render_inbox(make_app_state());
+        press(document.body, "ArrowDown");
+        expect(document.activeElement).toBe(container.querySelector(".topics-filter-button"));
+    });
+
     it("offers the standard view when no followed topic is unread", () => {
         localStorage.setItem(INBOX_FILTER_KEY, JSON.stringify("followed_topics"));
         const state = make_state();
