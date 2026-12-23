@@ -4,8 +4,9 @@
 
 import {$t} from "../i18n.ts";
 import {is_known_empty_dm} from "../state/dm_conversations.ts";
+import type {PermissionState} from "../state/message_permissions.ts";
+import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_mention_many_users} from "../state/permissions.ts";
-import type {TopicsPolicyState} from "../state/topics_policy.ts";
 import {can_use_empty_topic, is_topic_creation_blocked} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo, Realm, User} from "../state/types.ts";
 import {
@@ -282,7 +283,7 @@ export function validate_compose(options: {
     // From dm_permission_error, for a direct message.
     dm_permission_error?: string | undefined;
     content: string;
-    state: TopicsPolicyState & Pick<AppState, "fetched_topics">;
+    state: PermissionState & Pick<AppState, "fetched_topics">;
     // Whether files are still uploading into the message.
     upload_in_progress?: boolean;
     // For the checks of the message's mentions.
@@ -296,6 +297,23 @@ export function validate_compose(options: {
     if (options.kind === "channel") {
         if (options.channel_id === undefined) {
             return {field: "channel", message: $t({defaultMessage: "Please select a channel."})};
+        }
+        const channel = options.channel ?? options.unsubscribed_channel;
+        if (
+            !can_use_empty_topic(state, channel) &&
+            is_topic_considered_empty(options.topic, realm)
+        ) {
+            return {
+                field: "topic",
+                message: $t(
+                    {
+                        defaultMessage:
+                            "Sending messages to the {empty_topic_display_name} topic is not allowed in this channel.",
+                    },
+                    {empty_topic_display_name: realm.realm_empty_topic_display_name},
+                ),
+                banner: {kind: "topic_missing"},
+            };
         }
         // The user may have unsubscribed, or the channel been
         // archived, while composing.
@@ -316,20 +334,12 @@ export function validate_compose(options: {
                 banner: {kind: "channel_does_not_exist", channel_id: options.channel_id},
             };
         }
-        if (
-            !can_use_empty_topic(state, options.channel) &&
-            is_topic_considered_empty(options.topic, realm)
-        ) {
+        if (!can_post_messages_in_channel(state, options.channel)) {
             return {
-                field: "topic",
-                message: $t(
-                    {
-                        defaultMessage:
-                            "Sending messages to the {empty_topic_display_name} topic is not allowed in this channel.",
-                    },
-                    {empty_topic_display_name: realm.realm_empty_topic_display_name},
-                ),
-                banner: {kind: "topic_missing"},
+                field: "channel",
+                message: $t({
+                    defaultMessage: "You do not have permission to post in this channel.",
+                }),
             };
         }
         if (is_topic_creation_blocked(state, options.channel, options.topic)) {
