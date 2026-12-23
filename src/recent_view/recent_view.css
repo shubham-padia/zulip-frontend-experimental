@@ -20,7 +20,10 @@
 
 .recent-view {
     --recent-table-width: calc(var(--scaled-px) * 924);
-    --recent-row-padding-inline: 14px;
+    /* The text of the rows starts where that of the title does. */
+    --recent-row-padding-inline: calc(
+        var(--message-row-padding-inline) - var(--wide-row-margin-inline)
+    );
     /* The table is in the middle. In a narrow view it goes a little
        further out than the filters, up to the edge of the sheet's
        other rows. */
@@ -175,11 +178,12 @@
     }
 }
 
-/* The unread sort is an unread dot above the counts, with an arrow and
-   the accent color while it sorts. */
+/* The unread sort is an unread dot above the counts, with an arrow
+   before it and the accent color while it sorts. */
 .recent-unread-sort-button {
+    flex-direction: row-reverse;
     padding-inline: 5px;
-    margin-inline: auto 0;
+    margin-inline: auto -4px;
 
     &::before {
         content: "";
@@ -521,7 +525,7 @@
 
     .recent-narrow-channel-link {
         display: flex;
-        flex: 0 0 32%;
+        flex: 0 0 36%;
     }
 
     .recent-narrow-dm-pictures {
@@ -563,9 +567,6 @@
     }
 
     .recent-view {
-        --recent-row-padding-inline: calc(
-            var(--message-row-padding-inline) - var(--wide-row-margin-inline)
-        );
         --recent-tile-column: calc(var(--scaled-px) * 26 + 12px);
     }
 
@@ -581,10 +582,15 @@
     }
 
     .recent-head {
-        grid-template-columns: minmax(0, 1fr) auto;
+        /* The time is above the buttons, too. */
+        grid-template-columns: minmax(0, 1fr) calc(var(--scaled-px) * 52);
 
         .recent-cell-actions {
             display: none;
+        }
+
+        .recent-cell-time {
+            justify-content: flex-end;
         }
     }
 
@@ -648,9 +654,10 @@
     /* On the line of the topic. */
     .recent-row .recent-cell-actions {
         align-self: flex-end;
+        /* The counts are in one column, also beside no bell. */
+        min-width: calc(var(--scaled-px) * 52);
         height: calc(var(--scaled-px) * 20);
         margin-block-end: calc(var(--scaled-px) * 7);
-        margin-inline-start: 8px;
     }
 
     .recent-row .recent-cell-actions:empty {
