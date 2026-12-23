@@ -189,6 +189,13 @@ describe("apply_settings_events", () => {
         ]);
     });
 
+    it("starts the list of channel folders with the first one", () => {
+        const data = build_settings_data({});
+        const channel_folder = {id: 1, name: "Design", order: 0, is_archived: false};
+        apply_settings_events(data, [{id: 1, type: "channel_folder", op: "add", channel_folder}]);
+        expect(data["channel_folders"]).toEqual([channel_folder]);
+    });
+
     it("applies user_topic events to the user's topics", () => {
         const data = build_settings_data({
             user_topics: [

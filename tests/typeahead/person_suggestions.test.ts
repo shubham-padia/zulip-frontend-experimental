@@ -138,6 +138,22 @@ describe("broadcast mentions", () => {
             "topic",
         ]);
     });
+
+    it("counts who reacted in a topic as its participants", () => {
+        const reactions = Array.from({length: 15}, (_, index) => ({
+            emoji_name: "smile",
+            emoji_code: "1f642",
+            reaction_type: "unicode_emoji" as const,
+            user_id: 100 + index,
+        }));
+        const state = limited({
+            messages: {1: make_channel_message({id: 1, sender_id: 8, topic: "lunch", reactions})},
+        });
+        state.channels[9]!.subscriber_count = 16;
+        expect(wildcard_names(state)).toEqual([]);
+        state.messages[1]!.reactions.pop();
+        expect(wildcard_names(state)).toEqual(["topic"]);
+    });
 });
 
 describe("matchers", () => {

@@ -1322,6 +1322,24 @@ describe("the Channels overlay's folder filter", () => {
         ]);
     });
 
+    it("lists the folders in the organization's order", async () => {
+        const state = overlay_state();
+        state.channel_folders = {
+            1: {id: 1, name: "Second", order: 2, is_archived: false},
+            2: {id: 2, name: "First", order: 1, is_archived: false},
+        };
+        state.unsubscribed_channels[11]!.folder_id = 1;
+        state.unsubscribed_channels[12]!.folder_id = 2;
+        const {container} = await render_overlay("#channels/all", {state});
+        const select = container.querySelector<HTMLSelectElement>(
+            ".channels-overlay-folder-filter",
+        )!;
+        expect([...select.options].map((option) => option.textContent).slice(-2)).toEqual([
+            "First",
+            "Second",
+        ]);
+    });
+
     it("offers a folder whose only channel is archived", async () => {
         const state = overlay_state();
         state.channel_folders = {1: {id: 1, name: "Past", order: 1, is_archived: false}};
