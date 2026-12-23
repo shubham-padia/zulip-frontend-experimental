@@ -8,11 +8,9 @@
 
 @media (forced-colors: active) {
     :is(
-        .new-style .white-box,
         .portico-landing.integrations .main,
         .stats-page .chart-container,
-        .digest-email-html,
-        body:has(> .alert-success > p.container) > .container
+        .digest-email-html
     ) {
         outline: 1px solid CanvasText;
         outline-offset: -1px;

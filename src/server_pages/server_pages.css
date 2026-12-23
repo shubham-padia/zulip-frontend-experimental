@@ -7,6 +7,7 @@
 
 @import url("@fontsource-variable/inter");
 @import url("../styles/app_variables.css");
+@import url("../styles/sign_in_colors.css");
 @import url("../rendered_markdown/code_highlight.css");
 @import url("./page_header.css");
 @import url("./page_footer.css");
@@ -38,11 +39,27 @@ body:is(
     font-weight: 400;
     line-height: var(--base-line-height-unitless);
     color: var(--color-text-default);
-    /* The navy of the app's frame, as on its login page. */
+    /* The navy of the app's frame. */
     background-color: var(--color-background-frame);
     background-image: var(--background-image-frame);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
+}
+
+/* The pages around signing in look like the app's login page: one
+   column on the navy itself, in front of the same sheets. */
+body:is(
+    :has(> .portico-container :is(.new-style, .error_page)),
+    :has(> .new-style),
+    :has(> .alert-success > p.container),
+    #server-pages
+) {
+    --sign-in-width: min(416px, 100vw - 48px);
+
+    font-size: calc(var(--base-font-size-px) + 1px);
+    background-image: var(--background-image-sign-in);
+    background-position: center;
+    background-size: cover;
 }
 
 /* Zulip's selectors have up to one ID. The two that match nothing
@@ -55,16 +72,22 @@ body:is(
     flex-direction: column;
     min-height: 100dvh;
 
-    /* What is on the navy itself, which is dark in both themes. */
-    .get-started,
-    .desktop-redirect-box > h1,
-    .pitch,
-    .registration-lead-section,
-    :is(.bottom-text, .bottom-text-large):not(.white-box *),
-    :is(.actions, .back-to-login):not(.white-box *) {
-        --color-line: hsl(0deg 0% 100% / 13%);
+    /* The sheets go on behind the top bar, dimmed for its links, and
+       end at the footer. */
+    .header {
+        background: linear-gradient(
+            color-mix(
+                    in srgb,
+                    var(--color-background-frame-top) 88%,
+                    transparent
+                )
+                60%,
+            transparent
+        );
+    }
 
-        color-scheme: dark;
+    #footer {
+        background-color: var(--color-background-frame);
     }
 
     .portico-wrap {
@@ -95,56 +118,77 @@ body:is(
     .flex {
         box-sizing: border-box;
         min-height: 0;
-        padding: 2.5em 16px;
+        padding: 40px 24px;
     }
 
-    /* Titles above the card. */
+    /* Titles. */
     .get-started,
     .get-started h1,
     .desktop-redirect-box h1,
     .pitch h1,
-    .registration-lead-title {
-        margin: 0 0 0.6em;
+    .registration-lead-title,
+    .white-box > h1 {
+        margin-block: 0 28px;
         font-family: inherit;
-        font-size: calc(var(--base-font-size-px) * 1.6);
+        font-size: calc(var(--base-font-size-px) + 29px);
         font-weight: 600;
-        line-height: 1.25;
-        letter-spacing: -0.01em;
+        line-height: 1.1;
+        letter-spacing: -0.038em;
         color: var(--color-text-default);
+        max-width: min(496px, 100vw - 48px);
+        margin-inline: auto;
         text-align: center;
+        text-wrap: balance;
+
+        @media (width < 768px) {
+            margin-bottom: 22px;
+            font-size: calc(var(--base-font-size-px) + 19px);
+        }
     }
 
     .get-started:has(h1) {
         margin: 0;
     }
 
+    /* Text under a title belongs to it. */
+    :is(
+        .lead:has(+ .white-box > :is(p, .find-account-form)) h1,
+        .get-started:has(+ .white-box > p) h1,
+        .confirm-email-change-page .get-started
+    ) {
+        margin-bottom: 12px;
+    }
+
     .pitch,
     .registration-lead-section {
         width: auto;
-        margin: 0 0 1em;
+        margin: 0 0 28px;
+        text-align: center;
 
         & h1 {
-            margin-bottom: 0.25em;
+            margin-bottom: 12px;
         }
 
         & p {
             margin: 0;
-            font-size: inherit;
+            font-size: calc(var(--base-font-size-px) + 3px);
             font-weight: 400;
+            line-height: 1.5;
+            text-wrap: balance;
             color: var(--color-text-muted);
         }
     }
 
-    /* The card. */
+    /* Zulip's card, which is only a column here. */
     .white-box {
         box-sizing: border-box;
-        padding: 1.75em;
+        padding: 0;
         font-size: inherit;
         color: var(--color-text-default);
-        background-color: var(--color-background-sheet);
+        background: none;
         border: 0;
-        border-radius: var(--border-radius-dialog);
-        box-shadow: var(--box-shadow-popover-menu);
+        border-radius: 0;
+        box-shadow: none;
 
         & p {
             margin: 0 0 0.75em;
@@ -161,8 +205,10 @@ body:is(
     .app-main.find-account-page-container,
     .app-main.goto-account-page-container,
     .app-main.forgot-password-container,
-    .app-main.confirm-continue-page-container {
-        width: min(32em, 100vw - 32px);
+    .app-main.confirm-continue-page-container,
+    .account-accept-terms-page .white-box,
+    .confirm-email-change-page .white-box {
+        width: var(--sign-in-width);
     }
 
     .account-creation .white-box {
@@ -252,17 +298,17 @@ body:is(
     }
 
     .input-box {
-        margin: 0 0 1em;
+        margin: 0 0 18px;
     }
 
     .input-box label:not(.altcha-label, .checkbox, .realm_subdomain_label) {
         position: static;
         order: -1;
-        margin: 0 0 6px;
-        font-size: calc(var(--base-font-size-px) - 2px);
-        font-weight: 600;
+        margin: 0 0 7px;
+        font-size: calc(var(--base-font-size-px) - 1px);
+        font-weight: 500;
         line-height: var(--base-line-height-unitless);
-        color: var(--color-text-muted);
+        color: var(--color-text-default);
         transform: none;
         transition: none;
         pointer-events: auto;
@@ -287,15 +333,15 @@ body:is(
         box-sizing: border-box;
         width: 100%;
         height: auto;
-        min-height: 38px;
+        min-height: 50px;
         margin: 0;
-        padding: 0 10px;
+        padding: 0 15px;
         font-family: inherit;
-        font-size: calc(var(--base-font-size-px) - 0.5px);
+        font-size: inherit;
         color: var(--color-text-default);
         background-color: var(--color-background-input);
         border: 1px solid var(--color-line-strong);
-        border-radius: var(--border-radius-button);
+        border-radius: 12px;
         box-shadow: none;
         outline: 0;
 
@@ -353,15 +399,15 @@ body:is(
     }
 
     .password-div input {
-        padding-inline-end: 36px;
+        padding-inline-end: 44px;
     }
 
     .password_visibility_toggle {
-        inset-inline: auto 11px;
+        inset-inline: auto 16px;
         /* The label and half of the field, less half of the icon. */
         top: calc(
-            (var(--base-font-size-px) - 2px) *
-                var(--base-line-height-unitless) + 6px + 19px - 0.5em
+            (var(--base-font-size-px) - 1px) *
+                var(--base-line-height-unitless) + 7px + 25px - 0.5em
         );
         line-height: 1;
         color: var(--color-text-default);
@@ -387,6 +433,7 @@ body:is(
         & input {
             flex: 1 1 6em;
             width: auto;
+            min-width: 0;
         }
 
         & p {
@@ -403,9 +450,10 @@ body:is(
     }
 
     #realm_redirect_description {
-        margin: 0 0 6px;
-        font-size: calc(var(--base-font-size-px) - 2px);
-        font-weight: 600;
+        margin: 0 0 7px;
+        font-size: calc(var(--base-font-size-px) - 1px);
+        font-weight: 500;
+        color: var(--color-text-default);
     }
 
     #id_email:not(input),
@@ -507,18 +555,18 @@ body:is(
     .new-style button,
     .new-style .button {
         box-sizing: border-box;
-        min-height: 38px;
+        min-height: 50px;
         height: auto;
         margin: 0;
-        padding: 0 1.1em;
+        padding: 0 18px;
         font-family: inherit;
-        font-size: calc(var(--base-font-size-px) - 0.5px);
+        font-size: inherit;
         font-weight: 600;
         line-height: var(--base-line-height-unitless);
         color: var(--color-on-action);
         background-color: var(--color-action);
         border: 1px solid transparent;
-        border-radius: var(--border-radius-button);
+        border-radius: 12px;
         box-shadow: var(--box-shadow-send-button);
         clip-path: none;
         transition:
@@ -540,6 +588,11 @@ body:is(
         }
     }
 
+    /* Zulip's is white, as is the button. */
+    .register-button .loader {
+        filter: brightness(0);
+    }
+
     .actions.forgot-password-container {
         width: auto;
     }
@@ -547,6 +600,7 @@ body:is(
     .register-button-box,
     .register-button,
     .password-reset-button,
+    #accept_tos_button,
     .full-width {
         width: 100%;
     }
@@ -556,7 +610,8 @@ body:is(
         margin-top: 0.5em;
     }
 
-    .new-style button:is(.login-social-button, .anonymous-access-button) {
+    .new-style
+        button:is(.login-social-button, .anonymous-access-button, .outline) {
         width: 100%;
         color: var(--color-text-default);
         background-color: var(--color-background-control);
@@ -564,11 +619,8 @@ body:is(
         box-shadow: none;
 
         &:hover {
-            background-color: var(--color-background-control);
-            border-color: color-mix(
-                in srgb,
-                var(--color-accent) 45%,
-                transparent
+            background-image: linear-gradient(
+                var(--color-background-quiet-hover) 0 0
             );
         }
     }
@@ -577,20 +629,20 @@ body:is(
        for a white background, and some are black, so a white tile shows
        it in its place. */
     .new-style button.login-social-button {
-        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
         margin-top: 0;
-        padding-inline: 44px;
+        padding-inline: 14px;
         background-size: 0 0;
 
         &[style*="background-image"]::before {
             content: "";
-            position: absolute;
-            inset-block: 0;
-            inset-inline-start: 11px;
             box-sizing: border-box;
+            flex: none;
             width: 22px;
             height: 22px;
-            margin-block: auto;
             padding: 2px;
             background-color: hsl(0deg 0% 100%);
             background-image: inherit;
@@ -598,13 +650,14 @@ body:is(
             background-position: center;
             background-size: contain;
             background-origin: content-box;
-            border-radius: 4px;
+            border-radius: 5px;
         }
     }
 
     .login-social {
+        width: 100%;
         min-width: 0;
-        margin-bottom: 8px;
+        margin-bottom: 12px;
 
         & form {
             width: 100%;
@@ -620,41 +673,72 @@ body:is(
         justify-content: center;
     }
 
-    .desktop-redirect-box .input-box {
-        margin-bottom: 0.75em;
+    .desktop-redirect-box {
+        width: var(--sign-in-width);
+        text-align: center;
+
+        .input-box {
+            margin-bottom: 12px;
+        }
+
+        & button {
+            width: 100%;
+        }
+    }
+
+    .desktop-redirect-image {
+        width: 68px;
+        height: 68px;
+        border-radius: 18px;
     }
 
     .desktop-redirect-box #desktop-data {
         font-family: var(--font-family-mono);
     }
 
-    /* A field with its button beside it. */
+    /* A field with its button, which Zulip puts beside it. */
     .input-box.horizontal:has(> .inline-block + button) {
-        flex-flow: row wrap;
-        align-items: end;
-        gap: 8px;
+        gap: 18px;
+    }
 
-        & > .inline-block {
-            flex: 1 1 14em;
-            width: auto;
-        }
+    /* What a page has to say, under its title. */
+    .white-box > p,
+    .find-account-form > p,
+    #results,
+    .confirm-email-change-page .white-box {
+        margin: 0 0 28px;
+        font-size: calc(var(--base-font-size-px) + 3px);
+        line-height: 1.5;
+        text-align: center;
+        text-wrap: balance;
+        color: var(--color-text-muted);
+    }
 
-        & > button {
-            margin: 0;
-        }
+    /* A title with only a link under it. */
+    .white-box:has(> h1) {
+        text-align: center;
+    }
 
-        @media (width < 480px) {
-            & > button {
-                width: 100%;
-            }
-        }
+    #results ul {
+        padding: 0;
+        color: var(--color-text-default);
+        list-style: none;
+    }
+
+    .input-box.horizontal > button {
+        width: 100%;
+        max-width: none;
+    }
+
+    #enter-realm-button {
+        margin-top: 18px;
     }
 
     .or {
         display: flex;
         align-items: center;
         gap: 0.75em;
-        margin: 1em 0;
+        margin: 24px 0;
         font-size: calc(var(--base-font-size-px) - 2px);
         font-weight: 400;
         color: var(--color-text-muted);
@@ -705,8 +789,8 @@ body:is(
 
     /* Lines after the first line up with the text. */
     .checkbox.marketing_emails_checkbox {
-        margin-inline-start: 22px;
-        text-indent: -22px;
+        margin-inline-start: 25px;
+        text-indent: -25px;
     }
 
     .rendered-checkbox {
@@ -750,69 +834,80 @@ body:is(
         }
     }
 
-    /* Signing in and up: the organization beside the form. */
-    .split-view {
-        .white-box {
-            display: flex;
-            flex-wrap: wrap;
-            width: min(54em, 100vw - 32px);
-            text-align: start;
-        }
+    /* Signing up: the organization's icon, then the title, what the
+       organization is, and the form. */
+    .register-page.split-view > .inline-block {
+        display: flex;
+        flex-direction: column;
+        width: var(--sign-in-width);
+    }
 
-        .register-form {
-            display: flex;
-            flex: 1;
-            flex-wrap: wrap;
-            max-width: 100%;
-        }
+    .register-page.split-view
+        :is(.register-page-container, .register-form, .left-side, .org-header) {
+        display: contents;
+    }
 
-        .white-box,
-        .register-form {
-            gap: 1.75em;
-        }
+    .register-page.split-view .get-started {
+        margin-bottom: 12px;
+    }
 
-        .left-side,
-        .right-side {
-            position: static;
-            box-sizing: border-box;
-            flex: 1 1 18em;
-            width: auto;
-            min-width: 0;
-            max-width: 100%;
-            margin: 0;
-            padding: 0;
-            border: 0;
-        }
+    .register-page.split-view .avatar {
+        order: -1;
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 24px;
+        border-radius: 18px;
+        box-shadow: 0 12px 32px -8px hsl(230deg 78% 9% / 55%);
+    }
 
-        .left-side .description {
-            margin: 1em 0 0;
-            color: var(--color-text-muted);
-        }
+    .register-page.split-view .left-side {
+        overflow-wrap: anywhere;
+    }
 
-        .right-side .form-inline,
-        .right-side .login-form,
-        .right-side .full-width {
+    .register-page.split-view .info-box {
+        text-align: center;
+    }
+
+    .register-page.split-view .description {
+        margin: 12px 0 28px;
+        text-align: center;
+        text-wrap: balance;
+        color: var(--color-text-muted);
+    }
+
+    .register-page.split-view .right-side {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+
+        & .form-inline,
+        & .full-width {
             width: 100%;
         }
     }
 
-    .org-header {
-        display: flex;
-        align-items: center;
-        gap: 0.75em;
-        text-align: start;
+    .invite-required {
+        margin-top: 12px;
+        font-weight: 400;
+        text-align: center;
+        color: var(--color-text-muted);
+
+        & hr {
+            display: none;
+        }
     }
 
-    .org-header .avatar,
     #registration .avatar {
         flex: none;
-        width: 44px;
-        height: 44px;
-        border-radius: var(--border-radius-button);
+        width: 50px;
+        height: 50px;
+        border-radius: 13px;
     }
 
-    .org-header .info-box,
-    #registration .info-box {
+    .info-box {
         width: auto;
         min-width: 0;
         margin: 0;
@@ -820,19 +915,14 @@ body:is(
 
     .info-box .organization-name {
         max-width: 100%;
-        font-size: 1.125em;
+        font-size: calc(var(--base-font-size-px) + 3px);
         font-weight: 600;
         line-height: 1.3;
     }
 
     .info-box .organization-path {
         margin: 0;
-        font-size: calc(var(--base-font-size-px) - 2px);
-        color: var(--color-text-muted);
-    }
-
-    .invite-required {
-        font-weight: 400;
+        font-size: calc(var(--base-font-size-px) - 1px);
         color: var(--color-text-muted);
     }
 
@@ -850,7 +940,7 @@ body:is(
     #realm-import-post-process,
     #realm-creation-form-slack-import {
         box-sizing: border-box;
-        width: min(30em, 100vw - 32px);
+        width: var(--sign-in-width);
         margin: 0;
         padding: 0;
         transform: none;
@@ -865,7 +955,7 @@ body:is(
     #registration {
         width: 100%;
         margin: 0;
-        padding: 1.75em;
+        padding: 0;
 
         & fieldset {
             margin: 0;
@@ -919,10 +1009,6 @@ body:is(
         }
     }
 
-    .account-accept-terms-page #registration {
-        padding: 0;
-    }
-
     .altcha {
         margin: 0.5em 0 0;
         color: var(--color-text-muted);
@@ -935,32 +1021,70 @@ body:is(
     /* Choosing between the addresses of a GitHub account. */
     #choose_email {
         .white-box {
-            width: min(28em, 100vw - 32px);
+            width: var(--sign-in-width);
             min-width: 0;
-            padding: 6px;
+        }
+
+        .select-email-form {
+            margin-bottom: 12px;
+            background-color: var(--color-background-control);
+            border: 1px solid var(--color-line-strong);
+            border-radius: 12px;
+
+            &:hover {
+                background-image: linear-gradient(
+                    var(--color-background-quiet-hover) 0 0
+                );
+            }
+
+            &:focus-visible {
+                outline: var(--focus-ring-outline);
+                outline-offset: var(--focus-ring-outline-offset);
+            }
         }
 
         .choose-email-box {
             margin: 0;
-            padding: 0.6em 0.75em;
+            padding: 10px 15px;
             border: 0;
-        }
-
-        .select-email-form {
-            border-radius: var(--border-radius-row);
-
-            &:hover {
-                background-color: var(--color-background-hover-popover-menu);
-            }
         }
 
         .choose-email-box p {
             margin: 0;
             font-size: calc(var(--base-font-size-px) - 1px);
+            overflow-wrap: anywhere;
+        }
+
+        .choose-email-box .email {
+            font-size: inherit;
+            font-weight: 500;
         }
     }
 
-    /* Error pages, with Zulip's drawing above the card. */
+    /* Someone without an account who tried to log in. */
+    .confirm-continue-page-container {
+        flex: 1 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: auto;
+        padding-block: 40px;
+
+        & form + br {
+            display: none;
+        }
+
+        & form {
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        & button {
+            width: 100%;
+        }
+    }
+
+    /* Error pages, with Zulip's drawing above the text. */
     .error_page {
         display: flex;
         flex-direction: column;
@@ -980,30 +1104,35 @@ body:is(
         .errorbox {
             box-sizing: border-box;
             width: 100%;
-            max-width: 32em;
+            max-width: 34em;
             margin: 0;
             font-size: inherit;
-            background-color: var(--color-background-sheet);
+            text-align: center;
+            background: none;
             border: 0;
-            border-radius: var(--border-radius-dialog);
-            box-shadow: var(--box-shadow-popover-menu);
+            box-shadow: none;
         }
 
         .errorcontent {
-            padding: 1.75em;
+            padding: 0;
+            text-align: center;
+            text-wrap: balance;
         }
 
         .lead {
-            margin: 0 0 0.5em;
-            font-size: 1.35em;
+            margin: 24px 0 12px;
+            font-size: calc(var(--base-font-size-px) + 19px);
             font-weight: 600;
-            line-height: 1.3;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            text-wrap: balance;
             color: var(--color-text-default);
         }
 
         & p {
             margin: 0 0 0.75em;
-            color: var(--color-text-default);
+            text-align: inherit;
+            color: var(--color-text-muted);
 
             &:last-child {
                 margin-bottom: 0;
@@ -1018,9 +1147,68 @@ body:is(
 
     .modal__container {
         color: var(--color-text-default);
-        background-color: var(--color-background-panel);
-        border: 1px solid var(--color-line);
-        border-radius: var(--border-radius-sheet);
+        background-color: var(--color-background-frame-top);
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--border-radius-dialog);
         box-shadow: var(--box-shadow-panel);
+
+        & :is(.modal__header, .modal__content, .modal__footer) {
+            padding: 0 24px;
+            background: none;
+            border: 0;
+        }
+
+        /* Its grid has 16px at the sides. */
+        .modal__header {
+            padding: 24px 8px 0;
+        }
+
+        .modal__content {
+            padding-block: 12px 4px;
+        }
+
+        .modal__footer {
+            padding-block: 12px 24px;
+        }
+
+        .modal_select {
+            width: 100%;
+            max-width: none;
+            height: auto;
+            min-height: 50px;
+            margin: 7px 0 18px;
+            padding: 0 12px;
+            font: inherit;
+            color: inherit;
+            background-color: var(--color-background-input);
+            border: 1px solid var(--color-line-strong);
+            border-radius: 12px;
+        }
+
+        & a {
+            color: var(--color-accent-text);
+        }
+    }
+
+    .modal__container .modal__button {
+        min-height: 40px;
+        border-radius: 10px;
+    }
+
+    .modal__container .dialog_exit_button {
+        color: var(--color-text-default);
+        background: none;
+        border-color: var(--color-line-strong);
+        box-shadow: none;
+    }
+
+    .modal__container .dialog_submit_button {
+        /* As Zulip's is. */
+        color: var(--color-on-action) !important;
+        background-color: var(--color-action);
+
+        &:hover {
+            background-color: var(--color-action-hover);
+        }
     }
 }
