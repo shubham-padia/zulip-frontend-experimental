@@ -133,7 +133,7 @@ export function PollWidget(props: {
                                     <span class="poll-check">
                                         <CheckIcon class="app-icon" />
                                     </span>
-                                    <span class="poll-option-text">{option().option}</span>
+                                    <span class="poll-option-text">{option().option}</span>{" "}
                                     <span class="poll-voters">
                                         <For each={shown_voters(option().voter_ids)}>
                                             {(user_id) => (
@@ -154,7 +154,7 @@ export function PollWidget(props: {
                         {defaultMessage: "{count, plural, one {# vote} other {# votes}}"},
                         {count: vote_count()},
                     )}
-                </span>
+                </span>{" "}
                 <Show when={!adding()}>
                     <button
                         ref={(element) => {
