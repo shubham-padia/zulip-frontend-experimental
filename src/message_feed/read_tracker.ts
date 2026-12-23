@@ -4,6 +4,8 @@
 // unread until the selection moves past them, which feed_navigation.ts
 // handles: the user may not have got to them yet.
 
+import {is_page_covered} from "../layout/page_cover.ts";
+
 // Wait this long after scrolling stops, as the web app's
 // scroll_finish.
 const SCROLL_FINISHED_DELAY_MS = 100;
@@ -15,12 +17,9 @@ const SEEN_HEIGHT_PX = 120;
 // again as it scrolls into view.
 const THRESHOLDS = Array.from({length: 11}, (_, step) => step / 10);
 
-// As the web app's viewport_is_visible_and_focused: a dialog or an
-// overlay, such as the settings, covers the feed.
+// As the web app's viewport_is_visible_and_focused.
 function is_user_looking(): boolean {
-    return (
-        document.hasFocus() && document.querySelector("dialog[open], [aria-modal='true']") === null
-    );
+    return document.hasFocus() && !is_page_covered();
 }
 
 export type ReadTracker = {
