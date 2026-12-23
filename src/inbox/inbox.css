@@ -366,3 +366,30 @@
     height: calc(var(--scaled-px) * 20);
     margin-inline-end: var(--inbox-icon-gap);
 }
+
+/* With fingers, a topic's visibility button shows only where it says
+   something, and then before the count, so that names get the room and
+   the counts stay in one column. The menu sets it for the others. */
+@media (hover: none) {
+    .inbox-row .visibility-policy-button-inherit,
+    .inbox-row-visibility-spacer {
+        display: none;
+    }
+
+    .inbox-row .view-unread-count,
+    .inbox-row .view-topic-menu-button {
+        order: 1;
+    }
+
+    .inbox-channel-group .inbox-channel-menu-button {
+        margin-inline-start: 0;
+    }
+
+    .inbox-folder-header,
+    .inbox-dm-group .inbox-group-header,
+    .inbox-dm-group .inbox-row {
+        padding-inline-end: calc(
+            var(--inbox-row-padding-inline-end) + 6px + var(--scaled-px) * 26
+        );
+    }
+}
