@@ -51,6 +51,20 @@
     inset-inline-end: 0;
 }
 
+/* The source of a message can be read, but not changed, so it looks like
+   a quote rather than a field. */
+.message-source-form,
+.message-source-form:focus-within {
+    background-color: var(--color-background-quiet-hover);
+    border-color: transparent;
+    box-shadow: none;
+
+    .message-edit-textarea {
+        min-height: 0;
+        resize: none;
+    }
+}
+
 .message-edit-error {
     margin: 6px;
     font-size: calc(var(--scaled-px) * 13);
