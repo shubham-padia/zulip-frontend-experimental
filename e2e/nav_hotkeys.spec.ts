@@ -1,8 +1,5 @@
-import * as z from "zod/mini";
-
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {get_channel_id, send_channel_message, zulip_server_url} from "./zulip_api.ts";
-import type {ZulipUser} from "./zulip_api.ts";
+import {channel_message_at, get_channel_id, send_channel_message} from "./zulip_api.ts";
 
 // A fixed time zone, so that the days the test picks are the
 // browser's days too.
@@ -11,36 +8,6 @@ test.use({
     viewport: {width: 1440, height: 900},
     timezoneId: "UTC",
 });
-
-// The server's answer for the channel's message at an anchor, as the
-// oracle for where the feed opens. "oldest" is message id 0, which
-// is no message, so the answer is the first message returned.
-async function channel_message_at(
-    user: ZulipUser,
-    place: {anchor: "oldest"} | {anchor: "date"; date: string},
-): Promise<{id: number; timestamp: number}> {
-    const url = new URL("/api/v1/messages", zulip_server_url);
-    const params = new URLSearchParams({
-        num_before: "0",
-        num_after: "1",
-        include_anchor: "true",
-        narrow: JSON.stringify([{operator: "channel", operand: CHANNEL}]),
-    });
-    params.set("anchor", place.anchor);
-    if (place.anchor === "date") {
-        params.set("anchor_date", place.date);
-    }
-    url.search = params.toString();
-    const response = await fetch(url, {
-        headers: {
-            Authorization: `Basic ${Buffer.from(`${user.email}:${user.api_key}`).toString("base64")}`,
-        },
-    });
-    const {messages} = z
-        .object({messages: z.array(z.object({id: z.number(), timestamp: z.number()}))})
-        .parse(await response.json());
-    return messages[0]!;
-}
 
 test("global shortcuts go to views, filters and menus", async ({page, me, othello}) => {
     const topic = unique_topic("nav hotkeys");
@@ -127,10 +94,10 @@ test("the Scroll to popover opens the feed at the oldest message or a date", asy
     const selected = feed.locator(".message-row-selected");
     await expect(selected).toHaveCount(1);
 
-    const oldest = await channel_message_at(me, {anchor: "oldest"});
+    const oldest = await channel_message_at(me, CHANNEL, {anchor: "oldest"});
     // The date is in the header of the day's first message.
     const today = new Date().toISOString().slice(0, 10);
-    const first_today = await channel_message_at(me, {anchor: "date", date: today});
+    const first_today = await channel_message_at(me, CHANNEL, {anchor: "date", date: today});
     await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/near/${first_today.id}`);
     const date_button = feed
         .locator(".recipient-block")
@@ -152,7 +119,7 @@ test("the Scroll to popover opens the feed at the oldest message or a date", asy
 
     // The day after the oldest message's day.
     const day = new Date((oldest.timestamp + 24 * 60 * 60) * 1000).toISOString().slice(0, 10);
-    const expected = await channel_message_at(me, {anchor: "date", date: day});
+    const expected = await channel_message_at(me, CHANNEL, {anchor: "date", date: day});
     await feed.locator(".recipient-header-date").first().click();
     await popover.getByRole("menuitem", {name: "Custom"}).click();
     // The page with the date's field is a dialog.

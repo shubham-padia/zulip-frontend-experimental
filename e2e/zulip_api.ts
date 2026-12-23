@@ -1001,3 +1001,28 @@ export async function get_emailed_link(email: string, path: string): Promise<str
         .split(/["\s<]/, 1)
         .join("");
 }
+
+// The server's answer for the channel's message at an anchor, as the
+// oracle for where the feed opens. "oldest" is message id 0, which
+// is no message, so the answer is the first message returned.
+export async function channel_message_at(
+    user: ZulipUser,
+    channel: string,
+    place: {anchor: "oldest"} | {anchor: "date"; date: string},
+): Promise<{id: number; timestamp: number}> {
+    const {messages} = await request({
+        auth: user,
+        method: "GET",
+        path: "/messages",
+        params: {
+            num_before: 0,
+            num_after: 1,
+            include_anchor: true,
+            narrow: [{operator: "channel", operand: channel}],
+            anchor: place.anchor,
+            ...(place.anchor === "date" && {anchor_date: place.date}),
+        },
+        schema: z.object({messages: z.array(z.object({id: z.number(), timestamp: z.number()}))}),
+    });
+    return messages[0]!;
+}
