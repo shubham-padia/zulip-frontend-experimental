@@ -9,6 +9,7 @@ import {Show, merge, omit, onSettled} from "solid-js";
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CircleAlertIcon, TrashIcon} from "../icons.tsx";
+import {is_touch_screen} from "../layout/media_query.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {scroll_to_rest_of_card} from "../views/card_list.ts";
@@ -165,10 +166,10 @@ export function SendLaterView(props: {
     onSettled(() => {
         const element = view!;
         const card = props.first_card?.(element);
-        if (card === null || card === undefined) {
-            focus_first_row(element);
-        } else {
+        if (card !== null && card !== undefined) {
             focus_row(card);
+        } else if (!is_touch_screen()) {
+            focus_first_row(element);
         }
     });
 

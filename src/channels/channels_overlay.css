@@ -48,7 +48,7 @@
     align-items: center;
     gap: 8px;
     padding-block: 16px 8px;
-    padding-inline: 20px 14px;
+    padding-inline: 20px;
 }
 
 .channels-overlay-title {
@@ -673,4 +673,10 @@
             margin-inline-start: 12px;
         }
     }
+}
+
+/* The first thing on a phone's screen gets the focus as it opens, and
+   shows it once a key is pressed. */
+:root:not(.keyboard-used) .channels-overlay-back:focus-visible {
+    outline: 0;
 }

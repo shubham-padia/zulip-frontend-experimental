@@ -563,6 +563,7 @@
     "Each conversation is <z-highlight>labeled with a topic</z-highlight> by the person who started it.": "Každá konverzace je <z-highlight>označena tématem</z-highlight> osobou, která ji zahájila.",
     "Edit": "Upravit",
     "Edit #{channel_name}": "Upravit #{channel_name}",
+    "Edit channel name and description": "Upravit název a popis kanálu",
     "Edit custom profile field": "Upravit vlastní pole profilu",
     "Edit message": "Upravit zprávu",
     "Edit message (e)": "Upravit zprávu (e)",

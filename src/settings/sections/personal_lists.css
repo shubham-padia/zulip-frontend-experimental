@@ -67,25 +67,33 @@
     }
 }
 
+/* On a phone, a topic has its channel above it, and the menu at the
+   end of both. */
 @container app (width < 38.4em) {
+    .settings-table-row:has(> .settings-user-topic-name) {
+        padding-inline-end: calc(24px + var(--scaled-px) * 128);
+
+        & > .settings-table-cell.settings-user-topic-channel:first-child {
+            color: var(--color-text-muted);
+            font-size: calc(var(--scaled-px) * 13);
+            line-height: 1.3077;
+        }
+
+        & > .settings-table-cell.settings-user-topic-name:nth-child(n) {
+            flex-basis: 100%;
+            color: var(--color-text-default);
+            font-size: calc(var(--scaled-px) * 14);
+            line-height: 1.4286;
+        }
+
+        & > .settings-table-cell:has(.settings-user-topic-select) {
+            position: absolute;
+            inset-inline-end: 16px;
+        }
+    }
+
     .settings-table .settings-user-topic-select {
         width: calc(var(--scaled-px) * 128);
-    }
-
-    .settings-table-cell-wrap.settings-user-topic-channel {
-        min-width: calc(5em + 14px);
-    }
-
-    .settings-table-cell-wrap.settings-user-topic-name {
-        min-width: calc(7em + 14px);
-    }
-}
-
-/* As in the web app, only a phone's width leaves out the date. The
-   status, which one changes here, matters more. */
-@container app (width < 28.333em) {
-    .settings-user-topic-date {
-        display: none;
     }
 }
 

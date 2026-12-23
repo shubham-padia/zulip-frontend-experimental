@@ -18,7 +18,8 @@
     flex-direction: column;
     gap: 20px;
     align-items: flex-start;
-    width: calc(var(--base-font-size-px) * 11);
+    /* As wide as the picture. */
+    width: calc(var(--scaled-px) * 160);
     margin-block: 0;
     margin-inline: 0;
 }
@@ -66,6 +67,10 @@
     font-size: calc(var(--scaled-px) * 14);
 }
 
+.profile-side-name {
+    display: none;
+}
+
 .profile-details {
     display: flex;
     flex-direction: column;
@@ -80,7 +85,7 @@
 }
 
 .profile-detail-title {
-    min-width: calc(var(--scaled-px) * 80);
+    min-width: calc(var(--scaled-px) * 64);
     color: var(--color-text-muted);
 }
 
@@ -150,8 +155,54 @@
 }
 
 @container app (width < 51.2em) {
+    /* A small picture, with the name, the role and the date beside it. */
     .profile-side-panel {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto auto auto 1fr;
+        gap: 0 16px;
         width: 100%;
         margin: 0 0 4px;
+    }
+
+    .profile-avatar {
+        --image-upload-width: calc(var(--scaled-px) * 72);
+        --image-upload-height: calc(var(--scaled-px) * 72);
+
+        grid-row: 1 / 5;
+
+        .image-upload-overlay {
+            padding: 0 4px;
+            font-size: calc(var(--scaled-px) * 11);
+        }
+    }
+
+    .profile-side-name {
+        display: block;
+        margin: 0;
+        overflow-wrap: anywhere;
+        font-size: calc(var(--scaled-px) * 17);
+        font-weight: 600;
+        line-height: calc(22 / 17);
+    }
+
+    .profile-side-panel .profile-details {
+        gap: 2px;
+    }
+
+    .profile-side-panel .profile-detail-title {
+        min-width: 0;
+        margin-inline-end: 6px;
+    }
+
+    .profile-side-panel .profile-avatar-source {
+        margin: 2px 0 0;
+    }
+
+    .profile-side-panel .profile-preview-button {
+        position: static;
+        justify-self: start;
+        width: auto;
+        margin-block-start: 10px;
     }
 }

@@ -10,8 +10,9 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
+import {ChannelTile} from "../../channels/channel_tile.tsx";
 import {$t} from "../../i18n.ts";
-import {ChannelIcon, CloseIcon, TrashIcon} from "../../icons.tsx";
+import {CloseIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {
@@ -172,9 +173,15 @@ export function DefaultChannelsSettings(): JSX.Element {
                         </span>
                     )}
                 </Show>
+                <SettingsFilterInput
+                    value={filter()}
+                    on_input={set_filter}
+                    label={$t({defaultMessage: "Filter default channels"})}
+                />
                 <Show when={is_admin()}>
                     <SettingsButton
                         variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
                         on_click={() => {
                             set_adding(true);
                         }}
@@ -182,11 +189,6 @@ export function DefaultChannelsSettings(): JSX.Element {
                         {$t({defaultMessage: "Add channel"})}
                     </SettingsButton>
                 </Show>
-                <SettingsFilterInput
-                    value={filter()}
-                    on_input={set_filter}
-                    label={$t({defaultMessage: "Filter default channels"})}
-                />
             </SettingsListHeader>
             <SettingsTable
                 label={$t({defaultMessage: "Default channels"})}
@@ -216,14 +218,14 @@ export function DefaultChannelsSettings(): JSX.Element {
                         >
                             <td class="settings-table-cell">
                                 <span class="org-list-channel">
-                                    <ChannelIcon channel={channel} class="org-list-channel-icon" />
+                                    <ChannelTile channel={channel} class="org-list-channel-tile" />
                                     <span dir="auto" class="org-list-channel-name">
                                         {channel.name}
                                     </span>
                                 </span>
                             </td>
                             <Show when={is_admin()}>
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell settings-table-actions-cell">
                                     <div class="settings-table-actions">
                                         <SettingsIconButton
                                             label={$t({defaultMessage: "Remove from default"})}

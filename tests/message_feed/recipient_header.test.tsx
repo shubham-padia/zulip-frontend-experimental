@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {UserListContext} from "../../src/layout/user_list_context.ts";
 import {
     MessageActionsContext,
     create_message_actions,
@@ -85,7 +86,7 @@ it("shows who writes in a topic in its title, the last one first", () => {
         state.messages[message.id] = message;
     }
     state.narrows["topic:9:lunch"] = make_narrow_messages({message_ids: [1, 2, 3]});
-    const {container} = render_with_app(
+    const {container, update} = render_with_app(
         () => <RecipientHeader message={messages[0]!} narrow={narrow} is_title={true} />,
         {state},
     );
@@ -95,6 +96,18 @@ it("shows who writes in a topic in its title, the last one first", () => {
     const pictures = container.querySelector<HTMLElement>(".conversation-people-pictures")!;
     expect(pictures.querySelectorAll("img")).toHaveLength(2);
     expect(pictures.dataset["tooltip"]).toBe(`${first!.full_name} and ${second!.full_name}`);
+
+    // A new message brings its sender to the front.
+    update((draft) => {
+        draft.messages[4] = make_channel_message({
+            id: 4,
+            stream_id: 9,
+            topic: "lunch",
+            sender_id: second!.user_id,
+        });
+        draft.narrows["topic:9:lunch"]!.message_ids.push(4);
+    });
+    expect(pictures.dataset["tooltip"]).toBe(`${second!.full_name} and ${first!.full_name}`);
 });
 
 it("links the channel to its list of topics when the setting says so", () => {
@@ -720,4 +733,23 @@ describe("renaming a topic in place", () => {
         expect(header.querySelector(".recipient-header-topic-edit")).not.toBeNull();
         expect(input.disabled).toBe(false);
     });
+});
+
+it("opens the user list from the pictures in a topic's title", () => {
+    const narrow: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const message = make_channel_message({id: 1, stream_id: 9, topic: "lunch"});
+    const state = make_app_state();
+    state.messages[1] = message;
+    state.narrows["topic:9:lunch"] = make_narrow_messages({message_ids: [1]});
+    const open_user_list = vi.fn();
+    const {container} = render_with_app(
+        () => (
+            <UserListContext value={() => open_user_list}>
+                <RecipientHeader message={message} narrow={narrow} is_title={true} />
+            </UserListContext>
+        ),
+        {state},
+    );
+    container.querySelector<HTMLElement>("button.conversation-people-pictures")!.click();
+    expect(open_user_list).toHaveBeenCalledOnce();
 });

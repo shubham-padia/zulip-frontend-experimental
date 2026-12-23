@@ -76,6 +76,7 @@ import {PhoneBar} from "./phone_bar.tsx";
 import type {PhoneTab} from "./phone_tabs.tsx";
 import {PhoneTabs} from "./phone_tabs.tsx";
 import {SheetTitle} from "./sheet_title.tsx";
+import {UserListContext} from "./user_list_context.ts";
 
 const OVERLAY_WAIT_MS = 1000;
 // An overlay or a popover opened before this arrives shows once it
@@ -371,6 +372,10 @@ export function AppLayout(): JSX.Element {
         // The sidebar shows before its filter can take focus.
         flush();
     }
+    function open_user_list(): void {
+        show_sidebar("right");
+        user_filter_input?.focus();
+    }
     use_hotkeys({
         keys: ["Q", "W"],
         priority: hotkey_priority.app,
@@ -382,8 +387,7 @@ export function AppLayout(): JSX.Element {
             if (!show_user_list()) {
                 return false;
             }
-            show_sidebar("right");
-            user_filter_input?.focus();
+            open_user_list();
             return true;
         },
     });
@@ -590,10 +594,16 @@ export function AppLayout(): JSX.Element {
                         >
                             {(current_narrow) => (
                                 <div class="message-sheet">
-                                    <MessageFeed
-                                        narrow={current_narrow()}
-                                        anchor_message_id={anchor_message_id()}
-                                    />
+                                    <UserListContext
+                                        value={() =>
+                                            show_user_list() ? open_user_list : undefined
+                                        }
+                                    >
+                                        <MessageFeed
+                                            narrow={current_narrow()}
+                                            anchor_message_id={anchor_message_id()}
+                                        />
+                                    </UserListContext>
                                     <NewMessageAnnouncer narrow={current_narrow()} />
                                 </div>
                             )}

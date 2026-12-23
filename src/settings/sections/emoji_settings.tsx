@@ -14,7 +14,7 @@ import {UserError} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
 import {load_server_emoji_data} from "../../emoji/use_emoji_data.ts";
 import {$t} from "../../i18n.ts";
-import {CircleAlertIcon, ImageIcon, TrashIcon, UploadIcon} from "../../icons.tsx";
+import {CircleAlertIcon, ImageIcon, PlusIcon, TrashIcon, UploadIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {AppState, RealmEmoji} from "../../state/types.ts";
@@ -337,15 +337,6 @@ export function EmojiSettings(): JSX.Element {
                         {realm_name: state.realm.realm_name},
                     )}
                 </SettingsListIntro>
-                <SettingsButton
-                    variant="quiet"
-                    class="settings-list-add-button"
-                    on_click={() => {
-                        set_dialog({kind: "add"});
-                    }}
-                >
-                    {$t({defaultMessage: "Add a new emoji"})}
-                </SettingsButton>
             </Show>
             <SettingsListHeader title={$t({defaultMessage: "Custom emoji"})}>
                 <SettingsFilterInput
@@ -353,6 +344,17 @@ export function EmojiSettings(): JSX.Element {
                     on_input={set_filter}
                     label={$t({defaultMessage: "Filter emoji"})}
                 />
+                <Show when={can_add_custom_emoji(state)}>
+                    <SettingsButton
+                        variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
+                        on_click={() => {
+                            set_dialog({kind: "add"});
+                        }}
+                    >
+                        {$t({defaultMessage: "Add a new emoji"})}
+                    </SettingsButton>
+                </Show>
             </SettingsListHeader>
             <SettingsTable
                 label={$t({defaultMessage: "Custom emoji"})}
@@ -397,7 +399,7 @@ export function EmojiSettings(): JSX.Element {
                                     </Show>
                                 </span>
                             </td>
-                            <td class="settings-table-cell">
+                            <td class="settings-table-cell settings-table-cell-control">
                                 <a
                                     class="emoji-settings-image-link"
                                     href={emoji().source_url}
@@ -414,7 +416,7 @@ export function EmojiSettings(): JSX.Element {
                             <td class="settings-table-cell">
                                 <EmojiAuthor author_id={emoji().author_id} />
                             </td>
-                            <td class="settings-table-cell">
+                            <td class="settings-table-cell settings-table-actions-cell">
                                 <div class="settings-table-actions">
                                     <SettingsIconButton
                                         label={$t({defaultMessage: "Deactivate"})}

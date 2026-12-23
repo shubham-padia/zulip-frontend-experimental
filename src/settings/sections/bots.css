@@ -33,12 +33,14 @@
 /* The bots table fits the content column without scrolling sideways: inner cells have 8px side padding, and the name,
    email and owner columns share what role, bot type and actions
    leave, truncated with an ellipsis. */
-.settings-bots-table
-    :is(.settings-table-header-cell, .settings-table-cell):not(
-        :first-child,
-        :last-child
-    ) {
-    padding-inline: 8px;
+@container app (width >= 38.4em) {
+    .settings-bots-table
+        :is(.settings-table-header-cell, .settings-table-cell):not(
+            :first-child,
+            :last-child
+        ) {
+        padding-inline: 8px;
+    }
 }
 
 .settings-bots-table .settings-bots-name-column {
@@ -55,24 +57,19 @@
 
 /* As the web app, narrower windows leave out the bots' emails, and
    then the bot types, so that the names, owners and actions fit. */
-@container app (width < 66.133em) {
+@container app (width < 90em) {
     .settings-bots-table .settings-bots-email-column {
         display: none;
+    }
+
+    .settings-bots-table .settings-bots-owner-column {
+        width: 24%;
     }
 }
 
 @container app (width < 38.4em) {
     .settings-bots-table .settings-bots-type-column {
         display: none;
-    }
-
-    .settings-bots-table .settings-bots-name-column {
-        width: 50%;
-        min-width: calc(var(--base-font-size-px) * 7);
-    }
-
-    .settings-bots-table .settings-bots-owner-column {
-        width: 25%;
     }
 }
 

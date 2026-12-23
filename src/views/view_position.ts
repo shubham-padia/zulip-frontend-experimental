@@ -7,6 +7,7 @@
 import type {Accessor} from "solid-js";
 import {createEffect} from "solid-js";
 
+import {is_touch_screen} from "../layout/media_query.ts";
 import type {AppState} from "../state/types.ts";
 
 import {columns_of, focus_row, navigable_rows} from "./grid_navigation.ts";
@@ -67,8 +68,12 @@ function row_at(rows: HTMLElement[], position: RowPosition): HTMLElement | undef
 }
 
 // Whether the view may take the focus: not from what the user types
-// in, or from an open menu or dialog.
+// in, or from an open menu or dialog. A finger has no use for the
+// focus, whose ring would only mark a row that nobody chose.
 function may_take_focus(): boolean {
+    if (is_touch_screen()) {
+        return false;
+    }
     const active = document.activeElement;
     return !(
         active instanceof HTMLInputElement ||

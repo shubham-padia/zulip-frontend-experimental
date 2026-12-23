@@ -269,7 +269,7 @@ export function UploadedFilesSection(): JSX.Element {
                                                 </For>
                                             </span>
                                         </td>
-                                        <td class="settings-table-cell settings-attachment-size-column">
+                                        <td class="settings-table-cell settings-attachment-size-column settings-table-cell-wide-only">
                                             {bytes_to_size(attachment().size)}
                                         </td>
                                         <td class="settings-table-cell settings-table-actions-cell">

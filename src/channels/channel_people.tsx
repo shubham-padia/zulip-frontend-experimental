@@ -34,9 +34,12 @@ export function ChannelPeople(props: {
     const shown_ids = createMemo((): number[] => {
         const ids: number[] = [];
         const subscribed = state.channel_subscribers[props.channel.stream_id]?.subscribed ?? {};
-        for (const [user_id, is_subscribed] of Object.entries(subscribed)) {
-            if (is_subscribed && state.users[Number(user_id)]?.is_active === true) {
-                ids.push(Number(user_id));
+        // Object.entries would read each of up to thousands of
+        // subscribers.
+        for (const key of Reflect.ownKeys(subscribed)) {
+            const user_id = Number(key);
+            if (subscribed[user_id] === true && state.users[user_id]?.is_active === true) {
+                ids.push(user_id);
             }
             if (ids.length === MAX_PICTURES) {
                 break;

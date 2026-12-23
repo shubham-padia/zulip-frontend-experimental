@@ -693,7 +693,7 @@ export function SettingsRadioList(props: {
 // each.
 const button_variants = {
     brand: "primary",
-    quiet: "tinted",
+    quiet: "secondary",
     neutral: "secondary",
     danger: "danger-outline",
 } as const satisfies Record<string, ButtonVariant>;

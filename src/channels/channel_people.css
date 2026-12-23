@@ -24,8 +24,19 @@
     border-radius: var(--border-radius-avatar-small);
     box-shadow: 0 0 0 2px var(--color-background-behind-cards);
     object-fit: cover;
+    /* Behind pictures with see-through parts. */
+    background-color: var(--color-background-sheet);
 
     & + & {
-        margin-inline-start: calc(var(--scaled-px) * -6);
+        margin-inline-start: calc(var(--scaled-px) * -4);
+    }
+}
+
+/* On a phone, on a line of its own under the buttons. */
+@container app (width < 38.4em) {
+    .channel-people {
+        flex-basis: 100%;
+        margin-block: 4px 0;
+        margin-inline-start: 0;
     }
 }

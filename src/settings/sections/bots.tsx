@@ -13,7 +13,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {DownloadIcon} from "../../icons.tsx";
+import {DownloadIcon, PlusIcon} from "../../icons.tsx";
 import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
@@ -191,6 +191,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                 <Show when={bot_types().length > 0}>
                     <SettingsButton
                         variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
                         on_click={() => {
                             set_dialog({kind: "add"});
                         }}

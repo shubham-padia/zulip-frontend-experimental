@@ -406,8 +406,7 @@
     inset-block: 0;
     display: grid;
     place-items: center;
-    width: calc(var(--scaled-px) * 22);
-    padding: 0;
+    padding: 0 3px;
     color: var(--color-text-muted);
     background: none;
     border: 0;
@@ -428,18 +427,21 @@
     }
 }
 
+/* An arrow takes the place of the buttons that it covers. */
 .compose-toolbar-scroll-backward {
     inset-inline-start: 0;
+    justify-content: start;
+    width: calc(var(--toolbar-covered-start) - 3px);
 }
 
 .compose-toolbar-scroll-forward {
     inset-inline-end: 0;
+    justify-content: end;
+    width: calc(var(--toolbar-covered-end) - 3px);
 }
 
 .compose-toolbar-buttons {
-    --toolbar-fade-start: 0px;
-    --toolbar-fade-end: 0px;
-    --toolbar-fade-direction: to right;
+    --toolbar-direction: to right;
 
     display: flex;
     flex: 1 1 0;
@@ -454,11 +456,11 @@
     /* The keyboard moves to a button clear of the arrows. */
     scroll-padding-inline: calc(var(--scaled-px) * 44);
     mask-image: linear-gradient(
-        var(--toolbar-fade-direction),
-        transparent var(--toolbar-fade-start),
-        hsl(0deg 0% 0%) calc(var(--toolbar-fade-start) * 1.8),
-        hsl(0deg 0% 0%) calc(100% - var(--toolbar-fade-end) * 1.8),
-        transparent calc(100% - var(--toolbar-fade-end))
+        var(--toolbar-direction),
+        transparent var(--toolbar-covered-start),
+        hsl(0deg 0% 0%) var(--toolbar-covered-start),
+        hsl(0deg 0% 0%) calc(100% - var(--toolbar-covered-end)),
+        transparent calc(100% - var(--toolbar-covered-end))
     );
 
     @media (prefers-reduced-motion: no-preference) {
@@ -466,17 +468,8 @@
     }
 
     &:dir(rtl) {
-        --toolbar-fade-direction: to left;
+        --toolbar-direction: to left;
     }
-}
-
-/* The buttons fade out below the arrow at an end with more. */
-.compose-toolbar-scroller-more-before .compose-toolbar-buttons {
-    --toolbar-fade-start: 24px;
-}
-
-.compose-toolbar-scroller-more-after .compose-toolbar-buttons {
-    --toolbar-fade-end: 24px;
 }
 
 .compose-toolbar-button {

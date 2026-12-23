@@ -11,7 +11,7 @@ import * as z from "zod/mini";
 
 import {UserError} from "../../api/error_text.ts";
 import {$t} from "../../i18n.ts";
-import {TrashIcon} from "../../icons.tsx";
+import {PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {add_alert_words, remove_alert_words} from "../api/personal_lists.ts";
@@ -93,16 +93,17 @@ export function AlertWordsSection(): JSX.Element {
                         "Alert words allow you to be notified as if you were @-mentioned when certain words or phrases are used in Zulip. Alert words are not case sensitive.",
                 })}
             </SettingsListIntro>
-            <SettingsButton
-                variant="quiet"
-                class="settings-list-add-button"
-                on_click={() => {
-                    set_adding(true);
-                }}
-            >
-                {$t({defaultMessage: "Add alert word"})}
-            </SettingsButton>
-            <SettingsListHeader title={$t({defaultMessage: "Alert words"})} />
+            <SettingsListHeader title={$t({defaultMessage: "Alert words"})}>
+                <SettingsButton
+                    variant="quiet"
+                    icon={<PlusIcon class="settings-button-icon" />}
+                    on_click={() => {
+                        set_adding(true);
+                    }}
+                >
+                    {$t({defaultMessage: "Add alert word"})}
+                </SettingsButton>
+            </SettingsListHeader>
             <Show when={status()} keyed>
                 {(current) => (
                     <SettingsBanner variant={current.kind === "removed" ? "success" : "danger"}>

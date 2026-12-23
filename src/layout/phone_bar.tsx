@@ -7,11 +7,10 @@ import "./phone_bar.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
 import {$t} from "../i18n.ts";
 import {
     ArrowLeftIcon,
-    ChannelIcon,
     EditIcon,
     GearIcon,
     LogInIcon,
@@ -22,7 +21,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {SearchBox} from "../search/search_box.tsx";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, subscription_color} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 
@@ -52,7 +51,10 @@ function open_conversation_menu(narrow: Narrow, anchor: HTMLElement): void {
 
 // The conversation's name, which opens the menu of a topic or a
 // channel, over the name of the topic's channel.
-function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
+function ConversationTitle(props: {
+    narrow: Narrow;
+    button_ref: (element: HTMLButtonElement) => void;
+}): JSX.Element {
     const {state} = use_app();
     const channel = createMemo((): ChannelInfo | undefined =>
         props.narrow.kind === "topic" || props.narrow.kind === "channel"
@@ -67,14 +69,6 @@ function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
               : (channel()?.name ?? "");
     const topic_is_empty = (): boolean =>
         props.narrow.kind === "topic" && props.narrow.topic === "";
-    const channel_mark = (channel: ChannelInfo): JSX.Element => (
-        <span
-            class="phone-bar-channel-icon"
-            style={{color: vivid_channel_color(subscription_color(state, channel.stream_id))}}
-        >
-            <ChannelIcon class="app-icon" channel={channel} />
-        </span>
-    );
     return (
         <h1 class="phone-bar-title">
             <Show
@@ -87,6 +81,9 @@ function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
             >
                 {(channel) => (
                     <button
+                        ref={(element) => {
+                            props.button_ref(element);
+                        }}
                         type="button"
                         class="phone-bar-title-button"
                         aria-haspopup="menu"
@@ -96,7 +93,11 @@ function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
                     >
                         <span class="phone-bar-name-line">
                             <Show when={props.narrow.kind === "channel"}>
-                                {channel_mark(channel())}
+                                <ChannelColorIcon
+                                    class="phone-bar-channel-icon"
+                                    icon_class="app-icon"
+                                    channel={channel()}
+                                />
                             </Show>
                             <span
                                 dir="auto"
@@ -110,7 +111,11 @@ function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
                         </span>
                         <Show when={props.narrow.kind === "topic"}>
                             <span class="phone-bar-channel">
-                                {channel_mark(channel())}
+                                <ChannelColorIcon
+                                    class="phone-bar-channel-icon"
+                                    icon_class="app-icon"
+                                    channel={channel()}
+                                />
                                 <span dir="auto" class="phone-bar-channel-name">
                                     {channel().name}
                                 </span>
@@ -146,6 +151,7 @@ export function PhoneBar(props: {
         | undefined;
 }): JSX.Element {
     const {state, actions} = use_app();
+    let title_button: HTMLButtonElement | undefined;
     return (
         <header class={["phone-bar frame-colors", {"phone-bar-main": props.title !== undefined}]}>
             <Switch
@@ -163,7 +169,14 @@ export function PhoneBar(props: {
                                 </h1>
                             }
                         >
-                            {(narrow) => <ConversationTitle narrow={narrow()} />}
+                            {(narrow) => (
+                                <ConversationTitle
+                                    narrow={narrow()}
+                                    button_ref={(element) => {
+                                        title_button = element;
+                                    }}
+                                />
+                            )}
                         </Show>
                     </>
                 }
@@ -231,7 +244,7 @@ export function PhoneBar(props: {
                 }
             >
                 <NavbarMenu
-                    label={$t({defaultMessage: "More actions"})}
+                    label={$t({defaultMessage: "Actions"})}
                     button_class="navbar-icon-button phone-bar-more-button"
                     menu_class="phone-bar-menu"
                     button={<MoreVerticalIcon class="app-icon" />}
@@ -251,12 +264,8 @@ export function PhoneBar(props: {
                                         : $t({defaultMessage: "Channel actions"})
                                 }
                                 on_click={() => {
-                                    const title =
-                                        document.querySelector<HTMLElement>(
-                                            ".phone-bar-title-button",
-                                        );
-                                    if (title !== null) {
-                                        open_conversation_menu(narrow(), title);
+                                    if (title_button !== undefined) {
+                                        open_conversation_menu(narrow(), title_button);
                                     }
                                 }}
                             />

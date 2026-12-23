@@ -84,14 +84,14 @@
         border-radius: var(--border-radius-title-tile);
     }
 
-    .conversation-picture {
+    .conversation-title-picture {
         margin-inline-end: var(--message-row-column-gap);
     }
 
     .conversation-people-pictures {
         grid-row: 1 / 3;
         grid-column: people-start;
-        padding-inline-start: 16px;
+        margin-inline-start: 12px;
     }
 
     .recipient-header-controls {

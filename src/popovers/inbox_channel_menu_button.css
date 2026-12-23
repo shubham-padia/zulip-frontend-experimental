@@ -2,40 +2,19 @@
    shown while its header is hovered or has focus, or its menu is
    open, as the web app's .inbox-action-button. */
 .inbox-channel-menu-button {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 26);
-    height: calc(var(--scaled-px) * 26);
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
     transition:
         background-color 150ms,
         color 150ms,
         opacity 150ms;
 
-    .app-icon {
+    .icon-button-icon {
         width: calc(var(--scaled-px) * 15);
         height: calc(var(--scaled-px) * 15);
     }
 
-    &:hover,
-    &:focus-visible,
-    &[aria-expanded="true"] {
+    &:focus-visible {
         color: var(--color-text-default);
         background-color: var(--color-background-quiet-hover);
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
         outline-offset: -1px;
     }
 

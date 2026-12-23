@@ -24,6 +24,7 @@ import {group_setting_value_schema} from "../../api/register.ts";
 import {$t, intl} from "../../i18n.ts";
 import {
     CheckIcon,
+    PlusIcon,
     SendIcon,
     TrashIcon,
     UserCogIcon,
@@ -267,7 +268,7 @@ function UserList(props: {
                             <td class="settings-table-cell people-name-column">
                                 <SettingsUserPill user_id={user().user_id} />
                             </td>
-                            <td class="settings-table-cell settings-email-column">
+                            <td class="settings-table-cell settings-email-column settings-table-cell-wide-only">
                                 <UserEmail delivery_email={user().delivery_email} />
                             </td>
                             <td class="settings-table-cell">{role_name(user().role)}</td>
@@ -447,21 +448,21 @@ function InvitationList(): JSX.Element {
                     {$t({defaultMessage: "You can only view or manage invitations that you sent."})}
                 </SettingsBanner>
             </Show>
-            <Show when={can_invite_users(state)}>
-                <SettingsButton
-                    variant="quiet"
-                    class="users-invite-button"
-                    on_click={open_invite_dialog}
-                >
-                    {$t({defaultMessage: "Invite users to organization"})}
-                </SettingsButton>
-            </Show>
             <SettingsListHeader title={$t({defaultMessage: "Invitations"})}>
                 <SettingsFilterInput
                     value={text()}
                     on_input={set_text}
                     label={$t({defaultMessage: "Filter invitations"})}
                 />
+                <Show when={can_invite_users(state)}>
+                    <SettingsButton
+                        variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
+                        on_click={open_invite_dialog}
+                    >
+                        {$t({defaultMessage: "Invite users to organization"})}
+                    </SettingsButton>
+                </Show>
             </SettingsListHeader>
             <Show when={failure()}>
                 {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
@@ -502,11 +503,11 @@ function InvitationList(): JSX.Element {
                                     </Show>
                                 </td>
                                 <Show when={is_admin()}>
-                                    <td class="settings-table-cell people-name-column invites-invited-by-column">
+                                    <td class="settings-table-cell people-name-column invites-invited-by-column settings-table-cell-wide-only">
                                         <SettingsUserPill user_id={invite.invited_by_user_id} />
                                     </td>
                                 </Show>
-                                <td class="settings-table-cell settings-table-cell-wrap invites-date-cell invites-invited-at-column">
+                                <td class="settings-table-cell settings-table-cell-wrap invites-date-cell invites-invited-at-column settings-table-cell-wide-only">
                                     {format_invite_time(invite.invited)}
                                 </td>
                                 <td class="settings-table-cell settings-table-cell-wrap invites-date-cell">

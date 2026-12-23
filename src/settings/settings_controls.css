@@ -104,6 +104,28 @@
     line-height: 1.4286;
 }
 
+/* The label ends in the room for the icon after it, which itself takes
+   none, so that the icon never wraps without the last word. */
+.settings-field-label-row > .icon-button {
+    display: inline-grid;
+}
+
+.settings-field-label-row > .settings-field-label:has(+ .icon-button) {
+    padding-inline-end: calc(var(--scaled-px) * 28);
+
+    & + .icon-button {
+        margin-inline-start: calc(var(--scaled-px) * -24);
+    }
+}
+
+.settings-field-label-row > .settings-field-label:has(+ .help-link) {
+    padding-inline-end: calc(var(--scaled-px) * 14 + 4px);
+}
+
+.settings-field-label-row > .settings-field-label + .help-link {
+    margin-inline-start: calc(var(--scaled-px) * -14);
+}
+
 .settings-field-description {
     margin: -2px 0 6px;
     color: var(--color-text-muted);
@@ -198,11 +220,17 @@
 }
 
 .settings-checkbox-text {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 6px;
-    align-items: center;
+    flex: 1;
     min-width: 0;
+    line-height: 1.4286;
+}
+
+/* The label ends in the room for the icons after it, which themselves
+   take none, so that they never wrap without the last word. */
+.settings-checkbox-text > :is(.help-link, .icon-button) {
+    display: inline-grid;
+    margin-inline: calc(var(--scaled-px) * -24) 0;
+    vertical-align: middle;
 }
 
 .settings-checkbox-label {
@@ -211,14 +239,19 @@
     cursor: pointer;
 }
 
-/* A label that wraps leaves room for its help link beside it, which
-   would otherwise go on a line of its own. */
-.settings-checkbox-label:has(+ .help-link) {
-    max-width: calc(100% - 20px);
+.settings-checkbox-label:has(+ :is(.help-link, .icon-button)) {
+    padding-inline-end: calc(var(--scaled-px) * 28);
+}
+
+.settings-checkbox-label:has(+ .help-link + .icon-button) {
+    padding-inline-end: calc(var(--scaled-px) * 48);
+
+    & + .help-link {
+        margin-inline: calc(var(--scaled-px) * -44) calc(var(--scaled-px) * 30);
+    }
 }
 
 .settings-checkbox-description {
-    flex-basis: 100%;
     margin: 0;
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);

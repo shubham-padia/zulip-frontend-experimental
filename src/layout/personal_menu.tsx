@@ -65,7 +65,8 @@ function PersonalAvatar(props: {
 export function PersonalMenu(props: {
     // Whether to load the controls the menu shares with the settings.
     loads_appearance_controls: boolean;
-    // Shown under the picture, where the button is a tab.
+    // Shown under the picture, where the button is a tab, and names
+    // the menu there.
     tab_label?: string;
     // More items, before the one to log out.
     children?: JSX.Element;
@@ -90,7 +91,7 @@ export function PersonalMenu(props: {
     return (
         <>
             <NavbarMenu
-                label={$t({defaultMessage: "Personal menu"})}
+                label={props.tab_label ?? $t({defaultMessage: "Personal menu"})}
                 button_class="personal-menu-button"
                 tooltip_hotkey="G →"
                 menu_class="personal-menu"

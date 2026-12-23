@@ -2,6 +2,7 @@
 // message, as zulip/zulip's web/src/compose_closed_ui.ts (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
+import type {Component} from "solid-js";
 import {createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
@@ -51,6 +52,33 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
 
 export type ComposeBarTool = "mention" | "emoji";
 
+function ComposeBarIconButton(props: {
+    class: string;
+    label: string;
+    // A tooltip other than the label.
+    tooltip?: string;
+    hotkey?: string;
+    icon: Component<{class: string}>;
+    disabled?: boolean;
+    on_click: () => void;
+}): JSX.Element {
+    return (
+        <button
+            type="button"
+            class={["compose-bar-icon-button", props.class]}
+            aria-label={props.label}
+            data-tooltip={props.tooltip ?? props.label}
+            data-tooltip-hotkey={props.hotkey}
+            disabled={props.disabled}
+            onClick={() => {
+                props.on_click();
+            }}
+        >
+            {props.icon({class: "compose-bar-icon"})}
+        </button>
+    );
+}
+
 export function ComposeBar(props: {
     // The view's narrow, undefined in views such as Inbox.
     narrow: Narrow | undefined;
@@ -83,28 +111,25 @@ export function ComposeBar(props: {
 
     return (
         <div class="compose-bar">
-            <button
-                type="button"
-                class="compose-bar-icon-button compose-new-conversation-button"
-                aria-label={$t({defaultMessage: "Start new conversation"})}
-                data-tooltip={new_conversation_tooltip()}
-                data-tooltip-hotkey="C"
-                onClick={() => {
+            <ComposeBarIconButton
+                class="compose-new-conversation-button"
+                label={$t({defaultMessage: "Start new conversation"})}
+                tooltip={new_conversation_tooltip()}
+                hotkey="C"
+                icon={PlusIcon}
+                on_click={() => {
                     props.on_start({
                         message_type: "channel",
                         trigger: "new_conversation",
                         keep_composebox_empty: true,
                     });
                 }}
-            >
-                <PlusIcon class="compose-bar-icon" />
-            </button>
-            <button
-                type="button"
-                class="compose-bar-icon-button compose-new-message-button"
-                aria-label={$t({defaultMessage: "Start new conversation"})}
-                data-tooltip={$t({defaultMessage: "Start new conversation"})}
-                onClick={() => {
+            />
+            <ComposeBarIconButton
+                class="compose-new-message-button"
+                label={$t({defaultMessage: "Start new conversation"})}
+                icon={PlusIcon}
+                on_click={() => {
                     // As Zulip's mobile button: no channel or
                     // topic assumed.
                     props.on_start({
@@ -114,9 +139,7 @@ export function ComposeBar(props: {
                         keep_composebox_empty: true,
                     });
                 }}
-            >
-                <PlusIcon class="compose-bar-icon" />
-            </button>
+            />
             <button
                 type="button"
                 class="compose-reply-button"
@@ -133,46 +156,38 @@ export function ComposeBar(props: {
                     {reply_button_label(props.reply_narrow, state)}
                 </span>
             </button>
-            <button
-                type="button"
-                class="compose-bar-icon-button compose-new-dm-button"
-                aria-label={$t({defaultMessage: "New direct message"})}
-                data-tooltip={$t({defaultMessage: "Start a new DM"})}
-                data-tooltip-hotkey="X"
-                onClick={() => {
+            <ComposeBarIconButton
+                class="compose-new-dm-button"
+                label={$t({defaultMessage: "New direct message"})}
+                tooltip={$t({defaultMessage: "Start a new DM"})}
+                hotkey="X"
+                icon={SendDirectMessageIcon}
+                on_click={() => {
                     props.on_start({
                         message_type: "dm",
                         trigger: "new_direct_message",
                         keep_composebox_empty: true,
                     });
                 }}
-            >
-                <SendDirectMessageIcon class="compose-bar-icon" />
-            </button>
-            <button
-                type="button"
-                class="compose-bar-icon-button compose-bar-mention-button"
-                aria-label={$t({defaultMessage: "Mention someone"})}
-                data-tooltip={$t({defaultMessage: "Mention someone"})}
+            />
+            <ComposeBarIconButton
+                class="compose-bar-mention-button"
+                label={$t({defaultMessage: "Mention someone"})}
+                icon={AtSignIcon}
                 disabled={reply_blocked() !== undefined}
-                onClick={() => {
+                on_click={() => {
                     props.on_reply_with("mention");
                 }}
-            >
-                <AtSignIcon class="compose-bar-icon" />
-            </button>
-            <button
-                type="button"
-                class="compose-bar-icon-button compose-bar-emoji-button"
-                aria-label={$t({defaultMessage: "Add emoji"})}
-                data-tooltip={$t({defaultMessage: "Add emoji"})}
+            />
+            <ComposeBarIconButton
+                class="compose-bar-emoji-button"
+                label={$t({defaultMessage: "Add emoji"})}
+                icon={SmileIcon}
                 disabled={reply_blocked() !== undefined}
-                onClick={() => {
+                on_click={() => {
                     props.on_reply_with("emoji");
                 }}
-            >
-                <SmileIcon class="compose-bar-icon" />
-            </button>
+            />
         </div>
     );
 }

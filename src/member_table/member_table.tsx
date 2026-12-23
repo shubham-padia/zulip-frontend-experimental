@@ -147,12 +147,12 @@ export function MemberTable(props: {
                                     </CardButton>
                                 </Show>
                             </td>
-                            <td class="settings-table-cell settings-table-cell-muted settings-table-cell-truncate member-table-email">
+                            <td class="settings-table-cell settings-table-cell-muted settings-table-cell-truncate member-table-email settings-table-cell-line">
                                 <Show when={member().type === "user"}>
                                     <UserEmail delivery_email={email_of(member())} />
                                 </Show>
                             </td>
-                            <td class="settings-table-cell">
+                            <td class="settings-table-cell settings-table-actions-cell">
                                 <div class="settings-table-actions">
                                     <Show
                                         when={!is_removed(member())}

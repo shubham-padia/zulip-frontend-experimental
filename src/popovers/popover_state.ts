@@ -109,5 +109,8 @@ export function close_popover(): void {
 // Whether a popover is open from this element, for its
 // aria-expanded.
 export function is_popover_open_from(anchor: HTMLElement | undefined): boolean {
-    return anchor !== undefined && open_popover_anchor() === anchor;
+    // Read first, so that a caller whose element does not exist yet
+    // still follows it.
+    const open_anchor = open_popover_anchor();
+    return anchor !== undefined && open_anchor === anchor;
 }

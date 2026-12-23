@@ -13,7 +13,7 @@ import {UserError} from "../../api/error_text.ts";
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {EditIcon, LinkIcon, TrashIcon} from "../../icons.tsx";
+import {EditIcon, LinkIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {Linkifier, LinkifierErrors, LinkifierFields} from "../api/linkifiers.ts";
@@ -442,17 +442,6 @@ export function LinkifierSettings(): JSX.Element {
                     )}
                 />
             </SettingsListIntro>
-            <Show when={is_admin()}>
-                <SettingsButton
-                    variant="quiet"
-                    class="settings-list-add-button"
-                    on_click={() => {
-                        set_dialog({kind: "add"});
-                    }}
-                >
-                    {$t({defaultMessage: "Add linkifier"})}
-                </SettingsButton>
-            </Show>
             <SettingsListHeader title={$t({defaultMessage: "Linkifiers"})}>
                 <Show
                     when={added()}
@@ -467,6 +456,17 @@ export function LinkifierSettings(): JSX.Element {
                     on_input={set_filter}
                     label={$t({defaultMessage: "Filter linkifiers"})}
                 />
+                <Show when={is_admin()}>
+                    <SettingsButton
+                        variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
+                        on_click={() => {
+                            set_dialog({kind: "add"});
+                        }}
+                    >
+                        {$t({defaultMessage: "Add linkifier"})}
+                    </SettingsButton>
+                </Show>
             </SettingsListHeader>
             <SettingsTable
                 label={$t({defaultMessage: "Linkifiers"})}
@@ -501,7 +501,7 @@ export function LinkifierSettings(): JSX.Element {
                                     </span>
                                 </td>
                             </Show>
-                            <td class="settings-table-cell settings-table-cell-wrap">
+                            <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
                                 <span class="linkifier-pattern-content">
                                     <Show when={can_drag() && !has_examples()}>
                                         <reorder.Handle
@@ -512,11 +512,11 @@ export function LinkifierSettings(): JSX.Element {
                                     <span class="org-list-monospace">{linkifier.pattern}</span>
                                 </span>
                             </td>
-                            <td class="settings-table-cell settings-table-cell-wrap">
+                            <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
                                 <span class="org-list-monospace">{linkifier.url_template}</span>
                             </td>
                             <Show when={has_examples()}>
-                                <td class="settings-table-cell linkifier-convert-cell">
+                                <td class="settings-table-cell linkifier-convert-cell settings-table-cell-wide-only">
                                     <input
                                         type="checkbox"
                                         class="field-checkbox settings-checkbox-input"
@@ -538,7 +538,7 @@ export function LinkifierSettings(): JSX.Element {
                                 </td>
                             </Show>
                             <Show when={is_admin()}>
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell settings-table-actions-cell">
                                     <div class="settings-table-actions">
                                         <SettingsIconButton
                                             label={$t({defaultMessage: "Edit"})}

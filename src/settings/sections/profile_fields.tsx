@@ -10,7 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
+import {EditIcon, GripIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
@@ -119,6 +119,7 @@ export function ProfileFieldsSection(): JSX.Element {
                 <Show when={is_admin()}>
                     <SettingsButton
                         variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
                         on_click={() => {
                             set_dialog({kind: "add"});
                         }}
@@ -190,14 +191,14 @@ export function ProfileFieldsSection(): JSX.Element {
                                     <span id={name_id(field.id)}>{field.name}</span>
                                 </span>
                             </td>
-                            <td class="settings-table-cell settings-table-cell-wrap profile-fields-hint-column">
+                            <td class="settings-table-cell settings-table-cell-wrap profile-fields-hint-column settings-table-cell-line">
                                 {field.hint}
                             </td>
                             <td class="settings-table-cell settings-table-cell-wrap profile-fields-type-column">
                                 {field_type_name(state.settings_data, field.type)}
                             </td>
                             <Show when={is_admin()}>
-                                <td class="settings-table-cell profile-fields-check-column">
+                                <td class="settings-table-cell profile-fields-check-column settings-table-cell-control">
                                     <Show when={can_display_in_profile_summary(field.type)}>
                                         <span
                                             data-tooltip={
@@ -230,9 +231,15 @@ export function ProfileFieldsSection(): JSX.Element {
                                                 }}
                                             />
                                         </span>
+                                        <label
+                                            class="profile-fields-check-label"
+                                            for={`profile-field-${field.id}-display`}
+                                        >
+                                            {$t({defaultMessage: "Card"})}
+                                        </label>
                                     </Show>
                                 </td>
-                                <td class="settings-table-cell profile-fields-check-column">
+                                <td class="settings-table-cell profile-fields-check-column settings-table-cell-control">
                                     <input
                                         type="checkbox"
                                         class="field-checkbox settings-checkbox-input profile-fields-checkbox"
@@ -249,6 +256,12 @@ export function ProfileFieldsSection(): JSX.Element {
                                             });
                                         }}
                                     />
+                                    <label
+                                        class="profile-fields-check-label"
+                                        for={`profile-field-${field.id}-required`}
+                                    >
+                                        {$t({defaultMessage: "Required"})}
+                                    </label>
                                 </td>
                                 <td class="settings-table-cell settings-actions-column">
                                     <span class="settings-row-actions">

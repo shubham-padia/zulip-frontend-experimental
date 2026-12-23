@@ -132,4 +132,9 @@
     .theme-picture {
         border: 1px solid;
     }
+
+    /* A picture of the app's own colors. */
+    .theme-picture-app {
+        forced-color-adjust: none;
+    }
 }

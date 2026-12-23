@@ -2,30 +2,27 @@
 
 .playground-add-form {
     margin-bottom: 32px;
-    border: 1px solid var(--color-line);
-    border-radius: var(--border-radius-button);
 }
 
 .playground-add-form-header {
     display: flex;
-    gap: 4px;
+    gap: 6px;
     align-items: center;
-    padding: 10px 20px;
-    border-bottom: 1px solid var(--color-line);
-    border-start-start-radius: 7px;
-    border-start-end-radius: 7px;
-    background-color: var(--color-background-quiet-hover);
+    margin-bottom: 10px;
 }
 
 .playground-add-form-title {
     margin: 0;
-    font-size: calc(var(--scaled-px) * 17);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
-    line-height: 1.4118;
+    line-height: 1.4286;
 }
 
 .playground-add-form-body {
-    padding: 16px 20px 20px;
+    padding: 16px;
+    border-radius: 10px;
+    background-color: var(--color-background-dialog);
+    box-shadow: var(--box-shadow-card);
 }
 
 .playground-add-form-row {

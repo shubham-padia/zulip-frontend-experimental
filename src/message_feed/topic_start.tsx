@@ -5,13 +5,12 @@ import "./topic_start.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
 import {$t_parts} from "../i18n.ts";
-import {ChannelIcon} from "../icons.tsx";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, subscription_color} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {TopicLabel} from "../topic_label.tsx";
@@ -53,15 +52,7 @@ export function TopicStart(props: {narrow: Narrow}): JSX.Element {
         <Show when={start()}>
             {(start) => (
                 <div class="topic-start">
-                    <span
-                        style={{
-                            color: vivid_channel_color(
-                                subscription_color(state, start().channel.stream_id),
-                            ),
-                        }}
-                    >
-                        <ChannelIcon class="topic-start-icon" channel={start().channel} />
-                    </span>
+                    <ChannelColorIcon icon_class="topic-start-icon" channel={start().channel} />
                     <h2 class="topic-start-name" dir="auto">
                         <TopicLabel topic={start().topic} />
                     </h2>

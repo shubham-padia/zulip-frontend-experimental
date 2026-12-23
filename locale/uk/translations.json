@@ -570,6 +570,7 @@
     "Each conversation is <z-highlight>labeled with a topic</z-highlight> by the person who started it.": "Кожна розмова <z-highlight>позначена темою</z-highlight> особою, яка її розпочала.",
     "Edit": "Редагувати",
     "Edit #{channel_name}": "Редагувати #{channel_name}",
+    "Edit channel name and description": "Редагувати назву та опис каналу",
     "Edit custom profile field": "Редагувати додаткове поле профілю",
     "Edit message": "Редагувати повідомлення",
     "Edit message (e)": "Редагувати повідомлення (e)",

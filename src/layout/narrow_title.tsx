@@ -5,10 +5,10 @@ import {dynamic} from "@solidjs/web";
 import type {Component} from "solid-js";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, ResolvedTopicIcon, SearchIcon, navigation_icons} from "../icons.tsx";
+import {ResolvedTopicIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import {ConversationPicture} from "../message_feed/conversation_people.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
@@ -19,7 +19,7 @@ import {content_context} from "../rendered_markdown/content_context.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, subscription_color} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
@@ -172,14 +172,11 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
         >
             {(channel) => (
                 <>
-                    <span
+                    <ChannelColorIcon
                         class="narrow-title-icon narrow-title-channel-icon"
-                        style={{
-                            color: vivid_channel_color(subscription_color(state, props.channel_id)),
-                        }}
-                    >
-                        <ChannelIcon class="app-icon" channel={channel()} />
-                    </span>
+                        icon_class="app-icon"
+                        channel={channel()}
+                    />
                     <Show
                         when={props.topic !== undefined}
                         fallback={

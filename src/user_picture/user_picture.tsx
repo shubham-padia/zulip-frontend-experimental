@@ -4,6 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal, omit} from "solid-js";
 
+import {avatar_url_by_id} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {
@@ -33,8 +34,7 @@ type UserPictureProps = {
 
 export function UserPicture(props: UserPictureProps): JSX.Element {
     const {state} = use_app();
-    const url = (): string =>
-        props.url ?? state.users[props.user_id]?.avatar_url ?? `/avatar/${props.user_id}`;
+    const url = (): string => props.url ?? avatar_url_by_id(props.user_id, state.users);
     const [found, set_found] = createSignal<{url: string; kind: PictureKind}>();
     const kind = (): PictureKind | undefined => {
         const last = found();

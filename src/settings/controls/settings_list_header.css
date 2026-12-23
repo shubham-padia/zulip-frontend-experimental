@@ -20,8 +20,8 @@
 
 /* The controls stay beside the title on a narrow screen, the filter
    giving up some of its width first. They wrap below the title only
-   when there is less room than the narrowest filter needs, or an add
-   button beside it: 116px + 8px + 120px. */
+   when there is less room than the narrowest filter needs, or a
+   button. */
 .settings-list-header-controls {
     display: flex;
     flex: 1 1 calc(var(--scaled-px) * 120);
@@ -32,7 +32,7 @@
 }
 
 .settings-list-header-controls:has(.action-button) {
-    flex-basis: calc(var(--base-font-size-px) * 16.2667);
+    flex-basis: auto;
 }
 
 .settings-list-header-controls .settings-select {
@@ -45,11 +45,18 @@
     min-width: calc(var(--base-font-size-px) * 8);
 }
 
-/* A dropdown and a filter take a row of their own on a narrow
-   screen. */
+/* A filter with a dropdown or a button takes a row of its own on a
+   narrow screen. */
 @container app (width < 40em) {
-    .settings-list-header-controls:has(.settings-select) {
+    .settings-list-header-controls:has(.settings-filter):has(
+            .settings-select,
+            .action-button
+        ) {
         flex-basis: 100%;
+    }
+
+    .settings-list-header-controls:has(.action-button) > .settings-filter {
+        flex: 1 1 calc(var(--scaled-px) * 140);
     }
 
     .settings-list-header-controls:has(.settings-select)

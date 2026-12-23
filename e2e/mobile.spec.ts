@@ -88,8 +88,8 @@ test("a tap shows a message's controls, and a long press opens its menu", async 
 
 test("the You tab opens help as a sheet, which a tap outside closes", async ({page}) => {
     await page.goto("/#inbox");
-    await page.getByRole("button", {name: "Personal menu"}).tap();
-    const you = page.getByRole("menu", {name: "Personal menu"});
+    await page.getByRole("button", {name: "You", exact: true}).tap();
+    const you = page.getByRole("menu", {name: "You", exact: true});
     await expect(you.getByRole("menuitem", {name: "Settings"})).toBeVisible();
     await you.getByRole("menuitem", {name: "Help"}).tap();
     const menu = page.locator(".navbar-menu:popover-open");
@@ -137,12 +137,12 @@ test("leaving a search gives the bar back", async ({page, me, othello}) => {
     await expect(input).toBeHidden();
 
     await page.goBack();
-    await expect(navbar.getByRole("button", {name: "More actions"})).toBeVisible();
+    await expect(navbar.getByRole("button", {name: "Actions"})).toBeVisible();
 });
 
 test("the tabs lead to the main views, and back leads to the list of channels", async ({page}) => {
     await page.goto("/#inbox");
-    const tabs = page.getByRole("navigation", {name: "Main views"});
+    const tabs = page.getByRole("navigation", {name: "Views"});
     const heading = page.getByRole("banner").getByRole("heading", {level: 1});
     await expect(heading).toHaveText("Inbox");
     await tabs.getByRole("link", {name: "Mentions"}).tap();

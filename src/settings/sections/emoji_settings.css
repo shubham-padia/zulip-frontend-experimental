@@ -27,6 +27,27 @@
     object-fit: contain;
 }
 
+/* On a phone, the picture comes before its name and author. */
+@container app (width < 38.4em) {
+    .emoji-settings .settings-table-row {
+        padding-inline-start: 56px;
+    }
+
+    .emoji-settings
+        .settings-table-row
+        > .settings-table-cell:has(.emoji-settings-image) {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 16px;
+        display: flex;
+        align-items: center;
+    }
+
+    .emoji-settings .settings-user-pill-avatar {
+        display: none;
+    }
+}
+
 .emoji-upload {
     display: flex;
     gap: 16px;
