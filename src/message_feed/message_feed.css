@@ -29,7 +29,7 @@
 .recipient-block {
     /* The gap between blocks. It sits inside the virtualized item,
        so it counts toward the item's measured size. */
-    padding-top: 14px;
+    padding-top: 6px;
 
     &.recipient-block-first,
     &.recipient-block-continued {
@@ -78,7 +78,7 @@
 }
 
 .recipient-block-messages {
-    padding-bottom: 8px;
+    padding-bottom: 14px;
 
     .recipient-block-continues > & {
         padding-bottom: 0;

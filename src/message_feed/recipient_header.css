@@ -1,4 +1,4 @@
-/* Recipient headers, plain lines across the sheet. Only the channel's
+/* Recipient headers, each under one line across the sheet. Only the channel's
    icon and name wear its color. */
 
 .recipient-header {
@@ -27,7 +27,8 @@
     min-width: 0;
     min-height: var(--recipient-header-min-height);
     box-sizing: border-box;
-    padding-block: 6px;
+    /* The names are nearer to their messages than to the line. */
+    padding-block: 12px 6px;
     /* The names line up with the messages' text. */
     padding-inline: var(--message-text-inline-start) 16px;
     font-size: calc(var(--scaled-px) * 15);
@@ -36,7 +37,7 @@
     color: var(--color-text-recipient-header);
     background-color: var(--color-background-recipient-header);
     backdrop-filter: blur(12px);
-    border-block: 1px solid var(--color-line);
+    border-block-start: 1px solid var(--color-border-recipient-header);
 
     /* The sheet's own edge is above the first one. */
     .recipient-block-first > & {
