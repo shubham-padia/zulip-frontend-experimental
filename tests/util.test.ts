@@ -12,6 +12,7 @@ import {
     lower_same,
     name_key,
     parse_json,
+    phrase_match,
     robust_url_decode,
     same_stream_and_topic,
     sha256_hash,
@@ -116,4 +117,10 @@ it("reads the number in an input for a length of time", () => {
     expect(check_time_input("2.55", true)).toBe(2.5);
     expect(check_time_input("24a")).toBeNaN();
     expect(check_time_input("")).toBeNaN();
+});
+
+it("matches the start of a phrase or of one of its words", () => {
+    expect(phrase_match("lun", "Lunch plans")).toBe(true);
+    expect(phrase_match("pla", "Lunch plans")).toBe(true);
+    expect(phrase_match("unch", "Lunch plans")).toBe(false);
 });

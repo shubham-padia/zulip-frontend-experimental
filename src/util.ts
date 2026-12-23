@@ -94,6 +94,12 @@ export function name_key(name: string): string {
     return Object.hasOwn(Object.prototype, key) ? `${key}\0` : key;
 }
 
+// Whether the query starts the phrase or one of its words, as
+// Zulip's common.phrase_match.
+export function phrase_match(query: string, phrase: string): boolean {
+    return ` ${phrase.toLowerCase()}`.includes(` ${query.toLowerCase()}`);
+}
+
 // Escapes text to match itself in a regular expression.
 export function escape_regexp(text: string): string {
     return text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);

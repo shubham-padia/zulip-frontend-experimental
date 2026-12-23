@@ -9,8 +9,7 @@ import {
     parse_search_string,
     unparse_search_terms,
 } from "../narrow_terms.ts";
-
-import {phrase_match} from "./search_suggestions.ts";
+import {phrase_match} from "../util.ts";
 
 // A description and its negated form, such as "Starred messages"
 // and "Exclude starred messages", as the web app's
