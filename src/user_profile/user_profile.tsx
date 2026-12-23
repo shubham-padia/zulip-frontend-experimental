@@ -38,9 +38,10 @@ import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import {LargeAvatar} from "./large_avatar.tsx";
+import {UserChannelsTab} from "./user_channels_tab.tsx";
+import {UserGroupsTab} from "./user_groups_tab.tsx";
 import {can_manage_profile, manage_tab_label, profile_role_text} from "./user_profile_data.ts";
 import {UserProfileFields} from "./user_profile_fields.tsx";
-import {UserChannelsTab, UserGroupsTab} from "./user_profile_lists.tsx";
 import {UserProfileManage} from "./user_profile_manage.tsx";
 import type {ProfileRequest, ProfileTab} from "./user_profile_request.ts";
 import {
