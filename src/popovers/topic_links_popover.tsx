@@ -22,18 +22,9 @@ import type {PopoverPlacement} from "./popover_position.ts";
 import type {TopicLink} from "./topic_links_data.ts";
 import {topic_links_from, topic_links_to} from "./topic_links_data.ts";
 
-export function TopicLinksPopover(props: {
-    channel_id: number;
-    topic: string;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+function TopicLinkList(props: {links: TopicLink[]}): JSX.Element {
     const {state} = use_app();
     const url_context = make_narrow_url_context(state);
-    const links_from = createMemo(() => topic_links_from(state, props.channel_id, props.topic));
-    const links_to = createMemo(() => topic_links_to(state, props.channel_id, props.topic));
-
     // As the web app's links: a message link goes near the message,
     // and a topic link anchored on a message goes to the topic with
     // it.
@@ -44,41 +35,51 @@ export function TopicLinksPopover(props: {
             : narrow_permalink_hash(narrow, link.message_id, url_context);
     }
 
-    function LinkList(list_props: {links: TopicLink[]}): JSX.Element {
-        return (
-            <For each={list_props.links}>
-                {(link) => (
-                    <Show when={find_channel(state, link.channel_id)}>
-                        {(channel) => (
-                            <a
-                                class="popover-menu-item topic-links-item"
-                                role="menuitem"
-                                href={link_hash(link)}
-                            >
-                                <ChannelIcon class="popover-menu-item-icon" channel={channel()} />
-                                <span dir="auto" class="popover-menu-item-label">
-                                    {channel().name}
-                                    <span class="topic-links-separator" aria-hidden="true">
-                                        {" › "}
-                                    </span>
-                                    <span
-                                        class={{
-                                            "topic-links-empty-topic": link.topic === "",
-                                        }}
-                                    >
-                                        {topic_display_name(link.topic, state.realm)}
-                                    </span>
+    return (
+        <For each={props.links}>
+            {(link) => (
+                <Show when={find_channel(state, link.channel_id)}>
+                    {(channel) => (
+                        <a
+                            class="popover-menu-item topic-links-item"
+                            role="menuitem"
+                            href={link_hash(link)}
+                        >
+                            <ChannelIcon class="popover-menu-item-icon" channel={channel()} />
+                            <span dir="auto" class="popover-menu-item-label">
+                                {channel().name}
+                                <span class="topic-links-separator" aria-hidden="true">
+                                    {" › "}
                                 </span>
-                                <Show when={link.kind === "message"}>
-                                    <MessageSquareIcon class="topic-links-message-icon" />
-                                </Show>
-                            </a>
-                        )}
-                    </Show>
-                )}
-            </For>
-        );
-    }
+                                <span
+                                    class={{
+                                        "topic-links-empty-topic": link.topic === "",
+                                    }}
+                                >
+                                    {topic_display_name(link.topic, state.realm)}
+                                </span>
+                            </span>
+                            <Show when={link.kind === "message"}>
+                                <MessageSquareIcon class="topic-links-message-icon" />
+                            </Show>
+                        </a>
+                    )}
+                </Show>
+            )}
+        </For>
+    );
+}
+
+export function TopicLinksPopover(props: {
+    channel_id: number;
+    topic: string;
+    anchor: PopoverAnchor;
+    placement: PopoverPlacement;
+    on_close: (reason: PopoverCloseReason) => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const links_from = createMemo(() => topic_links_from(state, props.channel_id, props.topic));
+    const links_to = createMemo(() => topic_links_to(state, props.channel_id, props.topic));
 
     return (
         <Popover
@@ -95,7 +96,7 @@ export function TopicLinksPopover(props: {
                     {$t({defaultMessage: "Links to"})}
                 </div>
                 <PopoverMenuSeparator />
-                <LinkList links={links_from()} />
+                <TopicLinkList links={links_from()} />
             </Show>
             <Show when={links_to().length > 0}>
                 <Show when={links_from().length > 0}>
@@ -106,7 +107,7 @@ export function TopicLinksPopover(props: {
                     {$t({defaultMessage: "Linked from"})}
                 </div>
                 <PopoverMenuSeparator />
-                <LinkList links={links_to()} />
+                <TopicLinkList links={links_to()} />
             </Show>
         </Popover>
     );
