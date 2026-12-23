@@ -8,6 +8,29 @@
     );
 }
 
+.inbox-view .view-page-content {
+    /* An icon is centered over the places of the senders' pictures in a
+       feed, the names line up with its text, and the arrows are before
+       both. */
+    --inbox-icon-inline-start: calc(
+        var(--view-page-padding-inline) +
+            (var(--avatar-size) - var(--scaled-px) * 20) / 2
+    );
+    --inbox-arrow-inline-start: calc(
+        var(--inbox-icon-inline-start) - var(--scaled-px) * 15 - 5px
+    );
+    --inbox-icon-gap: calc(
+        (var(--avatar-size) - var(--scaled-px) * 20) / 2 +
+            var(--message-row-column-gap)
+    );
+    --inbox-row-padding-inline-end: 14px;
+
+    /* Rows go from edge to edge of the sheet. */
+    > :is(.inbox-group, .inbox-folder, .inbox-channel-topic-list) {
+        margin-inline: calc(-1 * var(--view-page-padding-inline));
+    }
+}
+
 .inbox-group {
     /* The color of the group's icon: the channel's, or slate for
        direct messages. */
@@ -23,13 +46,12 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding-inline-end: 6px;
+    padding-inline-end: var(--inbox-row-padding-inline-end);
 }
 
+/* As the header of a conversation in a feed. */
 .inbox-group-header {
-    border: 1px solid transparent;
-    border-bottom-color: var(--color-line);
-    border-radius: 8px 8px 0 0;
+    border-block: 1px solid var(--color-line);
 
     &:hover {
         background-color: var(--color-background-quiet-hover);
@@ -41,16 +63,16 @@
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
     min-width: 0;
-    padding-block: 8px;
-    padding-inline: 12px 6px;
+    min-height: calc(var(--scaled-px) * 38);
+    padding-block: 0;
+    padding-inline: var(--inbox-arrow-inline-start) 6px;
     font: inherit;
     text-align: start;
     color: var(--color-text-default);
     background: none;
     border: 0;
-    border-radius: 10px;
     cursor: pointer;
 
     &:focus-visible {
@@ -60,14 +82,15 @@
 }
 
 .inbox-group-toggle {
-    font-size: calc(var(--scaled-px) * 14.5);
-    font-weight: 650;
+    font-size: calc(var(--scaled-px) * 15);
+    font-weight: 600;
 }
 
 .inbox-group-icon {
     flex: none;
     width: calc(var(--scaled-px) * 20);
     height: calc(var(--scaled-px) * 20);
+    margin-inline-end: calc(var(--inbox-icon-gap) - 5px);
     color: var(--color-inbox-tint);
 }
 
@@ -134,15 +157,13 @@
 }
 
 .inbox-folder-header {
-    margin-bottom: 6px;
-    /* As wide as a group's border, so that the counts line up. */
-    margin-inline-end: 1px;
+    margin-bottom: 4px;
 }
 
 .inbox-folder-toggle {
-    padding: 4px;
-    font-size: calc(var(--scaled-px) * 12.5);
-    font-weight: 600;
+    min-height: calc(var(--scaled-px) * 28);
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
     color: var(--color-text-muted);
 }
 
@@ -190,11 +211,10 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding-inline-end: 6px;
+    padding-inline-end: var(--inbox-row-padding-inline-end);
     font-size: calc(var(--scaled-px) * 14);
     line-height: var(--base-line-height-unitless);
     border-bottom: 1px solid transparent;
-    border-radius: 9px;
 
     &:hover,
     &:focus-within {
@@ -207,7 +227,9 @@
 .inbox-folder-header,
 .inbox-dm-group .inbox-group-header,
 .inbox-dm-group .inbox-row {
-    padding-inline-end: calc(6px + 2 * (6px + var(--scaled-px) * 26));
+    padding-inline-end: calc(
+        var(--inbox-row-padding-inline-end) + 2 * (6px + var(--scaled-px) * 26)
+    );
 }
 
 .inbox-row-link {
@@ -216,10 +238,9 @@
     align-items: center;
     min-width: 0;
     padding-block: 7px;
-    padding-inline: calc(var(--scaled-px) * 36) 6px;
+    padding-inline: var(--message-text-inline-start) 6px;
     color: var(--color-text-default);
     text-decoration: none;
-    border-radius: 9px;
 
     &:focus-visible {
         outline: var(--focus-ring-outline);
@@ -246,15 +267,14 @@
     padding-inline: 4px;
 }
 
-/* The Inbox view of one channel lists its topics with no header
-   above them, so they need no indent. */
-/* Topics line up with their channel's name, as in the left sidebar. */
-.inbox-channel-group .inbox-row-link {
-    padding-inline-start: calc(var(--scaled-px) * 56 + 8px);
+.inbox-dm-group .inbox-row-link {
+    padding-inline-start: var(--inbox-icon-inline-start);
 }
 
+/* The Inbox view of one channel lists its topics with no header
+   above them, so they need no indent. */
 .inbox-channel-topic-list .inbox-row-link {
-    padding-inline-start: 12px;
+    padding-inline-start: var(--view-page-padding-inline);
 }
 
 .inbox-loading {
@@ -286,12 +306,12 @@
     height: calc(var(--scaled-px) * 30);
     padding: 0 14px;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
     color: var(--color-text-default);
     background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
-    border-radius: 99px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
     transition: border-color 150ms;
 
@@ -309,5 +329,5 @@
     flex: none;
     width: calc(var(--scaled-px) * 20);
     height: calc(var(--scaled-px) * 20);
-    margin-inline-end: 8px;
+    margin-inline-end: var(--inbox-icon-gap);
 }

@@ -14,7 +14,7 @@
     margin: 0;
     padding: 0 10px;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1;
     text-overflow: ellipsis;
     color: var(--color-text-default);

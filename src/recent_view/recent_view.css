@@ -104,7 +104,7 @@
 .recent-grid {
     display: grid;
     grid-template-columns:
-        minmax(calc(var(--scaled-px) * 110), calc(var(--scaled-px) * 170))
+        minmax(calc(var(--scaled-px) * 140), calc(var(--scaled-px) * 200))
         minmax(0, 1fr)
         calc(var(--scaled-px) * 128)
         calc(var(--scaled-px) * 110);
@@ -118,7 +118,7 @@
     z-index: 2;
     padding: 8px var(--view-page-padding-inline);
     font-size: calc(var(--scaled-px) * 12);
-    font-weight: 650;
+    font-weight: 600;
     color: var(--color-text-muted);
     background-color: color-mix(
         in srgb,
@@ -126,7 +126,7 @@
         transparent
     );
     backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--color-line-strong);
+    border-bottom: 1px solid var(--color-line);
 }
 
 .recent-sort-button {
@@ -195,6 +195,14 @@
     }
 }
 
+/* The names line up with the text of a feed's messages, and the icons
+   below with the pictures. */
+.recent-head > :first-child {
+    padding-inline-start: calc(
+        var(--message-text-inline-start) - var(--view-page-padding-inline)
+    );
+}
+
 .recent-row .recent-cell-channel,
 .recent-row .recent-cell-conversation {
     cursor: pointer;
@@ -204,10 +212,10 @@
     position: absolute;
     top: 8px;
     bottom: 8px;
-    inset-inline-start: 3px;
+    inset-inline-start: calc(var(--view-page-padding-inline) / 3);
     width: calc(var(--scaled-px) * 3);
     content: "";
-    background-color: var(--color-accent);
+    background-color: var(--color-unread-marker);
     border-radius: 3px;
 }
 
@@ -245,11 +253,19 @@
     height: calc(var(--scaled-px) * 18);
 }
 
+.recent-cell-channel .recent-channel-icon {
+    margin-inline: calc((var(--avatar-size) - var(--scaled-px) * 18) / 2)
+        calc(
+            (var(--avatar-size) - var(--scaled-px) * 18) / 2 +
+                var(--message-row-column-gap) - 6px
+        );
+}
+
 /* The channel in quiet text, with its color on the icon alone, so that
    the topics stand out. */
 .recent-channel-link {
     flex: 0 1 auto;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
     transition: color 150ms;
 
@@ -304,7 +320,7 @@
 }
 
 .recent-row-unread .recent-conversation-name {
-    font-weight: 650;
+    font-weight: 600;
 }
 
 .recent-conversation-name-empty-topic {
@@ -338,13 +354,13 @@
     display: grid;
     place-items: center;
     font-size: calc(var(--scaled-px) * 10);
-    font-weight: 650;
+    font-weight: 600;
     color: var(--color-text-muted);
     background-color: var(--color-background-field);
 }
 
 .recent-cell-time {
-    font-size: calc(var(--scaled-px) * 12.5);
+    font-size: calc(var(--scaled-px) * 12);
     white-space: nowrap;
     color: var(--color-text-muted);
 }
@@ -366,7 +382,7 @@
     align-items: center;
     gap: 6px 12px;
     padding: 16px;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
 
     &:empty {

@@ -64,7 +64,7 @@
 }
 
 .saved-snippet-item-content {
-    font-size: calc(var(--scaled-px) * 12.5);
+    font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
 }
 
