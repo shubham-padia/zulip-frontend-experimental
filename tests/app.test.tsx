@@ -6,6 +6,7 @@ import {SESSION_CHANNEL_NAME} from "../src/api/browser_session.ts";
 import {ApiError} from "../src/api/client.ts";
 import type {Account} from "../src/api/client.ts";
 import {App} from "../src/app.tsx";
+import {leave_for_page} from "../src/leave_page.ts";
 import type {AppContextValue} from "../src/state/app_context.ts";
 import {type Session, type SessionOptions, start_session} from "../src/state/session.ts";
 import {API_KEY_STORAGE_KEY} from "../src/storage/stored_api_key.ts";
@@ -25,6 +26,8 @@ import {
     success_response,
 } from "./fixtures/fetch.ts";
 import {stub_media_queries} from "./fixtures/media_query.ts";
+
+vi.mock("../src/leave_page.ts", () => ({leave_for_page: vi.fn(), reload_page: vi.fn()}));
 
 vi.mock("../src/state/session.ts", () => ({start_session: vi.fn()}));
 
@@ -306,8 +309,6 @@ describe("App", () => {
     });
 
     it("goes to the server's notice when the organization is deactivated", async () => {
-        const assign = vi.fn();
-        vi.stubGlobal("location", {...window.location, assign});
         signed_in = true;
         const container = render_app();
         const session = await wait_for_session();
@@ -317,7 +318,7 @@ describe("App", () => {
         });
 
         session.options.on_end("realm_deactivated");
-        expect(assign).toHaveBeenCalledWith("http://localhost:9991/accounts/deactivated/");
+        expect(leave_for_page).toHaveBeenCalledWith("http://localhost:9991/accounts/deactivated/");
     });
 
     it.each([
@@ -325,13 +326,11 @@ describe("App", () => {
         new ApiError({msg: "Not Found", code: "BAD_RESPONSE", http_status: 404}),
         new ApiError({msg: "Invalid subdomain", code: "NONEXISTENT_SUBDOMAIN", http_status: 404}),
     ])("goes to the server's page when the address has no organization: %s", async (error) => {
-        const assign = vi.fn();
-        vi.stubGlobal("location", {...window.location, assign});
         signed_in = true;
         const container = render_app();
         (await wait_for_session()).reject(error);
         await vi.waitFor(() => {
-            expect(assign).toHaveBeenCalledWith("/zulip-web-app");
+            expect(leave_for_page).toHaveBeenCalledWith("/zulip-web-app");
         });
         expect(container.querySelector("[role=alert]")).toBeNull();
     });
