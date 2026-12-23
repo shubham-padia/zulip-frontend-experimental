@@ -14,6 +14,7 @@ import {
     read_page,
 } from "../api/browser_session.ts";
 import {api_request} from "../api/client.ts";
+import {DEACTIVATED_PAGE_PATH} from "../api/server_page.ts";
 
 const server_settings_schema = z.object({
     // By name in lower case, such as "password" and "dev".
@@ -68,14 +69,12 @@ export type LoginOptions = {
     spectator_access: boolean;
 };
 
-// The organization no longer exists; url explains it.
+// The organization is deactivated, or has moved to a new URL. The
+// server's page at DEACTIVATED_PAGE_PATH explains it.
 export class DeactivatedRealmError extends Error {
-    readonly url: string;
-
-    constructor(url: string) {
+    constructor() {
         super("The organization is deactivated.");
         this.name = "DeactivatedRealmError";
-        this.url = url;
     }
 }
 
@@ -95,13 +94,16 @@ export async function fetch_login_options(): Promise<LoginOptions> {
         // Only the page says who may sign up.
         fetch("/accounts/login/", {cache: "no-store"}),
     ]);
-    if (login_response.redirected) {
-        const url = new URL(login_response.url);
-        if (url.pathname === "/accounts/deactivated/") {
-            throw new DeactivatedRealmError(url.href);
-        }
-    }
     const page = await read_page(login_response);
+    // The server redirects to the notice, or, if the organization has
+    // moved to a new URL, may show it in place of the login page.
+    if (
+        (login_response.redirected &&
+            new URL(login_response.url).pathname === DEACTIVATED_PAGE_PATH) ||
+        page.querySelector(".deactivated-realm-container") !== null
+    ) {
+        throw new DeactivatedRealmError();
+    }
     const email_only = settings.require_email_format_usernames;
     const {realm_url} = settings;
     const external_methods: ExternalLoginMethod[] = [];

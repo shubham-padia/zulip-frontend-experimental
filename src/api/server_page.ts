@@ -12,6 +12,10 @@ import {is_redirect, read_page} from "./browser_session.ts";
 // see docs/production.md.
 export const SERVER_PAGE_PATH = "/zulip-web-app";
 
+// The server's notice that the organization is deactivated, or where
+// it has moved.
+export const DEACTIVATED_PAGE_PATH = "/accounts/deactivated/";
+
 // As the web app's own reloads, asks for the page without the
 // organization's data, which would be slow to collect.
 const SERVER_PAGE_URL = `${SERVER_PAGE_PATH}?state_data=deferred`;

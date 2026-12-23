@@ -223,23 +223,32 @@ describe("LoginPage", () => {
         expect(link?.href).toBe("http://localhost:9991/register/");
     });
 
-    it("goes to the server's notice when the organization is deactivated", async () => {
-        const assign = vi.fn();
-        vi.stubGlobal("location", {...window.location, assign});
-        stub_fetch_routes({
-            "/api/v1/server_settings": () => success_response(production_settings),
-            "/accounts/login/": () =>
+    it.each([
+        [
+            "is deactivated",
+            () =>
                 Object.defineProperties(login_page_response(), {
                     redirected: {value: true},
                     url: {value: "http://localhost:9991/accounts/deactivated/"},
                 }),
+        ],
+        [
+            "has a new URL",
+            () => new Response('<div class="white-box deactivated-realm-container"></div>'),
+        ],
+    ])("goes to the server's notice when the organization %s", async (_state, login_response) => {
+        const assign = vi.fn();
+        vi.stubGlobal("location", {...window.location, hash: "#narrow/is/starred", assign});
+        stub_fetch_routes({
+            "/api/v1/server_settings": () => success_response(production_settings),
+            "/accounts/login/": login_response,
         });
         dispose = render(
             () => <LoginPage on_login={on_login} on_spectate={on_spectate} />,
             document.createElement("div"),
         );
         await vi.waitFor(() => {
-            expect(assign).toHaveBeenCalledWith("http://localhost:9991/accounts/deactivated/");
+            expect(assign).toHaveBeenCalledWith("/accounts/deactivated/#narrow/is/starred");
         });
     });
 
