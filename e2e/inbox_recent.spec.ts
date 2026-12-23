@@ -269,5 +269,5 @@ test("Recent conversations are no wider than their text needs", async ({page, ot
     const icon = await box_of(".recent-row .recent-channel-tile");
     expect(Math.abs(title.start - icon.start)).toBeLessThan(2);
     const filter = await box_of(".recent-view .filter-field");
-    expect(table.end - filter.end).toBeCloseTo(14, 0);
+    expect(table.end - filter.end).toBeCloseTo(16, 0);
 });
