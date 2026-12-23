@@ -2,6 +2,8 @@
 // so that a message being written does not go through everyone in the
 // organization for each name in it.
 
+import {name_key} from "../util.ts";
+
 import {find_channel} from "./channel_info.ts";
 import {
     create_kept,
@@ -57,7 +59,20 @@ const channel_ids_by_name = create_kept(
 
 // The channel with a name, which only one can have, in any case. As
 // Zulip's stream_data.get_sub, with archived channels.
-export function find_channel_by_name(state: ChannelsState, name: string): ChannelInfo | undefined {
+export function get_sub(name: string, state: ChannelsState): ChannelInfo | undefined {
     const channel_id = channel_ids_by_name(state).get(name.toLowerCase());
+    return channel_id === undefined ? undefined : find_channel(state, channel_id);
+}
+
+// The channel with a name, or that had it before it was renamed.
+export function get_sub_by_name(
+    name: string,
+    state: ChannelsState & Pick<AppState, "channel_ids_by_old_name">,
+): ChannelInfo | undefined {
+    const channel = get_sub(name, state);
+    if (channel !== undefined) {
+        return channel;
+    }
+    const channel_id = state.channel_ids_by_old_name[name_key(name)];
     return channel_id === undefined ? undefined : find_channel(state, channel_id);
 }

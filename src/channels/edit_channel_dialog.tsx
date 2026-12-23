@@ -3,7 +3,6 @@
 // Enter saves.
 
 import "./channel_settings.css";
-
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 
@@ -15,7 +14,7 @@ import {$t} from "../i18n.ts";
 import {SettingsDialog, focus_text_end} from "../settings/controls/settings_dialog.tsx";
 import {SettingsField, SettingsFieldError} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
-import {find_channel_by_name} from "../state/find_by_name.ts";
+import {get_sub} from "../state/find_by_name.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {ChannelNameConflict} from "./channel_name_conflict.tsx";
@@ -125,7 +124,7 @@ function EditChannelForm(props: {
                     {(taken) => (
                         <SettingsFieldError>
                             <Show
-                                when={find_channel_by_name(state, taken())}
+                                when={get_sub(taken(), state)}
                                 fallback={$t({
                                     defaultMessage: "A channel with this name already exists.",
                                 })}

@@ -1,7 +1,7 @@
 // The channels the Channels overlay lists, as zulip/zulip's web/src/
 // stream_settings_ui.ts (Apache-2.0) filters and sorts them.
 
-import {find_channel, is_subscribed_to} from "../state/channel_info.ts";
+import {find_channel, get_unsorted_subs, is_subscribed_to} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {strcmp} from "../typeahead/typeahead.ts";
@@ -85,11 +85,7 @@ export function browse_channels(
         terms.some((term) => value.toLowerCase().includes(term));
     const by_name: ChannelInfo[] = [];
     const by_description: ChannelInfo[] = [];
-    for (const channel of [
-        ...Object.values(state.channels),
-        ...Object.values(state.unsubscribed_channels),
-        ...Object.values(state.archived_channels),
-    ]) {
+    for (const channel of get_unsorted_subs(state)) {
         if (
             !in_folder(channel) ||
             !in_archived_filter(channel, archived) ||

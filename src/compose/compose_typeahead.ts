@@ -13,11 +13,10 @@ import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {
     default_code_block_language,
-    find_channel,
     get_channel_info,
     subscribed_channels,
 } from "../state/channel_info.ts";
-import {is_duplicate_full_name} from "../state/find_by_name.ts";
+import {get_sub_by_name, is_duplicate_full_name} from "../state/find_by_name.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
@@ -153,7 +152,14 @@ export function get_mention_syntax(
 }
 
 export type ComposeTypeaheadState = SuggestionState &
-    Pick<AppState, "unsubscribed_channels" | "archived_channels" | "topics" | "page_params">;
+    Pick<
+        AppState,
+        | "unsubscribed_channels"
+        | "archived_channels"
+        | "channel_ids_by_old_name"
+        | "topics"
+        | "page_params"
+    >;
 
 export type ComposeTypeaheadContext = {
     state: ComposeTypeaheadState;
@@ -237,16 +243,6 @@ function starts_with_terminating_punctuation(tokens: RegExpExecArray | null): bo
     return /^\p{P}/u.test(tokens?.at(-1) ?? "");
 }
 
-function find_channel_by_name(
-    name: string,
-    context: ComposeTypeaheadContext,
-): ChannelInfo | undefined {
-    const channel_id =
-        context.url_context.channel_id_by_name(name) ??
-        context.url_context.channel_id_by_old_name(name);
-    return channel_id === undefined ? undefined : find_channel(context.state, channel_id);
-}
-
 function get_topic_candidates(
     before: string,
     context: ComposeTypeaheadContext,
@@ -299,10 +295,10 @@ function get_topic_candidates(
         token = tokens[2]!;
     } else if (tokens[1] === "[#") {
         used_syntax_prefix = "[#";
-        channel = find_channel_by_name(unescape_markdown_syntax_characters(tokens[2]!), context);
+        channel = get_sub_by_name(unescape_markdown_syntax_characters(tokens[2]!), context.state);
         token = tokens[3]!;
     } else {
-        channel = find_channel_by_name(tokens[1]!, context);
+        channel = get_sub_by_name(tokens[1]!, context.state);
         token = tokens[2]!;
     }
     const completion: Completion = {completing: "topic_list", token, items: []};
