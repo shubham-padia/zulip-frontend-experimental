@@ -12,6 +12,7 @@
     width: calc(8 * var(--scaled-px) * 36 + 7 * 2px + 2 * 2px + 2 * 6px + 2px);
     max-width: calc(100vw - 16px);
     padding: 6px;
+    outline: none;
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.35;
     color: var(--color-text-default);
