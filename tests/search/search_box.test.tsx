@@ -160,6 +160,34 @@ describe("SearchBox", () => {
         expect(options()).toHaveLength(2);
     });
 
+    it("keeps the highlight on its topic when a message arrives", async () => {
+        const input = await open_search(
+            {kind: "combined_feed"},
+            make_app_state({
+                topics: {
+                    9: [
+                        {topic: "plan a", max_message_id: 100},
+                        {topic: "plan b", max_message_id: 90},
+                    ],
+                },
+            }),
+        );
+        type(input, "plan");
+        press(input, "ArrowDown");
+        const highlighted = (): string =>
+            document.querySelector("[role=option][aria-selected=true]")!.textContent;
+        expect(highlighted()).toBe("plan bDenmark");
+        rendered!.update((draft) => {
+            draft.topics[9] = [{topic: "plan c", max_message_id: 110}, ...draft.topics[9]!];
+        });
+        expect(highlighted()).toBe("plan bDenmark");
+        // The channel's list of topics, once it is fetched, adds to them.
+        rendered!.update((draft) => {
+            draft.fetched_topics[9] = true;
+        });
+        expect(options().join(" ")).toContain("plan c");
+    });
+
     it("names its buttons in tooltips, as the web app", () => {
         const container = render_box({
             kind: "filter",
@@ -361,10 +389,14 @@ describe("SearchWindow", () => {
                 rendered_description: "",
             });
         });
+        // Nothing moves until the user types on.
+        expect(channels()).toEqual([]);
+        type(input, "elsinor");
         expect(channels()).toEqual(["Elsinore"]);
         rendered!.update((draft) => {
             draft.channels[90]!.name = "Elsinore castle";
         });
+        type(input, "elsinore");
         expect(channels()).toEqual(["Elsinore castle"]);
         press(input, "Enter");
         expect(window.location.hash).toBe("#narrow/channel/90-Elsinore-castle");
