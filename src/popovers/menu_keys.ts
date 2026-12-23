@@ -1,16 +1,16 @@
 // The keys that move between the items of a menu, as Zulip's
 // popover_items_handle_keyboard.
 
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {hotkey_name} from "../hotkeys/hotkey_name.ts";
+
 // The key that moves the menu focus for a key press: the arrow
 // keys, Home and End, and as in Zulip, J and K for down and up.
 export function menu_focus_key(event: KeyboardEvent): string {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-        return event.key;
-    }
-    switch (event.key.toLowerCase()) {
-        case "j":
+    switch (hotkey_name(event, has_mac_keyboard())) {
+        case "J":
             return "ArrowDown";
-        case "k":
+        case "K":
             return "ArrowUp";
     }
     return event.key;

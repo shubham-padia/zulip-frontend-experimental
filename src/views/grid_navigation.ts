@@ -7,6 +7,8 @@
 // keeps to the column of the same name, if the rows name them, or
 // else to the same position.
 
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 
 import {draw_rows_near} from "./lazy_rows.tsx";
@@ -18,12 +20,14 @@ export type GridKey = "up" | "down" | "left" | "right" | "page_up" | "page_down"
 // way the page's language runs. The page and vim keys
 // count only outside text fields, and keys with a modifier never.
 export function grid_key_of(event: KeyboardEvent): GridKey | undefined {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-        return undefined;
-    }
+    const key = hotkey_name(event, has_mac_keyboard());
     const in_text_field =
         event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
-    switch (reading_order_key(event.key)) {
+    // Shift with the arrow keys selects text there.
+    if (key === undefined || (in_text_field && event.shiftKey)) {
+        return undefined;
+    }
+    switch (reading_order_key(key)) {
         case "ArrowUp":
             return "up";
         case "ArrowDown":
@@ -36,18 +40,18 @@ export function grid_key_of(event: KeyboardEvent): GridKey | undefined {
     if (in_text_field) {
         return undefined;
     }
-    switch (event.key) {
+    switch (key) {
         case "PageUp":
             return "page_up";
         case "PageDown":
             return "page_down";
-        case "k":
+        case "K":
             return "up";
-        case "j":
+        case "J":
             return "down";
-        case "h":
+        case "H":
             return "left";
-        case "l":
+        case "L":
             return "right";
     }
     return undefined;

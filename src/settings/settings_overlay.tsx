@@ -9,10 +9,12 @@ import "./settings_overlay.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, onSettled} from "solid-js";
 
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {HelpLink} from "../controls/help_link.tsx";
 import {IconButton, IconButtonLink} from "../controls/icon_button.tsx";
 import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_warning.tsx";
 import {trap_tab} from "../focus_trap.ts";
+import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, ChevronLeftIcon, CloseIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
@@ -201,7 +203,8 @@ export function SettingsOverlay(props: {
     // the organization settings, and Enter goes to the section's
     // first control.
     function handle_nav_key(event: KeyboardEvent): void {
-        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        const key = hotkey_name(event, has_mac_keyboard());
+        if (key === undefined) {
             return;
         }
         const rows = nav_rows();
@@ -220,21 +223,21 @@ export function SettingsOverlay(props: {
                 focus_current_row = true;
             }
         };
-        switch (reading_order_key(event.key)) {
+        switch (reading_order_key(key)) {
             case "ArrowUp":
-            case "k":
+            case "K":
                 show_row(focused - 1);
                 break;
             case "ArrowDown":
-            case "j":
+            case "J":
                 show_row(focused + 1);
                 break;
             case "ArrowLeft":
-            case "h":
+            case "H":
                 show_tab("settings");
                 break;
             case "ArrowRight":
-            case "l":
+            case "L":
                 show_tab("organization");
                 break;
             case "Enter": {
