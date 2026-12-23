@@ -16,6 +16,7 @@ import {
     ROLE_MODERATOR,
     ROLE_OWNER,
 } from "../user_roles.ts";
+import {strcmp} from "../util.ts";
 
 type InviteState = GroupPermissionState & Pick<AppState, "channels" | "unsubscribed_channels">;
 
@@ -69,7 +70,7 @@ export function role_options(state: GroupPermissionState): {code: number; label:
 export function invite_channel_options(state: InviteState): ChannelInfo[] {
     return [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)]
         .filter((channel) => can_subscribe_others(state, channel))
-        .toSorted((a, b) => a.name.localeCompare(b.name));
+        .toSorted((a, b) => strcmp(a.name, b.name));
 }
 
 // The channels to suggest for what is typed in the channel pills,
@@ -95,7 +96,7 @@ export function invite_channel_suggestions(
 export function invite_group_options(state: InviteState): UserGroup[] {
     return get_realm_user_groups(state)
         .filter((group) => can_add_members_to_user_group(state, group))
-        .toSorted((a, b) => a.name.localeCompare(b.name));
+        .toSorted((a, b) => strcmp(a.name, b.name));
 }
 
 // Whether guests may see every user, as the web app's

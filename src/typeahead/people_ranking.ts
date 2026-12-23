@@ -8,6 +8,7 @@ import type {MessageOutline} from "../state/message_outlines.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {get_display_group_name, get_recursive_group_members} from "../state/user_groups.ts";
 import {topic_key} from "../topics.ts";
+import {strcmp} from "../util.ts";
 
 import {create_lazy_snapshot} from "./lazy_snapshot.ts";
 import type {LazySnapshot} from "./lazy_snapshot.ts";
@@ -193,7 +194,7 @@ export function compare_users_for_dms(
             return name_len_diff < 0 ? -1 : 1;
         }
     }
-    return user_a.full_name.localeCompare(user_b.full_name);
+    return strcmp(user_a.full_name, user_b.full_name);
 }
 
 // The channel's subscribers first, then users who sent to the topic,

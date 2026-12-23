@@ -4,6 +4,8 @@
 // copied here. As in the web app, languages less than 5% translated
 // are left out.
 
+import {strcmp} from "../util.ts";
+
 export type Language = {
     code: string;
     locale: string;
@@ -93,5 +95,5 @@ export function language_options(): {value: string; label: string}[] {
                         : `${name} (${language.percent_translated}%)`,
             };
         })
-        .toSorted((a, b) => a.label.localeCompare(b.label));
+        .toSorted((a, b) => strcmp(a.label, b.label));
 }

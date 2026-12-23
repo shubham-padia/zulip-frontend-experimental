@@ -13,6 +13,7 @@ import {read_setting} from "../settings/settings_data.ts";
 import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
+import {strcmp} from "../util.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -196,7 +197,7 @@ export function recipient_label(
     const names = recipient.user_ids
         .filter((user_id) => user_id !== state.current_user_id)
         .map((user_id) => get_display_full_name(user_id, state));
-    names.sort(new Intl.Collator().compare);
+    names.sort(strcmp);
     return names.join(", ");
 }
 

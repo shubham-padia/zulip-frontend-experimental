@@ -3,6 +3,7 @@
 // zulip/zulip's web/src/typeahead_helper.ts (Apache-2.0).
 
 import type {User, UserGroup} from "../state/types.ts";
+import {strcmp} from "../util.ts";
 
 import type {GroupItem, UserItem} from "./people_ranking.ts";
 import {MAX_ITEMS, group_matching_names} from "./people_ranking.ts";
@@ -28,7 +29,7 @@ export function compare_permission_holders(a: MemberItem, b: MemberItem): number
     if (a.user.is_bot !== b.user.is_bot) {
         return a.user.is_bot ? 1 : -1;
     }
-    return a.user.full_name.localeCompare(b.user.full_name);
+    return strcmp(a.user.full_name, b.user.full_name);
 }
 
 // Those that match the query, best matches first, and compared among
@@ -83,7 +84,7 @@ export function compare_added_members(a: MemberItem, b: MemberItem, for_channel:
         return place(a) - place(b);
     }
     if (a.type === "user" && b.type === "user") {
-        return a.user.full_name.localeCompare(b.user.full_name);
+        return strcmp(a.user.full_name, b.user.full_name);
     }
     if (a.type === "user_group" && b.type === "user_group") {
         return a.group.name < b.group.name ? -1 : 1;

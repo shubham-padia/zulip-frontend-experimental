@@ -15,6 +15,7 @@ import {FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
 import {RenderedContent} from "../../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
+import {strcmp} from "../../util.ts";
 import type {ChannelFolderSettings} from "../api/channel_folders.ts";
 import {
     channel_folder_order_feature_level,
@@ -68,7 +69,7 @@ export function ChannelFoldersSection(): JSX.Element {
             // As the web app, archived folders go last, by name.
             const archived = (all_folders() ?? [])
                 .filter((folder) => folder.is_archived)
-                .toSorted((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
+                .toSorted((a, b) => strcmp(a.name.toLowerCase(), b.name.toLowerCase()))
                 .map((folder) => folder.id);
             void order_status.run(async () => {
                 await reorder_channel_folders(account, [...ids, ...archived]);

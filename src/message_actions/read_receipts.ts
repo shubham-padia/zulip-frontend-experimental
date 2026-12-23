@@ -1,8 +1,9 @@
 // Who has read a message, as zulip/zulip's web/src/read_receipts.ts
 // (Apache-2.0) lists them in its read receipts modal.
 
-import {$t, intl} from "../i18n.ts";
+import {$t} from "../i18n.ts";
 import type {AppState, Message} from "../state/types.ts";
+import {strcmp} from "../util.ts";
 
 // As the web app, the open list refreshes every minute, since no
 // event tells the client that someone read a message.
@@ -28,7 +29,6 @@ export function read_receipt_users(
     user_ids: readonly number[],
     state: Pick<AppState, "users">,
 ): ReadReceiptUser[] {
-    const compare = new Intl.Collator(intl.locale).compare;
     return user_ids
         .map((user_id) => {
             const user = state.users[user_id];
@@ -37,7 +37,7 @@ export function read_receipt_users(
                 full_name: user?.full_name ?? $t({defaultMessage: "Unknown user"}),
             };
         })
-        .toSorted((a, b) => compare(a.full_name, b.full_name));
+        .toSorted((a, b) => strcmp(a.full_name, b.full_name));
 }
 
 // Marks the link's text in the translated message, so that the text
