@@ -388,6 +388,28 @@
             text-decoration: underline;
         }
     }
+
+    /* Both halves grow from where they meet, as one label. */
+    &:has(+ .view-unread-count-pop) {
+        transform-origin: right;
+        animation: view-unread-count-pop 500ms var(--easing-frosted);
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+
+    + .view-unread-count-pop {
+        transform-origin: left;
+    }
+
+    &:dir(rtl):has(+ .view-unread-count-pop) {
+        transform-origin: left;
+    }
+
+    &:dir(rtl) + .view-unread-count-pop {
+        transform-origin: right;
+    }
 }
 
 .recent-narrow-channel-link,
@@ -573,8 +595,11 @@
     /* One line, which the time ends. */
     .recent-row .recent-cell-conversation {
         flex: 1;
-        gap: 12px;
         padding-inline-end: calc(var(--scaled-px) * 96);
+    }
+
+    .recent-row .recent-narrow-dm-pictures {
+        margin-inline-end: 4px;
     }
 
     .recent-row .recent-cell-conversation:has(> .recent-narrow-channel-link) {
