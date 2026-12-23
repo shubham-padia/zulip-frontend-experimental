@@ -44,10 +44,10 @@ async function long_press(
     await cdp.detach();
 }
 
-// Pulls a sheet down by its top, over most of its height.
+// Pulls a sheet down by its grip, over most of its height.
 async function swipe_down(page: Page, sheet: Locator): Promise<void> {
     const box = (await sheet.boundingBox())!;
-    const point = {x: box.x + box.width / 2, y: box.y + 20};
+    const point = {x: box.x + box.width / 2, y: box.y + 8};
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [point]});
     for (const part of [0.1, 0.3, 0.6]) {
@@ -138,6 +138,35 @@ test("the You tab opens help as a sheet, which a tap outside closes", async ({pa
 
     await page.touchscreen.tap(20, 200);
     await expect(menu).toBeHidden();
+    await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
+
+    // So does a swipe down, after which it opens in its place again.
+    await you.getByRole("button", {name: "Help"}).tap();
+    await expect_sheet(page, menu);
+    await swipe_down(page, menu);
+    await expect(menu).toBeHidden();
+    await you.getByRole("button", {name: "Help"}).tap();
+    await expect_sheet(page, menu);
+});
+
+test("a swipe down closes the emoji pickers", async ({page, me, othello}) => {
+    const topic = unique_topic("emoji sheets");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "React.");
+    await open_topic(page, me, topic);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await long_press(page, row.locator(".message-body"));
+    await page.locator(".message-menu").getByRole("menuitem", {name: "Add emoji reaction"}).tap();
+    const reactions = page.locator(".message-reaction-picker");
+    await expect_sheet(page, reactions);
+    await swipe_down(page, reactions);
+    await expect(reactions).toBeHidden();
+    await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
+
+    await page.getByRole("button", {name: "Add emoji"}).tap();
+    const picker = page.locator(".compose-emoji-picker");
+    await expect_sheet(page, picker);
+    await swipe_down(page, picker);
+    await expect(picker).toBeHidden();
     await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
 });
 

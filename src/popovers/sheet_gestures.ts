@@ -98,6 +98,8 @@ function watch_swipe_down(sheet: HTMLElement, close: () => void): () => void {
     sheet.addEventListener("touchend", on_touchend);
     sheet.addEventListener("touchcancel", on_touchend);
     return () => {
+        // Some menus keep their element, and open it again.
+        reset();
         sheet.removeEventListener("touchstart", on_touchstart);
         sheet.removeEventListener("touchmove", on_touchmove);
         sheet.removeEventListener("touchend", on_touchend);

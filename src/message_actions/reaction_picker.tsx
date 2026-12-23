@@ -13,6 +13,7 @@ import {EmojiPicker} from "../emoji/emoji_picker.tsx";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {aligned_left} from "../layout/page_direction.ts";
 import {end_popover, place_popover} from "../popovers/popover_sheet.ts";
+import {watch_sheet_closing} from "../popovers/sheet_gestures.ts";
 import {use_app} from "../state/app_context.ts";
 
 import type {MessageActions} from "./message_actions.ts";
@@ -163,6 +164,14 @@ export function ReactionPicker(props: {
         close() {
             close(false);
         },
+    });
+    onSettled(() => {
+        if (popover === undefined) {
+            return undefined;
+        }
+        return watch_sheet_closing(popover, () => {
+            close(false);
+        });
     });
     onCleanup(() => {
         if (popover !== undefined) {

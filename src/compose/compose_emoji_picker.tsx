@@ -9,11 +9,12 @@ import "./compose_emoji_picker.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createSignal, onCleanup} from "solid-js";
+import {Show, createSignal, onCleanup, onSettled} from "solid-js";
 
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
 import {place_beside_button} from "../popovers/beside_button.ts";
 import {end_popover, place_popover} from "../popovers/popover_sheet.ts";
+import {watch_sheet_closing} from "../popovers/sheet_gestures.ts";
 
 import type {EmojiButtonContext} from "./compose_box.tsx";
 
@@ -73,6 +74,14 @@ export function create_compose_emoji_picker(): ComposeEmojiPicker {
             <Show when={context()}>
                 {(current) => {
                     let picker: HTMLDivElement | undefined;
+                    onSettled(() => {
+                        if (picker === undefined) {
+                            return undefined;
+                        }
+                        return watch_sheet_closing(picker, () => {
+                            close(false);
+                        });
+                    });
                     onCleanup(() => {
                         if (picker !== undefined) {
                             end_popover(picker);
