@@ -47,7 +47,12 @@ import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
 import type {BuddyListData} from "./buddy_data.ts";
-import {buddy_list_place, can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";
+import {
+    buddy_list_place,
+    can_invite_to_organization,
+    create_plain_buddy_state,
+    get_buddy_list_data,
+} from "./buddy_data.ts";
 import "./right_sidebar.css";
 
 type SectionKey = keyof BuddyListData["counts"];
@@ -509,6 +514,7 @@ export function RightSidebar(props: {
             scroll_container?.contains(popover.anchor) === true
         );
     };
+    const plain_state = create_plain_buddy_state(state, channel_id);
     const drawn = createMemo<DrawnList>((previous) => {
         const narrow = props.narrow;
         const text = filter_text();
@@ -522,7 +528,7 @@ export function RightSidebar(props: {
         ) {
             return previous;
         }
-        return {narrow, filter_text: text, data: get_buddy_list_data(state, narrow, text)};
+        return {narrow, filter_text: text, data: get_buddy_list_data(plain_state(), narrow, text)};
     });
     const data = (): BuddyListData => drawn().data;
     const is_searching = (): boolean => filter_text().trim() !== "";
