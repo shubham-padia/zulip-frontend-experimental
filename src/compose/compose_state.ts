@@ -391,7 +391,9 @@ function create_compose_controller(state: AppState): ComposeController {
             if (trigger === "new_topic_button" && recipient.topic === "") {
                 return is_empty_topic_only_channel(channel, state.realm) ? "content" : "topic";
             }
-            return trigger === "new_conversation" || trigger === "compose_hotkey"
+            // Without other topics, the topic field is disabled.
+            return (trigger === "new_conversation" || trigger === "compose_hotkey") &&
+                !is_empty_topic_only_channel(channel, state.realm)
                 ? "topic"
                 : "content";
         }

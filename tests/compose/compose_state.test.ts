@@ -115,6 +115,15 @@ describe("start", () => {
         );
     });
 
+    it("starts at the message in a channel with only the empty topic", () => {
+        const state = make_app_state();
+        state.channels[9]!.topics_policy = "empty_topic_only";
+        const {compose} = setup(state);
+        for (const trigger of ["new_conversation", "compose_hotkey"] as const) {
+            expect(compose.start({message_type: "channel", trigger}, lunch)).toBe("content");
+        }
+    });
+
     it("starts a new topic from a channel's button in the left sidebar", () => {
         const state = make_app_state();
         const {compose, snapshot} = setup(state);
