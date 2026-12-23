@@ -39,12 +39,9 @@
 }
 
 .drafts-list {
+    /* In line with the senders' pictures in a feed. */
     max-width: calc(var(--scaled-px) * 900);
-    padding: 14px 16px 20px;
-
-    @media (width < 768px) {
-        padding: 12px 10px 20px;
-    }
+    padding: 14px var(--message-row-padding-inline) 20px;
 }
 
 .drafts-select-all-button,
@@ -80,7 +77,6 @@
     background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
-    box-shadow: var(--box-shadow-control);
     transition:
         background-color 150ms,
         border-color 150ms,
@@ -147,7 +143,7 @@
     overflow: hidden;
     background-color: var(--color-background-draft-card);
     border: 1px solid var(--color-line-strong);
-    border-radius: 12px;
+    border-radius: var(--border-radius-sheet);
     transition: border-color 150ms;
 
     &:focus-visible {
@@ -164,8 +160,7 @@
     cursor: pointer;
 }
 
-/* The recipient header of the feed, but in place, without a top
-   border. */
+/* The recipient header of the feed, but in place, without its line. */
 .recipient-header.draft-card-header {
     position: static;
 
@@ -173,6 +168,9 @@
     --recipient-header-icon-margin-inline: 0 8px;
 
     padding-inline: 16px;
+    min-height: 0;
+    padding-block: 10px 0;
+    background: none;
     backdrop-filter: none;
     border-top: 0;
 }
@@ -191,9 +189,9 @@
 }
 
 .draft-card-content {
-    padding: 10px 16px;
+    padding: 2px 16px 12px;
     font-size: var(--base-font-size-px);
-    line-height: var(--base-line-height-unitless);
+    line-height: var(--message-line-height-unitless);
     color: var(--color-text-message-default);
     overflow-wrap: anywhere;
 }
