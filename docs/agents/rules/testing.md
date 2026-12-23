@@ -20,8 +20,13 @@ Adapted from zulip/zulip's testing docs and `.claude/rules/testing.md`
 - Write a failing test first when fixing a bug, so test and code
   verify each other.
 - Assert that state actually changed, not just that a call succeeded.
+- Share the setup between a test of what works and the test of what
+  must fail, best in one test that calls the function for each case.
+  Otherwise the second may fail for another reason than the one it
+  names.
 - Cover error conditions, including `BAD_EVENT_QUEUE_ID`, rate limits
   and failed sends.
 - Data and logic modules need 100% line coverage; check the coverage
   report for the lines you added.
+- Keep the suite fast, so that nobody avoids running it.
 - Flaky tests are priority bugs. Never skip a test to get green.

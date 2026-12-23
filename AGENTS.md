@@ -31,6 +31,22 @@ could hit, it is not done. If a fix needs a design decision, raise it
 as a question instead of shipping the broken state. **What isn't
 tested probably doesn't work**, and that includes visual changes.
 
+### Simple first
+
+Choose the simplest design that does the job, even if it is a little
+slower. A more complex one needs a measured gain that a user would
+notice. As Zulip's
+[performance docs](https://zulip.readthedocs.io/en/latest/subsystems/performance.html)
+say of an optimization that saves a few invisible milliseconds, it is
+rarely worth any cost in readability. When something is slow, first
+look for work that a simpler design would not do at all.
+
+Make things clear with, in this order: a clean interface, good names,
+comments, and the commit message.
+
+Duplicated code is a huge source of bugs. Remove the duplication in
+prep commits of its own, before the change that needs it.
+
 ### Understand before coding
 
 Before writing code, know:

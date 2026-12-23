@@ -27,6 +27,10 @@ Adapted from zulip/zulip `.claude/rules/frontend.md` (Apache-2.0).
 - Escape user-supplied text. Insert raw HTML only for server-rendered
   `rendered_content` and HTML-safe translation helpers.
 
+- When you change how URL hashes work, test every way to get there:
+  a click on a link, back and forward, a move within an overlay, a
+  reload of the page, and a reload that the server asks for.
+
 ## Solid
 
 The app uses Solid 2, whose rules differ from Solid 1's; check the
@@ -77,7 +81,10 @@ a shared place once a second part of the app needs it.
 | A question that a menu asks                              | `PopoverConfirm` in `src/popovers/popover_confirm.tsx`                           |
 | A menu's choices, one of them checked                    | `PopoverChoices` in `src/popovers/popover_choices.tsx`                           |
 | Tabs, with or without URLs                               | `SegmentedTabs`, `SegmentedLinks` in `src/layout/`                               |
-| A tooltip                                                | the `data-tooltip` attribute, never `title`                                      |
+| A tooltip                                                | the `data-tooltip` attributes of `src/tooltips/tooltip_layer.tsx`, never `title` |
+| A tooltip with more than text and keys                   | `create_tooltip` in `src/tooltips/tooltip.tsx`                                   |
+| The keys of a menu that can't be a `Popover`             | `move_menu_focus` in `src/popovers/menu_keys.ts`                                 |
+| A short notice at the bottom of the window               | `ToastRegion` in `src/controls/toast.tsx`                                        |
 | The settings overlay's controls and dialogs              | `src/settings/settings_controls.tsx`, `src/settings/controls/`                   |
 | The text of a failed request, and errors to show as is   | `error_text` and `UserError` in `src/api/error_text.ts`                          |
 | Saying why an action from a menu or view failed          | `report_failure` in `src/hotkeys/report_failure.ts`                              |
