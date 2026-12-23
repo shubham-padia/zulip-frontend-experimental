@@ -19,7 +19,7 @@ import {
     UsersIcon,
 } from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
-import {toggle_popover} from "../popovers/popover_state.ts";
+import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 import {is_search_narrow} from "../search/filter_narrow_text.ts";
 import {SearchBox} from "../search/search_box.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -71,6 +71,7 @@ function ConversationTitle(props: {
               : (channel()?.name ?? "");
     const topic_is_empty = (): boolean =>
         props.narrow.kind === "topic" && props.narrow.topic === "";
+    let button: HTMLButtonElement | undefined;
     return (
         <h1 class="phone-bar-title">
             <Show
@@ -84,11 +85,13 @@ function ConversationTitle(props: {
                 {(channel) => (
                     <button
                         ref={(element) => {
+                            button = element;
                             props.button_ref(element);
                         }}
                         type="button"
                         class="phone-bar-title-button"
                         aria-haspopup="menu"
+                        aria-expanded={is_popover_open_from(button) ? "true" : "false"}
                         onClick={(event) => {
                             open_conversation_menu(props.narrow, event.currentTarget);
                         }}
