@@ -16,7 +16,8 @@
     &[open] {
         display: flex;
         flex-direction: column;
-        animation: info-overlay-enter 300ms var(--easing-frosted);
+        animation: info-overlay-enter var(--duration-dialog)
+            var(--easing-frosted);
     }
 
     &::backdrop {

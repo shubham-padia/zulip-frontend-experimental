@@ -66,6 +66,11 @@
 
     /* Motion. */
     --easing-frosted: cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* How long what opens takes to settle, short enough to never be
+       waited for: menus and suggestions, then dialogs and notices. */
+    --duration-menu: 130ms;
+    --duration-dialog: 180ms;
+    /* Sidebars, which slide in from the side. */
     --duration-reveal: 300ms;
 
     /* The accent, for focus, mentions, links, unread counts and the

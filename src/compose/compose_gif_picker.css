@@ -29,7 +29,7 @@
     }
 
     &[open] {
-        animation: gif-picker-enter 240ms var(--easing-frosted);
+        animation: gif-picker-enter var(--duration-menu) var(--easing-frosted);
     }
 
     @media (prefers-reduced-motion: reduce) {

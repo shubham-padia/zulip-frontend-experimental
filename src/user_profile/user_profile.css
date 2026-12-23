@@ -28,7 +28,7 @@
     background: var(--color-background-dialog);
     box-shadow: var(--box-shadow-popover-menu);
     color: var(--color-text-default);
-    animation: user-profile-in var(--duration-reveal) var(--easing-frosted);
+    animation: user-profile-in var(--duration-dialog) var(--easing-frosted);
 
     &::backdrop {
         background: var(--color-background-dialog-scrim);

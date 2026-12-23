@@ -23,7 +23,8 @@
     border-radius: 12px;
     box-shadow: var(--box-shadow-toast);
     pointer-events: auto;
-    animation: hotkey-feedback-enter 300ms var(--easing-frosted);
+    animation: hotkey-feedback-enter var(--duration-dialog)
+        var(--easing-frosted);
 
     @media (prefers-reduced-motion: reduce) {
         animation: none;

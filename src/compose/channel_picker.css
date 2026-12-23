@@ -82,7 +82,8 @@
     box-shadow: var(--box-shadow-popover-menu);
 
     &:popover-open {
-        animation: channel-picker-enter 200ms var(--easing-frosted);
+        animation: channel-picker-enter var(--duration-menu)
+            var(--easing-frosted);
     }
 
     & .typeahead-list {

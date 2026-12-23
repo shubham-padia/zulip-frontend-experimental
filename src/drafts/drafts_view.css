@@ -246,7 +246,7 @@
     box-shadow: var(--box-shadow-toast);
     backdrop-filter: blur(12px);
     transform: translateX(-50%);
-    animation: drafts-toast-in 300ms var(--easing-frosted);
+    animation: drafts-toast-in var(--duration-dialog) var(--easing-frosted);
 }
 
 @keyframes drafts-toast-in {

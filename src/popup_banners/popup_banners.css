@@ -35,7 +35,7 @@
     border-radius: var(--border-radius-popover-menu);
     box-shadow: var(--box-shadow-popover-menu);
     pointer-events: auto;
-    animation: popup-banner-enter var(--duration-reveal) var(--easing-frosted);
+    animation: popup-banner-enter var(--duration-dialog) var(--easing-frosted);
 }
 
 .popup-banner-danger {
