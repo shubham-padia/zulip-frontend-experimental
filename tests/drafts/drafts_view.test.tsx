@@ -221,13 +221,13 @@ it("deletes drafts, and undoes the deletion", () => {
     button(app.container, ".draft-delete-button").click();
     flush();
     expect(card_texts(app.container)).toHaveLength(1);
-    expect(app.container.querySelector(".drafts-toast-message")?.textContent).toBe(
+    expect(document.querySelector(".drafts-toast-message")?.textContent).toBe(
         "1 draft was deleted.",
     );
-    button(app.container, ".drafts-toast-undo-button").click();
+    button(document.body, ".drafts-toast-undo-button").click();
     flush();
     expect(Object.keys(store.get_all()).toSorted()).toEqual([...ids].toSorted());
-    expect(app.container.querySelector(".drafts-toast")).toBeNull();
+    expect(document.querySelector(".drafts-toast")).toBeNull();
 });
 
 it("copies a draft's text", async () => {
@@ -277,12 +277,12 @@ it("selects drafts to delete many at once", () => {
     delete_selected.click();
     flush();
     expect(card_texts(app.container)).toHaveLength(1);
-    expect(app.container.querySelector(".drafts-toast-message")?.textContent).toBe(
+    expect(document.querySelector(".drafts-toast-message")?.textContent).toBe(
         "2 drafts were deleted.",
     );
-    button(app.container, ".drafts-toast-close-button").click();
+    button(document.body, ".drafts-toast-close-button").click();
     flush();
-    expect(app.container.querySelector(".drafts-toast")).toBeNull();
+    expect(document.querySelector(".drafts-toast")).toBeNull();
 });
 
 it("follows changes from elsewhere", () => {

@@ -2,9 +2,9 @@
 // in place of a banner, as in the Frosted look.
 
 import type {JSX} from "@solidjs/web";
-import {Portal} from "@solidjs/web";
 import {Show, createEffect, createSignal, untrack} from "solid-js";
 
+import {ToastRegion} from "../controls/toast.tsx";
 import {$t, intl} from "../i18n.ts";
 import {feed_end} from "../message_feed/feed_end.ts";
 import {message_hash} from "../message_link.ts";
@@ -17,7 +17,6 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 
-import "./compose_banners.css";
 import {is_outside_narrow} from "./compose_notifications.ts";
 
 // How long the toast for a sent message that is not on screen stays,
@@ -176,66 +175,61 @@ function SentToastView(props: {
         },
     );
     return (
-        <Portal>
-            <div class="compose-sent-toast-region" role="status" aria-live="polite">
-                <Show when={props.toast} keyed>
-                    {(toast) => (
-                        <div
-                            class="compose-sent-toast"
-                            onPointerEnter={() => {
-                                set_held(true);
-                            }}
-                            onPointerLeave={() => {
-                                set_held(false);
-                            }}
-                            onFocusIn={() => {
-                                set_held(true);
-                            }}
-                            onFocusOut={() => {
-                                set_held(false);
-                            }}
+        <ToastRegion>
+            <Show when={props.toast} keyed>
+                {(toast) => (
+                    <div
+                        class="toast compose-sent-toast"
+                        onPointerEnter={() => {
+                            set_held(true);
+                        }}
+                        onPointerLeave={() => {
+                            set_held(false);
+                        }}
+                        onFocusIn={() => {
+                            set_held(true);
+                        }}
+                        onFocusOut={() => {
+                            set_held(false);
+                        }}
+                    >
+                        <Show
+                            when={toast.place === "outside"}
+                            fallback={
+                                <>
+                                    <span class="toast-text">
+                                        {$t({
+                                            defaultMessage:
+                                                "Sent! Scroll down to view your message.",
+                                        })}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        class="toast-action"
+                                        onClick={() => {
+                                            finish();
+                                            props.on_scroll_down();
+                                        }}
+                                    >
+                                        {$t({defaultMessage: "Scroll down"})}
+                                    </button>
+                                </>
+                            }
                         >
-                            <Show
-                                when={toast.place === "outside"}
-                                fallback={
-                                    <>
-                                        <span class="compose-sent-toast-text">
-                                            {$t({
-                                                defaultMessage:
-                                                    "Sent! Scroll down to view your message.",
-                                            })}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            class="compose-sent-toast-action"
-                                            onClick={() => {
-                                                finish();
-                                                props.on_scroll_down();
-                                            }}
-                                        >
-                                            {$t({defaultMessage: "Scroll down"})}
-                                        </button>
-                                    </>
-                                }
+                            <span class="toast-text">
+                                {sent_toast_label(toast.message, props.channel_name, state)}
+                            </span>
+                            <a
+                                class="toast-action"
+                                href={message_hash(toast.message, make_narrow_url_context(state))}
+                                onClick={finish}
                             >
-                                <span class="compose-sent-toast-text">
-                                    {sent_toast_label(toast.message, props.channel_name, state)}
-                                </span>
-                                <a
-                                    class="compose-sent-toast-action"
-                                    href={message_hash(
-                                        toast.message,
-                                        make_narrow_url_context(state),
-                                    )}
-                                    onClick={finish}
-                                >
-                                    {$t({defaultMessage: "Go to conversation"})}
-                                </a>
-                            </Show>
-                        </div>
-                    )}
-                </Show>
-            </div>
-        </Portal>
+                                {$t({defaultMessage: "Go to conversation"})}
+                            </a>
+                        </Show>
+                    </div>
+                )}
+            </Show>
+        </ToastRegion>
     );
 }
