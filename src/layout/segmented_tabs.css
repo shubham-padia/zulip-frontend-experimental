@@ -40,8 +40,11 @@
             background-color 150ms,
             color 150ms;
 
-        &:hover {
-            color: var(--color-text-default);
+        /* A finger leaves its hover on the tab it last touched. */
+        @media (hover: hover) {
+            &:hover {
+                color: var(--color-text-default);
+            }
         }
 
         &:is([aria-selected="true"], [aria-current="page"]) {
