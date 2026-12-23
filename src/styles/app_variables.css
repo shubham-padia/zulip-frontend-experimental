@@ -44,7 +44,7 @@
     --letter-spacing-sidebar-heading: normal;
 
     /* Layout. */
-    --header-height: calc(var(--scaled-px) * 52);
+    --header-height: calc(var(--scaled-px) * 48);
 
     /* As in Zulip, a low window, such as a phone's on its side, leaves
        more of its height to the messages. */
