@@ -20,6 +20,7 @@ import {
 } from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
+import {TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
 import {PersonNameMarks, user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 
@@ -503,10 +504,9 @@ function InlineChannelName(props: {channel_id: number}): JSX.Element {
 }
 
 function TopicName(props: {topic: string}): JSX.Element {
-    const {state} = use_app();
     return (
         <span class={{"search-suggestion-empty-topic": props.topic === ""}}>
-            {topic_display_name(props.topic, state.realm)}
+            <TopicLabel topic={props.topic} />
         </span>
     );
 }

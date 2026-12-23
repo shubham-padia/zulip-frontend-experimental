@@ -14,7 +14,7 @@ import {type Narrow, narrow_near_hash, narrow_permalink_hash} from "../narrow_ur
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import {topic_display_name} from "../topics.ts";
+import {TopicLabel} from "../topic_label.tsx";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuSeparator} from "./popover.tsx";
@@ -56,7 +56,7 @@ function TopicLinkList(props: {links: TopicLink[]}): JSX.Element {
                                         "topic-links-empty-topic": link.topic === "",
                                     }}
                                 >
-                                    {topic_display_name(link.topic, state.realm)}
+                                    <TopicLabel topic={link.topic} />
                                 </span>
                             </span>
                             <Show when={link.kind === "message"}>

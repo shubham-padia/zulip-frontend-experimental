@@ -29,7 +29,7 @@ import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {narrow_link} from "../popovers/channel_popover.tsx";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 import {is_resolving, toggle_topic_resolved} from "../popovers/topic_actions.ts";
-import {is_resolved} from "../resolved_topic.ts";
+import {RESOLVED_TOPIC_PREFIX, is_resolved} from "../resolved_topic.ts";
 import {highlighted_topic_parts} from "../search/search_highlight.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, get_channel_info, subscription_color} from "../state/channel_info.ts";
@@ -38,6 +38,7 @@ import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {ResolvedTopicCheck, TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 
@@ -61,6 +62,33 @@ type HeaderProps = {
     // The feed's topics being renamed in place.
     topic_edits?: TopicEdits | undefined;
 };
+
+// A topic with the server's highlights. The mark of a resolved one is
+// an icon, as elsewhere.
+function HighlightedTopic(props: {match_topic: string}): JSX.Element {
+    const parts = createMemo(() => highlighted_topic_parts(props.match_topic));
+    const has_mark = (): boolean => is_resolved(parts()[0]?.text ?? "");
+    return (
+        <>
+            <Show when={has_mark()}>
+                <ResolvedTopicCheck />
+            </Show>
+            <For each={parts()}>
+                {(part, index) => {
+                    const text = (): string =>
+                        index() === 0 && has_mark()
+                            ? part.text.slice(RESOLVED_TOPIC_PREFIX.length)
+                            : part.text;
+                    return (
+                        <Show when={part.highlight} fallback={text()}>
+                            <span class="highlight">{text()}</span>
+                        </Show>
+                    );
+                }}
+            </For>
+        </>
+    );
+}
 
 function ChannelHeader(
     props: Omit<HeaderProps, "message"> & {message: ChannelMessage},
@@ -213,17 +241,9 @@ function ChannelHeader(
                         >
                             <Show
                                 when={props.message.topic !== "" && props.match_topic}
-                                fallback={topic_name()}
+                                fallback={<TopicLabel topic={props.message.topic} />}
                             >
-                                {(match_topic) => (
-                                    <For each={highlighted_topic_parts(match_topic())}>
-                                        {(part) => (
-                                            <Show when={part.highlight} fallback={part.text}>
-                                                <span class="highlight">{part.text}</span>
-                                            </Show>
-                                        )}
-                                    </For>
-                                )}
+                                {(match_topic) => <HighlightedTopic match_topic={match_topic()} />}
                             </Show>
                         </a>
                         <TopicControls

@@ -33,6 +33,7 @@ import {use_app} from "../state/app_context.ts";
 import {find_channel, newest_known_message_id} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
+import {TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
 
 import {narrow_link} from "./channel_popover.tsx";
@@ -239,7 +240,7 @@ export function TopicPopover(props: {
                             {"topic-popover-header-empty": props.topic === ""},
                         ]}
                     >
-                        {display_name()}
+                        <TopicLabel topic={props.topic} />
                     </div>
                     <PopoverMenuSeparator />
                     <Switch>

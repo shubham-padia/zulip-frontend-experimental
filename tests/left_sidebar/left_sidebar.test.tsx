@@ -1115,7 +1115,7 @@ it("highlights the current channel and shows its topics", () => {
         [{name: "✔ plans", count: ""}, "#narrow/channel/9-Denmark/topic/.E2.9C.94.20plans/with/20"],
         [{name: "general chat", count: ""}, "#narrow/channel/9-Denmark/topic//with/10"],
     ]);
-    expect(topic_rows[1]?.querySelector(".topic-resolved-check")).not.toBeNull();
+    expect(topic_rows[1]?.querySelector(".topic-label-check")).not.toBeNull();
     expect(topic_rows[2]?.querySelector(".topic-name-empty")).not.toBeNull();
     expect(container.querySelectorAll(".topic-item.is-active")).toHaveLength(0);
 });
