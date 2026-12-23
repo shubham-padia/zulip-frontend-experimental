@@ -345,7 +345,7 @@
 .buddy-list-view-all-link {
     display: block;
     padding: 4px 8px;
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     text-decoration: none;

@@ -11,7 +11,7 @@
     flex-shrink: 0;
     width: calc(var(--scaled-px) * 24);
     height: calc(var(--scaled-px) * 24);
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
     object-fit: cover;
 }
 

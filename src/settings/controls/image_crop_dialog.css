@@ -4,7 +4,7 @@
 .image-crop-area {
     height: min(var(--scaled-px) * 360, 50vh);
     overflow: hidden;
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
     background-color: var(--color-background-input);
 }
 

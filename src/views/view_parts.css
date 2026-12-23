@@ -44,7 +44,7 @@
     color: var(--color-unread-count);
     background: none;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
 }
 
 button.view-unread-count {

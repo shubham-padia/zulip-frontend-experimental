@@ -33,7 +33,7 @@ test.describe("tooltips", () => {
         expect(style).toEqual({
             font_size: "12px",
             font_weight: "500",
-            radius: "7px",
+            radius: "6px",
             padding: "4px 7px",
             color: "rgb(255, 255, 255)",
         });

@@ -17,7 +17,7 @@
     overflow-wrap: break-word;
     background-color: var(--color-background-tooltip);
     border: 1px solid var(--color-border-tooltip);
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     pointer-events: none;
     /* Frosted's transition: opacity 0.12s, transform 0.15s. */
     animation:

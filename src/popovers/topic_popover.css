@@ -17,7 +17,7 @@
     margin: 4px 2px;
     padding: 3px;
     background-color: var(--color-background-segmented-control);
-    border-radius: 10px;
+    border-radius: var(--border-radius-button);
 }
 
 .topic-visibility-option.popover-menu-item {

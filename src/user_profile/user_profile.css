@@ -24,7 +24,7 @@
     max-height: none;
     padding: 0;
     border: 1px solid var(--color-border-popover-menu);
-    border-radius: 16px;
+    border-radius: 8px;
     background: var(--color-background-dialog);
     box-shadow: var(--box-shadow-popover-menu);
     color: var(--color-text-default);
@@ -80,7 +80,7 @@
     width: calc(var(--scaled-px) * 64);
     height: calc(var(--scaled-px) * 64);
     object-fit: cover;
-    border-radius: 18px;
+    border-radius: 8px;
 }
 
 .user-profile-avatar-guest {
@@ -227,7 +227,7 @@
     max-width: 100%;
     padding-block: 2px;
     padding-inline: 2px 8px;
-    border-radius: 8px;
+    border-radius: var(--border-radius-button);
     background: var(--color-background-user-profile-chip);
     border: none;
     color: var(--color-text-default);
@@ -246,7 +246,7 @@
     width: calc(var(--scaled-px) * 20);
     height: calc(var(--scaled-px) * 20);
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
 }
 
 .user-profile-user-chip-name {
