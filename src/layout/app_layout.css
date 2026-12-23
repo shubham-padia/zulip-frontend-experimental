@@ -75,6 +75,8 @@
 
 /* The current view, above the compose box. */
 .message-sheet {
+    container: message-sheet / inline-size;
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
