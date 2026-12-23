@@ -445,7 +445,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                                             </p>
                                         }
                                     >
-                                        <ButtonLink variant="primary" href={new_group_hash}>
+                                        <ButtonLink variant="secondary" href={new_group_hash}>
                                             {$t({defaultMessage: "Create user group"})}
                                         </ButtonLink>
                                     </Show>
