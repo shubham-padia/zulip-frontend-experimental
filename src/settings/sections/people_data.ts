@@ -47,6 +47,27 @@ export function read_user_details(data: SettingsData): Map<number, UserDetails> 
     return details;
 }
 
+// How many active users have a value in the custom profile field, or
+// one of the given values.
+export function count_users_with_field(
+    state: Pick<AppState, "settings_data" | "users">,
+    field_id: number,
+    values?: ReadonlySet<string>,
+): number {
+    let count = 0;
+    for (const [user_id, details] of read_user_details(state.settings_data)) {
+        const value = details.profile_data[String(field_id)];
+        if (
+            value !== undefined &&
+            values?.has(value) !== false &&
+            state.users[user_id]?.is_active === true
+        ) {
+            count += 1;
+        }
+    }
+    return count;
+}
+
 // When the user was last active, in seconds since the epoch. Someone
 // without presence data counts from when they joined, once it is sure
 // that they were not just last active long ago.

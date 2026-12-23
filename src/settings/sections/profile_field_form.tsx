@@ -23,7 +23,7 @@ import {
     SettingsTextInput,
 } from "../settings_controls.tsx";
 
-import {read_user_details} from "./people_data.ts";
+import {count_users_with_field} from "./people_data.ts";
 import type {EditorChoice} from "./profile_field_choices.tsx";
 import {ChoicesField, with_empty_row} from "./profile_field_choices.tsx";
 import type {ProfileField} from "./profile_field_data.ts";
@@ -322,22 +322,6 @@ export function AddProfileFieldDialog(props: {
     );
 }
 
-// How many users chose one of the values, in a list of options.
-function users_with_values(
-    state: ReturnType<typeof use_app>["state"],
-    field_id: number,
-    values: ReadonlySet<string>,
-): number {
-    let count = 0;
-    for (const [user_id, details] of read_user_details(state.settings_data)) {
-        const value = details.profile_data[String(field_id)];
-        if (value !== undefined && values.has(value) && state.users[user_id]?.is_active === true) {
-            count += 1;
-        }
-    }
-    return count;
-}
-
 export function EditProfileFieldDialog(props: {
     on_saved: () => void;
     field_id: number;
@@ -456,7 +440,7 @@ export function EditProfileFieldDialog(props: {
                         await new Promise<void>((resolve, reject) => {
                             set_confirm({
                                 deleted: deleted.map((choice) => choice.text),
-                                count: users_with_values(
+                                count: count_users_with_field(
                                     state,
                                     props.field_id,
                                     new Set(deleted.map((choice) => choice.value)),
