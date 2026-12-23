@@ -4,6 +4,7 @@
 // window, over a scrim. Every popover places itself through
 // place_popover, so that they all share this behavior.
 
+import "./popover.css";
 import "./popover_sheet.css";
 
 // Zulip's md breakpoint, below which the left sidebar is an overlay

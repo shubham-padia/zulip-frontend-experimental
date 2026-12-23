@@ -4,10 +4,17 @@
     --user-card-surface: var(--color-background-popover-menu);
 
     &.popover-sheet {
-        --user-card-surface: var(--color-background-dialog);
+        --user-card-surface: var(--color-background-sheet);
 
         padding-block-start: 0;
         padding-inline: 0;
+
+        /* The grip lies on the band. */
+        &::before {
+            position: absolute;
+            inset-block-start: 8px;
+            inset-inline: 0;
+        }
     }
 }
 
@@ -313,4 +320,16 @@
 /* Mentions of users in messages open their cards. */
 .rendered-markdown .user-mention[data-user-id]:not([data-user-id="*"]) {
     cursor: pointer;
+}
+
+.popover-sheet .user-card-actions {
+    padding-inline: 12px;
+}
+
+.popover-sheet .user-card-main-action {
+    border-radius: 8px;
+
+    &::before {
+        content: none;
+    }
 }
