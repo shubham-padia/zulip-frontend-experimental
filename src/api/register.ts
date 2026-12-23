@@ -90,9 +90,6 @@ export const fetch_event_types = [
     "realm_embedded_bots",
     "realm_playgrounds",
     "realm_user_settings_defaults",
-    // Every channel the user can see, subscribed or not, for the
-    // default channels and channel folders settings.
-    "stream",
     "tenor",
     // Whether the user finished the OAuth flow of each call
     // provider that needs one, for the compose box's call buttons.

@@ -67,7 +67,6 @@ function is_settings_field(key: string): boolean {
             "password_min_length",
             "plan_includes_wide_organization_logo",
             "settings_send_digest_emails",
-            "streams",
             // For the channels' own notification settings, which
             // AppState.channels does not keep.
             "subscriptions",
@@ -168,25 +167,6 @@ function records_of(data: SettingsData, key: string): Record<string, unknown>[] 
     data[key] = records;
     return records;
 }
-
-const stream_event_schema = z.discriminatedUnion("op", [
-    z.object({op: z.literal("create"), streams: z.array(z.looseObject({stream_id: z.number()}))}),
-    z.object({
-        op: z.literal("delete"),
-        // From feature level 343; before, only streams.
-        stream_ids: z.optional(z.array(z.number())),
-        streams: z.optional(z.array(z.looseObject({stream_id: z.number()}))),
-    }),
-    z.object({
-        op: z.literal("update"),
-        stream_id: z.number(),
-        property: z.string(),
-        value: z.unknown(),
-        rendered_description: z.optional(z.string()),
-        history_public_to_subscribers: z.optional(z.boolean()),
-        is_web_public: z.optional(z.boolean()),
-    }),
-]);
 
 const channel_folder_event_schema = z.discriminatedUnion("op", [
     z.object({op: z.literal("add"), channel_folder: z.looseObject({id: z.number()})}),
@@ -389,51 +369,6 @@ export const settings_event_handlers: Record<
                         rendered_value: field.rendered_value,
                     }),
                 };
-            }
-        }
-    },
-    // Keeps "streams", every channel the user can see, as the
-    // server's apply_event does.
-    stream(data, event) {
-        const parsed = stream_event_schema.safeParse(event);
-        if (!parsed.success) {
-            return;
-        }
-        const streams = records_of(data, "streams");
-        const update = parsed.data;
-        switch (update.op) {
-            case "create": {
-                const known = new Set(streams.map((stream) => stream["stream_id"]));
-                streams.push(...update.streams.filter((stream) => !known.has(stream.stream_id)));
-                break;
-            }
-            case "delete": {
-                const deleted = new Set(
-                    update.stream_ids ?? (update.streams ?? []).map((stream) => stream.stream_id),
-                );
-                data["streams"] = streams.filter(
-                    (stream) =>
-                        typeof stream["stream_id"] !== "number" ||
-                        !deleted.has(stream["stream_id"]),
-                );
-                break;
-            }
-            case "update": {
-                const stream = streams.find((item) => item["stream_id"] === update.stream_id);
-                if (stream === undefined) {
-                    return;
-                }
-                stream[update.property] = update.value;
-                if (update.rendered_description !== undefined) {
-                    stream["rendered_description"] = update.rendered_description;
-                }
-                if (update.history_public_to_subscribers !== undefined) {
-                    stream["history_public_to_subscribers"] = update.history_public_to_subscribers;
-                }
-                if (update.is_web_public !== undefined) {
-                    stream["is_web_public"] = update.is_web_public;
-                }
-                break;
             }
         }
     },
