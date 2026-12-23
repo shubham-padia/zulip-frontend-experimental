@@ -5,6 +5,7 @@ import {ApiError} from "../../src/api/client.ts";
 import {reply_button_label} from "../../src/compose/compose_bar.tsx";
 import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox} from "../../src/compose/compose_box.tsx";
+import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {global_time_syntax} from "../../src/compose/compose_time_picker.tsx";
 import {should_enter_send} from "../../src/compose/enter_sends.ts";
@@ -2651,6 +2652,94 @@ describe("scheduling", () => {
                 ?.getAttribute("href"),
         ).toBe("#scheduled");
         expect(document.activeElement).toBe(textarea(container));
+    });
+
+    describe("on a slow connection", () => {
+        function slow_scheduling(): {
+            actions: ReturnType<typeof make_fake_actions>;
+            request: ReturnType<typeof vi.fn>;
+            answer: () => Promise<void>;
+            refuse: () => Promise<void>;
+        } {
+            const actions = make_fake_actions();
+            const pending = Promise.withResolvers<number>();
+            const request = vi.fn(async () => pending.promise);
+            actions.schedule_message = request;
+            return {
+                actions,
+                request,
+                async answer() {
+                    pending.resolve(70);
+                    await settle();
+                },
+                async refuse() {
+                    pending.reject(new Error("No answer"));
+                    await settle();
+                },
+            };
+        }
+
+        it("neither sends nor schedules the message twice", async () => {
+            const {actions, request, answer} = slow_scheduling();
+            const send_message = vi.spyOn(actions, "send_message");
+            const {container} = mount(topic_narrow, {actions});
+            type(textarea(container), "Lunch tomorrow?");
+            schedule_tomorrow(container);
+            expect(textarea(container).value).toBe("Lunch tomorrow?");
+            schedule_tomorrow(container);
+            click(container, ".compose-send-button");
+            await answer();
+            expect(request).toHaveBeenCalledOnce();
+            expect(send_message).not.toHaveBeenCalled();
+            expect(textarea(container).value).toBe("");
+        });
+
+        it("keeps what the user went on to write", async () => {
+            const {actions, answer} = slow_scheduling();
+            const {container, app} = mount(topic_narrow, {actions});
+            type(textarea(container), "Lunch tomorrow?");
+            schedule_tomorrow(container);
+            type(textarea(container), "Lunch tomorrow? Or today?");
+            await answer();
+            expect(textarea(container).value).toBe("Lunch tomorrow? Or today?");
+            expect(banner_text(container)).toContain("Your message has been scheduled");
+            expect(Object.values(compose_drafts(app.state).get_all())).toMatchObject([
+                {content: "Lunch tomorrow? Or today?", is_sending_saving: false},
+            ]);
+        });
+
+        it("keeps another message, and no draft of the scheduled one", async () => {
+            const {actions, answer} = slow_scheduling();
+            const {container, app} = mount(topic_narrow, {actions});
+            type(textarea(container), "Lunch tomorrow?");
+            schedule_tomorrow(container);
+            const compose = compose_controller(app.state);
+            compose.start(
+                {message_type: "dm", trigger: "user_card", user_ids: [12]},
+                {kind: "dm", user_ids: [12]},
+            );
+            flush();
+            expect(textarea(container).value).toBe("");
+            type(textarea(container), "To someone else");
+            await answer();
+            expect(textarea(container).value).toBe("To someone else");
+            expect(Object.values(compose_drafts(app.state).get_all())).toMatchObject([
+                {content: "To someone else"},
+            ]);
+        });
+
+        it("keeps the draft of a refused message whose box closed", async () => {
+            const {actions, refuse} = slow_scheduling();
+            const {container, app} = mount(topic_narrow, {actions});
+            type(textarea(container), "Lunch tomorrow?");
+            schedule_tomorrow(container);
+            compose_controller(app.state).cancel();
+            flush();
+            await refuse();
+            expect(Object.values(compose_drafts(app.state).get_all())).toMatchObject([
+                {content: "Lunch tomorrow?", is_sending_saving: false},
+            ]);
+        });
     });
 
     it("schedules a message once its wildcard mention is confirmed", async () => {
