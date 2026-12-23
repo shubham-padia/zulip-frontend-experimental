@@ -7,19 +7,19 @@
     grid-template-areas: "left body";
     column-gap: 11px;
     /* The time lines up with the first line of the row. */
-    --message-row-padding-top: 4px;
+    --message-row-padding-top: 5px;
     /* Where the controls float, high enough to leave the message
        readable: above the row, beside the text of the message
        before it, or over the sender's line. */
     --message-controls-raised-top: calc(var(--scaled-px) * -28);
     /* Room on the right for the time. */
-    padding-block: var(--message-row-padding-top) 4px;
+    padding-block: var(--message-row-padding-top) 5px;
     padding-inline: 16px calc(24px + (var(--base-font-size-px) - 3px) * 4.9);
     border-radius: var(--border-radius-message);
     transition: background-color 180ms;
 
     &.message-row-includes-sender {
-        --message-row-padding-top: 9px;
+        --message-row-padding-top: 11px;
         --message-controls-raised-top: -7px;
 
         grid-template-areas:
@@ -35,7 +35,7 @@
                 > :first-child,
             .date-divider + *
         ) {
-        --message-row-padding-top: 10px;
+        --message-row-padding-top: 12px;
     }
 
     @media (hover: hover) {

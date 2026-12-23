@@ -97,8 +97,12 @@
 
     &:hover,
     &[aria-expanded="true"] {
-        color: var(--color-accent-text);
-        background-color: var(--color-background-hover-popover-menu);
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:focus-visible {
