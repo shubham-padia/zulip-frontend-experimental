@@ -39,7 +39,11 @@
         color 150ms;
 
     &:hover {
-        background-color: var(--color-background-view-row-hover);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:focus-visible {

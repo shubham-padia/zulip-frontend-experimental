@@ -80,6 +80,14 @@
             transparent
         );
     }
+
+    &:active {
+        background-color: color-mix(
+            in srgb,
+            var(--color-popup-banner-intent) 26%,
+            transparent
+        );
+    }
 }
 
 .popup-banner-spinner {

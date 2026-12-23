@@ -35,6 +35,14 @@
         );
     }
 
+    &:active {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 18%,
+            var(--color-background-popover-menu)
+        );
+    }
+
     @media (prefers-reduced-motion: reduce) {
         transform: none;
         transition: none;

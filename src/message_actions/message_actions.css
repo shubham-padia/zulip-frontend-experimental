@@ -202,6 +202,10 @@
         border-color: var(--color-message-reaction-border-hover);
     }
 
+    &:active {
+        transform: scale(0.96);
+    }
+
     &:focus-visible {
         outline: var(--focus-ring-outline);
         outline-offset: var(--focus-ring-outline-offset);

@@ -88,6 +88,14 @@
             transparent
         );
     }
+
+    &:active {
+        background-color: color-mix(
+            in srgb,
+            var(--color-navbar-alert-intent) 28%,
+            transparent
+        );
+    }
 }
 
 .navbar-alert-button-quiet {

@@ -22,6 +22,14 @@
             transparent
         );
     }
+
+    &:active {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 30%,
+            transparent
+        );
+    }
 }
 
 .compose-target-icon {
