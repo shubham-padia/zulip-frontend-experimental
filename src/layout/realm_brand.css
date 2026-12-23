@@ -3,6 +3,8 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
+    max-width: calc(var(--scaled-px) * 220);
+    box-sizing: border-box;
     padding: 4px 6px;
     font-size: calc(var(--scaled-px) * 15);
     font-weight: 600;
@@ -41,12 +43,4 @@
     max-width: calc(var(--scaled-px) * 160);
     height: auto;
     max-height: calc(var(--scaled-px) * 26);
-}
-
-/* As in Zulip and Frosted, the organization gives its room to the
-   title while the left sidebar is an overlay. */
-@container app (width < 51.2em) {
-    .realm-brand {
-        display: none;
-    }
 }

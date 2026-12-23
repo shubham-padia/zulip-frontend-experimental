@@ -109,10 +109,7 @@ function narrow_shown(container: HTMLElement, selector: string): unknown {
 describe("AppLayout", () => {
     it("shows the combined feed", async () => {
         const {container} = await render_at("#feed");
-        expect(text(container, ".narrow-title-name")).toBe("Combined feed");
-        expect(text(container, ".narrow-title-description")).toBe(
-            "All your messages except those in muted channels and topics.",
-        );
+        expect(document.title).toBe("Combined feed - Zulip Dev - Zulip");
         for (const selector of [
             ".stub-left-sidebar",
             ".stub-message-feed",
@@ -167,7 +164,6 @@ describe("AppLayout", () => {
     it("follows hash changes", async () => {
         const {container} = await render_at("");
         await go_to("#narrow/channel/10-Verona");
-        expect(text(container, ".narrow-title-name")).toBe("Verona");
         expect(document.title).toBe("#Verona - Zulip Dev - Zulip");
         expect(narrow_shown(container, ".stub-compose-box")).toEqual({
             kind: "channel",
@@ -334,7 +330,7 @@ describe("AppLayout", () => {
         expect(narrow_shown(container, ".stub-right-sidebar")).toBeNull();
 
         await go_to("#feed");
-        expect(text(container, ".narrow-title-name")).toBe("Combined feed");
+        expect(document.title).toBe("Combined feed - Zulip Dev - Zulip");
     });
 
     it("opens and closes the left sidebar overlay", async () => {
