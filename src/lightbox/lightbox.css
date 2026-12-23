@@ -190,6 +190,14 @@
     height: 2em;
 }
 
+/* Above the lower edge of the media, as the app's own notices. */
+.lightbox-notice {
+    position: absolute;
+    bottom: 12px;
+    inset-inline: 16px;
+    pointer-events: none;
+}
+
 .lightbox-media-list {
     display: flex;
     justify-content: safe center;

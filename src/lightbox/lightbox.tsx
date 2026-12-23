@@ -3,6 +3,7 @@
 // Frosted's glass. It is a modal <dialog>, so focus stays inside it
 // and returns to the message when it closes.
 
+import "../controls/toast.css";
 import "./lightbox.css";
 
 import type {JSX} from "@solidjs/web";
@@ -18,6 +19,7 @@ import {chevron_left_icon, chevron_right_icon} from "../rendered_markdown/dom_ic
 import {LightboxButton} from "./lightbox_button.tsx";
 import {LightboxHeader} from "./lightbox_header.tsx";
 import type {LightboxMedia} from "./lightbox_media.ts";
+import {file_name} from "./lightbox_media.ts";
 import {LightboxMediaList} from "./lightbox_media_list.tsx";
 import {LightboxMediaView} from "./lightbox_media_view.tsx";
 import {ZOOM_STEP, create_pan_zoom} from "./pan_zoom.ts";
@@ -35,6 +37,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
     let dialog: HTMLDialogElement | undefined;
     // The full-size image, once it has loaded.
     const [loaded_src, set_loaded_src] = createSignal<string | undefined>();
+    const [failed_media, set_failed_media] = createSignal<LightboxMedia | undefined>();
 
     const current = createMemo(() => props.media[index()]);
     const sender = createMemo(() => {
@@ -52,6 +55,15 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                 set_loaded_src(media.full_src);
             }
         });
+        image.addEventListener("error", () => {
+            // The preview of the image stays, if there is one.
+            if (
+                media.preview_src === undefined ||
+                media.element.classList.contains("media-failed")
+            ) {
+                set_failed_media(media);
+            }
+        });
         image.src = media.full_src;
     }
 
@@ -62,6 +74,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         }
         set_index(new_index);
         set_loaded_src(undefined);
+        set_failed_media(undefined);
         pan_zoom.reset();
         load_full_size(media);
     }
@@ -160,6 +173,10 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                             <LightboxMediaView
                                 media={media()}
                                 loaded_src={loaded_src()}
+                                failed={failed_media() === media()}
+                                on_video_error={() => {
+                                    set_failed_media(media());
+                                }}
                                 pan_zoom={pan_zoom}
                             />
                             <LightboxButton
@@ -171,6 +188,20 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                     show(index() + 1);
                                 }}
                             />
+                            {/* The app's own notices are behind the
+                                lightbox. */}
+                            <div class="toast-region lightbox-notice" role="status">
+                                <Show when={failed_media() === media()}>
+                                    <div class="toast">
+                                        <span class="toast-text">
+                                            {$t(
+                                                {defaultMessage: "Could not fetch {file_name}."},
+                                                {file_name: file_name(media().url)},
+                                            )}
+                                        </span>
+                                    </div>
+                                </Show>
+                            </div>
                         </div>
                         <Show when={props.media.length > 1}>
                             <LightboxMediaList
