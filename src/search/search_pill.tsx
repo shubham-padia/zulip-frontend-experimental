@@ -342,6 +342,10 @@ const operator_descriptions: Record<string, Phrases> = {
         () => $t({defaultMessage: "Messages mentioning"}),
         () => $t({defaultMessage: "Exclude messages mentioning"}),
     ],
+    in: [
+        () => $t({defaultMessage: "Messages in"}),
+        () => $t({defaultMessage: "Exclude messages in"}),
+    ],
     near: [
         () => $t({defaultMessage: "Messages around"}),
         () => $t({defaultMessage: "Exclude messages around"}),
@@ -442,6 +446,15 @@ export function describe_suggestion(
                 term.negated
                     ? $t({defaultMessage: "Exclude messages you sent"})
                     : $t({defaultMessage: "Messages you sent"}),
+            );
+        case "in":
+            return text_description(
+                term.negated
+                    ? $t(
+                          {defaultMessage: "Exclude messages in {location}"},
+                          {location: term.operand},
+                      )
+                    : $t({defaultMessage: "Messages in {location}"}, {location: term.operand}),
             );
         case "near":
             return text_description(
