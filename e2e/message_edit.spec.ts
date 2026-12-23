@@ -181,8 +181,15 @@ test("several messages are edited at once, each in a field of the user's size", 
     const row = (message_id: number): Locator =>
         page.locator(`.message-row[data-message-id="${message_id}"]`);
     const edit = async (message_id: number): Promise<Locator> => {
-        await row(message_id).hover();
-        await row(message_id).getByRole("button", {name: "Edit message"}).click();
+        // Playwright may scroll the feed for the click. The rows ignore
+        // the pointer meanwhile, so the button, which reaches over the
+        // row above, is gone when the pointer gets there.
+        await expect(async () => {
+            await row(message_id).hover({timeout: 2000});
+            await row(message_id)
+                .getByRole("button", {name: "Edit message"})
+                .click({timeout: 2000});
+        }).toPass({timeout: 15_000});
         const field = row(message_id).locator(".message-edit-textarea");
         await expect(field).toBeFocused();
         return field;
