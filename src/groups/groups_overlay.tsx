@@ -23,7 +23,7 @@ import {OverlayBackLink} from "../channels/overlay_back_link.tsx";
 import {Button, ButtonLink} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {CheckIcon, CloseIcon, PlusIcon} from "../icons.tsx";
+import {CheckIcon, CloseIcon, PlusIcon, UserGroupIcon} from "../icons.tsx";
 import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
@@ -34,6 +34,7 @@ import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {EmptyStateIcon} from "../views/empty_state.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
 
 import type {GroupVisibility} from "./browse_groups.ts";
@@ -310,6 +311,7 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
                 when={groups().length > 0}
                 fallback={
                     <div class="channels-overlay-empty">
+                        <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} />
                         <p class="channels-overlay-empty-message">{empty_message()}</p>
                         <Show
                             when={

@@ -14,6 +14,7 @@ import {
 
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
+import {HashtagIcon} from "../icons.tsx";
 import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {SettingsFilterInput} from "../settings/settings_controls.tsx";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
@@ -21,6 +22,7 @@ import {use_app} from "../state/app_context.ts";
 import {is_subscribed_to} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
+import {EmptyStateIcon} from "../views/empty_state.tsx";
 import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
 
 import type {ChannelSort, ShownList} from "./browse_channels.ts";
@@ -204,6 +206,7 @@ export function ChannelList(props: {
                 when={channels().length > 0}
                 fallback={
                     <div class="channels-overlay-empty">
+                        <EmptyStateIcon icon={<HashtagIcon class="app-icon" />} />
                         <p class="channels-overlay-empty-message">{empty_message()}</p>
                         <Show
                             when={
