@@ -75,7 +75,6 @@
 .recent-filter-chip-check {
     width: calc(var(--scaled-px) * 10);
     height: calc(var(--scaled-px) * 10);
-    stroke-width: 3;
     visibility: hidden;
 
     [aria-pressed="true"] > * > & {
@@ -242,8 +241,8 @@
 
 .recent-channel-icon {
     flex: none;
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
 }
 
 /* The channel in quiet text, with its color on the icon alone, so that

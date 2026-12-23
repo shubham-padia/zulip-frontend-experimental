@@ -13,16 +13,16 @@ import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
     AllMessagesIcon,
+    BellOffIcon,
+    BellRingIcon,
     BulletedListIcon,
     DismissIcon,
     GearIcon,
     LinkIcon,
     MarkAsReadIcon,
     MarkAsUnreadIcon,
-    MuteIcon,
     PaletteIcon,
     PinIcon,
-    UnmuteIcon,
     UnpinIcon,
 } from "../icons.tsx";
 import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
@@ -237,9 +237,9 @@ export function ChannelPopover(props: {
                                             <PopoverMenuItem
                                                 icon={
                                                     subscribed_channel().is_muted ? (
-                                                        <UnmuteIcon class="popover-menu-item-icon" />
+                                                        <BellRingIcon class="popover-menu-item-icon" />
                                                     ) : (
-                                                        <MuteIcon class="popover-menu-item-icon" />
+                                                        <BellOffIcon class="popover-menu-item-icon" />
                                                     )
                                                 }
                                                 label={

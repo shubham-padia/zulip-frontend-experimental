@@ -227,7 +227,10 @@ function resolve_user_id(text: string, context: NarrowTermContext): number | und
 
 // The participants other than the current user, or just the current
 // user for a conversation with themselves.
-export function sorted_other_user_ids(user_ids: number[], current_user_id: number): number[] {
+export function sorted_other_user_ids(
+    user_ids: readonly number[],
+    current_user_id: number,
+): number[] {
     const others = user_ids.filter((user_id) => user_id !== current_user_id);
     return [...new Set(others.length > 0 ? others : [current_user_id])].toSorted((a, b) => a - b);
 }

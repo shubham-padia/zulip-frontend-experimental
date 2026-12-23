@@ -9,7 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
 import {$t_parts} from "../i18n.ts";
-import {AlarmClockIcon} from "../icons.tsx";
+import {navigation_icons} from "../icons.tsx";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -24,7 +24,7 @@ export function MessageReminders(props: {message_id: number}): JSX.Element {
                 <For each={reminders()}>
                     {(reminder) => (
                         <p class="message-reminder" data-reminder-id={reminder.reminder_id}>
-                            <AlarmClockIcon class="message-reminder-icon" />
+                            <navigation_icons.reminders class="message-reminder-icon" />
                             <span>
                                 <For
                                     each={$t_parts<JSX.Element>(

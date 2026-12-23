@@ -7,8 +7,15 @@ import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
+import {ConversationIcon} from "../conversation_icon.tsx";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, CheckIcon, ChevronRightIcon, SearchIcon, navigation_icons} from "../icons.tsx";
+import {
+    ChannelIcon,
+    ChevronRightIcon,
+    ResolvedTopicIcon,
+    SearchIcon,
+    navigation_icons,
+} from "../icons.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -323,7 +330,7 @@ function filter_icon(terms: readonly NarrowCanonicalTerm[]): Component<{class: s
         case "is-mentioned":
             return navigation_icons.mentions;
         case "is-resolved":
-            return CheckIcon;
+            return ResolvedTopicIcon;
         case "is-followed":
             return navigation_icons.followed_topic;
         default:
@@ -386,7 +393,7 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
                     {(narrow) => (
                         <>
                             <span class="narrow-title-icon">
-                                <navigation_icons.direct_message class="app-icon" />
+                                <ConversationIcon user_ids={narrow().user_ids} class="app-icon" />
                             </span>
                             <h1 dir="auto" class="narrow-title-name">
                                 {direct_message_title(narrow().user_ids, state)}

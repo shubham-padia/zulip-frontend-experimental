@@ -7,13 +7,7 @@ import {For, Show} from "solid-js";
 import {shown_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {$t} from "../i18n.ts";
-import {
-    CalendarClockIcon,
-    CalendarDaysIcon,
-    CalendarIcon,
-    DraftsIcon,
-    FileCheckIcon,
-} from "../icons.tsx";
+import {CalendarClockIcon, CalendarIcon, FileCheckIcon, navigation_icons} from "../icons.tsx";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
@@ -141,7 +135,7 @@ export function SendMenuMainPage(props: {
                                 props.on_follow_link();
                             }}
                         >
-                            <CalendarDaysIcon class="popover-menu-item-icon" />
+                            <navigation_icons.scheduled class="popover-menu-item-icon" />
                             {$t({defaultMessage: "View scheduled messages"})}
                         </a>
                     </>
@@ -169,7 +163,7 @@ export function SendMenuMainPage(props: {
                         props.on_follow_link();
                     }}
                 >
-                    <DraftsIcon class="popover-menu-item-icon" />
+                    <navigation_icons.drafts class="popover-menu-item-icon" />
                     {$t({defaultMessage: "View drafts"})}
                     <Show when={(props.draft_count ?? 0) > 0}>
                         <span class="compose-send-menu-count">

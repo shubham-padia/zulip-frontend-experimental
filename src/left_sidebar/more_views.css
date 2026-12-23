@@ -65,8 +65,8 @@
 }
 
 .condensed-view-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
 }
 
 .condensed-views-menu-button {

@@ -80,7 +80,7 @@
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: 3px;
+    gap: 7px;
     min-width: 0;
     font-weight: 650;
 
@@ -100,8 +100,12 @@
 
 .recipient-header-channel-icon {
     flex: none;
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    color: var(
+        --color-recipient-channel,
+        var(--color-recipient-channel-fallback)
+    );
 }
 
 .recipient-header-channel-label {
@@ -246,8 +250,8 @@
 
     .recipient-header-control-icon,
     .app-icon {
-        width: calc(var(--scaled-px) * 14);
-        height: calc(var(--scaled-px) * 14);
+        width: calc(var(--scaled-px) * 16);
+        height: calc(var(--scaled-px) * 16);
     }
 }
 
@@ -282,8 +286,8 @@
 
 .recipient-header-dm-icon {
     flex: none;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
     color: var(--color-text-muted);
 }
 

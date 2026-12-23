@@ -357,9 +357,62 @@
     --opacity-left-sidebar-muted: 0.55;
     --opacity-left-sidebar-muted-hover: 0.75;
 
-    /* User list. Presence circles keep Zulip's colors. */
+    /* User list. */
     --avatar-size-user-list: calc(var(--scaled-px) * 26);
     --color-user-circle-deactivated: hsl(0deg 0% 50%);
+
+    /* The gradients of solid icons, see icons.css. */
+    --color-icon-blue-start: light-dark(
+        hsl(220deg 100% 63%),
+        hsl(219deg 98% 77%)
+    );
+    --color-icon-blue-end: light-dark(
+        hsl(204deg 100% 36%),
+        hsl(204deg 95% 49%)
+    );
+    --color-icon-teal-start: light-dark(
+        hsl(187deg 74% 41%),
+        hsl(188deg 60% 60%)
+    );
+    --color-icon-teal-end: light-dark(hsl(180deg 93% 26%), hsl(180deg 58% 40%));
+    --color-icon-violet-start: light-dark(
+        hsl(258deg 85% 67%),
+        hsl(253deg 99% 82%)
+    );
+    --color-icon-violet-end: light-dark(
+        hsl(244deg 60% 56%),
+        hsl(239deg 99% 74%)
+    );
+    --color-icon-orange-start: light-dark(
+        hsl(25deg 95% 48%),
+        hsl(20deg 100% 69%)
+    );
+    --color-icon-orange-end: light-dark(hsl(9deg 71% 45%), hsl(9deg 75% 58%));
+    --color-icon-pink-start: light-dark(
+        hsl(330deg 80% 61%),
+        hsl(333deg 100% 76%)
+    );
+    --color-icon-pink-end: light-dark(hsl(314deg 58% 45%), hsl(316deg 61% 59%));
+    --color-icon-green-start: light-dark(
+        hsl(164deg 70% 37%),
+        hsl(160deg 50% 59%)
+    );
+    --color-icon-green-end: light-dark(
+        hsl(148deg 60% 30%),
+        hsl(143deg 33% 48%)
+    );
+    --color-icon-gray-start: light-dark(
+        hsl(218deg 14% 60%),
+        hsl(218deg 19% 72%)
+    );
+    --color-icon-gray-end: light-dark(hsl(210deg 12% 45%), hsl(210deg 13% 57%));
+    --color-icon-amber-start: light-dark(
+        hsl(40deg 97% 48%),
+        hsl(41deg 99% 60%)
+    );
+    --color-icon-amber-end: light-dark(hsl(27deg 100% 42%), hsl(31deg 99% 49%));
+    --color-icon-yellow-start: hsl(43deg 100% 56%);
+    --color-icon-yellow-end: hsl(34deg 100% 50%);
 
     /* Message feed. */
     --color-background-message-hover: light-dark(

@@ -126,7 +126,6 @@
 .drafts-select-check {
     width: calc(var(--scaled-px) * 10);
     height: calc(var(--scaled-px) * 10);
-    stroke-width: 3;
 }
 
 /* As the prototype's view labels. */

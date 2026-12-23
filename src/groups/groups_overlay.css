@@ -147,7 +147,6 @@
 .groups-overlay-check-icon {
     width: calc(var(--scaled-px) * 14);
     height: calc(var(--scaled-px) * 14);
-    stroke-width: 2.4;
 }
 
 .groups-overlay-right {

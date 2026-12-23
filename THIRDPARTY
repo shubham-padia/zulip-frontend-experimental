@@ -33,6 +33,13 @@ Comment: The icons are Lucide's (https://lucide.dev): hash, lock,
  panel-left, send, log-out, eye, eye-off, circle-help, settings,
  monitor, git-pull-request and file-text.
 
+Files: src/icons.tsx
+Copyright: 2020-2024 Phosphor Icons
+License: Expat
+Comment: The solid icons archive, bell-simple, bell-simple-slash,
+ gear-six, paper-plane-tilt, question, star and users are Phosphor's
+ fill icons 2.1.1 (https://phosphoricons.com).
+
 Files: src/rendered_markdown/dom_icons.ts
 Copyright: 2013-2022 Cole Bemis, 2022-2025 Lucide Contributors
 License: ISC License

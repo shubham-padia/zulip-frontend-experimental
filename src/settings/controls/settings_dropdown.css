@@ -111,8 +111,8 @@
 
 .settings-dropdown-icon {
     flex: none;
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 /* In the browser's top layer, placed next to the button by script. */

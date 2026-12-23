@@ -3,17 +3,14 @@
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
+import {ConversationIcon} from "../conversation_icon.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
-import {navigation_icons} from "../icons.tsx";
-import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
-import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_permalink_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {Channel, User} from "../state/types.ts";
+import type {Channel} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
-import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, TopicMenuButton, UnreadMentionMarker} from "../views/view_parts.tsx";
@@ -90,35 +87,6 @@ export function InboxTopicRowView(props: {
     );
 }
 
-// As Frosted: the other participant's picture, or a group icon.
-function DirectMessageAvatar(props: {user_ids: number[]}): JSX.Element {
-    const {state} = use_app();
-    const user = (): User | undefined =>
-        props.user_ids.length === 1 ? state.users[props.user_ids[0]!] : undefined;
-    return (
-        <Show
-            when={user()}
-            fallback={
-                <navigation_icons.group_direct_message class="inbox-dm-avatar inbox-dm-group-icon" />
-            }
-        >
-            {(found) => (
-                <Show
-                    when={!is_user_muted(state, found().user_id)}
-                    fallback={<MutedSenderAvatar class="inbox-dm-avatar" />}
-                >
-                    <img
-                        class="inbox-dm-avatar"
-                        src={user_avatar_url(found())}
-                        alt=""
-                        loading="lazy"
-                    />
-                </Show>
-            )}
-        </Show>
-    );
-}
-
 export function InboxDirectMessageRowView(props: {row: InboxDirectMessageRow}): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
@@ -134,7 +102,7 @@ export function InboxDirectMessageRowView(props: {row: InboxDirectMessageRow}): 
                 data-nav-col=""
                 href={narrow_to_hash({kind: "dm", user_ids: props.row.user_ids}, url_context)}
             >
-                <DirectMessageAvatar user_ids={props.row.user_ids} />
+                <ConversationIcon user_ids={props.row.user_ids} class="inbox-dm-icon" />
                 <span dir="auto" class="inbox-row-name">
                     <RecipientNames user_ids={props.row.user_ids} />
                 </span>

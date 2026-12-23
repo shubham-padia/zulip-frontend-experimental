@@ -84,8 +84,8 @@
 
     .pill-icon {
         flex: none;
-        width: calc(var(--scaled-px) * 14);
-        height: calc(var(--scaled-px) * 14);
+        width: calc(var(--scaled-px) * 15);
+        height: calc(var(--scaled-px) * 15);
         color: var(--color-text-muted);
     }
 
