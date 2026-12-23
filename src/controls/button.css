@@ -153,19 +153,8 @@
     }
 
     .action-button-danger {
-        color: var(--color-on-accent);
-        background-color: var(--color-danger);
-
-        /* The red is light in the dark theme, so its dark text would
-           not be readable once a disabled button fades into the
-           background. */
-        &:disabled,
-        &[aria-disabled="true"] {
-            color: light-dark(
-                var(--color-on-accent),
-                var(--color-text-default)
-            );
-        }
+        color: var(--color-on-action);
+        background-color: var(--color-background-danger-button);
 
         &:hover:not(:disabled, [aria-disabled="true"]) {
             background-image: linear-gradient(
