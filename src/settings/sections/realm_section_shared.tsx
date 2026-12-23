@@ -226,7 +226,7 @@ export function GroupSettingField(props: {
     label_text: string;
     field: RealmField<GroupSettingValue>;
     can_edit: boolean;
-    help_url?: string;
+    help_url?: string | undefined;
     // Reports whether the picker has text that is not a pill yet.
     on_text_change?: (has_text: boolean) => void;
 }): JSX.Element {
