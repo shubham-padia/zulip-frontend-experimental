@@ -3,7 +3,7 @@
 // encoding helpers are adapted from zulip/zulip's
 // web/src/internal_url.ts and web/src/hash_util.ts (Apache-2.0).
 
-import type {NarrowCanonicalTerm} from "./narrow_terms.ts";
+import type {NarrowCanonicalTerm, NarrowTermContext} from "./narrow_terms.ts";
 import {canonicalize_operator, convert_suggestion_to_term} from "./narrow_terms.ts";
 import {sorted_other_user_ids} from "./people.ts";
 import {is_numeric_string} from "./util.ts";
@@ -25,14 +25,8 @@ export type Narrow =
     // or a free text search. Never one of the narrows above.
     | {kind: "filter"; terms: NarrowCanonicalTerm[]};
 
-export type NarrowUrlContext = {
-    channel_name: (channel_id: number) => string | undefined;
-    channel_id_by_name: (name: string) => number | undefined;
-    // The channel that had the name before it was renamed.
-    channel_id_by_old_name: (name: string) => number | undefined;
-    user_full_name: (user_id: number) => string | undefined;
-    current_user_id: number;
-};
+// What links need to know, of what terms do.
+export type NarrowUrlContext = Omit<NarrowTermContext, "user_id_by_email_or_name">;
 
 // ' and ! here gets encoded by urllib in zerver but aren't in
 // encodeURIComponent so the hashReplacements here isn't in sync
