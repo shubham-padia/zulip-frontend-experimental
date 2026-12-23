@@ -1,5 +1,5 @@
 import {flush} from "solid-js";
-import {expect, it} from "vitest";
+import {expect, it, vi} from "vitest";
 
 import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
 import {render_content} from "../fixtures/render_content.tsx";
@@ -11,13 +11,15 @@ const QUOTE = "<blockquote>\n<p>Soup?</p>\n</blockquote>";
 
 const noon = Date.UTC(2025, 10, 30, 12) / 1000;
 
-it("shows who wrote a quoted message, and when, as the quote's first row", () => {
+it("shows who wrote a quoted message, and when, as the quote's first row", async () => {
     const app = render_content(`<p>${MENTION} ${said(7)}:</p>\n${QUOTE}`, {
         state: make_app_state(),
         message: {timestamp: noon + 600},
     });
     const source = app.container.querySelector<HTMLElement>(".quote-source")!;
-    expect(source.style.getPropertyValue("--quote-picture")).toMatch(/^url\("/);
+    await vi.waitFor(() => {
+        expect(source.style.getPropertyValue("--quote-picture")).toMatch(/^url\("/);
+    });
     // The text stays, for copying and quoting.
     expect(source.textContent).toBe("Othello, the Moor of Venice said:");
     const link = source.querySelector<HTMLElement>(".quote-link")!;
@@ -36,6 +38,20 @@ it("shows who wrote a quoted message, and when, as the quote's first row", () =>
     });
     flush();
     expect(link.dataset["time"]).toMatch(/^Nov (?:19|20|21), \d+:00\s[AP]M$/);
+    app.dispose();
+});
+
+it("shows a quoted person without a picture of their own by their initials", async () => {
+    const state = make_app_state();
+    state.users[12]!.avatar_url = "https://secure.gravatar.com/avatar/1?d=identicon";
+    // The picture does not load, as Gravatar has none.
+    const app = render_content(`<p>${MENTION} ${said(7)}:</p>\n${QUOTE}`, {state});
+    const source = app.container.querySelector<HTMLElement>(".quote-source")!;
+    await vi.waitFor(() => {
+        expect(source.classList).toContain("quote-source-initials");
+    });
+    expect(source.dataset["initials"]).toBe("OV");
+    expect(source.textContent).toBe("Othello, the Moor of Venice said:");
     app.dispose();
 });
 
