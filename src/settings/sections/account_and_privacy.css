@@ -47,7 +47,6 @@
 
 .account-role-container,
 .account-email-visibility-container,
-.account-api-key-button-container,
 .account-deactivate-container {
     display: inline-block;
     max-width: 100%;
@@ -69,6 +68,19 @@
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4667;
+
+    & > p {
+        margin: 0;
+    }
+
+    & > p + p {
+        margin-block-start: 8px;
+    }
+}
+
+/* A row of its card, with the line above it. */
+.account-api-key-button-container {
+    display: block;
 }
 
 /* In a dialog, a password's field fills its row. */
