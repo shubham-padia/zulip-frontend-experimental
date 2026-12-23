@@ -11,9 +11,6 @@ export function highlighted_topic_parts(match_subject: string): HighlightedPart[
     const html = new DOMParser().parseFromString(match_subject, "text/html");
     const parts: HighlightedPart[] = [];
     function add(text: string, highlight: boolean): void {
-        if (text === "") {
-            return;
-        }
         const last = parts.at(-1);
         if (last?.highlight === highlight) {
             last.text += text;
