@@ -62,7 +62,7 @@ function ViewRow(props: {view: SidebarView; is_current: boolean}): JSX.Element {
 // above the open section, it also has the button to collapse it.
 function FoldRow(props: {
     shows_more: boolean;
-    on_toggle: () => void;
+    on_toggle: (by_keyboard: boolean) => void;
     on_collapse: () => void;
 }): JSX.Element {
     return (
@@ -71,8 +71,9 @@ function FoldRow(props: {
                 type="button"
                 class="left-sidebar-row views-fold-toggle"
                 aria-expanded={props.shows_more ? "true" : "false"}
-                onClick={() => {
-                    props.on_toggle();
+                onClick={(event) => {
+                    // A click that no pointer made counts no clicks.
+                    props.on_toggle(event.detail === 0);
                 }}
             >
                 <ChevronDownIcon class="view-icon views-fold-icon" />
@@ -128,9 +129,20 @@ export function ViewsSection(props: {
             : props.views,
     );
     let list: HTMLUListElement | undefined;
-    function toggle_shows_more(): void {
+    function toggle_shows_more(by_keyboard: boolean): void {
+        const hidden_id = is_folded()
+            ? foldable().find((id) => id !== props.current_view)
+            : undefined;
         save(SHOWS_MORE_VIEWS_KEY, !shows_more());
         set_shows_more((shows) => !shows);
+        if (by_keyboard && hidden_id !== undefined) {
+            flush();
+            // The views show above the button, where Tab would not
+            // reach them.
+            list?.querySelector<HTMLElement>(
+                `:scope > [data-view="${CSS.escape(hidden_id)}"] .view-row`,
+            )?.focus();
+        }
     }
     function collapse(): void {
         const section = list?.closest(".left-sidebar-section");
