@@ -36,7 +36,7 @@ function dialog(): HTMLElement | null {
 
 function click(label: string): void {
     const button = [...app.container.querySelectorAll("button")].find(
-        (candidate) => candidate.textContent === label,
+        (candidate) => (candidate.ariaLabel ?? candidate.textContent) === label,
     );
     button!.click();
     flush();
@@ -54,7 +54,7 @@ it("opens for spectators only", () => {
     expect(sign_up.textContent).toBe("Sign up");
     expect(new URL(sign_up.href).pathname).toBe("/register/");
 
-    click("Cancel");
+    click("Close");
     expect(login_prompt()).toBeUndefined();
     expect(dialog()).toBeNull();
     expect(app.actions.calls).toEqual([]);

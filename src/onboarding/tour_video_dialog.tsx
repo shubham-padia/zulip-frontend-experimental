@@ -47,7 +47,6 @@ export function TourVideoDialog(props: {
                     <Show when={!ended()}>
                         <Button
                             variant="secondary"
-                            size="small"
                             onClick={() => {
                                 props.on_close(REMINDER_DELAY_SECONDS);
                             }}

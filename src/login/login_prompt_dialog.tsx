@@ -29,10 +29,11 @@ function PromptDialog(props: {prompt: LoginPrompt}): JSX.Element {
                 actions.log_in();
             }}
             footer_extra={
-                <ButtonLink variant="secondary" size="small" href={server_page_url("/register/")}>
+                <ButtonLink variant="secondary" href={server_page_url("/register/")}>
                     {$t({defaultMessage: "Sign up"})}
                 </ButtonLink>
             }
+            hide_cancel
             on_close={close_login_prompt}
         >
             <Show when={props.prompt.is_private_conversation}>

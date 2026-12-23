@@ -24,7 +24,7 @@ test("anyone can read public channels, and is asked to log in to do more", async
     const dialog = page.getByRole("dialog", {name: "Join Zulip Dev"});
     await page.keyboard.press("r");
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", {name: "Cancel"}).click();
+    await dialog.getByRole("button", {name: "Close"}).click();
     await expect(dialog).toBeHidden();
 
     // A channel that is not public opens once they log in.

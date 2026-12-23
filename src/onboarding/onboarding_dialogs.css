@@ -13,6 +13,13 @@
     background-color: var(--color-line);
 }
 
+/* On a phone the buttons, which may need a row each, line up. */
+@media (width < 576px) {
+    .tour-video-dialog .dialog-footer .action-button {
+        flex: 1 1 auto;
+    }
+}
+
 .tour-video-tip {
     flex: 1 1 calc(var(--scaled-px) * 200);
     align-self: center;
