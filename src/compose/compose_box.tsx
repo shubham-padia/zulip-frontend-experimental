@@ -4,10 +4,8 @@ import {Show, createEffect, createMemo, createSignal, flush, onSettled, untrack}
 
 import {ComposeDraftsLink, use_compose_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {stop_tab_at_ends} from "../focus_trap.ts";
-import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {SendIcon} from "../icons.tsx";
 import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
@@ -26,7 +24,7 @@ import {use_compose_click_away} from "./compose_click_away.ts";
 import {run_compose_command} from "./compose_commands.ts";
 import {create_compose_errors} from "./compose_errors.ts";
 import {use_field_focus} from "./compose_field_focus.ts";
-import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
+import {key_leaves_compose} from "./compose_focus.ts";
 import {insert_block, insert_inline} from "./compose_format.ts";
 import {ComposeInsertTools} from "./compose_insert_tools.tsx";
 import {message_length_status} from "./compose_limit.ts";
@@ -39,6 +37,7 @@ import {same_recipient_exactly} from "./compose_recipient.ts";
 import {ComposeRecipientRow} from "./compose_recipient_row.tsx";
 import {create_compose_replies} from "./compose_replies.ts";
 import {create_compose_scheduling} from "./compose_scheduling.tsx";
+import {ComposeSendButton} from "./compose_send_button.tsx";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
@@ -62,6 +61,7 @@ import {handle_message_field_key, handle_message_field_paste} from "./message_fi
 import {create_message_preview} from "./message_preview.tsx";
 import {PreviewButton} from "./preview_button.tsx";
 import {create_textarea_tools} from "./textarea_tools.ts";
+import {use_compose_hotkeys} from "./use_compose_hotkeys.ts";
 import {use_compose_typing} from "./use_compose_typing.ts";
 
 // What the emoji button gets: the button, to place a picker by, and
@@ -289,89 +289,17 @@ export function ComposeBox(props: {
         get_textarea: () => textarea,
     });
 
-    // Zulip's compose keyboard shortcuts: c starts a new topic, x a
-    // new direct message, Esc closes the box and Alt+P toggles preview
-    // mode.
-    use_hotkeys({
-        keys: ["Escape", "Alt+P"],
-        priority: hotkey_priority.compose,
-        while_typing: true,
-        run(key) {
-            if (key === "Alt+P") {
-                const editor = compose.last_editor();
-                if (editor !== undefined) {
-                    editor.toggle_preview();
-                    return true;
-                }
-            }
-            if (!open()) {
-                return false;
-            }
-            if (key === "Alt+P") {
-                preview.toggle();
-                return true;
-            }
-            // As in Zulip, a first Esc clears an error.
-            if (errors.error() !== undefined) {
-                errors.clear();
-                return true;
-            }
-            close();
-            return true;
-        },
-    });
-    // As Zulip's process_enter_key and process_cmd_or_ctrl_enter_key,
-    // with the focus on the preview's button or nowhere. Enter alone
-    // presses a button that has the focus.
-    use_hotkeys({
-        keys: ["Enter", "Ctrl+Enter", "Cmd+Enter"],
-        priority: hotkey_priority.compose,
-        run(key, event) {
-            if (!preview.is_shown() || (key === "Enter" && event.target !== document.body)) {
-                return false;
-            }
-            preview.handle_enter(event);
-            return true;
-        },
-    });
+    use_compose_hotkeys({errors, preview, start, close});
     use_compose_click_away({
         compose_element: () => compose_element,
         is_open: open,
         focus_message: () => textarea?.focus(),
         close,
     });
-    // The box's own menus and typeahead took their arrow keys before
-    // this. The feed, which comes after the box, then handles the key.
-    use_hotkeys({
-        keys: compose_leaving_keys,
-        priority: hotkey_priority.compose,
-        while_typing: true,
-        run(key) {
-            if (key_leaves_compose(key, compose.snapshot(), document.activeElement)) {
-                close();
-            }
-            return false;
-        },
-    });
     const target = use_compose_target({
         state,
         narrow: () => props.narrow,
         focus_message: () => textarea?.focus(),
-    });
-    use_hotkeys({
-        keys: ["C", "X"],
-        priority: hotkey_priority.compose,
-        run(key) {
-            if (open()) {
-                return false;
-            }
-            start({
-                message_type: key === "C" ? "channel" : "dm",
-                trigger: "compose_hotkey",
-                keep_composebox_empty: true,
-            });
-            return true;
-        },
     });
     const replies = create_compose_replies({
         narrow: () => props.narrow,
@@ -530,9 +458,6 @@ export function ComposeBox(props: {
 
     const length_level = (): ReturnType<typeof message_length_status>["level"] =>
         message_length_status(content(), state.realm.max_message_length).level;
-
-    const send_tooltip = (): string =>
-        errors.send_disabled_reason() ?? $t({defaultMessage: "Send"});
 
     function close_widget_dialog(): void {
         set_widget_dialog(undefined);
@@ -864,32 +789,13 @@ export function ComposeBox(props: {
                     <div class="compose-toolbar">
                         {/* Send comes first, and shows last, so that Tab
                             and Enter send, as in Zulip. */}
-                        <button
+                        <ComposeSendButton
                             ref={(element) => {
                                 send_button = element;
                             }}
-                            type="submit"
-                            class={[
-                                "compose-send-button",
-                                {
-                                    "compose-send-button-disabled":
-                                        errors.send_disabled_reason() !== undefined,
-                                },
-                            ]}
-                            data-tooltip={send_tooltip()}
-                            data-tooltip-hotkey={
-                                errors.send_disabled_reason() !== undefined
-                                    ? undefined
-                                    : state.user_settings.enter_sends
-                                      ? "Enter"
-                                      : "Ctrl Enter"
-                            }
-                        >
-                            <SendIcon class="compose-send-icon" />
-                            <span class="visually-hidden-narrow">
-                                {$t({defaultMessage: "Send"})}
-                            </span>
-                        </button>
+                            enter_sends={state.user_settings.enter_sends}
+                            disabled_reason={errors.send_disabled_reason()}
+                        />
                         <EnterSendsMenu
                             enter_sends={state.user_settings.enter_sends}
                             is_mac={is_mac}
