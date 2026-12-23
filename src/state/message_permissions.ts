@@ -46,10 +46,14 @@ function within_limit(message: Message, limit_seconds: number | null, buffer_sec
     );
 }
 
-// As message_edit.is_message_editable_ignoring_permissions: messages
-// the server has not confirmed cannot be changed.
+// As message_edit.is_message_editable_ignoring_permissions: neither
+// messages nor edits that the server has not confirmed can be changed.
 function is_editable_ignoring_permissions(message: Message): boolean {
-    return !message.is_local_echo && message.failed_request !== true;
+    return (
+        !message.is_local_echo &&
+        message.failed_request !== true &&
+        message.pending_edit === undefined
+    );
 }
 
 function sent_by_me(state: PermissionState, message: Message): boolean {
@@ -124,7 +128,8 @@ export function is_in_archived_channel(
 }
 
 // As message_edit.is_content_editable, buffer_seconds after the time
-// limit.
+// limit. The Markdown of a message with a widget, such as a poll, only
+// says how the widget started.
 export function is_content_editable(
     state: PermissionState,
     message: Message,
@@ -132,6 +137,7 @@ export function is_content_editable(
 ): boolean {
     return (
         is_editable_ignoring_permissions(message) &&
+        message.submessages.length === 0 &&
         !is_in_archived_channel(state, message) &&
         state.realm.realm_allow_message_editing &&
         sent_by_me(state, message) &&

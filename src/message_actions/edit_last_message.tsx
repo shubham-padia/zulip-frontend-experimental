@@ -56,11 +56,7 @@ export function edit_last_message(
     },
 ): EditLastMessage | undefined {
     const message = last_message_sent_by_me(state, options.message_ids);
-    if (
-        message === undefined ||
-        message.submessages.length > 0 ||
-        !is_content_editable(state, message, EDIT_LIMIT_BUFFER_SECONDS)
-    ) {
+    if (message === undefined || !is_content_editable(state, message, EDIT_LIMIT_BUFFER_SECONDS)) {
         return undefined;
     }
     const {selected_id} = options;
