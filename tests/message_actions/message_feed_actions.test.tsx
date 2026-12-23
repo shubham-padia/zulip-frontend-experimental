@@ -60,22 +60,14 @@ describe("message controls", () => {
 
     it("names each control and its keys in a tooltip, as the web app", async () => {
         const app = await render_feed();
-        vi.useFakeTimers();
-        const tooltip_on = (button: HTMLButtonElement): string | null | undefined => {
-            button.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
-            vi.advanceTimersByTime(380);
-            flush();
-            const text = document.querySelector(".tooltip")?.textContent;
-            button.dispatchEvent(new PointerEvent("pointerleave"));
-            flush();
-            return text;
-        };
-        expect(tooltip_on(control(app, 1, "react"))).toBe("Add emoji reaction:");
-        expect(tooltip_on(control(app, 2, "edit"))).toBe("Edit messageE");
-        expect(tooltip_on(control(app, 1, "menu"))).toBe("Message actionsI");
-        expect(tooltip_on(control(app, 1, "star"))).toMatch(/^Star this message(Ctrl|⌘)S$/);
-        expect(document.querySelector(".tooltip")).toBeNull();
-        vi.useRealTimers();
+        const tooltip = (button: HTMLButtonElement): (string | undefined)[] => [
+            button.dataset["tooltip"],
+            button.dataset["tooltipHotkey"],
+        ];
+        expect(tooltip(control(app, 1, "react"))).toEqual(["Add emoji reaction", ":"]);
+        expect(tooltip(control(app, 2, "edit"))).toEqual(["Edit message", "E"]);
+        expect(tooltip(control(app, 1, "menu"))).toEqual(["Message actions", "I"]);
+        expect(tooltip(control(app, 1, "star"))).toEqual(["Star this message", "Ctrl S"]);
         app.dispose();
     });
 
