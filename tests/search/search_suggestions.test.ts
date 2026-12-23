@@ -664,6 +664,18 @@ describe("get_search_suggestions, as in Zulip's tests", () => {
         expect(make_suggest()(text)).toEqual(expected);
     });
 
+    it("suggests more names than the one typed in full", () => {
+        const suggest_johns = make_suggest({
+            more_users: [
+                make_user({user_id: 200, full_name: "John"}),
+                make_user({user_id: 201, full_name: "John Doe"}),
+            ],
+        });
+        expect(suggest_johns("dm:joh")).toEqual(["dm:200", "dm:201"]);
+        expect(suggest_johns("dm:John")).toEqual(["dm:200", "dm:201"]);
+        expect(suggest_johns("dm:John Do")).toEqual(["dm:201"]);
+    });
+
     it("adds to a group conversation, but not the user themselves", () => {
         const suggest_group = make_suggest({channels: {66: "misc"}});
         expect(suggest_group("alice", "dm:42")).toEqual([
