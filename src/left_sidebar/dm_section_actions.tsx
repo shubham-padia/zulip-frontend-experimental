@@ -14,9 +14,34 @@ import {AllMessagesIcon, PlusIcon} from "../icons.tsx";
 import {is_dm_feed} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import type {AppState} from "../state/types.ts";
 
 // The narrow of all direct messages, is:dm.
 export const dm_feed_hash = "#narrow/is/dm";
+
+// Starts a new direct message in the view of the narrow, which is
+// undefined in a view such as Inbox.
+export function start_direct_message(state: AppState, narrow: Narrow | undefined): void {
+    const request: ComposeRequest = {
+        kind: "start",
+        options: {
+            message_type: "dm",
+            trigger: "new_direct_message",
+            keep_composebox_empty: true,
+        },
+    };
+    const controller = compose_controller(state);
+    // A view with a compose box, such as Inbox, composes in place. A
+    // view without one, such as Scheduled messages, composes in the
+    // direct message feed.
+    if (controller.request(request)) {
+        return;
+    }
+    if (narrow === undefined) {
+        window.location.hash = dm_feed_hash;
+    }
+    controller.request_when_shown(request);
+}
 
 export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Element {
     const {state} = use_app();
@@ -40,25 +65,7 @@ export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Eleme
                 label={new_label()}
                 data-tooltip-hotkey="X"
                 onClick={() => {
-                    const request: ComposeRequest = {
-                        kind: "start",
-                        options: {
-                            message_type: "dm",
-                            trigger: "new_direct_message",
-                            keep_composebox_empty: true,
-                        },
-                    };
-                    const controller = compose_controller(state);
-                    // A view with a compose box, such as Inbox, composes
-                    // in place. A view without one, such as Scheduled
-                    // messages, composes in the direct message feed.
-                    if (controller.request(request)) {
-                        return;
-                    }
-                    if (props.narrow === undefined) {
-                        window.location.hash = dm_feed_hash;
-                    }
-                    controller.request_when_shown(request);
+                    start_direct_message(state, props.narrow);
                 }}
             />
         </span>

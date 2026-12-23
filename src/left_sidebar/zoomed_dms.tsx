@@ -3,16 +3,15 @@
 // zoom_in (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
+import {For, Show, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ArrowLeftIcon, CloseIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
-import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {shared_unread_counts} from "../state/unread_counts.ts";
 
-import {active_conversation_key, get_dm_list} from "./dm_list_data.ts";
+import {create_dm_filter} from "./dm_filter.ts";
 import {DmRow} from "./dm_row.tsx";
 import {DmSectionActions, dm_feed_hash} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
@@ -22,76 +21,13 @@ import {use_stuck_headings} from "./stuck_headings.ts";
 export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => void}): JSX.Element {
     const {state} = use_app();
     const {counts} = shared_unread_counts(state);
-    const [filter_text, set_filter_text] = createSignal("");
-    const active_dm_key = createMemo(() => active_conversation_key(props.narrow, state));
-    const dm_list = createMemo(() =>
-        get_dm_list(state, {
-            active_key: active_dm_key(),
-            show_all: true,
-            search_term: filter_text().trim(),
-        }),
-    );
+    const filter = create_dm_filter(() => props.narrow);
     let filter_input: HTMLInputElement | undefined;
     let scroll_element: HTMLDivElement | undefined;
     use_stuck_headings(() => scroll_element);
     onSettled(() => {
         filter_input?.focus();
     });
-
-    // The zoomed list's cursor, as Zulip's ListCursor, which the
-    // arrow keys move while the filter has focus. It starts on the
-    // first row, and shows once the user types or moves it. key is
-    // undefined for the first row, and a row that the list loses
-    // gives way to the first.
-    const [cursor, set_cursor] = createSignal<{
-        active: boolean;
-        key: string | undefined;
-        visible: boolean;
-    }>({active: false, key: undefined, visible: false});
-    const cursor_key = createMemo((): string | undefined => {
-        const current = cursor();
-        if (!current.active) {
-            return undefined;
-        }
-        const items = dm_list().items;
-        return items.some((item) => item.key === current.key) ? current.key : items[0]?.key;
-    });
-    const highlighted_key = (): string | undefined => (cursor().visible ? cursor_key() : undefined);
-    function reset_cursor(filter: string): void {
-        set_cursor({active: true, key: undefined, visible: filter !== ""});
-    }
-    function move_cursor(step: 1 | -1): void {
-        const key = cursor_key();
-        if (key === undefined) {
-            return;
-        }
-        if (!cursor().visible) {
-            set_cursor({active: true, key, visible: true});
-            return;
-        }
-        const items = dm_list().items;
-        const index = items.findIndex((item) => item.key === key) + step;
-        const next = items[Math.max(0, Math.min(items.length - 1, index))];
-        set_cursor({active: true, key: next?.key, visible: true});
-    }
-
-    // Gives whether the key was one that the list handles.
-    function handle_filter_key(event: KeyboardEvent): boolean {
-        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-            event.preventDefault();
-            move_cursor(event.key === "ArrowDown" ? 1 : -1);
-            return true;
-        }
-        if (event.key !== "Enter") {
-            return false;
-        }
-        const item = dm_list().items.find((dm) => dm.key === cursor_key());
-        if (item !== undefined) {
-            event.preventDefault();
-            open_narrow(state, {kind: "dm", user_ids: item.user_ids});
-        }
-        return true;
-    }
 
     return (
         <div class="left-sidebar-zoomed">
@@ -123,16 +59,11 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
                     class="left-sidebar-dm-filter-input"
                     placeholder={$t({defaultMessage: "Filter direct messages"})}
                     label={$t({defaultMessage: "Filter direct messages"})}
-                    text={filter_text()}
-                    on_input={(text) => {
-                        set_filter_text(text);
-                        reset_cursor(text);
-                    }}
-                    on_focus={reset_cursor}
-                    on_blur={() => {
-                        set_cursor({active: false, key: undefined, visible: false});
-                    }}
-                    handle_key={handle_filter_key}
+                    text={filter.text()}
+                    on_input={filter.on_input}
+                    on_focus={filter.on_focus}
+                    on_blur={filter.on_blur}
+                    handle_key={filter.handle_key}
                 />
             </div>
             <div
@@ -142,11 +73,11 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
                 class="left-sidebar-scroll left-sidebar-zoomed-scroll"
             >
                 <ul class="left-sidebar-list">
-                    <For each={dm_list().items} keyed={(item) => item.key}>
+                    <For each={filter.dm_list().items} keyed={(item) => item.key}>
                         {(item) => (
                             <DmRow
                                 item={item()}
-                                is_highlighted={item().key === highlighted_key()}
+                                is_highlighted={item().key === filter.highlighted_key()}
                             />
                         )}
                     </For>
