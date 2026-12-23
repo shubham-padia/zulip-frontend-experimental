@@ -61,6 +61,7 @@ import {
     parse_channels_hash,
 } from "./channels_route.ts";
 import {CreateChannelForm} from "./create_channel_form.tsx";
+import {folder_filter_name, folder_filter_tooltip} from "./folder_filter.ts";
 import {OverlayBackLink} from "./overlay_back_link.tsx";
 import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
@@ -710,14 +711,15 @@ function ChannelList(props: {
                             <SettingsSelect
                                 class="channels-overlay-folder-filter"
                                 label={$t({defaultMessage: "Filter by folder"})}
+                                tooltip={folder_filter_tooltip(state, folder())}
                                 value={String(folder())}
                                 options={[
-                                    {value: "any", label: $t({defaultMessage: "Any folder"})},
+                                    {value: "any", label: folder_filter_name(state, "any")},
                                     ...(offers_uncategorized()
                                         ? [
                                               {
                                                   value: "uncategorized",
-                                                  label: $t({defaultMessage: "Uncategorized"}),
+                                                  label: folder_filter_name(state, "uncategorized"),
                                               },
                                           ]
                                         : []),
