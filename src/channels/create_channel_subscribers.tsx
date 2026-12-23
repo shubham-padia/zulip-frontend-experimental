@@ -115,7 +115,6 @@ export function CreateChannelSubscribers(props: {
                     defaultMessage: "No channel subscribers match your current filter.",
                 })}
                 remove_label={$t({defaultMessage: "Remove"})}
-                remove_member_label={(name) => $t({defaultMessage: "Remove {name}"}, {name})}
                 can_remove={() => !props.disabled}
                 on_remove={(member) => {
                     props.on_change({

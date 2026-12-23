@@ -7,6 +7,7 @@ import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
 import {request_folder_filter} from "../../src/channels/channels_route.ts";
 import {hotkey_priority, register_hotkeys} from "../../src/hotkeys/hotkey_dispatcher.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
+import {find_by_name} from "../fixtures/accessible_name.ts";
 import {
     make_app_state,
     make_channel,
@@ -567,9 +568,7 @@ describe("ChannelsOverlay", () => {
                 "King Hamlet",
                 "Othello, the Moor of Venice",
             ]);
-            container
-                .querySelector<HTMLButtonElement>('[aria-label="Remove King Hamlet"]')!
-                .click();
+            find_by_name(container, "Remove King Hamlet").click();
             flush();
             expect(subscribers()).toEqual(["Iago(you)", "Othello, the Moor of Venice"]);
 
@@ -617,7 +616,7 @@ describe("ChannelsOverlay", () => {
             const {container, update} = await render_overlay("#channels/new", {state});
             type(inputs(container)[0]!, "Elsinore");
             submit(container);
-            container.querySelector<HTMLButtonElement>('[aria-label="Remove Iago"]')!.click();
+            find_by_name(container, "Remove Iago(you)").click();
             flush();
             add_subscriber(container, "Othello");
             submit(container);
@@ -1091,7 +1090,7 @@ describe("ChannelsOverlay", () => {
             expect(container.querySelector(".member-table-row-removed")?.textContent).toContain(
                 "Iago",
             );
-            container.querySelector<HTMLButtonElement>('[aria-label="Add Iago"]')!.click();
+            find_by_name(container, "Add Iago(you)").click();
             flush();
             expect(container.querySelector(".member-table-row-removed")).toBeNull();
             expect(alert()).toBeUndefined();

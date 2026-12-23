@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
 import type {AppState} from "../../src/state/types.ts";
+import {find_by_name} from "../fixtures/accessible_name.ts";
 import {
     make_app_state,
     make_channel,
@@ -687,9 +688,7 @@ describe("ChannelSettingsPane", () => {
             "Subscribed: Othello.",
         );
 
-        pane(container)
-            .querySelector<HTMLButtonElement>('[aria-label="Unsubscribe King Hamlet"]')!
-            .click();
+        find_by_name(pane(container), "Unsubscribe King Hamlet").click();
         await settle();
         const requests = requests_of(fetch_mock);
         expect(requests.map(({method, path}) => [method, path])).toEqual([
@@ -865,9 +864,7 @@ describe("ChannelSettingsPane", () => {
             can_add_subscribers_group: 9,
         });
         const {container} = await render_pane("#channels/11/Scotland/subscribers", state);
-        pane(container)
-            .querySelector<HTMLButtonElement>('[aria-label="Unsubscribe King Hamlet"]')!
-            .click();
+        find_by_name(pane(container), "Unsubscribe King Hamlet").click();
         await settle();
         const dialog = container.querySelector(".settings-dialog")!;
         expect(dialog.querySelector(".dialog-title")?.textContent).toBe(

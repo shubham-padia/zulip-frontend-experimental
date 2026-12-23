@@ -114,7 +114,6 @@ export function CreateGroupMembers(props: {
                     defaultMessage: "No group members match your current filter.",
                 })}
                 remove_label={$t({defaultMessage: "Remove"})}
-                remove_member_label={(name) => $t({defaultMessage: "Remove {name}"}, {name})}
                 can_remove={() => !props.disabled}
                 on_remove={({type, id}) => {
                     const {removed_user_ids, removed_group_ids} = props.chosen;

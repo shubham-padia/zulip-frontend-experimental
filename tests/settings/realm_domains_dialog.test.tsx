@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {RealmDomainsDialog} from "../../src/settings/sections/realm_domains_dialog.tsx";
+import {find_by_name} from "../fixtures/accessible_name.ts";
 import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {
     DESDEMONA,
@@ -80,16 +81,12 @@ describe("RealmDomainsDialog", () => {
             "/json/realm/domains/zulip.com": () => success_response({}),
         });
         const {container} = render();
-        container
-            .querySelector<HTMLInputElement>("[aria-label='Allow subdomains of zulip.com']")!
-            .click();
+        find_by_name(container, "Allow subdomains zulip.com").click();
         await settle();
         expect(fetch_mock.mock.calls[0]![1]!.method).toBe("PATCH");
         expect(request_params(fetch_mock)).toEqual({allow_subdomains: "true"});
         expect(status(container)).toBe("Update successful: Subdomains allowed for zulip.com");
-        container
-            .querySelector<HTMLInputElement>("[aria-label='Allow subdomains of zulip.com']")!
-            .click();
+        find_by_name(container, "Allow subdomains zulip.com").click();
         await settle();
         expect(status(container)).toBe(
             "Update successful: Subdomains no longer allowed for zulip.com",

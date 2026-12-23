@@ -30,7 +30,6 @@ function render_table(user_ids: number[]): {
                 empty_message="No members."
                 no_match_message="No matches."
                 remove_label="Remove"
-                remove_member_label={(name) => `Remove ${name}`}
                 can_remove={() => false}
                 on_remove={() => undefined}
             />

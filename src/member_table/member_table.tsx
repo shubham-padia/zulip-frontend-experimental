@@ -7,7 +7,7 @@
 import "./member_table.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo} from "solid-js";
+import {Show, createMemo, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {CloseIcon, UserGroupIcon} from "../icons.tsx";
@@ -38,8 +38,6 @@ export function MemberTable(props: {
     empty_message: string;
     no_match_message: string;
     remove_label: string;
-    // The remove button's name for screen readers.
-    remove_member_label: (name: string) => string;
     can_remove: (member: Member) => boolean;
     is_removing?: (member: Member) => boolean;
     on_remove: (member: Member) => void;
@@ -121,72 +119,75 @@ export function MemberTable(props: {
             empty_message={members().length === 0 ? props.empty_message : props.no_match_message}
         >
             <LazyRows as="tr" each={rows()} row_key={(member) => `${member.type}:${member.id}`}>
-                {(member) => (
-                    <tr
-                        class={[
-                            "settings-table-row member-table-row",
-                            {"member-table-row-removed": is_removed(member())},
-                        ]}
-                        data-user-id={member().type === "user" ? member().id : undefined}
-                        data-group-id={member().type === "group" ? member().id : undefined}
-                    >
-                        <td class="settings-table-cell settings-table-cell-wrap member-table-name">
-                            <Show
-                                when={member().type === "group"}
-                                fallback={<SettingsUserPill user_id={member().id} />}
+                {(member) => {
+                    const name_id = createUniqueId();
+                    return (
+                        <tr
+                            class={[
+                                "settings-table-row member-table-row",
+                                {"member-table-row-removed": is_removed(member())},
+                            ]}
+                            data-user-id={member().type === "user" ? member().id : undefined}
+                            data-group-id={member().type === "group" ? member().id : undefined}
+                        >
+                            <td
+                                id={name_id}
+                                class="settings-table-cell settings-table-cell-wrap member-table-name"
                             >
-                                <CardButton
-                                    class="member-table-group"
-                                    card={{kind: "user_group", group_id: member().id}}
-                                >
-                                    <UserGroupIcon class="member-table-group-icon" />
-                                    {name_of(member())}
-                                </CardButton>
-                            </Show>
-                        </td>
-                        <td class="settings-table-cell settings-table-cell-muted settings-table-cell-truncate member-table-email">
-                            <Show when={member().type === "user"}>
-                                <UserEmail delivery_email={email_of(member())} />
-                            </Show>
-                        </td>
-                        <td class="settings-table-cell">
-                            <div class="settings-table-actions">
                                 <Show
-                                    when={!is_removed(member())}
-                                    fallback={
-                                        <SettingsButton
-                                            variant="quiet"
-                                            size="compact"
-                                            label={$t(
-                                                {defaultMessage: "Add {name}"},
-                                                {name: name_of(member())},
-                                            )}
-                                            on_click={() => {
-                                                props.on_restore?.(member());
-                                            }}
-                                        >
-                                            {$t({defaultMessage: "Add"})}
-                                        </SettingsButton>
-                                    }
+                                    when={member().type === "group"}
+                                    fallback={<SettingsUserPill user_id={member().id} />}
                                 >
-                                    <Show when={props.can_remove(member())}>
-                                        <SettingsIconButton
-                                            class="member-table-remove"
-                                            icon={CloseIcon}
-                                            intent="danger"
-                                            label={props.remove_member_label(name_of(member()))}
-                                            tooltip={props.remove_label}
-                                            disabled={props.is_removing?.(member()) === true}
-                                            on_click={() => {
-                                                props.on_remove(member());
-                                            }}
-                                        />
-                                    </Show>
+                                    <CardButton
+                                        class="member-table-group"
+                                        card={{kind: "user_group", group_id: member().id}}
+                                    >
+                                        <UserGroupIcon class="member-table-group-icon" />
+                                        {name_of(member())}
+                                    </CardButton>
                                 </Show>
-                            </div>
-                        </td>
-                    </tr>
-                )}
+                            </td>
+                            <td class="settings-table-cell settings-table-cell-muted settings-table-cell-truncate member-table-email">
+                                <Show when={member().type === "user"}>
+                                    <UserEmail delivery_email={email_of(member())} />
+                                </Show>
+                            </td>
+                            <td class="settings-table-cell">
+                                <div class="settings-table-actions">
+                                    <Show
+                                        when={!is_removed(member())}
+                                        fallback={
+                                            <SettingsButton
+                                                variant="quiet"
+                                                size="compact"
+                                                subject_id={name_id}
+                                                on_click={() => {
+                                                    props.on_restore?.(member());
+                                                }}
+                                            >
+                                                {$t({defaultMessage: "Add"})}
+                                            </SettingsButton>
+                                        }
+                                    >
+                                        <Show when={props.can_remove(member())}>
+                                            <SettingsIconButton
+                                                class="member-table-remove"
+                                                icon={CloseIcon}
+                                                intent="danger"
+                                                label={props.remove_label}
+                                                subject_id={name_id}
+                                                disabled={props.is_removing?.(member()) === true}
+                                                on_click={() => {
+                                                    props.on_remove(member());
+                                                }}
+                                            />
+                                        </Show>
+                                    </Show>
+                                </div>
+                            </td>
+                        </tr>
+                    );
+                }}
             </LazyRows>
         </SettingsTable>
     );

@@ -248,38 +248,43 @@ export function PillInput<T>(props: {
                 }}
             >
                 <For each={props.pills} keyed={(pill) => pill.key}>
-                    {(pill, index) => (
-                        <PillItem
-                            name={pill().name}
-                            text={pill().text}
-                            image={pill().image?.()}
-                            class={pill().class}
-                            data={pill().data}
-                            card={pill().card}
-                            deactivated={pill().deactivated === true}
-                            disabled={props.disabled}
-                            on_remove={() => {
-                                props.on_remove(index());
-                                input?.focus();
-                            }}
-                        >
-                            <Show when={pill().count !== undefined}>
-                                <span class="pill-count">({pill().count})</span>
-                            </Show>
-                            {pill().marks?.()}
-                            <Show when={props.disabled !== true && pill().expandable === true}>
-                                <PillButton
-                                    label={$t({defaultMessage: "Expand"})}
-                                    icon={ExpandDiagonalIcon}
-                                    class="pill-expand"
-                                    on_click={() => {
-                                        props.on_expand?.(index());
-                                        input!.focus();
-                                    }}
-                                />
-                            </Show>
-                        </PillItem>
-                    )}
+                    {(pill, index) => {
+                        const name_id = createUniqueId();
+                        return (
+                            <PillItem
+                                name={pill().name}
+                                name_id={name_id}
+                                text={pill().text}
+                                image={pill().image?.()}
+                                class={pill().class}
+                                data={pill().data}
+                                card={pill().card}
+                                deactivated={pill().deactivated === true}
+                                disabled={props.disabled}
+                                on_remove={() => {
+                                    props.on_remove(index());
+                                    input?.focus();
+                                }}
+                            >
+                                <Show when={pill().count !== undefined}>
+                                    <span class="pill-count">({pill().count})</span>
+                                </Show>
+                                {pill().marks?.()}
+                                <Show when={props.disabled !== true && pill().expandable === true}>
+                                    <PillButton
+                                        label={$t({defaultMessage: "Expand"})}
+                                        subject_id={name_id}
+                                        icon={ExpandDiagonalIcon}
+                                        class="pill-expand"
+                                        on_click={() => {
+                                            props.on_expand?.(index());
+                                            input!.focus();
+                                        }}
+                                    />
+                                </Show>
+                            </PillItem>
+                        );
+                    }}
                 </For>
             </PillList>
             <TypeaheadList

@@ -396,9 +396,6 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                 defaultMessage: "No channel subscribers match your current filter.",
                             })}
                             remove_label={$t({defaultMessage: "Unsubscribe"})}
-                            remove_member_label={(name) =>
-                                $t({defaultMessage: "Unsubscribe {name}"}, {name})
-                            }
                             can_remove={(member) => may_remove(member.id)}
                             is_removing={(member) => removing().has(member.id)}
                             on_remove={(member) => {
