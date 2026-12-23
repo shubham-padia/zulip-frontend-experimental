@@ -5,7 +5,7 @@ import type {Accessor} from "solid-js";
 import {createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {use_app} from "../state/app_context.ts";
-import {find_channel} from "../state/channel_info.ts";
+import {find_channel, get_unsorted_subs} from "../state/channel_info.ts";
 import type {ChannelFolder} from "../state/types.ts";
 
 import type {ArchivedFilter} from "./browse_channels.ts";
@@ -60,14 +60,7 @@ export function create_channel_list_filters(
     // The folders to filter by, as the web app's
     // get_folder_filter_dropdown_options: those with a channel to show.
     const used_folder_ids = createMemo(
-        () =>
-            new Set(
-                [
-                    ...Object.values(state.channels),
-                    ...Object.values(state.unsubscribed_channels),
-                    ...Object.values(state.archived_channels),
-                ].map((channel) => channel.folder_id),
-            ),
+        () => new Set(get_unsorted_subs(state).map((channel) => channel.folder_id)),
     );
     const folders = createMemo(() =>
         Object.values(state.channel_folders)

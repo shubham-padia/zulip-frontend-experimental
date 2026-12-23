@@ -9,7 +9,8 @@
 
 import {can_subscribe_others, has_content_access} from "../channels/channel_permissions.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
-import type {AppState, ChannelInfo} from "../state/types.ts";
+import {get_sub_by_name} from "../state/channel_info.ts";
+import type {AppState} from "../state/types.ts";
 import {get_recursive_group_members, get_user_group_from_name} from "../state/user_groups.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
@@ -22,6 +23,8 @@ export type WarningState = Pick<
     | "user_groups"
     | "channels"
     | "unsubscribed_channels"
+    | "archived_channels"
+    | "channel_ids_by_old_name"
     | "channel_subscribers"
 >;
 
@@ -105,18 +108,11 @@ export function find_group_mentions(
     return [...group_ids];
 }
 
-function find_channel_by_name(state: WarningState, name: string): ChannelInfo | undefined {
-    const key = name.toLowerCase();
-    return [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)].find(
-        (channel) => channel.name.toLowerCase() === key,
-    );
-}
-
 // The channels a message links to by #**name** or #**name>topic**.
 export function find_channel_links(content: string, state: WarningState): number[] {
     const channel_ids = new Set<number>();
     for (const text of match_texts(channel_link_pattern, content)) {
-        const channel = find_channel_by_name(state, text);
+        const channel = get_sub_by_name(text, state);
         if (channel !== undefined) {
             channel_ids.add(channel.stream_id);
         }
