@@ -1868,6 +1868,19 @@ describe("preview", () => {
         expect(calls.filter((call) => call[0] === "send_message")).toHaveLength(2);
     });
 
+    it("focuses the message once it shows again after sending", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        type(textarea(container), "Hi");
+        click(container, ".compose-preview-button");
+        // jsdom focuses hidden elements too, unlike browsers.
+        const hidden_at_focus: boolean[] = [];
+        textarea(container).addEventListener("focus", () => {
+            hidden_at_focus.push(textarea(container).closest("[hidden]") !== null);
+        });
+        press_enter(container.querySelector(".compose-preview-button")!, {ctrlKey: true});
+        expect(hidden_at_focus).toEqual([false]);
+    });
+
     it("goes back to the message with Enter when nothing has the focus", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
         type(textarea(container), "Hi");
