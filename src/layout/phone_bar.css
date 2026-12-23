@@ -1,4 +1,15 @@
 /* The bar at the top of a phone's screen, on the frame. */
+
+.phone-bar-channel-icon {
+    display: flex;
+    flex: none;
+
+    .app-icon {
+        width: 1em;
+        height: 1em;
+    }
+}
+
 .phone-bar {
     position: relative;
     z-index: 30;
@@ -99,12 +110,8 @@
     letter-spacing: 0;
 }
 
-.phone-bar-channel-icon {
-    display: flex;
-    flex: none;
-
-    .app-icon {
-        width: 1em;
-        height: 1em;
-    }
+/* Over the whole bar. */
+.phone-bar .search-box-expanded .search-box-field {
+    inset: calc(env(safe-area-inset-top) + 6px) 6px 6px;
+    height: auto;
 }

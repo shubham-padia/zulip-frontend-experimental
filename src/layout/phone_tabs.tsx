@@ -47,7 +47,12 @@ export function PhoneTabs(props: {
     const {counts, mentions} = shared_unread_counts(state);
     let help_menu: HTMLElement | undefined;
     let gear_menu: HTMLElement | undefined;
-    const view_tab = (tab: PhoneTab, href: string, label: string, icon: JSX.Element) => (
+    const view_tab = (
+        tab: PhoneTab,
+        href: string,
+        label: string,
+        icon: JSX.Element,
+    ): JSX.Element => (
         <a
             class={["phone-tab", {"phone-tab-current": props.current === tab}]}
             href={href}

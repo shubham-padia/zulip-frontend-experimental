@@ -290,7 +290,7 @@ export function AppLayout(): JSX.Element {
                 return $t({defaultMessage: "Channels"});
             case "mentions":
                 return $t({defaultMessage: "Mentions"});
-            case undefined: {
+            default: {
                 const current = narrow();
                 return current?.kind === "combined_feed" && up_hash(current, state) === undefined
                     ? narrow_name(current, state)
@@ -454,7 +454,9 @@ export function AppLayout(): JSX.Element {
                     view_name={phone_view_name()}
                     search_narrow={narrow()}
                     history_depth={history_depth()}
-                    can_start_message={has_compose_box() && !state.is_spectator}
+                    can_start_message={
+                        has_compose_box() && !state.is_spectator && open_overlay() !== "right"
+                    }
                     on_new_message={() => {
                         set_open_overlay(undefined);
                         flush();

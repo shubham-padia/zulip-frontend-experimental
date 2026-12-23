@@ -236,6 +236,15 @@
         .compose-area:not(:has(.compose-open)) {
             display: none;
         }
+
+        /* A message being written gets the tabs' room. */
+        &:has(.compose-open) .phone-tabs {
+            display: none;
+        }
+
+        &:has(.compose-open) .app-main-column {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
     }
 }
 
