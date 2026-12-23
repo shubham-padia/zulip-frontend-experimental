@@ -2,6 +2,11 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {AppLayout} from "../../src/layout/app_layout.tsx";
+import {
+    is_open_beside_inbox,
+    link_beside_inbox,
+    open_beside_inbox,
+} from "../../src/routing/beside_inbox.ts";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {SIDEBARS_STORAGE_KEY} from "../../src/storage/sidebar_storage.ts";
 import {make_scheduled_message} from "../fixtures/example_message.ts";
@@ -861,5 +866,118 @@ describe("AppLayout", () => {
         expect(brand.querySelector(".realm-brand-name")!.textContent).toBe("Zulip Dev");
         // The organization has no uploaded icon.
         expect(brand.querySelector(".realm-icon-tile")!.textContent).toBe("Z");
+    });
+});
+
+describe("AppLayout with a conversation beside the Inbox", () => {
+    const lunch = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const lunch_hash = "#narrow/channel/9-Denmark/topic/lunch";
+    let main_width = 0;
+    let measure: (() => void)[] = [];
+
+    beforeEach(() => {
+        main_width = 900;
+        measure = [];
+        vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(() => main_width);
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                observe = vi.fn();
+                disconnect = vi.fn();
+
+                constructor(callback: () => void) {
+                    measure.push(callback);
+                }
+            },
+        );
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    function set_main_width(width: number): void {
+        main_width = width;
+        for (const callback of measure) {
+            callback();
+        }
+        flush();
+    }
+
+    function open_lunch(): void {
+        open_beside_inbox(lunch_hash);
+        flush();
+    }
+
+    const region_names = (container: HTMLElement): (string | null)[] =>
+        [...container.querySelectorAll(":scope main [role='region']")].map((region) =>
+            region.getAttribute("aria-label"),
+        );
+
+    it("opens nothing by itself, and then the conversation next to the list", async () => {
+        stub_media_queries(1440);
+        const {container} = await render_at("#inbox");
+        flush();
+        expect(region_names(container)).toEqual(["Inbox", "Conversation"]);
+        expect(text(container, ".empty-state-title")).toBe("No conversation open");
+        expect(container.querySelector(".stub-message-feed")).toBeNull();
+        const list = container.querySelector(".stub-inbox");
+        const compose = container.querySelector(".stub-compose-box");
+
+        open_lunch();
+        expect(container.querySelector(".empty-state")).toBeNull();
+        for (const selector of [".stub-message-feed", ".stub-compose-box", ".stub-right-sidebar"]) {
+            expect(narrow_shown(container, selector)).toEqual(lunch);
+        }
+        expect(container.querySelector(".stub-inbox")).toBe(list);
+        expect(container.querySelector(".stub-compose-box")).toBe(compose);
+        // The page is still the Inbox.
+        expect(window.location.hash).toBe("#inbox");
+        expect(document.title).toBe("Inbox - Zulip Dev - Zulip");
+        expect(narrow_shown(container, ".stub-left-sidebar")).toBeNull();
+    });
+
+    it("shows the conversation whole where both do not fit", async () => {
+        const {container} = await render_at("#inbox");
+        flush();
+        open_lunch();
+        const feed = container.querySelector(".stub-message-feed");
+        const list = container.querySelector(".stub-inbox");
+        set_main_width(859);
+        expect(region_names(container)).toEqual([]);
+        expect(list!.closest(".list-behind-conversation")).not.toBeNull();
+        expect(container.querySelector(".stub-message-feed")).toBe(feed);
+        expect(document.title).toBe("#Denmark > lunch - Zulip Dev - Zulip");
+        set_main_width(860);
+        expect(container.querySelector(".stub-message-feed")).toBe(feed);
+        expect(container.querySelector(".stub-inbox")).toBe(list);
+        expect(region_names(container)).toEqual(["Inbox", "Conversation"]);
+
+        // A phone's back button returns to the list.
+        set_main_width(400);
+        container.querySelector<HTMLElement>(".navbar-back-button")!.click();
+        flush();
+        expect(is_open_beside_inbox()).toBe(false);
+        expect(container.querySelector(".stub-message-feed")).toBeNull();
+        expect(container.querySelector(".list-behind-conversation")).toBeNull();
+        expect(window.location.hash).toBe("#inbox");
+    });
+
+    it("closes the conversation when the user goes to the Inbox, or leaves it", async () => {
+        const {container} = await render_at("#inbox");
+        flush();
+        open_lunch();
+        const inbox_link = document.createElement("a");
+        inbox_link.href = "#inbox";
+        container.append(inbox_link);
+        inbox_link.click();
+        await next_task();
+        flush();
+        expect(link_beside_inbox()).toBeUndefined();
+
+        open_lunch();
+        await go_to("#recent");
+        expect(link_beside_inbox()).toBeUndefined();
+        expect(container.querySelector(".stub-message-feed")).toBeNull();
     });
 });

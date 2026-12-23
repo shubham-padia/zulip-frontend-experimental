@@ -10,8 +10,11 @@ import * as z from "zod/mini";
 import {FilterField} from "../controls/filter_field.tsx";
 import {$t, $t_parts} from "../i18n.ts";
 import {SearchIcon, navigation_icons} from "../icons.tsx";
+import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {direct_message_key} from "../state/unread.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
+import {topic_key} from "../topics.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {TopicsFilterDropdown} from "../views/view_menu.tsx";
 import {create_kept_value} from "../views/view_position.ts";
@@ -27,14 +30,20 @@ import {
     channel_section_id,
     folder_section_id,
 } from "./inbox_sections.tsx";
-import {get_inbox_data, get_unread_rows} from "./inbox_util.ts";
+import {find_unread_row, get_inbox_data, get_unread_rows} from "./inbox_util.ts";
+import {create_opened_conversations} from "./opened_conversations.ts";
 
 export const INBOX_FILTER_KEY = "zulip_new_frontend.inbox_filter";
 export const INBOX_COLLAPSED_KEY = "zulip_new_frontend.inbox_collapsed_containers";
 
 const kept_search = create_kept_value("");
 
-export function InboxView(): JSX.Element {
+export function InboxView(props: {
+    // Whether a click on a row opens the conversation beside the list.
+    opens_beside?: boolean;
+    // The conversation that is open, beside the list or in its place.
+    open_narrow?: Narrow | undefined;
+}): JSX.Element {
     const {state} = use_app();
     const [filter, set_filter] = createSignal<TopicsFilter>(
         load_saved(INBOX_FILTER_KEY, topics_filter_schema) ?? "unmuted_topics",
@@ -45,9 +54,31 @@ export function InboxView(): JSX.Element {
     const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
         new Set(load_saved(INBOX_COLLAPSED_KEY, z.array(z.string()))),
     );
+    const {opened, follow_open_row} = create_opened_conversations();
     const unread_rows = createMemo(() => get_unread_rows(state));
     const data = createMemo(() =>
-        get_inbox_data(state, filter(), search(), {unread_rows: unread_rows()}),
+        get_inbox_data(state, filter(), search(), {unread_rows: unread_rows(), opened: opened()}),
+    );
+    const open_key = createMemo((): string | undefined => {
+        const narrow = props.open_narrow;
+        if (narrow?.kind === "topic") {
+            return topic_key(narrow.channel_id, narrow.topic);
+        }
+        return narrow?.kind === "dm"
+            ? direct_message_key(narrow.user_ids, state.current_user_id)
+            : undefined;
+    });
+    follow_open_row(
+        createMemo(
+            () => {
+                const key = open_key();
+                return key === undefined ? undefined : find_unread_row(data(), key);
+            },
+            {
+                equals: (a, b) =>
+                    a?.key === b?.key && a?.latest_message_id === b?.latest_message_id,
+            },
+        ),
     );
     const is_empty = (): boolean =>
         data().direct_messages.rows.length === 0 && data().folders.length === 0;
@@ -118,7 +149,12 @@ export function InboxView(): JSX.Element {
     }
 
     return (
-        <InboxPage search={search()}>
+        <InboxPage
+            search={search()}
+            opens_beside={props.opens_beside === true}
+            has_open_conversation={props.open_narrow !== undefined}
+            open_key={open_key()}
+        >
             <div class="view-tools" role="group" aria-label={$t({defaultMessage: "Inbox filters"})}>
                 <TopicsFilterDropdown filter={filter()} on_change={change_filter} />
                 <FilterField
@@ -180,7 +216,11 @@ export function InboxView(): JSX.Element {
                 </Show>
             </Show>
             <Show when={data().direct_messages.rows.length > 0}>
-                <InboxDirectMessageSection folds={folds} direct_messages={data().direct_messages} />
+                <InboxDirectMessageSection
+                    folds={folds}
+                    direct_messages={data().direct_messages}
+                    open_key={open_key()}
+                />
             </Show>
             <For each={data().folders} keyed={(folder) => folder.id}>
                 {(folder) => (
@@ -188,6 +228,7 @@ export function InboxView(): JSX.Element {
                         folds={folds}
                         folder={folder()}
                         is_only_folder={data().folders.length === 1}
+                        open_key={open_key()}
                     />
                 )}
             </For>

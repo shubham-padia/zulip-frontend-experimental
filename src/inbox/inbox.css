@@ -2,8 +2,9 @@
    each, grouped under a bar in the channel's color. Only the names of
    channels are bold. A section folds away under its header.
 
-   The list is as wide as the sheet, with a card for each folder, and
-   counts follow the names. */
+   On its own, the list is as wide as the sheet, with a card for each
+   folder, and counts follow the names. With a conversation beside it
+   (.list-pane), it is narrow enough for a column of counts. */
 
 .inbox-view {
     /* An .inbox-row. */
@@ -19,6 +20,14 @@
     /* A little higher for fingers. */
     @media (hover: none) {
         --lazy-row-height: calc(var(--scaled-px) * 33);
+    }
+
+    .list-pane & {
+        /* With 1px between the rows. */
+        --lazy-row-height: calc(var(--scaled-px) * 32);
+        --inbox-row-height: calc(var(--lazy-row-height) - 1px);
+        --inbox-padding-inline-start: calc(var(--scaled-px) * 10);
+        --inbox-padding-inline-end: calc(var(--scaled-px) * 34);
     }
 }
 
@@ -47,6 +56,55 @@
 
         .view-tools {
             margin-bottom: 8px;
+        }
+    }
+
+    .list-pane & {
+        --view-page-padding-inline: 8px;
+
+        padding-block-start: 0;
+    }
+}
+
+/* The list's title and filters, in one short row. */
+.list-pane {
+    .sheet-title {
+        border-block-end-color: transparent;
+    }
+
+    .narrow-title {
+        padding-inline: 20px calc(100% - var(--scaled-px) * 96);
+    }
+
+    .narrow-title-icon,
+    .narrow-title-description-line {
+        display: none;
+    }
+
+    .inbox-view .view-tools {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: calc(var(--scaled-px) * 100) 12px;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        height: var(--sheet-title-height);
+        margin: 0;
+
+        .filter-field {
+            flex: 1 1 calc(var(--scaled-px) * 90);
+            min-width: calc(var(--scaled-px) * 90);
+            max-width: calc(var(--scaled-px) * 150);
+        }
+
+        .topics-filter-button {
+            flex: 0 1 auto;
+            min-width: 0;
+
+            > span {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
         }
     }
 }
@@ -115,6 +173,10 @@
     line-height: calc(var(--scaled-px) * 18);
     font-weight: 500;
     color: var(--color-text-muted);
+
+    .list-pane & {
+        padding-block: 8px 4px;
+    }
 }
 
 /* A bar in the color of the channel, so that the eye finds the next one
@@ -149,10 +211,21 @@
             var(--color-background-quiet-hover) 0 0
         );
     }
+
+    .list-pane & {
+        position: relative;
+        z-index: auto;
+        margin-block-end: 1px;
+        border-radius: var(--border-radius-wide-row);
+    }
 }
 
 .inbox-channel-group {
     padding-block-end: 2px;
+
+    .list-pane & {
+        padding-block-end: 4px;
+    }
 }
 
 .inbox-channel-group-muted > .inbox-group-header {
@@ -201,6 +274,12 @@
     opacity: 0;
     pointer-events: none;
     transition: transform var(--duration-dialog) var(--easing-frosted);
+
+    /* After the name, with the counts at the other end. */
+    .list-pane & {
+        order: -2;
+        margin-inline-end: auto;
+    }
 
     [aria-expanded="false"] ~ & {
         opacity: 1;
@@ -261,6 +340,11 @@
     background-color: var(--color-background-sheet);
     border: 1px solid var(--color-line);
     border-radius: 12px;
+
+    .list-pane & {
+        border: 0;
+        border-radius: 0;
+    }
 }
 
 .inbox-fold-collapsed.inbox-fold-collapsed {
@@ -279,6 +363,11 @@
     &:is(:hover, :focus-within) {
         background-color: var(--color-background-quiet-hover);
     }
+
+    .list-pane & {
+        margin-block-end: 1px;
+        border-radius: var(--border-radius-wide-row);
+    }
 }
 
 .inbox-dm-group .inbox-row {
@@ -289,6 +378,10 @@
 
 .inbox-channel-topic-list .inbox-row {
     padding-inline-start: var(--inbox-padding-inline-start);
+}
+
+.list-pane .inbox-row-link {
+    flex: 1;
 }
 
 .inbox-row-name {
@@ -306,6 +399,11 @@
     color: var(--color-text-muted);
 }
 
+/* Read since the user opened it, and kept in its place. */
+.inbox-row-opened {
+    color: var(--color-text-faint);
+}
+
 .inbox-dm-pictures {
     flex: none;
     width: calc(var(--scaled-px) * 20);
@@ -313,7 +411,8 @@
     margin-inline-end: calc(var(--scaled-px) * 8);
 }
 
-/* Counts are plain numbers, right after the name. */
+/* Counts are plain numbers, right after the name, or in one column in
+   the narrow list. */
 .inbox-view .view-unread-count {
     font-weight: 500;
 }
@@ -327,6 +426,10 @@
     > .view-unread-count {
     min-width: 0;
     margin-inline: 6px 0;
+
+    .list-pane & {
+        margin-inline-end: -4px;
+    }
 }
 
 .inbox-view .view-unread-mention {
@@ -346,6 +449,59 @@
         width: calc(var(--scaled-px) * 15);
         height: calc(var(--scaled-px) * 15);
         opacity: 0.7;
+    }
+
+    /* At the end of the row, after the counts. */
+    .list-pane &:not(.view-topic-menu-button) {
+        position: absolute;
+        inset-inline-end: calc(var(--scaled-px) * 3.5);
+        margin: 0;
+    }
+}
+
+/* The menus come before the count, which keeps its place, and take room
+   only while they show. */
+.list-pane :is(.view-topic-menu-button, .inbox-channel-menu-button) {
+    order: -1;
+    margin-inline-end: -4px;
+}
+
+.list-pane :is(.inbox-row-link, .inbox-group-toggle, .inbox-folder-toggle) {
+    order: -3;
+}
+
+@media (hover: hover) {
+    .list-pane
+        [data-nav-row]:not(:hover, :focus-within)
+        > :is(.view-topic-menu-button, .inbox-channel-menu-button):not(
+            [aria-expanded="true"]
+        ) {
+        position: absolute;
+        pointer-events: none;
+    }
+}
+
+/* The conversation beside the list. */
+.list-pane .inbox-row-open {
+    color: var(--color-on-action);
+    background-color: var(--color-action);
+
+    :is(
+        .view-unread-count,
+        .view-unread-mention,
+        .view-unread-mention + .view-unread-count,
+        .icon-button
+    ) {
+        color: inherit;
+    }
+
+    .icon-button-icon {
+        opacity: 1;
+    }
+
+    .inbox-row-link:focus-visible::after {
+        outline-color: var(--color-on-action);
+        outline-offset: -4px;
     }
 }
 
@@ -405,5 +561,11 @@
     /* The menus always show, in one column. */
     .inbox-view :is(.view-topic-menu-button, .inbox-channel-menu-button) {
         margin-inline: auto -8px;
+    }
+
+    .list-pane
+        .inbox-view
+        :is(.view-topic-menu-button, .inbox-channel-menu-button) {
+        margin-inline: 0 -4px;
     }
 }

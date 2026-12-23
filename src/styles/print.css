@@ -57,6 +57,7 @@
     .app-body,
     .app-sheet,
     .app-main-column,
+    .main-panes,
     .message-sheet,
     .message-feed {
         height: auto;
@@ -65,8 +66,15 @@
     }
 
     .app-layout,
-    .app-body {
+    .app-body,
+    .main-panes {
         display: block;
+    }
+
+    /* Beside a conversation, only that prints. */
+    .list-pane:has(+ .message-sheet > .message-feed),
+    .no-conversation-open {
+        display: none;
     }
 
     /* The message list scrolls and positions its rows itself on

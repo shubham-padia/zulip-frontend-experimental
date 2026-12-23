@@ -34,9 +34,10 @@ import {NotificationsBanner} from "../notifications/notifications_banner.tsx";
 import {use_message_notifications} from "../notifications/use_message_notifications.ts";
 import {PopupBanners} from "../popup_banners/popup_banners.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
+import {close_beside_inbox, is_open_beside_inbox} from "../routing/beside_inbox.ts";
 import {create_steps_to_view_before} from "../routing/history_depth.ts";
 import {follow_moved_links} from "../routing/moved_links.ts";
-import {create_narrow_route} from "../routing/narrow_route.ts";
+import {create_narrow_route, create_shown_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
 import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
@@ -50,12 +51,14 @@ import {when_idle} from "../when_idle.ts";
 
 import {create_app_sidebars} from "./app_sidebars.ts";
 import {use_unread_favicon} from "./favicon.ts";
+import {create_has_room} from "./has_room.ts";
 import {user_font_size_px} from "./information_density.ts";
 import type {ChannelNarrow} from "./main_view.tsx";
 import {MainView} from "./main_view.tsx";
 import {narrow_document_title, narrow_name} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
 import {up_hash} from "./navbar_back_button.tsx";
+import {NoConversationOpen} from "./no_conversation_open.tsx";
 import {use_page_appearance} from "./page_appearance.ts";
 import {PhoneBar} from "./phone_bar.tsx";
 import type {PhoneTab} from "./phone_tabs.tsx";
@@ -63,6 +66,9 @@ import {PhoneTabs} from "./phone_tabs.tsx";
 import {PhoneYou} from "./phone_you.tsx";
 import {UserListContext} from "./user_list_context.ts";
 
+// The Inbox and a conversation fit beside each other from this width of
+// the sheet without the user list.
+const MIN_SPLIT_WIDTH_PX = 860;
 const OVERLAY_WAIT_MS = 1000;
 // An overlay or a popover opened before this arrives shows once it
 // does.
@@ -76,15 +82,18 @@ const OverlayLayer = deferred_component(
 export function AppLayout(): JSX.Element {
     const {state, actions} = use_app();
     const route = create_narrow_route(state);
-    follow_moved_links({route, state, actions});
+    // The route of the conversation on screen, which may be open beside
+    // the Inbox.
+    const shown_route = create_shown_route(state, route);
+    follow_moved_links({route: shown_route, state, actions});
     const settings = create_settings_route();
     const steps_to_view_before = create_steps_to_view_before();
     const narrow = createMemo(() => {
-        const current = route();
+        const current = shown_route();
         return current.kind === "narrow" ? current.narrow : undefined;
     });
     const anchor_message_id = createMemo(() => {
-        const current = route();
+        const current = shown_route();
         return current.kind === "narrow" ? current.anchor_message_id : undefined;
     });
     // The Inbox view of one channel, whose navbar and left sidebar
@@ -118,6 +127,21 @@ export function AppLayout(): JSX.Element {
             ? kind
             : undefined;
     });
+    let main_element: HTMLElement | undefined;
+    const has_room_beside_list = create_has_room({
+        element: () => main_element,
+        min_width_px: MIN_SPLIT_WIDTH_PX,
+        font_size_px: () => user_font_size_px(state.settings_data),
+    });
+    const opens_beside = createMemo(() => view() === "inbox" && has_room_beside_list());
+    const is_from_inbox = createMemo(() => view() === "inbox" && narrow() !== undefined);
+    // What the whole sheet shows: with a conversation beside the Inbox,
+    // that is the Inbox.
+    const main_narrow = createMemo(() => (opens_beside() ? undefined : narrow()));
+    const main_view = createMemo(() => (is_from_inbox() && !opens_beside() ? undefined : view()));
+    // The left sidebar marks the Inbox, where the user is.
+    const sidebar_narrow = (): Narrow | undefined =>
+        is_from_inbox() ? undefined : (narrow() ?? channel_topics_narrow());
     // The overlays load after the first messages, which they would
     // otherwise slow down, but not much later when those are slow.
     const [overlay_wait_over, set_overlay_wait_over] = createSignal(false);
@@ -145,6 +169,26 @@ export function AppLayout(): JSX.Element {
               })
             : undefined,
     );
+    // A link to the Inbox leads back to it from its conversation, though
+    // the address stays the same.
+    onSettled(() => {
+        const on_click = (event: MouseEvent): void => {
+            const link = event.target instanceof Element ? event.target.closest("a") : null;
+            if (
+                is_open_beside_inbox() &&
+                link?.hash === "#inbox" &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.shiftKey
+            ) {
+                close_beside_inbox();
+            }
+        };
+        document.addEventListener("click", on_click);
+        return () => {
+            document.removeEventListener("click", on_click);
+        };
+    });
     const notification_api = browser_notification_api();
     use_message_notifications({narrow, api: notification_api});
     use_unread_favicon(state);
@@ -163,10 +207,10 @@ export function AppLayout(): JSX.Element {
     use_page_appearance(state);
     createEffect(
         () => {
-            const current_view = view();
+            const current_view = main_view();
             const prefix = tab_title_prefix();
             return current_view === undefined
-                ? narrow_document_title(narrow() ?? channel_topics_narrow(), state, prefix)
+                ? narrow_document_title(main_narrow() ?? channel_topics_narrow(), state, prefix)
                 : view_document_title(current_view, state, prefix);
         },
         (title) => {
@@ -201,11 +245,11 @@ export function AppLayout(): JSX.Element {
         if (open_overlay() === "you") {
             return "you";
         }
-        const current_view = view();
+        const current_view = main_view();
         if (current_view === "inbox" || current_view === "recent") {
             return current_view;
         }
-        return narrow()?.kind === "mentions" ? "mentions" : undefined;
+        return main_narrow()?.kind === "mentions" ? "mentions" : undefined;
     });
     // The large title of a phone's main screens: those with a tab, and
     // the home view.
@@ -224,7 +268,7 @@ export function AppLayout(): JSX.Element {
             case "you":
                 return $t({defaultMessage: "You"});
             default: {
-                const current = narrow();
+                const current = main_narrow();
                 return current?.kind === "combined_feed" && up_hash(current, state) === undefined
                     ? narrow_name(current, state)
                     : undefined;
@@ -235,10 +279,10 @@ export function AppLayout(): JSX.Element {
     function new_direct_message(): void {
         sidebars.close_overlay();
         flush();
-        start_direct_message(state, narrow());
+        start_direct_message(state, main_narrow());
     }
     const phone_view_name = (): string | undefined => {
-        const current_view = view();
+        const current_view = main_view();
         return current_view === undefined
             ? $t({defaultMessage: "Invalid URL"})
             : view_name(current_view);
@@ -247,7 +291,6 @@ export function AppLayout(): JSX.Element {
     let help_menu: HTMLElement | undefined;
     let gear_menu: HTMLElement | undefined;
     let start_message: (() => void) | undefined;
-    let main_element: HTMLElement | undefined;
     // As in the web app, the closed compose box shows in these views
     // too, to start a new conversation.
     const has_compose_box = (): boolean =>
@@ -264,7 +307,7 @@ export function AppLayout(): JSX.Element {
                     "app-layout-fluid": state.user_settings.fluid_layout_width,
                     "app-layout-phone-main": is_phone() && phone_title() !== undefined,
                     "app-layout-phone-main-feed":
-                        narrow() !== undefined && open_overlay() === undefined,
+                        main_narrow() !== undefined && open_overlay() === undefined,
                     "app-layout-without-user-list": !show_user_list(),
                     "app-layout-left-sidebar-hidden": sidebars.is_hidden("left"),
                     "app-layout-right-sidebar-hidden": sidebars.is_hidden("right"),
@@ -277,7 +320,7 @@ export function AppLayout(): JSX.Element {
                 when={is_phone()}
                 fallback={
                     <Navbar
-                        narrow={narrow()}
+                        narrow={main_narrow()}
                         loads_appearance_controls={overlays_wanted()}
                         left_sidebar_open={sidebars.is_shown("left")}
                         left_sidebar_id={left_sidebar_id}
@@ -307,9 +350,9 @@ export function AppLayout(): JSX.Element {
                 <PhoneBar
                     title={phone_title()}
                     is_only_title={open_overlay() === "you"}
-                    narrow={narrow() ?? channel_topics_narrow()}
+                    narrow={main_narrow() ?? channel_topics_narrow()}
                     view_name={phone_view_name()}
-                    search_narrow={narrow()}
+                    search_narrow={main_narrow()}
                     steps_to_view_before={steps_to_view_before()}
                     can_start_message={
                         has_compose_box() && !state.is_spectator && open_overlay() !== "right"
@@ -340,7 +383,7 @@ export function AppLayout(): JSX.Element {
                     }
                 />
             </Show>
-            <AppHotkeys narrow={narrow()} view={view()} />
+            <AppHotkeys narrow={narrow()} view={main_view()} />
             <TooltipLayer />
             <div class="app-body">
                 <Show when={open_overlay()}>
@@ -380,15 +423,10 @@ export function AppLayout(): JSX.Element {
                     <CloseSidebarContext value={sidebars.close_overlay}>
                         <Show
                             when={is_phone()}
-                            fallback={
-                                <LeftSidebar
-                                    narrow={narrow() ?? channel_topics_narrow()}
-                                    hash={view_hash()}
-                                />
-                            }
+                            fallback={<LeftSidebar narrow={sidebar_narrow()} hash={view_hash()} />}
                         >
                             <PhoneChannels
-                                narrow={narrow() ?? channel_topics_narrow()}
+                                narrow={sidebar_narrow()}
                                 hash={view_hash()}
                                 list={phone_list()}
                                 on_list={set_phone_list}
@@ -425,54 +463,71 @@ export function AppLayout(): JSX.Element {
                             <NotificationsBanner api={notification_api} />
                         </Show>
                         <PopupBanners />
-                        <Show
-                            when={narrow()}
-                            fallback={
+                        <div class={["main-panes", {"main-panes-split": opens_beside()}]}>
+                            <Show when={narrow() === undefined || is_from_inbox()}>
                                 <MainView
                                     view={view()}
                                     channel_topics={channel_topics()}
                                     channel_narrow={channel_topics_narrow()}
                                     previous_narrow={previous_narrow()}
+                                    opens_beside={opens_beside()}
+                                    open_narrow={is_from_inbox() ? narrow() : undefined}
                                 />
-                            }
-                        >
-                            {(current_narrow) => (
-                                <div class="message-sheet">
-                                    <UserListContext
-                                        value={() =>
-                                            show_user_list() ? sidebars.open_user_list : undefined
-                                        }
-                                    >
-                                        <MessageFeed
-                                            narrow={current_narrow()}
-                                            anchor_message_id={anchor_message_id()}
-                                        />
-                                    </UserListContext>
-                                    <NewMessageAnnouncer narrow={current_narrow()} />
+                            </Show>
+                            <Show when={opens_beside() || narrow() !== undefined}>
+                                <div
+                                    class="message-sheet"
+                                    role={opens_beside() ? "region" : undefined}
+                                    aria-label={
+                                        opens_beside()
+                                            ? $t({defaultMessage: "Conversation"})
+                                            : undefined
+                                    }
+                                >
+                                    <Show when={narrow()} fallback={<NoConversationOpen />}>
+                                        {(current_narrow) => (
+                                            <>
+                                                <UserListContext
+                                                    value={() =>
+                                                        show_user_list()
+                                                            ? sidebars.open_user_list
+                                                            : undefined
+                                                    }
+                                                >
+                                                    <MessageFeed
+                                                        narrow={current_narrow()}
+                                                        anchor_message_id={anchor_message_id()}
+                                                    />
+                                                </UserListContext>
+                                                <NewMessageAnnouncer narrow={current_narrow()} />
+                                            </>
+                                        )}
+                                    </Show>
                                 </div>
-                            )}
-                        </Show>
-                        {/* One box for every view, so that going to another
-                            view keeps the focus in an open message. */}
-                        <Show when={has_compose_box()}>
-                            <div class="compose-area">
-                                <Show when={narrow()}>
-                                    {(current_narrow) => (
-                                        <ScheduledMessagesIndicator narrow={current_narrow()} />
-                                    )}
-                                </Show>
-                                <ComposeBox
-                                    narrow={narrow()}
-                                    start_narrow={channel_topics_narrow()}
-                                    at_message={anchor_message_id() !== undefined}
-                                    new_message_ref={(start) => {
-                                        start_message = start;
-                                    }}
-                                    on_emoji_button={emoji_picker.open}
-                                />
-                                {emoji_picker.view()}
-                            </div>
-                        </Show>
+                            </Show>
+                            {/* One box for every view, so that going to
+                                another view keeps the focus in an open
+                                message. */}
+                            <Show when={has_compose_box()}>
+                                <div class="compose-area">
+                                    <Show when={narrow()}>
+                                        {(current_narrow) => (
+                                            <ScheduledMessagesIndicator narrow={current_narrow()} />
+                                        )}
+                                    </Show>
+                                    <ComposeBox
+                                        narrow={narrow()}
+                                        start_narrow={channel_topics_narrow()}
+                                        at_message={anchor_message_id() !== undefined}
+                                        new_message_ref={(start) => {
+                                            start_message = start;
+                                        }}
+                                        on_emoji_button={emoji_picker.open}
+                                    />
+                                    {emoji_picker.view()}
+                                </div>
+                            </Show>
+                        </div>
                     </main>
                     <Show when={show_user_list()}>
                         <aside

@@ -6,8 +6,20 @@ import {channel_topic_list_hash, narrow_near_hash, narrow_to_hash} from "../narr
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 
+import {is_open_beside_inbox, open_beside_inbox} from "./beside_inbox.ts";
+
 export function open_narrow(state: AppState, narrow: Narrow): void {
     window.location.hash = narrow_to_hash(narrow, make_narrow_url_context(state));
+}
+
+// Opens a conversation as the one on screen is: beside the Inbox, if
+// that is where it is.
+export function open_next_conversation(state: AppState, narrow: Narrow): void {
+    if (is_open_beside_inbox()) {
+        open_beside_inbox(narrow_to_hash(narrow, make_narrow_url_context(state)));
+    } else {
+        open_narrow(state, narrow);
+    }
 }
 
 export function open_narrow_near(state: AppState, narrow: Narrow, message_id: number): void {

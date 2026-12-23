@@ -1,7 +1,7 @@
 // The current view, from the location's hash. The hash formats are
 // the Zulip web app's, so links between the two keep working.
 
-import {type Accessor, createMemo, createSignal, onSettled} from "solid-js";
+import {type Accessor, createEffect, createMemo, createSignal, onSettled} from "solid-js";
 
 import {parse_channels_hash} from "../channels/channels_route.ts";
 import {parse_groups_hash} from "../groups/groups_route.ts";
@@ -19,6 +19,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 import {parse_user_profile_hash} from "../user_profile/user_profile_route.ts";
 
+import {close_beside_inbox, link_beside_inbox, shown_view_hash} from "./beside_inbox.ts";
 import {hash_or_home_view, home_view_hash} from "./home_view.ts";
 
 export type NarrowRoute =
@@ -145,10 +146,10 @@ function view_route(hash: string, state: AppState): NarrowRoute {
     return is_view ? route : parse_route(home_view_hash(state), context);
 }
 
-// The route for the hash at the time of the call, for code outside of
-// components.
+// The route of the view on screen at the time of the call, for code
+// outside of components.
 export function current_route(state: AppState): NarrowRoute {
-    const {hash} = window.location;
+    const hash = shown_view_hash();
     return view_route(is_overlay_hash(hash) ? "" : hash, state);
 }
 
@@ -165,4 +166,33 @@ export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
     return createMemo(() => view_route(hash(), state), {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     });
+}
+
+// The route of the conversation that is open beside the Inbox, or else
+// the view's own. Leaving the Inbox closes its conversation. Must be
+// called in a reactive owner, which closes it when disposed.
+export function create_shown_route(
+    state: AppState,
+    route: Accessor<NarrowRoute>,
+): Accessor<NarrowRoute> {
+    createEffect(
+        () => route().kind === "inbox",
+        (is_inbox) => {
+            if (!is_inbox) {
+                close_beside_inbox();
+            }
+        },
+    );
+    onSettled(() => close_beside_inbox);
+    return createMemo(
+        () => {
+            const link = link_beside_inbox();
+            if (link === undefined || route().kind !== "inbox") {
+                return route();
+            }
+            const location = parse_narrow_location(link, make_narrow_url_context(state));
+            return location === undefined ? route() : {kind: "narrow", ...location};
+        },
+        {equals: (a, b) => JSON.stringify(a) === JSON.stringify(b)},
+    );
 }

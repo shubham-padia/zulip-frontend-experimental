@@ -90,7 +90,41 @@
     container: message-sheet / inline-size;
 }
 
-.app-main-column:has(> .message-sheet > :is(.message-feed-cards, .inbox-view)) {
+/* The view above the compose box, or the Inbox beside both. */
+.main-panes {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.main-panes-split {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns:
+        clamp(var(--scaled-px) * 340, 41%, var(--scaled-px) * 480)
+        minmax(0, 1fr);
+
+    > .list-pane {
+        grid-row: 1 / 3;
+        grid-column: 1;
+        background-color: var(--color-background-sheet);
+        border-inline-end: 1px solid var(--color-line);
+    }
+}
+
+/* Out of sight, it keeps its place and what the user typed in it. */
+.list-behind-conversation {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+}
+
+.main-panes:has(
+    > .message-sheet:not(.list-pane, .list-behind-conversation)
+        > :is(.message-feed-cards, .inbox-view, .no-conversation-open)
+) {
     background-color: var(--color-background-behind-cards);
 }
 

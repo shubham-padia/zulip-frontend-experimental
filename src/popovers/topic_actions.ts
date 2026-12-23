@@ -10,6 +10,7 @@ import {move_time_limit_of} from "../api/messages.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {parse_narrow_hash} from "../narrow_url.ts";
 import {is_resolved, toggled_resolved_name} from "../resolved_topic.ts";
+import {shown_view_hash} from "../routing/beside_inbox.ts";
 import {hash_or_home_view} from "../routing/home_view.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState} from "../state/types.ts";
@@ -81,10 +82,10 @@ function mark_resolving(topic: TopicRef, pending: boolean): void {
     set_resolving(keys);
 }
 
-// The narrow on screen, read from the URL as the router does.
+// The narrow on screen, read from its link as the router does.
 export function current_narrow(state: AppState): Narrow | undefined {
     return parse_narrow_hash(
-        hash_or_home_view(window.location.hash, state),
+        hash_or_home_view(shown_view_hash(), state),
         make_narrow_url_context(state),
     );
 }
