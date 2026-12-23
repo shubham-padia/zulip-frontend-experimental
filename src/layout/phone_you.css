@@ -25,6 +25,7 @@
 
 .phone-you-header {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     align-items: center;
     padding-block-start: 13px;
@@ -37,11 +38,15 @@
 }
 
 .phone-you-header-text {
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 0;
+    /* The role stays whole, and the button goes under it instead. */
+    min-width: min-content;
 }
 
 .phone-you-name {
+    /* Long names don't count for the width. */
+    width: 0;
+    min-width: 100%;
     overflow: hidden;
     font-size: calc(var(--scaled-px) * 18);
     font-weight: 600;
