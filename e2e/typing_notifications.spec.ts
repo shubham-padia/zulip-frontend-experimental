@@ -1,14 +1,11 @@
 import {expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {create_channel, send_channel_message, set_typing_status} from "./zulip_api.ts";
+import {send_channel_message, set_typing_status} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
 
-test("shows who is typing in a topic, live", async ({page, me, othello}) => {
+test("shows who is typing in a topic, live", async ({page, me, othello, small_channel}) => {
     const topic = unique_topic("typing");
-    // Servers send no typing notifications in channels with over 100
-    // subscribers, and everyone who signs up joins the shared one.
-    const channel = unique_topic("typists");
-    const stream_id = await create_channel(me, channel, [othello]);
+    const {name: channel, channel_id: stream_id} = small_channel;
     await send_channel_message(othello, {channel, topic}, "Anyone around?");
     await open_topic(page, me, topic, channel);
     const feed = page.locator(".message-feed");

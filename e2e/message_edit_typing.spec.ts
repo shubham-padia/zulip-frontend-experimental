@@ -1,10 +1,5 @@
 import {expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {
-    create_channel,
-    dev_login_cookies,
-    edit_message,
-    send_channel_message,
-} from "./zulip_api.ts";
+import {dev_login_cookies, edit_message, send_channel_message} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
 
@@ -12,13 +7,11 @@ test("shows dots in place of the edited notice while another user edits", async 
     page,
     me,
     othello,
+    small_channel,
     browser,
 }) => {
     const topic = unique_topic("edit typing");
-    // Servers send no typing notifications in channels with over 100
-    // subscribers, and everyone who signs up joins the shared one.
-    const channel = unique_topic("editors");
-    await create_channel(me, channel, [othello]);
+    const channel = small_channel.name;
     const message_id = await send_channel_message(othello, {channel, topic}, "Draft.");
     await open_topic(page, me, topic, channel);
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);

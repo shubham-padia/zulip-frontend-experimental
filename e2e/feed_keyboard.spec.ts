@@ -1,6 +1,5 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
-    create_channel,
     get_message_flags,
     mark_all_as_read,
     send_channel_message,
@@ -72,13 +71,17 @@ test("a topic opens at its first unread message, and End reads the rest", async 
     await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
 });
 
-test("n and p go to the next unread topic and conversation", async ({page, me, othello}) => {
+test("n and p go to the next unread topic and conversation", async ({
+    page,
+    me,
+    othello,
+    small_channel,
+}) => {
     const first = unique_topic("n first");
     const second = unique_topic("n second");
     // A channel of its own, as "n" also goes to the unread topics of
     // other tests.
-    const channel = unique_topic("n and p");
-    const channel_id = await create_channel(me, channel);
+    const {name: channel, channel_id} = small_channel;
     await mark_all_as_read(me);
     const first_id = await send_channel_message(
         othello,

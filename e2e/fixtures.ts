@@ -2,6 +2,8 @@ import {type Page, test as base} from "@playwright/test";
 
 import {
     type ZulipUser,
+    archive_channel,
+    create_channel,
     dev_login,
     dev_login_cookies,
     get_channel_id,
@@ -19,6 +21,7 @@ export const test = base.extend<{
     user_email: string | undefined;
     me: ZulipUser;
     othello: ZulipUser;
+    small_channel: {name: string; channel_id: number};
 }>({
     // undefined starts the app logged out.
     user_email: [undefined, {option: true}],
@@ -33,6 +36,14 @@ export const test = base.extend<{
     // eslint-disable-next-line no-empty-pattern
     async othello({}, use) {
         await use(await dev_login("othello@zulip.com"));
+    },
+    // Servers send no typing notifications in channels with over 100
+    // subscribers, and everyone who signs up joins the shared one.
+    async small_channel({me, othello}, use) {
+        const name = unique_topic("small channel");
+        const channel_id = await create_channel(me, name, [othello]);
+        await use({name, channel_id});
+        await archive_channel(me, channel_id);
     },
     // A route callback may still wait for the server as a test ends.
     async page({page}, use) {
