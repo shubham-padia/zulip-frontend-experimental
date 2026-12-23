@@ -5,7 +5,7 @@ import {Show, createEffect, onSettled} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t, intl} from "../i18n.ts";
-import {CheckIcon, UsersIcon} from "../icons.tsx";
+import {CheckIcon} from "../icons.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
@@ -15,6 +15,7 @@ import {remember_channel_settings_tab, remembered_tab} from "./channel_settings_
 import {ChannelTile} from "./channel_tile.tsx";
 import {TrafficIcon} from "./channels_overlay_icons.tsx";
 import {channel_settings_hash} from "./channels_route.ts";
+import {SubscriberCount} from "./subscriber_count.tsx";
 
 // As the web app's row: the estimated messages per week, or "New"
 // for a channel too recent for an estimate.
@@ -126,17 +127,10 @@ export function ChannelRow(props: {
                                 );
                             }}
                         >
-                            <UsersIcon class="channels-overlay-count-icon" />
-                            <span aria-hidden="true">{intl.formatNumber(subscriber_count())}</span>
-                            <span class="visually-hidden">
-                                {$t(
-                                    {
-                                        defaultMessage:
-                                            "{count, plural, =0 {No subscribers} =1 {1 subscriber} other {# subscribers}}",
-                                    },
-                                    {count: subscriber_count()},
-                                )}
-                            </span>
+                            <SubscriberCount
+                                count={subscriber_count()}
+                                icon_class="channels-overlay-count-icon"
+                            />
                         </span>
                     </Show>
                     <WeeklyTraffic traffic={props.channel.stream_weekly_traffic} />
