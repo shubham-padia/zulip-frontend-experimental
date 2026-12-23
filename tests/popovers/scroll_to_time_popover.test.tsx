@@ -86,6 +86,7 @@ describe("ScrollToTimePopover", () => {
     it("offers the oldest message, the loaded days and a custom date", () => {
         const popover = open(make_state(true));
         expect(popover.getAttribute("aria-label")).toBe("Scroll to");
+        expect(popover.getAttribute("role")).toBe("menu");
         // Not the clicked day, nor today.
         expect(labels(popover)).toEqual(["Oldest message", "November 3", "November 10", "Custom"]);
         click(popover, "November 10");
@@ -122,6 +123,9 @@ describe("ScrollToTimePopover", () => {
         click(popover, "Custom");
         const input = popover.querySelector<HTMLInputElement>("input[type='date']")!;
         expect(document.activeElement).toBe(input);
+        // A menu can't hold a field.
+        expect(input.closest("[role='menu']")).toBeNull();
+        expect(popover.querySelector(".scroll-to-oldest")!.closest("[role='menu']")).not.toBeNull();
         expect(input.value).toBe("2026-11-20");
         expect(input.max).toBe("2026-12-31");
         input.value = "2026-11-15";

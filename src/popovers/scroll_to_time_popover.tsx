@@ -120,32 +120,38 @@ export function ScrollToTimePopover(props: {
             anchor={props.anchor}
             placement={props.placement}
             label={$t({defaultMessage: "Scroll to"})}
-            role="menu"
+            // A menu can't hold the date's field.
+            role={choosing_date() ? "dialog" : "menu"}
             class="scroll-to-time-popover"
             on_close={props.on_close}
         >
             <div class="popover-menu-header">{$t({defaultMessage: "Scroll to"})}</div>
             <PopoverMenuSeparator />
-            <PopoverMenuItem
-                class="scroll-to-oldest"
-                icon={<ArrowUpToLineIcon class="popover-menu-item-icon" />}
-                label={$t({defaultMessage: "Oldest message"})}
-                on_click={() => {
-                    void open_at_place({anchor: "oldest"});
-                }}
-            />
-            <For each={suggestions()}>
-                {(suggestion) => (
-                    <PopoverMenuItem
-                        class="scroll-to-suggested-date"
-                        icon={<CalendarIcon class="popover-menu-item-icon" />}
-                        label={suggestion.label}
-                        on_click={() => {
-                            open_at(suggestion.message_id);
-                        }}
-                    />
-                )}
-            </For>
+            <div
+                role={choosing_date() ? "menu" : undefined}
+                aria-label={choosing_date() ? $t({defaultMessage: "Scroll to"}) : undefined}
+            >
+                <PopoverMenuItem
+                    class="scroll-to-oldest"
+                    icon={<ArrowUpToLineIcon class="popover-menu-item-icon" />}
+                    label={$t({defaultMessage: "Oldest message"})}
+                    on_click={() => {
+                        void open_at_place({anchor: "oldest"});
+                    }}
+                />
+                <For each={suggestions()}>
+                    {(suggestion) => (
+                        <PopoverMenuItem
+                            class="scroll-to-suggested-date"
+                            icon={<CalendarIcon class="popover-menu-item-icon" />}
+                            label={suggestion.label}
+                            on_click={() => {
+                                open_at(suggestion.message_id);
+                            }}
+                        />
+                    )}
+                </For>
+            </div>
             <Show when={can_choose_date()}>
                 <PopoverMenuSeparator />
                 <Show

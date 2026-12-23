@@ -105,7 +105,7 @@ export function ChannelPopover(props: {
                     anchor={props.anchor}
                     placement={props.placement}
                     label={shown_channel().name}
-                    role={view() === "menu" ? "menu" : "dialog"}
+                    role={view() === "confirm_unsubscribe" ? "dialog" : "menu"}
                     class="channel-popover"
                     on_close={props.on_close}
                 >
@@ -338,7 +338,8 @@ export function ChannelPopover(props: {
                                     type="color"
                                     class="channel-custom-color-input"
                                     tabindex={-1}
-                                    aria-label={$t({defaultMessage: "Custom color"})}
+                                    // The item before it opens it.
+                                    aria-hidden="true"
                                     value={subscription()?.color ?? ""}
                                     onChange={(event) => {
                                         set_color(event.currentTarget.value);
