@@ -1,5 +1,7 @@
 import {createSignal, onCleanup} from "solid-js";
 
+import {copy_text} from "../copy_text.ts";
+
 // As the web app's copied_tooltip.show_copied_confirmation.
 const COPIED_MS = 1000;
 
@@ -23,7 +25,7 @@ export function create_copied_state(): CopiedState {
     return {
         copied,
         async copy(text) {
-            await navigator.clipboard.writeText(text);
+            await copy_text(text);
             if (disposed) {
                 return;
             }

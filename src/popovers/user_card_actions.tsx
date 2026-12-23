@@ -9,6 +9,7 @@ import {For, Match, Show, Switch, createSignal} from "solid-js";
 import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {CopyButton} from "../controls/copy_button.tsx";
+import {copy_text} from "../copy_text.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -83,7 +84,7 @@ export function UserCardActions(props: {
     const dm_hash = (): string => user_dm_hash(state, props.user.user_id);
 
     async function copy_mention(): Promise<void> {
-        await navigator.clipboard.writeText(user_mention_syntax(state, props.user));
+        await copy_text(user_mention_syntax(state, props.user));
     }
 
     const invisible = (): boolean => !state.user_settings.presence_enabled;

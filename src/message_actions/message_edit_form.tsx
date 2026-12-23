@@ -36,6 +36,7 @@ import {handle_tab_to_submit} from "../compose/tab_to_submit.ts";
 import {create_textarea_tools} from "../compose/textarea_tools.ts";
 import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
+import {copy_text} from "../copy_text.ts";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CopyIcon} from "../icons.tsx";
@@ -308,7 +309,7 @@ export function MessageEditForm(props: {
     // As Zulip's "Copy and close" on a message's source.
     async function copy_and_close(): Promise<void> {
         try {
-            await navigator.clipboard.writeText(content());
+            await copy_text(content());
         } catch {
             props.message_actions.show_notice($t({defaultMessage: "Could not copy the message."}));
             return;
