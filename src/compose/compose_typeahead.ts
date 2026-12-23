@@ -14,10 +14,10 @@ import type {NarrowUrlContext} from "../narrow_url.ts";
 import {
     default_code_block_language,
     get_channel_info,
+    is_subscribed_channel,
     subscribed_channels,
 } from "../state/channel_info.ts";
 import {find_users_by_name, get_sub_by_name} from "../state/find_by_name.ts";
-import {is_subscribed_channel} from "../state/initial_state.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
 import {

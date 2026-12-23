@@ -5,7 +5,7 @@ import type {JSX} from "@solidjs/web";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {ChannelIcon} from "../icons.tsx";
-import {is_subscribed_channel} from "../state/initial_state.ts";
+import {is_subscribed_channel} from "../state/channel_info.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
 
 import {TypeaheadItem} from "./typeahead_list.tsx";

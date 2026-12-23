@@ -11,6 +11,7 @@ import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
 import {lower_same, name_key} from "../util.ts";
 
+import {is_subscribed_channel} from "./channel_info.ts";
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
 import {has_loaded_dm, note_dm_conversation} from "./dm_conversations.ts";
 import {
@@ -27,7 +28,6 @@ import {
     convert_user_list_style,
     convert_web_channel_default_view,
     convert_web_home_view,
-    is_subscribed_channel,
 } from "./initial_state.ts";
 import {remove_local_echo} from "./local_echoes.ts";
 import {

@@ -1,9 +1,12 @@
 import {lower_same} from "../util.ts";
 
-import {is_subscribed_channel} from "./initial_state.ts";
 import type {AppState, Channel, ChannelInfo} from "./types.ts";
 
 type ChannelsState = Pick<AppState, "channels" | "unsubscribed_channels" | "archived_channels">;
+
+export function is_subscribed_channel(channel: ChannelInfo | Channel): channel is Channel {
+    return "color" in channel;
+}
 
 // A channel the current user can see, whether or not they are
 // subscribed to it.

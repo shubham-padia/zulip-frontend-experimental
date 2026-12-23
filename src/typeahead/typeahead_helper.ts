@@ -2,7 +2,7 @@
 // slash commands. Ported from zulip/zulip's web/src/typeahead_helper.ts
 // and composebox_typeahead.ts (Apache-2.0).
 
-import {is_subscribed_channel} from "../state/initial_state.ts";
+import {is_subscribed_channel} from "../state/channel_info.ts";
 import type {Channel, ChannelInfo, Realm} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import {remove_diacritics, strcmp} from "../util.ts";

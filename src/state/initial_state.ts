@@ -115,10 +115,6 @@ export function channel_info_of(channel: Channel): ChannelInfo {
     return info;
 }
 
-export function is_subscribed_channel(channel: ChannelInfo | Channel): channel is Channel {
-    return "color" in channel;
-}
-
 // A value the client does not know falls back to the server's
 // default, the inbox. Before feature level 454, Recent conversations
 // was "recent_topics", and from it "recent".

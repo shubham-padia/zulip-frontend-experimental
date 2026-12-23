@@ -25,7 +25,7 @@ import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {KeptChangesContext, create_kept_changes} from "../settings/pending_changes.tsx";
 import {SettingsBanner, SettingsButton} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
-import {is_subscribed_channel} from "../state/initial_state.ts";
+import {is_subscribed_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_administer_channel} from "../state/permissions.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
