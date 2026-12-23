@@ -21,6 +21,7 @@ import type {NarrowCanonicalTerm, SearchTermSuggestion} from "../narrow_terms.ts
 import {convert_suggestion_to_term, parse_search_string, same_terms} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
+import {on_leave_view} from "../routing/on_leave_view.ts";
 import {use_app} from "../state/app_context.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
 import {create_typeahead_navigation, typeahead_option_id} from "../typeahead/typeahead_list.tsx";
@@ -102,19 +103,8 @@ export function SearchWindow(props: {
         void load_history();
     });
 
-    // Going elsewhere, such as with the browser's back button, closes it.
-    // The event of a change from just before it opened may still come.
-    onSettled(() => {
-        const opened_at = window.location.hash;
-        const close_after_leaving = (): void => {
-            if (window.location.hash !== opened_at) {
-                props.on_close("narrowed");
-            }
-        };
-        window.addEventListener("hashchange", close_after_leaving);
-        return () => {
-            window.removeEventListener("hashchange", close_after_leaving);
-        };
+    on_leave_view(() => {
+        props.on_close("narrowed");
     });
 
     function narrow_to(terms: NarrowCanonicalTerm[]): void {
