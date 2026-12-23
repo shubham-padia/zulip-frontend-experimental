@@ -4,30 +4,39 @@
 
 :root .popover-sheet,
 :root .popover-sheet:popover-open {
+    --color-background-sheet: light-dark(
+        hsl(223deg 33% 96%),
+        hsl(223deg 28% 13%)
+    );
+    --color-sheet-grip: light-dark(hsl(221deg 19% 80%), hsl(224deg 19% 35%));
+
     position: fixed;
     inset: auto 0 0;
-    z-index: 45;
+    z-index: 120;
     box-sizing: border-box;
     width: auto;
     min-width: 0;
     max-width: none;
     max-height: calc(100dvh - var(--header-height) - env(safe-area-inset-top));
     margin: 0;
-    padding-block: 8px calc(8px + env(safe-area-inset-bottom));
-    padding-inline: max(8px, var(--safe-area-inline-start))
-        max(8px, var(--safe-area-inline-end));
+    padding-block: 8px calc(26px + env(safe-area-inset-bottom));
+    padding-inline: max(12px, var(--safe-area-inline-start))
+        max(12px, var(--safe-area-inline-end));
     overflow-y: auto;
     overscroll-behavior: contain;
-    background-color: var(--color-background-dialog);
-    border: 1px solid var(--color-border-popover-menu);
-    border-bottom: 0;
-    border-radius: var(--border-radius-dialog) var(--border-radius-dialog) 0 0;
+    background-color: var(--color-background-sheet);
+    border: 0;
+    border-radius: 20px 20px 0 0;
     box-shadow: var(--box-shadow-popover-menu);
     transform-origin: bottom center;
     animation: popover-sheet-enter var(--duration-dialog) var(--easing-frosted);
 
     @media (prefers-reduced-motion: reduce) {
         animation: none;
+    }
+
+    @media (forced-colors: active) {
+        border-top: 1px solid CanvasText;
     }
 }
 
@@ -42,18 +51,124 @@
     outline: 0;
 }
 
-/* Items as tall as a finger needs. */
-:root .popover-sheet .popover-menu-item {
-    min-height: 44px;
+/* Items as tall as a finger needs. Those that follow each other are one
+   card, whatever holds them. The :where() lets an item with a look of
+   its own, such as a round button, keep it. */
+.popover-sheet :where(.popover-menu-item) {
+    position: relative;
+    gap: 14px;
+    min-height: max(46px, var(--scaled-px) * 46);
+    padding: 6px 14px;
+    font-size: calc(var(--scaled-px) * 16);
+    white-space: normal;
+    background-color: var(--color-background-dialog);
+    border-radius: 0;
 }
 
-/* Under the sheet and over the app: the sidebars' overlays and the
-   navbar. A press on it is a press outside the popover, which
+.popover-sheet
+    :where(
+        .popover-menu-item:first-child,
+        :not(.popover-menu-item) + .popover-menu-item
+    ) {
+    border-start-start-radius: 12px;
+    border-start-end-radius: 12px;
+}
+
+.popover-sheet
+    :where(
+        .popover-menu-item:last-child,
+        .popover-menu-item:has(+ :not(.popover-menu-item))
+    ) {
+    border-end-start-radius: 12px;
+    border-end-end-radius: 12px;
+}
+
+/* A line from where the labels start. */
+.popover-sheet :where(.popover-menu-item + .popover-menu-item)::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: calc(28px + var(--scaled-px) * 20) 0;
+    height: 1px;
+    background-color: var(--color-line);
+}
+
+.popover-sheet
+    :where(
+        .popover-menu-item
+            + .popover-menu-item:not(:has(> .popover-menu-item-icon))
+    )::before {
+    inset-inline-start: 14px;
+}
+
+.popover-sheet :where(.popover-menu-item > .popover-menu-item-icon) {
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+}
+
+.popover-sheet :where(.popover-menu-item-danger),
+.popover-sheet :where(.popover-menu-item-danger > .popover-menu-item-icon) {
+    color: light-dark(hsl(356deg 60% 47%), hsl(357deg 100% 78%));
+}
+
+/* The space between two cards. */
+.popover-sheet :where(.popover-menu-separator) {
+    height: 11px;
+    margin: 0;
+    background: none;
+}
+
+/* Only the text of what can't be chosen is faint, not its card. */
+.popover-sheet .popover-menu-item[aria-disabled="true"] {
+    color: var(--color-text-muted);
+    background-color: var(--color-background-dialog);
+    opacity: 1;
+
+    & > * {
+        opacity: 0.6;
+    }
+}
+
+/* The finger that opened a sheet is over it, and would mark the item
+   under it. */
+@media (hover: none) {
+    .popover-sheet
+        .popover-menu-item:where(:hover:not(:active, :focus-visible)) {
+        background-color: var(--color-background-dialog);
+    }
+}
+
+/* The grip, which says that the sheet can be pulled down. */
+:root .popover-sheet::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 11px;
+    background-color: var(--color-sheet-grip);
+    border-radius: 2px;
+
+    @media (forced-colors: active) {
+        background-color: CanvasText;
+    }
+}
+
+/* A dialog lies over that scrim, so there the browser's own dims. */
+dialog .popover-sheet::backdrop {
+    background-color: var(--color-background-dialog-scrim);
+    animation: popover-sheet-scrim-enter 200ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+/* Under the sheet and over the app, the settings too. A press on it is a press outside the popover, which
    closes it. */
 .popover-sheet-scrim {
     position: fixed;
     inset: 0;
-    z-index: 35;
+    z-index: 110;
     background-color: var(--color-background-dialog-scrim);
     animation: popover-sheet-scrim-enter 200ms ease;
 
