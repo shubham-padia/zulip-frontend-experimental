@@ -985,7 +985,7 @@ export function LeftSidebar(props: {
                     {...tooltip.anchor_props}
                 >
                     <DmIcon item={item()} />
-                    <span dir="auto" class="row-name">
+                    <span dir="auto" class="row-name dm-name">
                         {item().name}
                         <Show when={item().is_current_user}>
                             {" "}
