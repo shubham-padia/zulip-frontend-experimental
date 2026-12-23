@@ -14,4 +14,11 @@ export function process_embeds(content: DocumentFragment): void {
             element.classList.replace(legacy_class, new_class);
         }
     }
+    for (const title of content.querySelectorAll(".message-embed-title")) {
+        const link = title.querySelector("a");
+        const container = title.closest<HTMLElement>(".data-container");
+        if (link !== null && link.hostname !== "" && container !== null) {
+            container.dataset["site"] = link.hostname.replace(/^www\./, "");
+        }
+    }
 }
