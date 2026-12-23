@@ -86,7 +86,7 @@
 }
 
 .profile-detail-title {
-    min-width: calc(var(--scaled-px) * 64);
+    min-width: calc(var(--scaled-px) * 58);
     margin-inline-end: 6px;
     color: var(--color-text-muted);
 }
