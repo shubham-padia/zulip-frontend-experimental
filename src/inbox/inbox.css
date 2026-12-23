@@ -144,8 +144,10 @@
     }
 }
 
+/* The group's border is outside its padding. */
 .inbox-folder-header {
     margin-bottom: 6px;
+    border-inline-end: 1px solid transparent;
 }
 
 .inbox-folder-toggle {
@@ -214,6 +216,14 @@
     &:focus-within {
         background-color: var(--color-background-view-row-hover);
     }
+}
+
+/* What has neither button keeps the room for both, so that all counts
+   of the Inbox are in one column. */
+.inbox-folder-header,
+.inbox-dm-group .inbox-group-header,
+.inbox-dm-group .inbox-row {
+    padding-inline-end: calc(6px + 2 * (6px + var(--scaled-px) * 26));
 }
 
 .inbox-row-link {
