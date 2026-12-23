@@ -77,6 +77,30 @@ function may_take_focus(): boolean {
     );
 }
 
+// Focuses the view's first row once it is ready, as the web app's
+// revive_current_focus: only while the user is not writing a message
+// and has the focus nowhere outside the view, such as on a sidebar.
+export function use_first_row_focus(options: {
+    ready: Accessor<boolean>;
+    is_composing: () => boolean;
+    view: () => HTMLElement | undefined;
+}): void {
+    createEffect(options.ready, (ready) => {
+        const view = options.view();
+        if (!ready || view === undefined || options.is_composing() || !may_take_focus()) {
+            return;
+        }
+        const active = document.activeElement;
+        if (active !== null && active !== document.body) {
+            return;
+        }
+        const first = navigable_rows(view)[0];
+        if (first !== undefined) {
+            focus_row(first, {scroll: false});
+        }
+    });
+}
+
 // The first row that starts in the lower half of the view, or the
 // last one, as find_first_row_index_at_or_below its center.
 function middle_row(view: HTMLElement, rows: HTMLElement[]): HTMLElement | undefined {

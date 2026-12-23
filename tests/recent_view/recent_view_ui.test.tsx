@@ -531,9 +531,11 @@ describe("RecentView", () => {
             set_shown(true);
             flush();
         }
-        // Nothing to go back to does not take the focus.
+        // With nothing to go back to, the first row has the focus.
         leave_and_come_back();
-        expect(document.activeElement).toBe(document.body);
+        expect(document.activeElement?.closest(".recent-row")).toBe(
+            container.querySelector(".recent-row"),
+        );
 
         press(container.querySelector(".filter-field-input")!, "ArrowDown");
         press(document.activeElement!, "ArrowDown");
@@ -604,6 +606,32 @@ describe("RecentView", () => {
         expect(target.message_id()).toBe(2);
         chip(container, "Unread").focus();
         expect(target.current()).toBeUndefined();
+    });
+
+    it("focuses the newest conversation once loaded", () => {
+        const state = make_state({
+            recent_view_history: {
+                status: "loading",
+                oldest_message_id: undefined,
+                found_oldest: false,
+            },
+        });
+        const {container, update} = render_recent(state);
+        expect(document.activeElement).toBe(document.body);
+        update((draft) => {
+            draft.recent_view_history.status = "loaded";
+        });
+        const row = container.querySelector(".recent-row");
+        expect(row?.contains(document.activeElement)).toBe(true);
+    });
+
+    it("leaves the focus where the user is when it loads", () => {
+        const outside = document.createElement("button");
+        document.body.append(outside);
+        outside.focus();
+        render_recent();
+        expect(document.activeElement).toBe(outside);
+        outside.remove();
     });
 
     it("tabs into the first row when nothing has focus, or else to the search box", () => {
