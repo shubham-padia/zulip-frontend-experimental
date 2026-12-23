@@ -119,7 +119,7 @@ test("back from a view that the You tab's page opened returns to it", async ({pa
     await page.getByRole("link", {name: "Back", exact: true}).tap();
     await expect(page).toHaveURL(/#inbox$/);
     await expect(you).toBeVisible();
-    await page.getByRole("link", {name: "Inbox"}).tap();
+    await page.getByRole("navigation", {name: "Views"}).getByRole("link", {name: "Inbox"}).tap();
     await expect(you).toBeHidden();
 });
 
