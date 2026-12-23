@@ -154,9 +154,10 @@ export const event_types = [
 export const client_capabilities = {
     notification_settings_null: true,
     bulk_message_deletion: true,
-    // Every user needs an avatar URL: an <img> cannot send the API
-    // key, so GET /avatar/{user_id} works only as a last resort.
-    user_avatar_url_field_optional: false,
+    // In large organizations, the server leaves out the URLs of people
+    // who are not active, which are much of the response. Their
+    // pictures are at /avatar/{user_id}.
+    user_avatar_url_field_optional: true,
     stream_typing_notifications: true,
     user_settings_object: true,
     linkifier_url_template: true,

@@ -114,6 +114,34 @@ it("asks Gravatar for people's own pictures only", async () => {
     expect(fetch_picture).not.toHaveBeenCalled();
 });
 
+it.each([
+    [404, "AK"],
+    [200, undefined],
+])("follows a user's address to Gravatar, which answers %s", async (status, initials) => {
+    const gravatar_url = "https://secure.gravatar.com/avatar/cccc?d=identicon&version=1";
+    const generated = new Response("");
+    Object.defineProperty(generated, "url", {value: gravatar_url});
+    const fetch_picture = vi
+        .fn()
+        .mockResolvedValueOnce(generated)
+        .mockResolvedValueOnce(new Response("", {status}));
+    vi.stubGlobal("fetch", fetch_picture);
+    // As for people who are not active, in large organizations.
+    const state = make_app_state();
+    const user_id = 1000 + status;
+    state.users[user_id] = make_user({user_id, full_name: "Alex Kim", avatar_url: null});
+    const app = render_with_app(() => <UserPicture user_id={user_id} class="picture" />, {state});
+    expect(app.container.querySelector("img")!.getAttribute("src")).toBe(`/avatar/${user_id}`);
+    await finish(app, "load");
+    expect(app.container.querySelector<HTMLElement>(".picture")!.dataset["initials"]).toBe(
+        initials,
+    );
+    expect(fetch_picture).toHaveBeenLastCalledWith(
+        "https://secure.gravatar.com/avatar/cccc?d=404&version=1",
+    );
+    app.dispose();
+});
+
 it("shows the pictures of the server's own bots right away", () => {
     const app = show_picture("/static/images/static_avatars/notification-bot.png");
     expect(app.container.querySelector(".user-picture-unknown")).toBeNull();

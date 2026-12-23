@@ -35,9 +35,14 @@ export function known_picture_kind(url: string): PictureKind | undefined {
     return url.startsWith("/static/") ? "uploaded" : known_kinds.get(url);
 }
 
-async function has_jdenticon_mark(url: string): Promise<boolean> {
+async function is_generated_picture(url: string): Promise<boolean> {
     try {
         const response = await fetch(url, {cache: "force-cache"});
+        // Where /avatar/{user_id} may lead to.
+        if (is_gravatar(response.url)) {
+            const own_picture = await fetch(picture_src(response.url));
+            return own_picture.status === 404;
+        }
         const bytes = new Uint8Array(await response.arrayBuffer());
         const start = new TextDecoder("latin1").decode(bytes.subarray(0, MARK_SEARCH_BYTES));
         return start.includes(JDENTICON_MARK);
@@ -50,7 +55,7 @@ async function has_jdenticon_mark(url: string): Promise<boolean> {
 
 async function look_up_picture_kind(url: string): Promise<PictureKind> {
     // A Gravatar that loads is one that the person has.
-    const generated = await (is_gravatar(url) ? Promise.resolve(false) : has_jdenticon_mark(url));
+    const generated = await (is_gravatar(url) ? Promise.resolve(false) : is_generated_picture(url));
     const kind = generated ? "generated" : "uploaded";
     known_kinds.set(url, kind);
     pending_kinds.delete(url);

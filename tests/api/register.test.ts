@@ -113,7 +113,7 @@ describe("register", () => {
         expect(JSON.parse(params["client_capabilities"]!)).toMatchObject({
             bulk_message_deletion: true,
             empty_topic_name: true,
-            user_avatar_url_field_optional: false,
+            user_avatar_url_field_optional: true,
             archived_channels: true,
         });
     });
