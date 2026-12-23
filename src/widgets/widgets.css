@@ -1,13 +1,20 @@
-/* Polls, todo lists and bots' choices, laid out as in Zulip, on a Frosted panel. */
+/* Polls, todo lists and bots' choices, on a card. */
 
 .message-widget {
     max-width: 36em;
-    margin: 2px 0;
-    padding: 10px 12px 12px;
+    margin: 4px 0;
+    padding: 14px;
     border: 1px solid var(--color-line);
-    border-radius: 8px;
-    background: var(--color-background-panel);
+    border-radius: var(--border-radius-content-card);
+    background: var(--color-background-content-card);
+    box-shadow: var(--box-shadow-content-card);
     color: var(--color-text-message-default);
+}
+
+.poll-widget {
+    max-width: calc(var(--scaled-px) * 480);
+    box-sizing: border-box;
+    padding-block-end: 8px;
 }
 
 .widget-header {
@@ -20,9 +27,9 @@
 
 .widget-title {
     margin: 0;
-    font-size: 1.07em;
+    font-size: calc(var(--scaled-px) * 15);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: calc(var(--scaled-px) * 22);
     overflow-wrap: anywhere;
 }
 
@@ -115,56 +122,158 @@
     overflow-wrap: anywhere;
 }
 
-.poll-option {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    column-gap: 8px;
-}
-
 .poll-vote {
-    flex: none;
-    min-width: 2.2857em; /* 32px at 14px/1em */
-    height: 1.7143em; /* 24px at 14px/1em */
-    padding: 0 8px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 999px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: calc(var(--scaled-px) * 38);
+    padding: 6px 12px;
+    overflow: hidden;
     font: inherit;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: calc(var(--scaled-px) * 20);
+    text-align: start;
     color: var(--color-text-default);
-    background: var(--color-background-control);
+    background: none;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 8px;
     cursor: pointer;
-    transition:
-        background-color 150ms,
-        border-color 150ms;
 
     &:hover {
-        border-color: var(--color-message-reaction-border-hover);
-        background: var(--color-message-reaction-background-hover);
+        background-color: var(--color-background-quiet-hover);
     }
 
     &:active {
-        transform: scale(0.96);
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: 1px;
     }
 
     &.poll-vote-mine {
-        border-color: var(--color-message-reaction-border-reacted);
-        color: var(--color-message-reaction-text-reacted);
-        background: var(--color-message-reaction-background-reacted);
+        border-color: var(--color-action);
+    }
+
+    /* Over the bar. */
+    > :not(.poll-share) {
+        position: relative;
     }
 }
 
-/* Beside its votes also when it takes several lines; the voters may
-   take a line of their own. */
+.poll-share {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    background-color: light-dark(
+        color-mix(in srgb, var(--color-action) 9%, transparent),
+        color-mix(in srgb, var(--color-action) 26%, transparent)
+    );
+}
+
+/* A box that can be checked, since everyone may vote for several. */
+.poll-check {
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: transparent;
+    border: 1px solid light-dark(hsl(222deg 9% 54%), hsl(0deg 0% 100% / 40%));
+    border-radius: 5px;
+
+    & .app-icon {
+        width: calc(var(--scaled-px) * 12);
+        height: calc(var(--scaled-px) * 12);
+        stroke-width: 3;
+    }
+
+    .poll-vote-mine > & {
+        color: var(--color-on-action);
+        background-color: var(--color-action);
+        border-color: var(--color-action);
+    }
+}
+
 .poll-option-text {
-    max-width: calc(100% - 3.5em);
+    flex: 1;
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
 .poll-voters {
+    display: flex;
+    flex: none;
+}
+
+.poll-voter {
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 0 0 2px var(--color-background-content-card);
+
+    & + & {
+        margin-inline-start: -4px;
+    }
+}
+
+.poll-count {
+    flex: none;
+    min-width: calc(var(--scaled-px) * 14);
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.poll-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: calc(var(--scaled-px) * 32);
+    margin-top: 6px;
+    padding-inline: 2px;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-text-faint);
+}
+
+.poll-start-adding {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: calc(var(--scaled-px) * 28);
+    margin-inline-end: -8px;
+    padding: 0 8px;
+    font: inherit;
     color: var(--color-text-muted);
-    font-size: 0.9286em; /* 13px at 14px/1em */
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    & .app-icon {
+        width: calc(var(--scaled-px) * 14);
+        height: calc(var(--scaled-px) * 14);
+    }
+}
+
+.poll-widget .widget-add-bar {
+    margin-block: 4px 6px;
 }
 
 .todo-task-text {
