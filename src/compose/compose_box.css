@@ -2,17 +2,18 @@
     position: relative;
 }
 
-/* The closed compose box: a field, with the buttons that start other
-   messages in a row under its text. */
+/* The closed compose box: a field in one row, with buttons at both
+   ends. */
 .compose-bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 2px;
-    padding: 5px;
+    box-sizing: border-box;
+    height: calc(var(--scaled-px) * 46);
+    padding: 0 7px;
     background-color: var(--color-background-sheet);
     border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-sheet);
+    border-radius: 10px;
     box-shadow: var(--box-shadow-control);
     transition: border-color 150ms;
 
@@ -23,13 +24,12 @@
 
 .compose-reply-button {
     display: flex;
-    flex: 1 0 100%;
+    flex: 1;
     align-items: center;
+    align-self: stretch;
     box-sizing: border-box;
     min-width: 0;
-    height: calc(var(--scaled-px) * 34);
     margin: 0;
-    /* The text starts where the senders' pictures do. */
     padding: 0 6px;
     font: inherit;
     font-size: calc(var(--scaled-px) * 15);
@@ -52,19 +52,14 @@
     text-overflow: ellipsis;
 }
 
-.compose-bar-button {
-    display: inline-flex;
+.compose-bar-icon-button {
+    display: grid;
     flex: none;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    height: calc(var(--scaled-px) * 28);
+    place-items: center;
+    width: calc(var(--scaled-px) * 32);
+    height: calc(var(--scaled-px) * 32);
     margin: 0;
-    padding: 0 6px;
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 13);
-    font-weight: 500;
-    white-space: nowrap;
+    padding: 0;
     color: var(--color-text-muted);
     background: none;
     border: 0;
@@ -74,36 +69,23 @@
         background-color 150ms,
         color 150ms;
 
-    &:hover {
+    &:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+
+    &:hover:not(:disabled) {
         color: var(--color-text-default);
         background-color: var(--color-background-quiet-hover);
     }
 
-    &:active {
+    &:active:not(:disabled) {
         background-color: var(--color-background-quiet-pressed);
     }
-}
 
-.compose-bar-icon-button {
-    display: none;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 36);
-    height: calc(var(--scaled-px) * 36);
-    margin: 0;
-    padding: 0;
-    color: var(--color-text-default);
-    background: none;
-    border: 0;
-    border-radius: 9px;
-    cursor: pointer;
-
-    &:hover {
-        background-color: var(--color-background-quiet-hover);
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
+    /* For narrow screens, below. */
+    &.compose-new-message-button {
+        display: none;
     }
 }
 
@@ -113,23 +95,17 @@
     height: calc(var(--scaled-px) * 18);
 }
 
-/* On narrow screens, a plus button stands for the two new
-   conversation buttons, as in the prototype and Zulip. */
+/* On narrow screens, one plus button stands for the two buttons that
+   start a conversation, as in the prototype and Zulip. */
 @media (width < 849px) {
-    .compose-bar {
-        flex-wrap: nowrap;
-    }
-
-    .compose-reply-button {
-        flex: 1 1 0;
-    }
-
-    .compose-bar-button {
-        display: none;
-    }
-
     .compose-bar-icon-button {
-        display: grid;
+        &:is(.compose-new-conversation-button, .compose-new-dm-button) {
+            display: none;
+        }
+
+        &.compose-new-message-button {
+            display: grid;
+        }
     }
 }
 

@@ -904,10 +904,24 @@ describe("opening and closing", () => {
 
     it("starts a new topic in no channel from the plus button", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
-        click(container, ".compose-bar-icon-button");
+        click(container, ".compose-new-message-button");
         expect(container.querySelector(".channel-picker-button")!.textContent).toBe(
             "Select a channel",
         );
+    });
+
+    it("starts a mention in a reply from the closed box", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        click(container, ".compose-bar-mention-button");
+        expect(textarea(container).value).toBe("@");
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
+    it("picks an emoji for a reply from the closed box", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
+        click(container, ".compose-bar-emoji-button");
+        expect(is_open(container)).toBe(true);
+        expect(textarea(container).value).toBe(":");
     });
 
     it("starts a new direct message", () => {

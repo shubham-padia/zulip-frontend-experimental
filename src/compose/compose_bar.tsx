@@ -5,7 +5,7 @@ import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {PlusIcon} from "../icons.tsx";
+import {AtSignIcon, PlusIcon, SendDirectMessageIcon, SmileIcon} from "../icons.tsx";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self, is_valid_user_id} from "../people.ts";
@@ -49,6 +49,8 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
     );
 }
 
+export type ComposeBarTool = "mention" | "emoji";
+
 export function ComposeBar(props: {
     // The view's narrow, undefined in views such as Inbox.
     narrow: Narrow | undefined;
@@ -58,6 +60,8 @@ export function ComposeBar(props: {
     reply_narrow: Narrow | undefined;
     on_reply: () => void;
     on_start: (options: ComposeStartOptions) => void;
+    // Replies, and starts a mention or picks an emoji there.
+    on_reply_with: (tool: ComposeBarTool) => void;
 }): JSX.Element {
     const {state} = use_app();
     const reply_blocked = createMemo(() => reply_blocked_reason(props.reply_narrow, state));
@@ -81,6 +85,40 @@ export function ComposeBar(props: {
         <div class="compose-bar">
             <button
                 type="button"
+                class="compose-bar-icon-button compose-new-conversation-button"
+                aria-label={$t({defaultMessage: "Start new conversation"})}
+                data-tooltip={new_conversation_tooltip()}
+                data-tooltip-hotkey="C"
+                onClick={() => {
+                    props.on_start({
+                        message_type: "channel",
+                        trigger: "new_conversation",
+                        keep_composebox_empty: true,
+                    });
+                }}
+            >
+                <PlusIcon class="compose-bar-icon" />
+            </button>
+            <button
+                type="button"
+                class="compose-bar-icon-button compose-new-message-button"
+                aria-label={$t({defaultMessage: "Start new conversation"})}
+                data-tooltip={$t({defaultMessage: "Start new conversation"})}
+                onClick={() => {
+                    // As Zulip's mobile button: no channel or
+                    // topic assumed.
+                    props.on_start({
+                        message_type: "channel",
+                        trigger: "new_conversation",
+                        channel_id: undefined,
+                        keep_composebox_empty: true,
+                    });
+                }}
+            >
+                <PlusIcon class="compose-bar-icon" />
+            </button>
+            <button
+                type="button"
                 class="compose-reply-button"
                 // As Zulip's compose_closed_ui, the button is
                 // disabled where the user may not post.
@@ -97,22 +135,8 @@ export function ComposeBar(props: {
             </button>
             <button
                 type="button"
-                class="compose-bar-button compose-new-conversation-button"
-                data-tooltip={new_conversation_tooltip()}
-                data-tooltip-hotkey="C"
-                onClick={() => {
-                    props.on_start({
-                        message_type: "channel",
-                        trigger: "new_conversation",
-                        keep_composebox_empty: true,
-                    });
-                }}
-            >
-                {$t({defaultMessage: "Start new conversation"})}
-            </button>
-            <button
-                type="button"
-                class="compose-bar-button compose-new-dm-button"
+                class="compose-bar-icon-button compose-new-dm-button"
+                aria-label={$t({defaultMessage: "New direct message"})}
                 data-tooltip={$t({defaultMessage: "Start a new DM"})}
                 data-tooltip-hotkey="X"
                 onClick={() => {
@@ -123,25 +147,31 @@ export function ComposeBar(props: {
                     });
                 }}
             >
-                {$t({defaultMessage: "New direct message"})}
+                <SendDirectMessageIcon class="compose-bar-icon" />
             </button>
             <button
                 type="button"
-                class="compose-bar-icon-button"
-                aria-label={$t({defaultMessage: "Start new conversation"})}
-                data-tooltip={$t({defaultMessage: "Start new conversation"})}
+                class="compose-bar-icon-button compose-bar-mention-button"
+                aria-label={$t({defaultMessage: "Mention someone"})}
+                data-tooltip={$t({defaultMessage: "Mention someone"})}
+                disabled={reply_blocked() !== undefined}
                 onClick={() => {
-                    // As Zulip's mobile button: no channel or
-                    // topic assumed.
-                    props.on_start({
-                        message_type: "channel",
-                        trigger: "new_conversation",
-                        channel_id: undefined,
-                        keep_composebox_empty: true,
-                    });
+                    props.on_reply_with("mention");
                 }}
             >
-                <PlusIcon class="compose-bar-icon" />
+                <AtSignIcon class="compose-bar-icon" />
+            </button>
+            <button
+                type="button"
+                class="compose-bar-icon-button compose-bar-emoji-button"
+                aria-label={$t({defaultMessage: "Add emoji"})}
+                data-tooltip={$t({defaultMessage: "Add emoji"})}
+                disabled={reply_blocked() !== undefined}
+                onClick={() => {
+                    props.on_reply_with("emoji");
+                }}
+            >
+                <SmileIcon class="compose-bar-icon" />
             </button>
         </div>
     );
