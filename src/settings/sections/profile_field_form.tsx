@@ -5,24 +5,18 @@
 // templates (Apache-2.0).
 
 import "./profile_field_form.css";
-
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
-import {RowMoveHandle} from "../../controls/row_move_handle.tsx";
-import {create_moved_handle_focus} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {EditIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import type {ProfileFieldParams} from "../api/organization.ts";
 import {create_profile_field, update_profile_field} from "../api/organization.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
-import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {
-    SettingsButton,
     SettingsCheckbox,
     SettingsField,
     SettingsSelect,
@@ -30,7 +24,9 @@ import {
 } from "../settings_controls.tsx";
 
 import {read_user_details} from "./people_data.ts";
-import type {FieldChoice, ProfileField} from "./profile_field_data.ts";
+import type {EditorChoice} from "./profile_field_choices.tsx";
+import {ChoicesField, with_empty_row} from "./profile_field_choices.tsx";
+import type {ProfileField} from "./profile_field_data.ts";
 import {
     EXTERNAL_ACCOUNT,
     MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS,
@@ -40,7 +36,6 @@ import {
     can_display_in_profile_summary,
     can_use_for_user_matching,
     choices_field_data,
-    new_choice_value,
     parse_choices,
     parse_external_account,
     pronouns_defaults,
@@ -51,161 +46,13 @@ import {
 } from "./profile_field_data.ts";
 
 const MAX_NAME_LENGTH = 40;
+
 const MAX_HINT_LENGTH = 80;
+
 const CUSTOM_SUBTYPE = "custom";
+
 // Accounts whose names say nothing about who has them.
 const subtypes_not_for_matching = new Set(["atlassian", "mastodon"]);
-
-// A choice in the editor. An existing choice is locked until its edit
-// button is pressed, since changing it changes the profiles of the
-// users who chose it.
-type EditorChoice = FieldChoice & {existing: boolean; unlocked: boolean};
-
-// The choices without the trailing empty row, which is where a new
-// choice is typed.
-function with_empty_row(choices: readonly EditorChoice[]): EditorChoice[] {
-    const last = choices.at(-1);
-    if (last !== undefined && last.text === "" && !last.existing) {
-        return [...choices];
-    }
-    return [
-        ...choices,
-        {value: new_choice_value(choices), text: "", existing: false, unlocked: true},
-    ];
-}
-
-export function move_item<T>(items: readonly T[], from: number, to: number): T[] {
-    const result = [...items];
-    const [item] = result.splice(from, 1);
-    if (item !== undefined) {
-        result.splice(Math.max(0, Math.min(to, result.length)), 0, item);
-    }
-    return result;
-}
-
-function ChoicesEditor(props: {
-    choices: readonly EditorChoice[];
-    on_change: (choices: EditorChoice[]) => void;
-}): JSX.Element {
-    let dragged: number | undefined;
-    const keep_focus = create_moved_handle_focus(() => props.choices.map((choice) => choice.value));
-    const update = (index: number, changes: Partial<EditorChoice>): void => {
-        props.on_change(
-            with_empty_row(
-                props.choices.map((choice, i) => (i === index ? {...choice, ...changes} : choice)),
-            ),
-        );
-    };
-    const move = (from: number, to: number): void => {
-        // The empty row stays last.
-        const last_filled = props.choices.length - 2;
-        if (to < 0 || to > last_filled || from > last_filled) {
-            return;
-        }
-        props.on_change(with_empty_row(move_item(props.choices, from, to)));
-    };
-    return (
-        <div class="profile-field-choices">
-            <For each={props.choices} keyed={(choice) => choice.value}>
-                {(choice, index) => {
-                    const is_empty_row = (): boolean => index() === props.choices.length - 1;
-                    return (
-                        <div
-                            class="profile-field-choice"
-                            draggable={is_empty_row() ? "false" : "true"}
-                            onDragStart={() => {
-                                dragged = index();
-                            }}
-                            onDragOver={(event) => {
-                                event.preventDefault();
-                            }}
-                            onDrop={(event) => {
-                                event.preventDefault();
-                                if (dragged !== undefined) {
-                                    move(dragged, index());
-                                }
-                                dragged = undefined;
-                            }}
-                        >
-                            <RowMoveHandle
-                                class={[
-                                    "profile-field-move-handle",
-                                    {"profile-field-move-handle-hidden": is_empty_row()},
-                                ]}
-                                label={$t({defaultMessage: "Move choice"})}
-                                tabindex={is_empty_row() ? -1 : 0}
-                                on_move={(step, handle) => {
-                                    keep_focus(handle);
-                                    move(index(), index() + step);
-                                }}
-                            />
-                            <SettingsTextInput
-                                value={choice().text}
-                                placeholder={$t({defaultMessage: "New option"})}
-                                label={$t({defaultMessage: "Choice"})}
-                                disabled={choice().existing && !choice().unlocked}
-                                on_input={(text) => {
-                                    update(index(), {text});
-                                }}
-                            />
-                            <Show when={choice().existing && !choice().unlocked}>
-                                <SettingsIconButton
-                                    icon={EditIcon}
-                                    label={$t({defaultMessage: "Edit choice"})}
-                                    tooltip={$t({
-                                        defaultMessage:
-                                            "Making changes to this choice will modify the profiles of the users who've selected it.",
-                                    })}
-                                    on_click={() => {
-                                        update(index(), {unlocked: true});
-                                    }}
-                                />
-                            </Show>
-                            <Show when={!is_empty_row()}>
-                                <SettingsIconButton
-                                    icon={TrashIcon}
-                                    intent="danger"
-                                    label={$t({defaultMessage: "Delete"})}
-                                    on_click={() => {
-                                        props.on_change(
-                                            with_empty_row(
-                                                props.choices.filter((_, i) => i !== index()),
-                                            ),
-                                        );
-                                    }}
-                                />
-                            </Show>
-                        </div>
-                    );
-                }}
-            </For>
-            <SettingsButton
-                variant="neutral"
-                size="compact"
-                on_click={() => {
-                    const filled = props.choices.filter((choice) => choice.text !== "");
-                    props.on_change(
-                        with_empty_row(filled.toSorted((a, b) => a.text.localeCompare(b.text))),
-                    );
-                }}
-            >
-                {$t({defaultMessage: "Alphabetize choices"})}
-            </SettingsButton>
-        </div>
-    );
-}
-
-function ChoicesField(props: {
-    choices: EditorChoice[];
-    on_change: (choices: EditorChoice[]) => void;
-}): JSX.Element {
-    return (
-        <div class="settings-field">
-            <span class="settings-field-label">{$t({defaultMessage: "Field choices"})}</span>
-            <ChoicesEditor choices={props.choices} on_change={props.on_change} />
-        </div>
-    );
-}
 
 function UrlPatternField(props: {value: string; on_input: (value: string) => void}): JSX.Element {
     const id = createUniqueId();

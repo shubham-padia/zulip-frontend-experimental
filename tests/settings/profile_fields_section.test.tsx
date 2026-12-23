@@ -1,7 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {move_item} from "../../src/settings/sections/profile_field_form.tsx";
+import {move_item} from "../../src/settings/sections/profile_field_choices.tsx";
 import {ProfileFieldsSection} from "../../src/settings/sections/profile_fields.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {find_by_name} from "../fixtures/accessible_name.ts";
