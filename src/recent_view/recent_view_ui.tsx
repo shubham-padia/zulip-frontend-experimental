@@ -21,6 +21,7 @@ import * as z from "zod/mini";
 import {vivid_channel_color} from "../channel_color.ts";
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
+import {relative_time_string} from "../dates.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, intl} from "../i18n.ts";
@@ -78,7 +79,6 @@ import {
     create_recent_conversations,
     folder_filter_options,
     other_senders_tooltip,
-    relative_time_string,
     sort_recent_conversations,
     user_has_folders,
 } from "./recent_view_data.ts";
@@ -720,7 +720,11 @@ export function RecentView(): JSX.Element {
                         )}
                         tabindex="-1"
                     >
-                        {relative_time_string(row_props.conversation.last_timestamp, now())}
+                        {relative_time_string(
+                            row_props.conversation.last_timestamp,
+                            now(),
+                            "short",
+                        )}
                     </a>
                 </div>
             </div>

@@ -1,11 +1,9 @@
 // The data behind the organization's data exports, as zulip/zulip's
-// web/src/settings_exports.ts and timerender.ts compute it
-// (Apache-2.0).
+// web/src/settings_exports.ts computes it (Apache-2.0).
 
 import * as z from "zod/mini";
 
-import {calendar_days_between} from "../../dates.ts";
-import {$t, intl} from "../../i18n.ts";
+import {$t} from "../../i18n.ts";
 import type {AppState} from "../../state/types.ts";
 import {ROLE_ADMINISTRATOR, ROLE_OWNER} from "../../user_roles.ts";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
@@ -111,34 +109,4 @@ export function unusable_users(
         return role === ROLE_OWNER || role === ROLE_ADMINISTRATOR;
     });
     return {user_ids, admin_ids};
-}
-
-// "Just now", "5 minutes ago", "Yesterday", "12 days ago" or a date,
-// as the web app's timerender.relative_time_string_from_date.
-export function relative_time(timestamp: number, now: Date): string {
-    const date = new Date(timestamp * 1000);
-    const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
-    if (minutes <= 2) {
-        return $t({defaultMessage: "Just now"});
-    }
-    if (minutes < 60) {
-        return $t({defaultMessage: "{minutes} minutes ago"}, {minutes});
-    }
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) {
-        return hours === 1
-            ? $t({defaultMessage: "An hour ago"})
-            : $t({defaultMessage: "{hours} hours ago"}, {hours});
-    }
-    const days_old = calendar_days_between(date, now);
-    if (days_old === 1) {
-        return $t({defaultMessage: "Yesterday"});
-    }
-    if (days_old < 90) {
-        return $t({defaultMessage: "{days_old} days ago"}, {days_old});
-    }
-    if (days_old < 365 && date.getFullYear() === now.getFullYear()) {
-        return intl.formatDate(date, {month: "short", day: "numeric"});
-    }
-    return intl.formatDate(date, {year: "numeric", month: "short", day: "numeric"});
 }

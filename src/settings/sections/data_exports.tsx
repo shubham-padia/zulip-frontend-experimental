@@ -13,6 +13,7 @@ import * as z from "zod/mini";
 
 import {error_text} from "../../api/error_text.ts";
 import {HelpLink} from "../../controls/help_link.tsx";
+import {relative_time_string} from "../../dates.ts";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
@@ -50,7 +51,6 @@ import {
     export_type_description,
     export_type_options,
     normalize_export_type,
-    relative_time,
     unusable_users,
 } from "./export_data.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
@@ -413,7 +413,7 @@ export function DataExportsSection(): JSX.Element {
                                             )}
                                         </td>
                                         <td class="settings-table-cell settings-table-cell-wrap">
-                                            {relative_time(realm_export.export_time, now)}
+                                            {relative_time_string(realm_export.export_time, now)}
                                         </td>
                                         <td class="settings-table-cell settings-table-cell-wrap">
                                             <ExportStatus realm_export={realm_export} now={now} />
@@ -505,7 +505,7 @@ function ExportStatus(props: {realm_export: RealmExport; now: Date}): JSX.Elemen
                                     <>
                                         {$t(
                                             {defaultMessage: "Deleted: {time}"},
-                                            {time: relative_time(deleted(), props.now)},
+                                            {time: relative_time_string(deleted(), props.now)},
                                         )}
                                     </>
                                 )}
@@ -517,7 +517,7 @@ function ExportStatus(props: {realm_export: RealmExport; now: Date}): JSX.Elemen
                         <>
                             {$t(
                                 {defaultMessage: "Failed: {time}"},
-                                {time: relative_time(failed(), props.now)},
+                                {time: relative_time_string(failed(), props.now)},
                             )}
                         </>
                     )}
