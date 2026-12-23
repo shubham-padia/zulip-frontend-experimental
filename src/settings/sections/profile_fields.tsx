@@ -9,8 +9,7 @@ import "./profile_fields.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
-import {RowMoveHandle} from "../../controls/row_move_handle.tsx";
-import {create_moved_handle_focus} from "../../controls/row_reorder.tsx";
+import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {$t} from "../../i18n.ts";
 import {EditIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -28,7 +27,6 @@ import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {read_user_details} from "./people_data.ts";
-import {move_item} from "./profile_field_choices.tsx";
 import type {ProfileField} from "./profile_field_data.ts";
 import {
     MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS,
@@ -48,24 +46,16 @@ function name_id(field_id: number): string {
 export function ProfileFieldsSection(): JSX.Element {
     const {state, account} = use_app();
     const is_admin = createMemo(() => is_organization_admin(state));
-    const server_fields = createMemo(() => read_profile_fields(state.settings_data));
-    // The order of a move not yet confirmed by the server's event.
-    const [pending_order, set_pending_order] = createSignal<
-        {order: number[]; fields: readonly ProfileField[]} | undefined
-    >(undefined);
-    const fields = createMemo(() => {
-        const pending = pending_order();
-        const current = server_fields();
-        if (pending === undefined || pending.fields !== current) {
-            return current;
-        }
-        return pending.order.flatMap((id) => current.find((field) => field.id === id) ?? []);
-    });
+    const fields = createMemo(() => read_profile_fields(state.settings_data));
     const [dialog, set_dialog] = createSignal<FieldDialog | undefined>(undefined);
     const save_status = create_save_status();
-    let dragged: number | undefined;
-
-    const keep_focus = create_moved_handle_focus(() => fields().map((field) => field.id));
+    const reorder = create_row_reorder({
+        ids: () => fields().map((field) => field.id),
+        on_reorder: async (ids) =>
+            save_status.run(async () => {
+                await reorder_profile_fields(account, ids);
+            }),
+    });
 
     const summary_count = createMemo(
         () => fields().filter((field) => field.display_in_profile_summary).length,
@@ -73,22 +63,6 @@ export function ProfileFieldsSection(): JSX.Element {
     const summary_is_full_for = (field: ProfileField): boolean =>
         !field.display_in_profile_summary &&
         summary_count() >= MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS;
-    const move = (from: number, to: number): void => {
-        const list = fields();
-        if (to < 0 || to >= list.length || from === to) {
-            return;
-        }
-        const order = move_item(list, from, to).map((field) => field.id);
-        set_pending_order({order, fields: server_fields()});
-        void save_status.run(async () => {
-            try {
-                await reorder_profile_fields(account, order);
-            } catch (error) {
-                set_pending_order(undefined);
-                throw error;
-            }
-        });
-    };
     const users_with_field = (field_id: number): number => {
         let count = 0;
         for (const [user_id, details] of read_user_details(state.settings_data)) {
@@ -103,6 +77,7 @@ export function ProfileFieldsSection(): JSX.Element {
     };
     const field_by_id = (id: number): ProfileField | undefined =>
         fields().find((field) => field.id === id);
+    const rows = createMemo(() => reorder.order().flatMap((id) => field_by_id(id) ?? []));
 
     const columns = createMemo(() => [
         {label: $t({defaultMessage: "Label"}), class: "profile-fields-label-column"},
@@ -136,42 +111,26 @@ export function ProfileFieldsSection(): JSX.Element {
                 has_rows={fields().length > 0}
                 empty_message={$t({defaultMessage: "No custom profile fields configured."})}
             >
-                <For each={fields()} keyed={(field) => field.id}>
-                    {(field, index) => (
+                <For each={rows()} keyed={(field) => field.id}>
+                    {(field) => (
                         <tr
                             class="settings-table-row profile-fields-row"
-                            draggable={is_admin() ? "true" : "false"}
-                            onDragStart={() => {
-                                dragged = index();
-                            }}
-                            onDragOver={(event) => {
-                                event.preventDefault();
-                            }}
-                            onDrop={(event) => {
-                                event.preventDefault();
-                                if (dragged !== undefined) {
-                                    move(dragged, index());
-                                }
-                                dragged = undefined;
-                            }}
+                            {...(is_admin()
+                                ? {
+                                      ...reorder.row_props(field().id),
+                                      ...reorder.drag_props(field().id),
+                                  }
+                                : {})}
                         >
                             <td class="settings-table-cell settings-table-cell-wrap profile-fields-label-column">
                                 <span class="profile-fields-label">
                                     <Show when={is_admin()}>
-                                        <RowMoveHandle
-                                            class="profile-field-move-handle"
+                                        <reorder.Handle
+                                            id={field().id}
                                             label={$t(
                                                 {defaultMessage: "Move {name}"},
                                                 {name: field().name},
                                             )}
-                                            tooltip={$t({
-                                                defaultMessage:
-                                                    "Drag, or use the up and down arrow keys, to reorder",
-                                            })}
-                                            on_move={(step, handle) => {
-                                                keep_focus(handle);
-                                                move(index(), index() + step);
-                                            }}
                                         />
                                     </Show>
                                     <span id={name_id(field().id)}>{field().name}</span>

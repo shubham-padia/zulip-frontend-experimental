@@ -1,7 +1,6 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {move_item} from "../../../src/settings/sections/profile_field_choices.tsx";
 import {ProfileFieldsSection} from "../../../src/settings/sections/profile_fields.tsx";
 import type {AppState} from "../../../src/state/types.ts";
 import {find_by_name} from "../../fixtures/accessible_name.ts";
@@ -91,14 +90,6 @@ function params(
 ): Record<string, string> {
     return request_params(fetch_mock.mock.calls[index]![1]);
 }
-
-describe("move_item", () => {
-    it("moves an item", () => {
-        expect(move_item([1, 2, 3], 0, 2)).toEqual([2, 3, 1]);
-        expect(move_item([1, 2, 3], 2, 0)).toEqual([3, 1, 2]);
-        expect(move_item([1, 2, 3], 5, 0)).toEqual([1, 2, 3]);
-    });
-});
 
 describe("ProfileFieldsSection", () => {
     it("lists the fields with their types", () => {
@@ -224,13 +215,27 @@ describe("ProfileFieldsSection", () => {
             .find((button) => button.textContent === "Alphabetize choices")!
             .click();
         flush();
+        const texts = (): string[] =>
+            [...dialog.querySelectorAll<HTMLInputElement>("input[aria-label=Choice]")].map(
+                (input) => input.value,
+            );
+        expect(texts()).toEqual(["Apple", "Zebra", ""]);
+
+        // The empty choice stays last.
+        const handles = dialog.querySelectorAll("[aria-label='Move choice']");
+        handles[0]!.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+        flush();
+        expect(texts()).toEqual(["Zebra", "Apple", ""]);
+        handles[0]!.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+        flush();
+        expect(texts()).toEqual(["Zebra", "Apple", ""]);
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         const sent = params(fetch_mock);
         expect(sent).toMatchObject({name: "Team", hint: "", field_type: "3", required: "false"});
         expect(JSON.parse(sent["field_data"]!)).toEqual({
-            "1": {text: "Apple", order: "1"},
-            "0": {text: "Zebra", order: "2"},
+            "0": {text: "Zebra", order: "1"},
+            "1": {text: "Apple", order: "2"},
         });
     });
 

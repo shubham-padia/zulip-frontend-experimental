@@ -22,6 +22,16 @@
     width: 100%;
 }
 
+.profile-field-choice .row-move-handle {
+    height: calc(var(--scaled-px) * 22);
+    margin: 0;
+}
+
+/* The empty row, to type a new choice in, stays last. */
+.profile-field-choice:last-of-type .row-move-handle {
+    visibility: hidden;
+}
+
 .profile-field-choice .settings-text-input {
     flex: 1 1 auto;
     min-width: 0;
