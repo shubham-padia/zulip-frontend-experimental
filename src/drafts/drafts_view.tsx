@@ -348,6 +348,34 @@ function DraftCard(props: {
     );
 }
 
+function DraftList(props: {
+    entries: DraftEntry[];
+    selected: ReadonlySet<string>;
+    on_restore: (draft_id: string) => void;
+    on_delete: (draft_id: string) => void;
+    on_toggle_selected: (draft_id: string) => void;
+}): JSX.Element {
+    return (
+        <For each={props.entries} keyed={(entry) => entry.draft_id}>
+            {(entry) => (
+                <DraftCard
+                    entry={entry()}
+                    selected={props.selected.has(entry().draft_id)}
+                    on_restore={() => {
+                        props.on_restore(entry().draft_id);
+                    }}
+                    on_delete={() => {
+                        props.on_delete(entry().draft_id);
+                    }}
+                    on_toggle_selected={() => {
+                        props.on_toggle_selected(entry().draft_id);
+                    }}
+                />
+            )}
+        </For>
+    );
+}
+
 // The heading of the current conversation's drafts, as Zulip's.
 function conversation_heading(
     conversation: DraftsConversation,
@@ -420,6 +448,18 @@ export function DraftsView(props: {
     function undo_delete(): void {
         drafts.undelete(deleted());
         set_deleted({});
+    }
+
+    function toggle_selected(draft_id: string): void {
+        set_selected((previous) => {
+            const next = new Set(previous);
+            if (next.has(draft_id)) {
+                next.delete(draft_id);
+            } else {
+                next.add(draft_id);
+            }
+            return next;
+        });
     }
 
     // As Zulip's restore_draft: goes to the draft's conversation and
@@ -506,37 +546,6 @@ export function DraftsView(props: {
         cards()[0]?.focus({preventScroll: true});
     });
 
-    function DraftList(list_props: {entries: DraftEntry[]}): JSX.Element {
-        return (
-            <For each={list_props.entries} keyed={(entry) => entry.draft_id}>
-                {(entry) => (
-                    <DraftCard
-                        entry={entry()}
-                        selected={selected().has(entry().draft_id)}
-                        on_restore={() => {
-                            restore(entry().draft_id);
-                        }}
-                        on_delete={() => {
-                            delete_drafts([entry().draft_id]);
-                        }}
-                        on_toggle_selected={() => {
-                            const draft_id = entry().draft_id;
-                            set_selected((previous) => {
-                                const next = new Set(previous);
-                                if (next.has(draft_id)) {
-                                    next.delete(draft_id);
-                                } else {
-                                    next.add(draft_id);
-                                }
-                                return next;
-                            });
-                        }}
-                    />
-                )}
-            </For>
-        );
-    }
-
     return (
         <div class="drafts-view">
             <Show
@@ -620,14 +629,30 @@ export function DraftsView(props: {
                         )}
                     </Show>
                     <Show when={groups().conversation.length > 0}>
-                        <DraftList entries={groups().conversation} />
+                        <DraftList
+                            entries={groups().conversation}
+                            selected={selected()}
+                            on_restore={restore}
+                            on_delete={(draft_id) => {
+                                delete_drafts([draft_id]);
+                            }}
+                            on_toggle_selected={toggle_selected}
+                        />
                         <Show when={groups().other.length > 0}>
                             <h2 class="drafts-group-heading">
                                 {$t({defaultMessage: "Other drafts"})}
                             </h2>
                         </Show>
                     </Show>
-                    <DraftList entries={groups().other} />
+                    <DraftList
+                        entries={groups().other}
+                        selected={selected()}
+                        on_restore={restore}
+                        on_delete={(draft_id) => {
+                            delete_drafts([draft_id]);
+                        }}
+                        on_toggle_selected={toggle_selected}
+                    />
                 </div>
             </Show>
             <Show when={deleted_count() > 0}>
