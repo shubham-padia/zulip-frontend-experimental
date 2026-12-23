@@ -156,8 +156,22 @@
     }
 }
 
+/* The title needs all the room that the buttons can give. */
 @media (width <= 420px) {
-    .app-navbar-right .navbar-icon-button {
+    .app-navbar-inner {
+        gap: 2px;
+    }
+
+    .app-navbar-left,
+    .app-navbar-right {
+        gap: 0;
+    }
+
+    .navbar-icon-button {
         width: calc(var(--scaled-px) * 32);
+    }
+
+    .app-navbar .narrow-title-name {
+        font-size: var(--base-font-size-px);
     }
 }
