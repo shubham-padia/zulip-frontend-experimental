@@ -91,6 +91,12 @@ function popover_or_modal_open(): boolean {
 // Whether a key press is for an open overlay: inside it, and not in
 // a menu or list of its own, which handles its keys.
 function in_overlay(overlay: Element | undefined, target: EventTarget | null): boolean {
+    if (overlay !== undefined && target === document.body) {
+        // The page has the focus once the focused element is gone,
+        // such as a row that left the overlay's list.
+        const dialogs = document.querySelectorAll("dialog[open]");
+        return dialogs.length === 1 && dialogs[0] === overlay;
+    }
     if (overlay === undefined || !(target instanceof Element) || !overlay.contains(target)) {
         return false;
     }
