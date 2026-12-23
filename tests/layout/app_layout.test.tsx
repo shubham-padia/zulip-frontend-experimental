@@ -723,7 +723,7 @@ describe("AppLayout", () => {
         stub_media_queries(1440);
         const {container} = await render_at("");
         const navbar = container.querySelector(".app-navbar")!;
-        expect(navbar.querySelector(":scope [role=search] input[role=combobox]")).not.toBeNull();
+        expect(navbar.querySelector(".search-box-button")).not.toBeNull();
         expect(navbar.querySelector(".search-box-open-button")!.getAttribute("aria-label")).toBe(
             "Search",
         );

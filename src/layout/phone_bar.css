@@ -109,9 +109,3 @@
     line-height: calc(18 / 13);
     letter-spacing: 0;
 }
-
-/* Over the whole bar. */
-.phone-bar .search-box-expanded .search-box-field {
-    inset: calc(env(safe-area-inset-top) + 6px) 6px 6px;
-    height: auto;
-}

@@ -1,0 +1,372 @@
+/* The window of the search: over a dimmed app, near its top, as tall
+   as what it suggests. */
+
+.search-window {
+    box-sizing: border-box;
+    width: min(var(--scaled-px) * 640, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 96px);
+    margin-block: 72px auto;
+    padding: 0;
+    overflow: hidden;
+    color: var(--color-text-default);
+    background-color: var(--color-background-dialog);
+    border: 0;
+    border-radius: 14px;
+    box-shadow: var(--box-shadow-popover-menu);
+
+    &[open] {
+        display: flex;
+        animation: search-window-enter var(--duration-menu)
+            var(--easing-frosted);
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+
+    &::backdrop {
+        background-color: var(--color-background-dialog-scrim);
+    }
+}
+
+@keyframes search-window-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+.search-window-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+}
+
+.search-window-field {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 14px;
+    height: calc(var(--scaled-px) * 56);
+    padding-inline: 20px 16px;
+    cursor: text;
+}
+
+.search-window-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    color: var(--color-text-muted);
+}
+
+.search-window-input {
+    flex: 1 0 calc(var(--scaled-px) * 120);
+    min-width: calc(var(--scaled-px) * 120);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 17);
+    letter-spacing: -0.014em;
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    outline: none;
+
+    &::placeholder {
+        color: var(--color-text-muted);
+        opacity: 1;
+    }
+}
+
+.search-window kbd {
+    display: inline-block;
+    padding-inline: 6px;
+    font-family: inherit;
+    font-size: calc(var(--scaled-px) * 12);
+    line-height: calc(20 / 12);
+    color: var(--color-text-muted);
+    background-color: var(--color-background-quiet-hover);
+    border-radius: 5px;
+}
+
+.search-window-close {
+    flex: none;
+    padding: 6px 0;
+    font: inherit;
+    line-height: 1;
+    background: none;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+
+    &:hover kbd {
+        color: var(--color-text-default);
+    }
+
+    &:active kbd {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    @media (hover: none) {
+        padding: 12px;
+        margin-inline-end: -8px;
+
+        & kbd {
+            display: none;
+        }
+    }
+}
+
+/* Touch screens have no Esc key. */
+.search-window-close-icon {
+    display: none;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    color: var(--color-text-muted);
+
+    @media (hover: none) {
+        display: block;
+    }
+}
+
+.search-filter-chips {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    padding: 0 16px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--color-line-strong);
+}
+
+.search-filter-chip {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: calc(var(--scaled-px) * 28);
+    padding-inline: 9px 10px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 13);
+    white-space: nowrap;
+    color: var(--color-text-sidebar-row);
+    background-color: var(--color-background-quiet-hover);
+    border: 0;
+    border-radius: 99px;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &[aria-pressed="true"] {
+        color: var(--color-accent);
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 12%,
+            transparent
+        );
+    }
+
+    @media (hover: none) {
+        height: calc(var(--scaled-px) * 36);
+        padding-inline: 12px 14px;
+    }
+}
+
+.search-filter-chip-icon {
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+}
+
+.search-results {
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: 4px 8px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.search-results-heading {
+    padding: 10px 12px 4px;
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
+    line-height: calc(16 / 12);
+    color: var(--color-text-muted);
+}
+
+.search-result {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: calc(var(--scaled-px) * 48);
+    padding-inline: 12px;
+    border-radius: 9px;
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 10%,
+            transparent
+        );
+    }
+
+    /* A search shown as its pills has one line. */
+    &:has(> .search-suggestion) {
+        min-height: calc(var(--scaled-px) * 38);
+    }
+
+    /* Lined up with the names above it. */
+    &.search-result-more {
+        min-height: calc(var(--scaled-px) * 32);
+        padding-inline-start: calc(24px + var(--scaled-px) * 32);
+        font-size: calc(var(--scaled-px) * 13);
+        color: var(--color-text-muted);
+    }
+
+    .channel-tile {
+        --channel-tile-size: calc(var(--scaled-px) * 32);
+    }
+
+    .search-suggestion {
+        font-size: calc(var(--scaled-px) * 14);
+    }
+}
+
+.search-result-picture,
+.search-result-tile {
+    flex: none;
+    width: calc(var(--scaled-px) * 32);
+    height: calc(var(--scaled-px) * 32);
+    border-radius: var(--border-radius-avatar-small);
+}
+
+.search-result-picture {
+    object-fit: cover;
+}
+
+.search-result-tile {
+    display: grid;
+    place-items: center;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-quiet-hover);
+}
+
+.search-result-tile-icon {
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+}
+
+.search-result-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.search-result-name,
+.search-result-detail {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.search-result-name {
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
+    line-height: calc(19 / 14);
+}
+
+.search-result-empty-topic {
+    font-style: italic;
+}
+
+.search-result-match {
+    font-weight: 700;
+}
+
+.search-result-detail {
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: calc(17 / 13);
+    color: var(--color-text-muted);
+}
+
+.search-result-aside {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    font-size: calc(var(--scaled-px) * 12);
+    color: var(--color-text-muted);
+}
+
+.search-result-aside-icon {
+    width: calc(var(--scaled-px) * 13);
+    height: calc(var(--scaled-px) * 13);
+}
+
+.search-window-keys {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 0;
+    padding: 9px 20px;
+    font-size: calc(var(--scaled-px) * 12);
+    color: var(--color-text-muted);
+    border-top: 1px solid var(--color-line-strong);
+
+    @media (hover: none) {
+        display: none;
+    }
+}
+
+.search-window-shake {
+    animation: search-window-shake 0.35s ease-in-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes search-window-shake {
+    25% {
+        transform: translateX(-5px);
+    }
+
+    50% {
+        transform: translateX(5px);
+    }
+
+    75% {
+        transform: translateX(-3px);
+    }
+}
+
+/* As a sheet over most of a phone's screen. */
+@container app (width < 40em) {
+    .search-window {
+        width: calc(100vw - 16px);
+        max-height: calc(100dvh - 16px - env(safe-area-inset-top));
+        margin-block: calc(env(safe-area-inset-top) + 8px) auto;
+    }
+
+    .search-window-field {
+        padding-inline: 16px 12px;
+    }
+}

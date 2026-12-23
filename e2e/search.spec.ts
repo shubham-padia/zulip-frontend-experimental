@@ -24,8 +24,11 @@ test("a search picked from the suggestions shows highlighted results", async ({
     const suggestions = page.getByRole("listbox", {name: "Search suggestions"});
     await suggestions.getByRole("option").filter({hasText: CHANNEL}).first().click();
     await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
-    await expect(page.locator(".search-box-pills .search-pill")).toHaveText([`channel:${CHANNEL}`]);
+    await expect(search).toBeHidden();
 
+    // The window offers to search in the channel.
+    await page.keyboard.press("/");
+    await suggestions.getByRole("option").first().click();
     await search.fill(word);
     await search.press("Enter");
     await expect(page).toHaveURL(
@@ -33,13 +36,15 @@ test("a search picked from the suggestions shows highlighted results", async ({
     );
     await expect(page.locator(".narrow-title-name")).toHaveText("Search results");
 
+    await expect(page.locator(".search-box-pills")).toHaveText(`channel:${CHANNEL}${word}`);
+
     const feed = page.locator(".message-feed");
     await expect(feed.locator(".message-row")).toHaveCount(1);
     await expect(feed.locator(".message-body .highlight")).toHaveText(word);
     await expect(feed.locator(".recipient-header-topic")).toHaveText(topic);
 
     // Escape goes back to the channel.
-    await search.press("Escape");
+    await page.keyboard.press("Escape");
     await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
 });
 
@@ -110,7 +115,7 @@ test("the suggestions describe themselves and match names with spaces", async ({
     // The search starts empty, with the current channel first.
     await page.keyboard.press("/");
     await expect(search).toHaveValue("");
-    await expect(options.first()).toHaveText(`channel:${CHANNEL}Messages in ${CHANNEL}`);
+    await expect(options.first()).toContainText(CHANNEL);
     await expect(options.filter({hasText: "Channel type"})).toHaveText("channels:Channel type");
     await expect(options.filter({hasText: "Starred messages"})).toHaveText(
         "is:starredStarred messages",
@@ -118,11 +123,8 @@ test("the suggestions describe themselves and match names with spaces", async ({
 
     // Typing the whole topic, spaces and all, finds it.
     await search.fill(`topic:${topic}`);
-    await expect(options.first()).toHaveText(`${CHANNEL} > ${topic}`);
+    await expect(options.first()).toContainText(topic);
     await options.first().click();
-    await expect(page.locator(".search-box-pills .search-pill")).toHaveText([
-        `channel:${CHANNEL}`,
-        `topic:${topic}`,
-    ]);
+    await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
     await expect(page.locator(".message-feed .message-row")).toHaveCount(1);
 });

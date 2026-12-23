@@ -366,7 +366,9 @@ function channel_suggestions(state: SearchSuggestionState, context: NarrowTermCo
                       ...channel_matches_for_id(state, String(term.operand)),
                   ]
                 : sorted_channel_matches(state, last.operand);
-        return [...new Set(matches)].map((channel) => channel_suggestion(channel, last.negated));
+        return [...new Set(matches)]
+            .slice(0, MAX_ITEMS)
+            .map((channel) => channel_suggestion(channel, last.negated));
     };
 }
 
@@ -386,16 +388,18 @@ function person_suggestions(
         ) {
             return [];
         }
-        return people().map((person) => {
-            const suggestion: SearchTermSuggestion[] = [
-                {operator, operand: String(person.user_id), negated: last.negated},
-            ];
-            // "-dm:" still means to search direct messages.
-            if (last.negated && operator === "dm") {
-                suggestion.unshift({operator: "is", operand: "dm", negated: false});
-            }
-            return unparse_search_terms(suggestion);
-        });
+        return people()
+            .slice(0, MAX_ITEMS)
+            .map((person) => {
+                const suggestion: SearchTermSuggestion[] = [
+                    {operator, operand: String(person.user_id), negated: last.negated},
+                ];
+                // "-dm:" still means to search direct messages.
+                if (last.negated && operator === "dm") {
+                    suggestion.unshift({operator: "is", operand: "dm", negated: false});
+                }
+                return unparse_search_terms(suggestion);
+            });
     };
 }
 
@@ -658,7 +662,10 @@ function default_line(terms: readonly NarrowCanonicalTerm[]): string[] {
 }
 
 // The current view, to search within it, for an empty search bar.
-function current_narrow_lines(narrow: Narrow | undefined, current_user_id: number): string[][] {
+export function current_narrow_lines(
+    narrow: Narrow | undefined,
+    current_user_id: number,
+): string[][] {
     if (narrow === undefined) {
         return [];
     }
@@ -692,6 +699,8 @@ export type SearchSuggestionOptions = {
     get_recency: () => Recency;
     // Asks for a channel's topics, once, to suggest them.
     load_channel_topics: (channel_id: number) => void;
+    // How many to suggest; as many as the web app unless given.
+    limit?: number;
 };
 
 // The suggestion lines found so far, each a list of search strings,
@@ -726,10 +735,8 @@ function make_lines(): Lines {
     return {result, push, attach_many};
 }
 
-function lines_result(lines: Lines): string[] {
-    return lines.result
-        .slice(0, MAX_ITEMS)
-        .map((line) => line.filter((part) => part !== "").join(" "));
+function lines_result(lines: Lines, limit: number): string[] {
+    return lines.result.slice(0, limit).map((line) => line.filter((part) => part !== "").join(" "));
 }
 
 // Suggestions about the user's own messages, which spectators have
@@ -866,7 +873,7 @@ function multi_word_suggestions(
     options: SearchSuggestionOptions,
     text_terms: SearchTermSuggestion[],
 ): string[] {
-    const {context} = options;
+    const {context, limit = MAX_ITEMS} = options;
     const last = text_terms.at(-1)!;
     const prev = text_terms.at(-2)!;
     const terms_before_prev = [
@@ -923,16 +930,16 @@ function multi_word_suggestions(
     // Then the rest, such as the channel's topics, for the operand
     // before the space and a text search.
     for (const filterer of build_filterers(options, last)) {
-        if (lines.result.length < MAX_ITEMS) {
+        if (lines.result.length < limit) {
             lines.attach_many(filterer(last, terms_with_prev), base_with_prev);
         }
     }
-    return lines_result(lines);
+    return lines_result(lines, limit);
 }
 
 // The search strings to suggest, best first.
 export function get_search_suggestions(options: SearchSuggestionOptions): string[] {
-    const {state, context} = options;
+    const {state, context, limit = MAX_ITEMS} = options;
     const text_terms = parse_search_string(options.text);
     const last_text_term = text_terms.at(-1);
     const previous_text_term = text_terms.at(-2);
@@ -999,10 +1006,10 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
     }
 
     for (const filterer of build_filterers(options, last)) {
-        if (lines.result.length >= MAX_ITEMS) {
+        if (lines.result.length >= limit) {
             break;
         }
         lines.attach_many(filterer(last, base_terms), base);
     }
-    return lines_result(lines);
+    return lines_result(lines, limit);
 }

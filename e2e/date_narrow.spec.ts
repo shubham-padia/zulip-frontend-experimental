@@ -97,7 +97,7 @@ test("the search bar suggests dates", async ({page}) => {
     });
     await page.goto("/#feed");
     const search = page.getByRole("combobox", {name: "Search"});
-    await search.click();
+    await page.getByRole("banner").getByRole("button", {name: "Search", exact: true}).click();
     await search.fill("date:yes");
     const options = page.getByRole("listbox", {name: "Search suggestions"}).getByRole("option");
     // As in the web app, the pill names a default date.
