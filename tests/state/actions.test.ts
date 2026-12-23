@@ -1030,7 +1030,7 @@ describe("load_older", () => {
     });
 });
 
-describe("changes missed while not subscribed to the channel", () => {
+describe("changes that came without an event", () => {
     const lunch = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
     const dinner = {kind: "topic", channel_id: 9, topic: "dinner"} as const;
 
@@ -1055,9 +1055,10 @@ describe("changes missed while not subscribed to the channel", () => {
     }
 
     it.each([
-        ["while still not subscribed", false],
-        ["once subscribed again", true],
-    ])("shows them %s", async (_name, subscribes_again) => {
+        ["while still not subscribed", [false]],
+        ["once subscribed again", [false, true]],
+        ["to a spectator, who gets no events", []],
+    ])("shows them %s", async (_name, subscription_changes) => {
         const replies = [
             response({subject: "lunch"}),
             response({subject: "dinner", content: "<p>new</p>"}),
@@ -1073,15 +1074,14 @@ describe("changes missed while not subscribed to the channel", () => {
                 return Response.json(body, {status});
             }),
         );
-        const app = setup();
+        const app = setup(make_app_state({is_spectator: subscription_changes.length === 0}));
         const {state, actions} = app;
         await actions.load_narrow(lunch);
         // Marked as unread here a moment ago, which the server does
         // not know yet.
         add_unread(state, 30, {stream_id: 9, topic: "lunch"});
-        set_subscribed(app, false);
-        if (subscribes_again) {
-            set_subscribed(app, true);
+        for (const is_subscribed of subscription_changes) {
+            set_subscribed(app, is_subscribed);
         }
         await actions.load_narrow(dinner);
         expect(state.messages[30]).toMatchObject({
