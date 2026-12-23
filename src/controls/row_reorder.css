@@ -19,7 +19,7 @@
 }
 
 .row-move-handle:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: var(--focus-ring-outline);
     /* Inside, as a list that scrolls would cut it off. */
     outline-offset: -2px;
 }
