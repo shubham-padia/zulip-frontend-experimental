@@ -9,8 +9,11 @@ test.describe("tooltips", () => {
         const toggle = navbar.getByRole("button", {name: "Channels and topics"});
         await expect(toggle).toBeVisible();
 
-        // No control leans on the browser's own title tooltip.
-        await expect(page.locator("button[title], a[title]")).toHaveCount(0);
+        // No control leans on the browser's own title tooltip. The
+        // server gives one to links in messages, which other tests send.
+        await expect(page.locator(":is(button, a)[title]:not(.rendered-markdown *)")).toHaveCount(
+            0,
+        );
 
         await toggle.hover();
         const tooltip = page.getByRole("tooltip");
