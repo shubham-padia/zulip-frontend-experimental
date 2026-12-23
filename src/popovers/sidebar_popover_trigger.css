@@ -14,11 +14,8 @@
     place-items: center;
     box-sizing: border-box;
     width: calc(var(--scaled-px) * 24);
-    /* The left sidebar's row's height. */
-    height: calc(
-        2 * var(--left-sidebar-row-padding-block, 4px) + 1em *
-            var(--base-line-height-unitless)
-    );
+    /* Of a row's first line. */
+    height: var(--left-sidebar-row-height, 100%);
     padding: 0;
     font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);

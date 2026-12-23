@@ -86,6 +86,24 @@
     fill: hsl(33deg 100% 18%);
 }
 
+/* On the frame, only channels have a color. The other icons are quiet,
+   so that names stand out from them. */
+.frame-colors .solid-icon:not(.icon-shade-own) {
+    --icon-sign: var(--color-icon-behind, var(--color-background-frame));
+
+    :is(.icon-gradient-start, .icon-gradient-end) {
+        stop-color: currentcolor;
+    }
+
+    [fill="white"] {
+        fill: var(--icon-sign);
+    }
+
+    [stroke="white"] {
+        stroke: var(--icon-sign);
+    }
+}
+
 /* High contrast themes: the text's color, with the sign on it in the
    color behind the icon. */
 @media (forced-colors: active) {
