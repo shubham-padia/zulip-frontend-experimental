@@ -116,8 +116,12 @@
         display: block;
         max-width: fit-content;
         overflow-x: auto;
-        margin: 0 0 var(--markdown-interelement-space-px);
+        margin: var(--markdown-interelement-space-px) 0
+            var(--markdown-interelement-doubled-space-px);
+        border: 1px solid var(--color-border-rendered-markdown-table);
+        border-radius: 10px;
         border-collapse: collapse;
+        scrollbar-width: thin;
     }
 
     & thead {
@@ -126,10 +130,19 @@
 
     & th,
     & td {
-        border: 1px solid var(--color-border-rendered-markdown-table);
-        padding: 4px;
+        padding: 6px 12px;
         text-align: start;
         vertical-align: top;
+    }
+
+    & th {
+        font-size: 0.93em;
+        font-weight: 600;
+        color: var(--color-text-muted);
+    }
+
+    & td {
+        border-top: 1px solid var(--color-line);
     }
 
     /* Mentions; Frosted item 9. */
@@ -580,16 +593,19 @@
 
         .spoiler-arrow {
             display: block;
-            width: 0.5em;
-            height: 0.5em;
-            border-inline-end: 2px solid currentcolor;
-            border-bottom: 2px solid currentcolor;
-            transform: rotate(45deg);
+            flex: none;
+            width: 0.4em;
+            height: 0.4em;
+            margin-inline-end: 4px;
+            color: var(--color-text-muted);
+            border-inline-end: 1.5px solid currentcolor;
+            border-bottom: 1.5px solid currentcolor;
+            transform: translateY(-25%) rotate(45deg);
             transition: transform 0.2s ease;
         }
 
         .spoiler-header[aria-expanded="true"] .spoiler-arrow {
-            transform: rotate(225deg);
+            transform: translateY(25%) rotate(225deg);
         }
     }
 
