@@ -48,6 +48,7 @@ import type {ViewKind} from "../views/view_title.tsx";
 import {view_document_title, view_name} from "../views/view_title.tsx";
 
 import {create_app_sidebars} from "./app_sidebars.ts";
+import {ConversationPane} from "./conversation_pane.tsx";
 import {use_unread_favicon} from "./favicon.ts";
 import {create_has_room} from "./has_room.ts";
 import {user_font_size_px} from "./information_density.ts";
@@ -189,6 +190,10 @@ export function AppLayout(): JSX.Element {
     const previous_narrow = createMemo(
         (previous?: Narrow): Narrow | undefined => narrow() ?? previous,
     );
+    const conversation_name = createMemo((): string | undefined => {
+        const current = narrow();
+        return current === undefined ? undefined : narrow_name(current, state);
+    });
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
@@ -464,14 +469,9 @@ export function AppLayout(): JSX.Element {
                                 />
                             </Show>
                             <Show when={opens_beside() || narrow() !== undefined}>
-                                <div
-                                    class="message-sheet"
-                                    role={opens_beside() ? "region" : undefined}
-                                    aria-label={
-                                        opens_beside()
-                                            ? $t({defaultMessage: "Conversation"})
-                                            : undefined
-                                    }
+                                <ConversationPane
+                                    beside_inbox={opens_beside()}
+                                    name={conversation_name()}
                                 >
                                     <Show when={narrow()} fallback={<NoConversationOpen />}>
                                         {(current_narrow) => (
@@ -492,7 +492,7 @@ export function AppLayout(): JSX.Element {
                                             </>
                                         )}
                                     </Show>
-                                </div>
+                                </ConversationPane>
                             </Show>
                             {/* One box for every view, so that going to
                                 another view keeps the focus in an open

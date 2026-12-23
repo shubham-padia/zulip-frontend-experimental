@@ -89,9 +89,9 @@ export function InboxPage(props: {
             return;
         }
         event.preventDefault();
-        open_beside_inbox(link.hash);
         // The keys are the conversation's now.
         link.blur();
+        open_beside_inbox(link.hash);
     }
 
     // The keys that go through unread conversations may open one whose

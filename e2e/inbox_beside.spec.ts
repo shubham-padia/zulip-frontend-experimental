@@ -14,7 +14,8 @@ test("Inbox opens conversations beside its list", async ({page, me, othello}) =>
     );
     await page.goto("/#inbox");
     const list = page.getByRole("region", {name: "Inbox"});
-    const conversation = page.getByRole("region", {name: "Conversation"});
+    // Named after the conversation that is open, if any.
+    const conversation = page.getByRole("region", {name: /^(Conversation$|#)/});
     await expect(conversation).toContainText("No conversation open");
     await list.getByRole("textbox", {name: "Filter"}).fill(first);
     const rows = list.locator(".inbox-row");
