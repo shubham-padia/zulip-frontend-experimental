@@ -65,13 +65,10 @@ import {
     stream_notification_settings,
 } from "../user_settings_fields.ts";
 
+import {use_realm_setting} from "./realm_section_shared.tsx";
+
 const MOBILE_HELP_URL =
     "/help/mobile-notifications#enabling-push-notifications-for-self-hosted-servers";
-
-function use_realm_flag(name: string): () => boolean {
-    const {state} = use_app();
-    return () => read_setting(state.settings_data, name, z.boolean()) === true;
-}
 
 export function NotificationsForm(props: {source: SettingsSource}): JSX.Element {
     return (
@@ -124,7 +121,7 @@ function column_label(column: NotificationColumn): string {
 
 function NotificationTriggersSubsection(props: {source: SettingsSource}): JSX.Element {
     const binding = create_settings_binding(props.source, "triggers");
-    const push_enabled = use_realm_flag("realm_push_notifications_enabled");
+    const push_enabled = use_realm_setting("realm_push_notifications_enabled", z.boolean(), false);
     const confirmation = create_confirmation();
     const id = createUniqueId();
     const column_id = (column: NotificationColumn): string => `${id}-${column}`;
@@ -384,7 +381,7 @@ function ChannelNotificationRows(props: {
     column_id: (column: NotificationColumn) => string;
 }): JSX.Element {
     const {state, account} = use_app();
-    const push_enabled = use_realm_flag("realm_push_notifications_enabled");
+    const push_enabled = use_realm_setting("realm_push_notifications_enabled", z.boolean(), false);
     const user_setting = (name: string): boolean => props.binding.value(name, z.boolean(), false);
     const overrides = createMemo(() => channel_notification_overrides(state.settings_data));
     const channels = createMemo(() =>
@@ -791,7 +788,7 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
 
 function MobileNotificationsSubsection(props: {source: SettingsSource}): JSX.Element {
     const binding = create_settings_binding(props.source, "mobile_notifications");
-    const push_enabled = use_realm_flag("realm_push_notifications_enabled");
+    const push_enabled = use_realm_setting("realm_push_notifications_enabled", z.boolean(), false);
     return (
         <SettingsSubsection
             title={$t({defaultMessage: "Mobile message notifications"})}
@@ -892,7 +889,11 @@ function EmailBatchingField(props: {binding: SettingsBinding}): JSX.Element {
 
 function EmailNotificationsSubsection(props: {source: SettingsSource}): JSX.Element {
     const binding = create_settings_binding(props.source, "email_notifications");
-    const content_allowed = use_realm_flag("realm_message_content_allowed_in_email_notifications");
+    const content_allowed = use_realm_setting(
+        "realm_message_content_allowed_in_email_notifications",
+        z.boolean(),
+        false,
+    );
     return (
         <SettingsSubsection
             title={$t({defaultMessage: "Email message notifications"})}
@@ -928,7 +929,7 @@ function EmailNotificationsSubsection(props: {source: SettingsSource}): JSX.Elem
 function OtherEmailsSubsection(props: {source: SettingsSource}): JSX.Element {
     const {state} = use_app();
     const binding = create_settings_binding(props.source, "other_emails");
-    const digest_enabled = use_realm_flag("realm_digest_emails_enabled");
+    const digest_enabled = use_realm_setting("realm_digest_emails_enabled", z.boolean(), false);
     // The newsletter is Zulip Cloud's, and needs an email address:
     // an owner of a demo organization may have none yet.
     const show_marketing = (): boolean =>
