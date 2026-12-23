@@ -45,6 +45,15 @@
     max-width: none;
     padding-block-start: 8px;
 
+    /* As far from the sheet's top as Recent's filters. */
+    @media (width < 768px) {
+        padding-block-start: 12px;
+
+        .view-tools {
+            margin-bottom: 8px;
+        }
+    }
+
     /* Rows go from edge to edge of the sheet. */
     > :is(.inbox-group, .inbox-folder, .inbox-channel-topic-list) {
         margin-inline: calc(-1 * var(--view-page-padding-inline));

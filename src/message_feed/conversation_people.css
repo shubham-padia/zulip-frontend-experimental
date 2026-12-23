@@ -20,6 +20,28 @@
 .conversation-people-pictures {
     display: flex;
     flex: none;
+    margin: 0;
+    padding: 4px;
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+
+    &:is(button) {
+        cursor: pointer;
+
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
+
+        &:active {
+            background-color: var(--color-background-quiet-pressed);
+        }
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: -1px;
+        }
+    }
 }
 
 .conversation-people-picture {
@@ -36,21 +58,21 @@
 
 /* The person of a direct message conversation, or the first two of a
    group's, one behind the other. */
-.conversation-picture {
+.conversation-title-picture {
     position: relative;
     flex: none;
     width: var(--avatar-size);
     height: var(--avatar-size);
 }
 
-.conversation-picture-image {
+.conversation-title-picture-image {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
     border-radius: var(--border-radius-avatar);
 
-    .conversation-picture-group > & {
+    .conversation-title-picture-group > & {
         position: absolute;
         width: calc(var(--scaled-px) * 25);
         height: calc(var(--scaled-px) * 25);
