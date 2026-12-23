@@ -28,7 +28,7 @@ export function BoundCheckbox(props: {
             checked={props.binding.value(props.name, z.boolean(), false)}
             disabled={props.binding.read_only() || props.disabled === true}
             disabled_reason={props.disabled === true ? props.disabled_reason : undefined}
-            {...(props.help_url !== undefined && {help_url: props.help_url})}
+            help_url={props.help_url}
             label_extra={
                 props.reset === false ? undefined : props.binding.reset_button([props.name])
             }
@@ -66,7 +66,7 @@ export function BoundSelect(props: {
         <SettingsField
             label={props.label}
             for_id={id}
-            {...(props.help_url !== undefined && {help_url: props.help_url})}
+            help_url={props.help_url}
             {...(props.class !== undefined && {class: props.class})}
             label_extra={
                 props.reset === false ? undefined : props.binding.reset_button([props.name])

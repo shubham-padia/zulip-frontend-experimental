@@ -10,7 +10,12 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createUniqueId} from "solid-js";
 
 import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
-import {SettingsSelect, SettingsTextInput, SettingsTextarea} from "../settings_controls.tsx";
+import {
+    SettingsField,
+    SettingsSelect,
+    SettingsTextInput,
+    SettingsTextarea,
+} from "../settings_controls.tsx";
 
 import type {ProfileField} from "./profile_field_data.ts";
 import {
@@ -31,20 +36,19 @@ export function ProfileFieldInput(props: {
 }): JSX.Element {
     const id = createUniqueId();
     return (
-        <div class="settings-field profile-field-input">
-            <div class="settings-field-label-row">
-                <label class="settings-field-label" for={id}>
-                    {props.field.name}
-                </label>
+        <SettingsField
+            class="profile-field-input"
+            label={props.field.name}
+            for_id={id}
+            label_extra={
                 <Show when={props.field.required && props.value === ""}>
                     <span class="profile-field-required-mark" aria-hidden="true">
                         *
                     </span>
                 </Show>
-            </div>
-            <Show when={props.field.hint}>
-                <p class="settings-field-description">{props.field.hint}</p>
-            </Show>
+            }
+            description={props.field.hint}
+        >
             <Switch
                 fallback={
                     <SettingsTextInput
@@ -114,6 +118,6 @@ export function ProfileFieldInput(props: {
                     />
                 </Match>
             </Switch>
-        </div>
+        </SettingsField>
     );
 }

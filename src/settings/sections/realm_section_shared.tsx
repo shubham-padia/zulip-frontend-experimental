@@ -9,7 +9,6 @@ import {For, Show, createMemo, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import type {Params} from "../../api/client.ts";
-import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
@@ -131,7 +130,7 @@ export function use_realm_setting<T>(key: string, schema: z.ZodMiniType<T>, fall
 // PATCH /realm.
 export function RealmSubsection(props: {
     title: string;
-    help_url?: string;
+    help_url?: string | undefined;
     can_edit: boolean;
     pending: PendingChanges;
     build_request: () => Params;
@@ -144,7 +143,7 @@ export function RealmSubsection(props: {
     return (
         <SettingsSubsection
             title={props.title}
-            {...(props.help_url !== undefined && {help_url: props.help_url})}
+            help_url={props.help_url}
             status={
                 <Show when={props.can_edit}>
                     <SaveDiscardButtons
@@ -194,17 +193,13 @@ export function OwnerOnlyBanner(): JSX.Element {
 export function NumberSelect(props: {
     id: string;
     label: string;
-    help_url?: string;
+    help_url?: string | undefined;
     field: RealmField<number>;
     options: readonly {value: string; label: string}[];
     disabled: boolean;
 }): JSX.Element {
     return (
-        <SettingsField
-            label={props.label}
-            for_id={props.id}
-            {...(props.help_url !== undefined && {help_url: props.help_url})}
-        >
+        <SettingsField label={props.label} for_id={props.id} help_url={props.help_url}>
             <SettingsSelect
                 id={props.id}
                 value={String(props.field.value())}
@@ -237,13 +232,12 @@ export function GroupSettingField(props: {
     return (
         <Show when={config()}>
             {(setting_config) => (
-                <div class="settings-field realm-group-setting">
-                    <div class="settings-field-label-row">
-                        <label class="settings-field-label" for={id}>
-                            {props.label}
-                        </label>
-                        <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
-                    </div>
+                <SettingsField
+                    class="realm-group-setting"
+                    label={props.label}
+                    for_id={id}
+                    help_url={props.help_url}
+                >
                     <GroupSettingPicker
                         id={id}
                         label={props.label_text}
@@ -258,7 +252,7 @@ export function GroupSettingField(props: {
                             on_text_change: props.on_text_change,
                         })}
                     />
-                </div>
+                </SettingsField>
             )}
         </Show>
     );
@@ -277,19 +271,13 @@ export function TimeLimitField(props: {
     // "minutes".
     custom_label: string;
     custom_unit?: string;
-    help_url?: string;
+    help_url?: string | undefined;
     disabled?: boolean;
 }): JSX.Element {
     const id = createUniqueId();
     const custom_id = createUniqueId();
     return (
-        <div class="settings-field">
-            <div class="settings-field-label-row">
-                <label class="settings-field-label" for={id}>
-                    {props.label}
-                </label>
-                <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
-            </div>
+        <SettingsField label={props.label} for_id={id} help_url={props.help_url}>
             <SettingsSelect
                 id={id}
                 value={props.input.choice}
@@ -318,7 +306,7 @@ export function TimeLimitField(props: {
                     </Show>
                 </div>
             </Show>
-        </div>
+        </SettingsField>
     );
 }
 

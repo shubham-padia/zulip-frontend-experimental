@@ -1,15 +1,14 @@
 // A group setting among a channel's permissions.
 
 import type {JSX} from "@solidjs/web";
-import {Show} from "solid-js";
 
 import {group_setting_value_schema} from "../api/register.ts";
-import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
 import type {PickerTexts} from "../settings/controls/picker_texts.ts";
 import type {PendingChanges} from "../settings/pending_changes.tsx";
 import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
+import {SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo, GroupSettingValue} from "../state/types.ts";
 
@@ -45,13 +44,12 @@ export function ChannelGroupField(props: {
         !can_change_permissions_requiring_metadata_access(state, props.channel);
     const id = (): string => `id_${props.name}`;
     return (
-        <div class="settings-field" data-tooltip={disabled() ? props.disabled_reason : undefined}>
-            <div class="settings-field-label-row">
-                <label class="settings-field-label" for={id()}>
-                    {props.rich_label ?? props.label}
-                </label>
-                <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
-            </div>
+        <SettingsField
+            label={props.rich_label ?? props.label}
+            for_id={id()}
+            help_url={props.help_url}
+            tooltip={disabled() ? props.disabled_reason : undefined}
+        >
             <GroupSettingPicker
                 id={id()}
                 label={props.label}
@@ -68,6 +66,6 @@ export function ChannelGroupField(props: {
                 }}
                 on_text_change={props.texts.on_text_change(props.name)}
             />
-        </div>
+        </SettingsField>
     );
 }
