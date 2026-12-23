@@ -65,7 +65,7 @@
 
     & hr {
         border: 0;
-        border-top: 1px solid var(--color-border-rendered-markdown-table);
+        border-top: 1px solid var(--color-line-strong);
         margin: var(--markdown-interelement-doubled-space-px) 0;
     }
 
@@ -114,8 +114,8 @@
         overflow-x: auto;
         margin: var(--markdown-interelement-space-px) 0
             var(--markdown-interelement-doubled-space-px);
-        border: 1px solid var(--color-border-rendered-markdown-table);
-        border-radius: 10px;
+        border: 1px solid var(--color-border-content-card);
+        border-radius: var(--border-radius-content-card);
         border-collapse: collapse;
         scrollbar-width: thin;
     }
@@ -582,10 +582,12 @@
     }
 
     .spoiler-block {
-        border: 1px solid var(--color-border-spoiler);
+        max-width: var(--content-card-max-width);
+        box-sizing: border-box;
+        border: 1px solid var(--color-border-content-card);
         padding-block: 2px;
         padding-inline: 10px 8px;
-        border-radius: 10px;
+        border-radius: var(--border-radius-content-card);
 
         .spoiler-header {
             display: flex;
@@ -617,7 +619,7 @@
             display: none;
             overflow: hidden;
             padding: 5px;
-            border-top: 1px solid var(--color-border-spoiler);
+            border-top: 1px solid var(--color-border-content-card);
 
             &.spoiler-content-open,
             &.spoiler-content-closing {
