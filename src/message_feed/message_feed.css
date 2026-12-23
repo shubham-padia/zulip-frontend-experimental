@@ -78,11 +78,7 @@
 }
 
 .recipient-block-messages {
-    padding: 4px 0 10px;
-
-    .recipient-block-continued > & {
-        padding-top: 0;
-    }
+    padding-bottom: 10px;
 
     .recipient-block-continues > & {
         padding-bottom: 0;
