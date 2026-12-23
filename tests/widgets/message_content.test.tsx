@@ -154,6 +154,7 @@ it("adds poll options, but not duplicates", () => {
     type_into(input, "Curry");
     press(input, "Escape");
     expect(app.container.querySelector(".poll-new-option")).toBeNull();
+    expect(document.activeElement).toBe(app.container.querySelector(".poll-start-adding"));
     expect(sent_events(app)).toHaveLength(1);
     app.dispose();
 });
