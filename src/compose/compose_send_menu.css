@@ -1,43 +1,74 @@
-.compose-send-menu {
-    position: relative;
-    display: flex;
-    order: 1;
-    flex: none;
-    min-width: 0;
-    margin-inline-start: auto;
-}
-
+/* Text, since the menu that changes it is Send's arrow. A phone has no
+   such keys, and a narrow box no room for it. */
 .compose-send-hint {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    height: calc(var(--scaled-px) * 28);
-    margin: 0;
-    padding: 0 6px;
-    font: inherit;
+    order: 1;
+    margin-inline-end: 8px;
     font-size: calc(var(--scaled-px) * 12);
     white-space: nowrap;
     color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 7px;
-    cursor: pointer;
 
-    &:hover,
-    &[aria-expanded="true"] {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
+    @media (hover: none) {
+        display: none;
     }
 
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
+    @container message-box (width < 36em) {
+        display: none;
     }
 }
 
-.compose-send-hint-icon {
+.compose-send-menu {
+    position: relative;
+    display: flex;
+    order: 4;
     flex: none;
-    width: calc(var(--scaled-px) * 12);
-    height: calc(var(--scaled-px) * 12);
+}
+
+/* Joined to the Send button. */
+.compose-send-options {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 32);
+    margin: 0;
+    margin-inline-start: 1px;
+    padding: 0;
+    color: var(--color-on-action);
+    background-color: var(--color-action);
+    border: 0;
+    border-start-end-radius: 8px;
+    border-end-end-radius: 8px;
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background-color: var(--color-action-hover);
+    }
+
+    &:active {
+        background-color: var(--color-action-pressed);
+    }
+
+    /* As Send, while there is nothing to send. */
+    .compose-box:has(.compose-textarea:placeholder-shown) & {
+        color: var(--color-text-muted);
+        background-color: transparent;
+
+        &:hover,
+        &[aria-expanded="true"] {
+            background-color: var(--color-background-quiet-hover);
+        }
+
+        &:active {
+            background-color: var(--color-background-quiet-pressed);
+        }
+    }
+}
+
+.compose-send-options-icon {
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .compose-send-menu-list {

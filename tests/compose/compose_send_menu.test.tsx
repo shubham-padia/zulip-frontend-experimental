@@ -40,7 +40,7 @@ function mount(options: {enter_sends: boolean; is_mac?: boolean}): {
     return {
         container,
         changes,
-        button: container.querySelector<HTMLButtonElement>(".compose-send-hint")!,
+        button: container.querySelector<HTMLButtonElement>(".compose-send-options")!,
         items: () => [...container.querySelectorAll<HTMLElement>('[role="menuitemradio"]')],
     };
 }
@@ -57,15 +57,20 @@ function click(element: HTMLElement): void {
     flush();
 }
 
+function hint(): string | null | undefined {
+    return document.querySelector(".compose-send-hint")?.textContent;
+}
+
 describe("EnterSendsMenu", () => {
     it("names the key that sends", () => {
-        expect(mount({enter_sends: true}).button.textContent).toBe("Press Enter to send");
+        mount({enter_sends: true});
+        expect(hint()).toBe("Press Enter to send");
         cleanup?.();
-        expect(mount({enter_sends: false}).button.textContent).toBe("Press Ctrl+Enter to send");
+        mount({enter_sends: false});
+        expect(hint()).toBe("Press Ctrl+Enter to send");
         cleanup?.();
-        expect(mount({enter_sends: false, is_mac: true}).button.textContent).toBe(
-            "Press Cmd+Enter to send",
-        );
+        mount({enter_sends: false, is_mac: true});
+        expect(hint()).toBe("Press Cmd+Enter to send");
     });
 
     it("switches the setting from its menu", () => {
@@ -81,7 +86,7 @@ describe("EnterSendsMenu", () => {
         click(items()[0]!);
         expect(changes).toEqual([true]);
         expect(items()).toEqual([]);
-        expect(button.textContent).toBe("Press Enter to send");
+        expect(hint()).toBe("Press Enter to send");
     });
 
     it("works from the keyboard", () => {
@@ -190,7 +195,7 @@ describe("EnterSendsMenu's schedule items", () => {
         flush();
         return {
             container,
-            button: container.querySelector<HTMLButtonElement>(".compose-send-hint")!,
+            button: container.querySelector<HTMLButtonElement>(".compose-send-options")!,
             choices,
             menu_items: () => [
                 ...container.querySelectorAll<HTMLElement>(
@@ -350,7 +355,7 @@ it("leads to the drafts when the compose box has no room for the link", () => {
         container,
     );
     flush();
-    const button = container.querySelector<HTMLButtonElement>(".compose-send-hint")!;
+    const button = container.querySelector<HTMLButtonElement>(".compose-send-options")!;
     const link = (): HTMLAnchorElement | null => container.querySelector('a[href="#drafts"]');
     click(button);
     expect(link()).toBeNull();

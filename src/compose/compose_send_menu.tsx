@@ -1,5 +1,5 @@
-// The hint beside the Send button for the key that sends, with a
-// menu to switch the enter_sends setting and to schedule the
+// The hint beside the Send button for the key that sends, and the arrow
+// joined to that button, with a menu to switch the enter_sends setting and to schedule the
 // message, as in zulip/zulip's send_later_popover.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
@@ -159,119 +159,124 @@ export function EnterSendsMenu(props: {
     });
 
     return (
-        <div
-            ref={(element) => {
-                root = element;
-            }}
-            class="compose-send-menu"
-        >
-            <button
+        <>
+            <span class="compose-send-hint">
+                {$t(
+                    {defaultMessage: "Press {shortcut} to send"},
+                    {shortcut: props.enter_sends ? "Enter" : modifier_enter(props.is_mac)},
+                )}
+            </span>
+            <div
                 ref={(element) => {
-                    button = element;
+                    root = element;
                 }}
-                type="button"
-                class="compose-send-hint"
-                aria-haspopup="menu"
-                aria-expanded={open() ? "true" : "false"}
-                aria-controls={open() ? menu_id : undefined}
-                data-tooltip={$t({defaultMessage: "Send options"})}
-                onClick={() => {
-                    if (open()) {
-                        close_menu(false);
-                    } else {
-                        open_menu();
-                    }
-                }}
+                class="compose-send-menu"
             >
-                <span class="visually-hidden-narrow">
-                    {$t(
-                        {defaultMessage: "Press {shortcut} to send"},
-                        {shortcut: props.enter_sends ? "Enter" : modifier_enter(props.is_mac)},
-                    )}
-                </span>
-                <ChevronDownIcon class="compose-send-hint-icon" />
-            </button>
-            <Show when={open()}>
-                <div
+                <button
                     ref={(element) => {
-                        menu = element;
+                        button = element;
                     }}
-                    id={menu_id}
-                    class="compose-send-menu-list"
-                    role="menu"
-                    aria-label={
-                        page() === "main"
-                            ? $t({defaultMessage: "Send options"})
-                            : $t({defaultMessage: "Schedule message"})
-                    }
-                    onKeyDown={(event) => {
-                        const index = items().findIndex((item) => item === document.activeElement);
-                        // The custom time's fields take their own keys.
-                        if (page() === "custom_time" && event.key !== "Escape") {
-                            return;
+                    type="button"
+                    class="compose-send-options"
+                    aria-label={$t({defaultMessage: "Send options"})}
+                    aria-haspopup="menu"
+                    aria-expanded={open() ? "true" : "false"}
+                    aria-controls={open() ? menu_id : undefined}
+                    data-tooltip={$t({defaultMessage: "Send options"})}
+                    onClick={() => {
+                        if (open()) {
+                            close_menu(false);
+                        } else {
+                            open_menu();
                         }
-                        switch (event.key) {
-                            case "ArrowDown":
-                                focus_item(index + 1);
-                                break;
-                            case "ArrowUp":
-                                focus_item(index - 1);
-                                break;
-                            case "Escape":
-                                // Only the menu closes, not the compose box.
-                                event.stopPropagation();
-                                close_menu(true);
-                                break;
-                            case "Tab":
-                                close_menu(false);
-                                return;
-                            default:
-                                return;
-                        }
-                        event.preventDefault();
                     }}
                 >
-                    <Switch>
-                        <Match when={page() === "main"}>
-                            <SendMenuMainPage
-                                enter_sends={props.enter_sends}
-                                is_mac={props.is_mac}
-                                on_choose_enter_sends={choose}
-                                schedule={props.schedule}
-                                on_choose_time={choose_time}
-                                on_schedule_for={schedule_for}
-                                on_new_message={
-                                    props.on_new_message === undefined
-                                        ? undefined
-                                        : start_new_message
-                                }
-                                draft_count={props.draft_count}
-                                on_follow_link={() => {
-                                    set_open(false);
-                                }}
-                            />
-                        </Match>
-                        <Match when={page() === "schedule"}>
-                            <ScheduleOptions
-                                options={send_later_times()}
-                                on_choose={schedule_choice}
-                                on_custom_time={() => {
-                                    show_page("custom_time");
-                                }}
-                            />
-                        </Match>
-                        <Match when={page() === "custom_time"}>
-                            <CustomTimeForm
-                                now={now()}
-                                on_choose={schedule_choice}
-                                input_ref={(element) => {
-                                    custom_time_input = element;
-                                }}
-                            />
-                        </Match>
-                    </Switch>
-                </div>
-            </Show>
-        </div>
+                    <ChevronDownIcon class="compose-send-options-icon" />
+                </button>
+                <Show when={open()}>
+                    <div
+                        ref={(element) => {
+                            menu = element;
+                        }}
+                        id={menu_id}
+                        class="compose-send-menu-list"
+                        role="menu"
+                        aria-label={
+                            page() === "main"
+                                ? $t({defaultMessage: "Send options"})
+                                : $t({defaultMessage: "Schedule message"})
+                        }
+                        onKeyDown={(event) => {
+                            const index = items().findIndex(
+                                (item) => item === document.activeElement,
+                            );
+                            // The custom time's fields take their own keys.
+                            if (page() === "custom_time" && event.key !== "Escape") {
+                                return;
+                            }
+                            switch (event.key) {
+                                case "ArrowDown":
+                                    focus_item(index + 1);
+                                    break;
+                                case "ArrowUp":
+                                    focus_item(index - 1);
+                                    break;
+                                case "Escape":
+                                    // Only the menu closes, not the compose box.
+                                    event.stopPropagation();
+                                    close_menu(true);
+                                    break;
+                                case "Tab":
+                                    close_menu(false);
+                                    return;
+                                default:
+                                    return;
+                            }
+                            event.preventDefault();
+                        }}
+                    >
+                        <Switch>
+                            <Match when={page() === "main"}>
+                                <SendMenuMainPage
+                                    enter_sends={props.enter_sends}
+                                    is_mac={props.is_mac}
+                                    on_choose_enter_sends={choose}
+                                    schedule={props.schedule}
+                                    on_choose_time={choose_time}
+                                    on_schedule_for={schedule_for}
+                                    on_new_message={
+                                        props.on_new_message === undefined
+                                            ? undefined
+                                            : start_new_message
+                                    }
+                                    draft_count={props.draft_count}
+                                    on_follow_link={() => {
+                                        set_open(false);
+                                    }}
+                                />
+                            </Match>
+                            <Match when={page() === "schedule"}>
+                                <ScheduleOptions
+                                    options={send_later_times()}
+                                    on_choose={schedule_choice}
+                                    on_custom_time={() => {
+                                        show_page("custom_time");
+                                    }}
+                                />
+                            </Match>
+                            <Match when={page() === "custom_time"}>
+                                <CustomTimeForm
+                                    now={now()}
+                                    on_choose={schedule_choice}
+                                    input_ref={(element) => {
+                                        custom_time_input = element;
+                                    }}
+                                />
+                            </Match>
+                        </Switch>
+                    </div>
+                </Show>
+            </div>
+        </>
     );
 }
