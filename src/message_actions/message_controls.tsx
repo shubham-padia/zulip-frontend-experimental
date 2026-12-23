@@ -43,6 +43,15 @@ export function first_control(
     return can_move_message(state, message) ? "move" : undefined;
 }
 
+// Whether the feed is too narrow for the first control, which its
+// style sheet hides then.
+export function hides_first_control(): boolean {
+    return (
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(width < 576px) or ((width >= 768px) and (width < 849px))").matches
+    );
+}
+
 // A control's tooltip: what it does, then its keys.
 function ControlTooltip(props: {
     tooltip: ReturnType<typeof create_tooltip>;

@@ -10,6 +10,7 @@ import {open_next_feed_at, take_opening_place} from "../../src/message_feed/open
 import {notify_messages_moved} from "../../src/state/message_moves.ts";
 import {press_esc_in_dialog} from "../fixtures/dialog.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
+import {stub_media_queries} from "../fixtures/media_query.ts";
 import {
     clean_up_feed_environment,
     control,
@@ -210,6 +211,23 @@ describe("message actions menu", () => {
             "Copy link to message",
         ]);
         app.dispose();
+    });
+
+    it("offers a reaction for others' messages where the pill has no room for it", async () => {
+        for (const [width, offers_reaction] of [
+            [375, true],
+            [700, false],
+            [800, true],
+            [1024, false],
+        ] as const) {
+            stub_media_queries(width);
+            const app = await render_feed();
+            control(app, 1, "menu").click();
+            await settle();
+            expect(menu_labels().includes("Add emoji reaction")).toBe(offers_reaction);
+            app.dispose();
+        }
+        vi.unstubAllGlobals();
     });
 
     it("opens the edit history of an edited or moved message", async () => {
