@@ -55,8 +55,21 @@
 
     .mark-read-banner .action-button-small {
         height: calc(var(--scaled-px) * 20);
+        margin-inline-start: 12px;
         padding-inline: 8px;
         font-size: inherit;
+    }
+
+    /* As much room as a finger needs, over what is around them. */
+    .mark-read-banner-text a,
+    .mark-read-banner .action-button-small {
+        position: relative;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -12px -2px;
+        }
     }
 
     .mark-read-banner-dismiss {

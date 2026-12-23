@@ -102,7 +102,7 @@
     &::after {
         content: "";
         position: absolute;
-        inset: -4px;
+        inset: -7px;
     }
 
     .scroll-to-bottom-button-icon {
