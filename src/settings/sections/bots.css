@@ -1,12 +1,3 @@
-.bots-section {
-    display: flex;
-    flex-direction: column;
-}
-
-.bots-section > .settings-banner {
-    margin-bottom: 12px;
-}
-
 /* The bots tables of the personal and organization settings. */
 
 .settings-bots-top-row {
@@ -39,8 +30,7 @@
     }
 }
 
-/* The bots table fits the content column without scrolling sideways,
-   as the redesign's: inner cells have 8px side padding, and the name,
+/* The bots table fits the content column without scrolling sideways: inner cells have 8px side padding, and the name,
    email and owner columns share what role, bot type and actions
    leave, truncated with an ellipsis. */
 .settings-bots-table

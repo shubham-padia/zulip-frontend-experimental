@@ -29,7 +29,7 @@
 .settings-user-pill-you {
     flex-shrink: 0;
     margin-inline-start: -3px;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .settings-user-pill-bot,
@@ -37,7 +37,7 @@
     display: inline-flex;
     flex-shrink: 0;
     margin-inline-start: -4px;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .settings-user-pill-mark-icon {

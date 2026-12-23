@@ -5,8 +5,8 @@
 }
 
 .settings-email-column {
-    max-width: calc(var(--base-font-size-px) * 12);
-    color: var(--color-text-settings-muted);
+    max-width: calc(var(--scaled-px) * 160);
+    color: var(--color-text-muted);
 }
 
 /* As the web app, narrower windows leave out the users' emails, and

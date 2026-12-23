@@ -5,7 +5,7 @@
     height: min(var(--scaled-px) * 360, 50vh);
     overflow: hidden;
     border-radius: 6px;
-    background-color: var(--color-background-settings-field);
+    background-color: var(--color-background-input);
 }
 
 .image-crop-source {
@@ -21,11 +21,11 @@
 }
 
 .image-crop-area :is(.cropper-line, .cropper-point) {
-    background-color: var(--color-accent-settings);
+    background-color: var(--color-accent-text);
 }
 
 .image-crop-area .cropper-view-box {
-    outline-color: var(--color-accent-settings);
+    outline-color: var(--color-accent-text);
 }
 
 .image-crop-controls {
@@ -37,5 +37,5 @@
 
 .image-crop-error {
     margin: 8px 0 0;
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
 }

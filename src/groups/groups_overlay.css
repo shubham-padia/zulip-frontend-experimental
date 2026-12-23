@@ -273,7 +273,7 @@
 }
 
 .group-settings-in-use {
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
 
     & p {
         margin: 0;

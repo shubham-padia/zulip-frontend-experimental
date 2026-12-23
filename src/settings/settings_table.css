@@ -1,37 +1,5 @@
-/* Settings tables, in the redesign's "soft zebra" style: even rows
-   carry a soft tint instead of row hairlines, the header row sits
-   over a stronger rule and stays in view, and rows are 52px tall. */
-
-:root {
-    --color-border-settings-table: light-dark(
-        hsl(229deg 12% 88%),
-        hsl(0deg 0% 100% / 10%)
-    );
-    --color-border-settings-table-header: light-dark(
-        hsl(229deg 12% 80%),
-        hsl(0deg 0% 100% / 16%)
-    );
-    --color-background-settings-table-zebra: light-dark(
-        hsl(230deg 25% 97.5%),
-        hsl(0deg 0% 100% / 3%)
-    );
-    --color-background-settings-table-hover: light-dark(
-        hsl(230deg 25% 95%),
-        hsl(0deg 0% 100% / 6%)
-    );
-    --color-text-settings-icon-button-danger: light-dark(
-        hsl(359deg 93% 39%),
-        hsl(4deg 80% 68%)
-    );
-    --color-text-settings-icon-button-success: light-dark(
-        hsl(150deg 80% 28%),
-        hsl(150deg 50% 60%)
-    );
-    --color-text-settings-icon-button-disabled: light-dark(
-        hsl(235deg 9% 37% / 50%),
-        hsl(0deg 0% 100% / 30%)
-    );
-}
+/* Settings tables: hairlines between rows, which are 48px tall, and a
+   header row that stays in view. */
 
 /* As the web app, a long table scrolls by itself, under its header
    row, and leaves room for the title and filters above it. */
@@ -41,29 +9,30 @@
         calc(min(var(--scaled-px) * 792, 100vh - 40px) - 200px)
     );
     overflow: auto;
-    border: 1px solid var(--color-border-settings-table);
-    border-radius: 6px;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
 }
 
 .settings-table {
-    --lazy-row-height: calc(var(--scaled-px) * 52);
+    --lazy-row-height: calc(var(--scaled-px) * 48);
 
     width: 100%;
     border-collapse: collapse;
-    font-size: calc(var(--scaled-px) * 14);
+    font-size: calc(var(--scaled-px) * 13.5);
 }
 
 .settings-table-header-cell {
     position: sticky;
     top: 0;
-    height: calc(var(--scaled-px) * 40);
+    height: calc(var(--scaled-px) * 36);
     padding: 4px 12px;
     box-sizing: border-box;
-    border-bottom: 1px solid var(--color-border-settings-table-header);
-    background-color: var(--color-background-settings-page);
-    color: var(--color-text-settings-muted);
+    background-color: var(--color-background-dialog);
+    /* A border would scroll away from a sticky cell. */
+    box-shadow: inset 0 -1px 0 var(--color-line);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 12);
-    font-weight: 600;
+    font-weight: 500;
     text-align: start;
     white-space: nowrap;
 }
@@ -78,11 +47,15 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
 }
 
 .settings-table-cell {
-    height: calc(var(--scaled-px) * 52);
-    padding: 12px;
+    height: calc(var(--scaled-px) * 48);
+    padding: 8px 12px;
     box-sizing: border-box;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -97,6 +70,17 @@
     min-width: calc(8em + 24px);
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+@container app (width < 62em) {
+    .settings-table-header-cell,
+    .settings-table-cell {
+        padding-inline: 8px;
+    }
+
+    .settings-table-cell-wrap {
+        min-width: calc(6em + 16px);
+    }
 }
 
 /* On a narrow screen, tighter cells keep the actions at the end of a
@@ -120,21 +104,21 @@
     max-width: 0;
 }
 
-.settings-table-row:nth-child(even) > .settings-table-cell {
-    background-color: var(--color-background-settings-table-zebra);
+.settings-table-row + .settings-table-row > .settings-table-cell {
+    border-top: 1px solid var(--color-line);
 }
 
 .settings-table-row:hover > .settings-table-cell {
-    background-color: var(--color-background-settings-table-hover);
+    background-color: var(--color-background-quiet-hover);
 }
 
 .settings-table-cell-muted {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .settings-table-actions {
     display: flex;
-    gap: 4px;
+    gap: 2px;
     justify-content: flex-end;
 }
 

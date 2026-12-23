@@ -1,13 +1,13 @@
-/* A channel's settings, beside the list of the Channels overlay, in
-   the look of the "Tidy" settings: the channel's name with its
-   buttons, the tabs, and the tab's subsections, which scroll. */
+/* A channel's settings, beside the list of the Channels overlay:
+   the channel's name with its buttons, the tabs, and the tab's
+   subsections, which scroll. */
 
 .channel-settings {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
-    color: var(--color-text-settings);
+    color: var(--color-text-default);
 }
 
 .channel-settings-title-row {
@@ -90,7 +90,7 @@
 
 .channel-settings-error {
     margin: 0 24px 8px;
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
     font-size: calc(var(--scaled-px) * 14);
 }
 
@@ -141,7 +141,7 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: var(--base-font-size-px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4667;
     overflow-wrap: anywhere;
 }
@@ -149,7 +149,7 @@
 .channel-settings-no-description,
 .channel-settings-creation,
 .channel-settings-hint {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .channel-settings-creation {
@@ -184,7 +184,7 @@
     cursor: pointer;
 
     &[aria-checked="true"] {
-        outline: 2px solid var(--color-accent-settings);
+        outline: var(--focus-ring-outline);
         outline-offset: 2px;
     }
 }
@@ -252,7 +252,7 @@
 }
 
 .channel-email-placeholder {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .channel-settings-folder-row {
@@ -264,7 +264,7 @@
 
 .channel-settings-no-folders {
     margin: 0 0 16px;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 /* Across from the title, as in the settings' lists. */

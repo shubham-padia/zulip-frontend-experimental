@@ -225,7 +225,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
                             })}
                         </p>
                         <textarea
-                            class="settings-textarea deactivate-user-comment"
+                            class="field-input settings-textarea deactivate-user-comment"
                             rows={8}
                             maxlength={2000}
                             aria-label={$t({defaultMessage: "Comment"})}

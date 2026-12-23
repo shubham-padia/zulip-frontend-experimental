@@ -1,5 +1,4 @@
-/* Labels and fields of forms, as Frosted's .cin. The settings
-   overlay has its own; see settings_controls.css. */
+/* Labels and fields of forms, as Frosted's .cin. */
 
 /* In a layer, so that a component's own class overrides these
    whatever the order the files load in. */
@@ -53,9 +52,9 @@
         }
     }
 
-    /* The arrow is drawn with gradients, as an image could not follow
+    /* A select, or a button that opens a list of its own. The arrow is drawn with gradients, as an image could not follow
        the text's color. */
-    select.field-input {
+    :is(select, .field-select).field-input {
         --select-arrow-size: calc(var(--scaled-px) * 5);
         --select-arrow-start: linear-gradient(
             45deg,
@@ -92,12 +91,7 @@
         }
     }
 
-    /* A checkbox. The overlay of the settings gives it their colors. */
     .field-checkbox {
-        --field-checkbox-fill: var(--color-accent);
-        --field-checkbox-fill-hover: var(--color-accent-hover);
-        --field-checkbox-tick: var(--color-on-accent);
-
         box-sizing: border-box;
         flex: none;
         width: calc(var(--scaled-px) * 16);
@@ -116,18 +110,18 @@
         }
 
         &:checked {
-            background-color: var(--field-checkbox-fill);
+            background-color: var(--color-accent);
             background-image:
                 linear-gradient(
                     -45deg,
                     transparent 47%,
-                    var(--field-checkbox-tick) 47% 60%,
+                    var(--color-on-accent) 47% 60%,
                     transparent 60%
                 ),
                 linear-gradient(
                     45deg,
                     transparent 45%,
-                    var(--field-checkbox-tick) 45% 60%,
+                    var(--color-on-accent) 45% 60%,
                     transparent 60%
                 );
             background-repeat: no-repeat;
@@ -137,16 +131,16 @@
             background-size:
                 calc(var(--scaled-px) * 7) calc(var(--scaled-px) * 9),
                 calc(var(--scaled-px) * 5) calc(var(--scaled-px) * 5);
-            border-color: var(--field-checkbox-fill);
+            border-color: var(--color-accent);
         }
 
         &:hover:not(:disabled) {
-            border-color: var(--field-checkbox-fill);
+            border-color: var(--color-accent);
         }
 
         &:checked:hover:not(:disabled) {
-            background-color: var(--field-checkbox-fill-hover);
-            border-color: var(--field-checkbox-fill-hover);
+            background-color: var(--color-accent-hover);
+            border-color: var(--color-accent-hover);
         }
     }
 

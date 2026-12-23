@@ -1,5 +1,5 @@
 // The intro text of a settings list, such as the linkifiers or custom
-// emoji, in the look of the "Tidy" settings redesign.
+// emoji.
 
 import "./settings_list.css";
 

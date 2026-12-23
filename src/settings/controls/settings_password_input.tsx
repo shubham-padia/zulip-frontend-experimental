@@ -2,6 +2,7 @@
 // as the web app's password_visibility_toggle (common.ts,
 // Apache-2.0).
 
+import "../../controls/field.css";
 import "./settings_password_input.css";
 
 import type {JSX} from "@solidjs/web";
@@ -32,7 +33,7 @@ export function SettingsPasswordInput(props: {
                 }}
                 id={props.id}
                 type={visible() ? "text" : "password"}
-                class="settings-text-input settings-password-input-field"
+                class="field-input settings-text-input settings-password-input-field"
                 value={props.value}
                 autocomplete={props.autocomplete}
                 spellcheck="false"
