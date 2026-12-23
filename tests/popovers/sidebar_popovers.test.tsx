@@ -256,7 +256,7 @@ describe("ChannelPopover", () => {
             "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.",
         );
         await vi.waitFor(() => {
-            expect(document.activeElement?.textContent).toBe("Cancel");
+            expect(document.activeElement?.textContent).toBe("Unsubscribe");
         });
         click(item(element, "Cancel"));
         flush();
