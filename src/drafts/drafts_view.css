@@ -17,10 +17,6 @@
         hsl(223deg 100% 59% / 50%),
         hsl(223deg 100% 72% / 50%)
     );
-    --color-background-drafts-ghost-hover: light-dark(
-        hsl(223deg 100% 59% / 8%),
-        hsl(223deg 100% 72% / 12%)
-    );
     --color-background-toast: light-dark(
         hsl(222deg 47% 11% / 86%),
         hsl(230deg 28% 22% / 92%)

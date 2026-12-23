@@ -274,16 +274,6 @@
     --box-shadow-panel: 0 12px 34px
         light-dark(hsl(233deg 40% 39% / 16%), hsl(0deg 0% 0% / 45%));
 
-    /* The compose bar when there is nothing to reply to. */
-    --color-background-compose-bar: light-dark(
-        hsl(0deg 0% 100% / 55%),
-        hsl(230deg 30% 14% / 50%)
-    );
-    --color-border-compose-bar: light-dark(
-        hsl(0deg 0% 100% / 80%),
-        hsl(222deg 40% 94% / 8%)
-    );
-
     /* Popover menus: frosted glass. */
     --color-background-popover-menu: light-dark(
         hsl(0deg 0% 100% / 90%),

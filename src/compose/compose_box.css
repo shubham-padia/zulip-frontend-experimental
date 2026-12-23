@@ -2,18 +2,23 @@
     position: relative;
 }
 
-/* The closed compose box: a quiet bar on the glass. */
+/* The closed compose box: one field, with the buttons that start other
+   messages inside it. */
 .compose-bar {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px;
-    background-color: var(--color-background-compose-bar);
-    backdrop-filter: var(--backdrop-filter-glass-on-wash);
-    border: 1px solid var(--color-border-compose-bar);
-    border-radius: 13px;
+    padding: 7px;
+    background-color: var(--color-background-sheet);
+    border: 1px solid var(--color-border-sheet);
+    border-radius: var(--border-radius-sheet);
     box-shadow: 0 6px 18px
         light-dark(hsl(233deg 40% 39% / 8%), hsl(0deg 0% 0% / 25%));
+    transition: border-color 150ms;
+
+    &:has(> .compose-reply-button:hover:not(:disabled)) {
+        border-color: var(--color-border-input-focus);
+    }
 }
 
 .compose-reply-button {
@@ -29,23 +34,14 @@
     font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-muted);
     text-align: start;
-    background-color: var(--color-background-field);
-    border: 1px solid var(--color-border-field);
+    background: none;
+    border: 0;
     border-radius: var(--border-radius-field);
     cursor: text;
-    transition:
-        background-color 150ms,
-        box-shadow 150ms;
 
     &:disabled {
         color: var(--color-text-faint);
         cursor: not-allowed;
-    }
-
-    &:hover:not(:disabled) {
-        background-color: var(--color-background-input);
-        box-shadow: 0 0 0 3px
-            color-mix(in srgb, var(--color-accent) 10%, transparent);
     }
 }
 
@@ -66,41 +62,21 @@
     padding: 0 13px;
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 2px);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
     border-radius: 9px;
     cursor: pointer;
-    transition:
-        background-color 150ms,
-        border-color 150ms,
-        transform 100ms;
+    transition: background-color 150ms;
+
+    &:hover {
+        background-color: var(--color-background-quiet-hover);
+    }
 
     &:active {
-        transform: scale(0.97);
-    }
-}
-
-.compose-new-conversation-button {
-    color: var(--color-accent-text);
-    background: none;
-    border: 1px solid transparent;
-
-    &:hover {
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent) 8%,
-            transparent
-        );
-    }
-}
-
-.compose-new-dm-button {
-    color: var(--color-text-default);
-    background-color: var(--color-background-control);
-    border: 1px solid var(--color-line-strong);
-
-    &:hover {
-        border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+        background-color: var(--color-background-quiet-pressed);
     }
 }
 
@@ -119,7 +95,11 @@
     cursor: pointer;
 
     &:hover {
-        background-color: var(--color-background-hover-glass);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 }
 
@@ -131,8 +111,7 @@
 /* On narrow screens, a plus button stands for the two new
    conversation buttons, as in the prototype and Zulip. */
 @media (width < 849px) {
-    .compose-new-conversation-button,
-    .compose-new-dm-button {
+    .compose-bar-button {
         display: none;
     }
 
@@ -371,7 +350,7 @@
     }
 
     &:active {
-        transform: scale(0.97);
+        transform: scale(0.98);
     }
 
     /* On narrow screens, only the icon shows; the label stays for
@@ -432,7 +411,7 @@
 
     &:hover {
         color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
+        background-color: var(--color-background-quiet-hover);
     }
 }
 
@@ -512,7 +491,11 @@
 
     &:hover:not(:disabled, [aria-disabled="true"]) {
         color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active:not(:disabled, [aria-disabled="true"]) {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &[aria-pressed="true"] {
