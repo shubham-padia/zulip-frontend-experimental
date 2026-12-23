@@ -104,16 +104,20 @@ test.describe("at 768px wide", () => {
         await expect(topic).toBeVisible();
         // The search field gives way to its button.
         await expect(page.getByRole("button", {name: "Search", exact: true})).toBeVisible();
-        const [channel_box, topic_box] = await Promise.all(
-            [channel, topic].map(async (part) =>
-                part.evaluate((element) => {
-                    const {top, bottom, width} = element.getBoundingClientRect();
-                    return {top, bottom, width};
-                }),
-            ),
-        );
-        expect(channel_box?.bottom).toBeLessThanOrEqual(topic_box?.top ?? 0);
-        expect(topic_box?.width).toBeGreaterThan(200);
+        // The title shows the topic once it is known to have no
+        // messages, whose headers would name it.
+        await expect(async () => {
+            const [channel_box, topic_box] = await Promise.all(
+                [channel, topic].map(async (part) =>
+                    part.evaluate((element) => {
+                        const {top, bottom, width} = element.getBoundingClientRect();
+                        return {top, bottom, width};
+                    }),
+                ),
+            );
+            expect(channel_box?.bottom).toBeLessThanOrEqual(topic_box?.top ?? 0);
+            expect(topic_box?.width).toBeGreaterThan(200);
+        }).toPass({timeout: 10_000});
     });
 });
 
@@ -139,12 +143,16 @@ test.describe("on a phone", () => {
         const channel = title.locator(".narrow-title-channel-name");
         const topic = title.locator(".narrow-title-topic");
         await expect(topic).toBeVisible();
-        const widths = await Promise.all(
-            [channel, topic].map(async (part) =>
-                part.evaluate((element) => element.getBoundingClientRect().width),
-            ),
-        );
-        // The back button leaves the title little room on a phone.
-        expect(widths[1]).toBeGreaterThan(1.5 * (widths[0] ?? 0));
+        // The title shows the topic once it is known to have no
+        // messages, whose headers would name it.
+        await expect(async () => {
+            const widths = await Promise.all(
+                [channel, topic].map(async (part) =>
+                    part.evaluate((element) => element.getBoundingClientRect().width),
+                ),
+            );
+            // The back button leaves the title little room on a phone.
+            expect(widths[1]).toBeGreaterThan(1.5 * (widths[0] ?? 0));
+        }).toPass({timeout: 10_000});
     });
 });
