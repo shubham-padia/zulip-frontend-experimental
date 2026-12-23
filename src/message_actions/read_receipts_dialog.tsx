@@ -8,7 +8,7 @@ import "./read_receipts.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
-import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
 import {LoadError, LoadingIndicator} from "../controls/load_status.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -30,8 +30,9 @@ import {
 type Receipts = {
     // Undefined until the first response.
     user_ids: number[] | undefined;
-    // The server's reason for the last failure, if it failed.
-    error: {detail: string | undefined} | undefined;
+    // The server's reason for the last failure, if it failed and
+    // gave one.
+    error: {detail: string} | undefined;
 };
 
 function ReadReceiptsInfo(props: {count: number; help_url: string}): JSX.Element {
@@ -102,12 +103,7 @@ function ReadReceiptsContent(props: {
                 if (!disposed && request === request_count) {
                     set_receipts((current) => ({
                         user_ids: current.user_ids,
-                        error: {
-                            detail:
-                                error instanceof ApiError && error.message !== ""
-                                    ? error.message
-                                    : undefined,
-                        },
+                        error: {detail: error_text(error, "")},
                     }));
                 }
             }

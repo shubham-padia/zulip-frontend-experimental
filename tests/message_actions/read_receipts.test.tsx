@@ -177,6 +177,25 @@ describe("read receipts dialog", () => {
         app.dispose();
     });
 
+    it("leaves out the technical text of a server that fails", async () => {
+        const app = await render_feed({
+            async get_read_receipts() {
+                await Promise.resolve();
+                throw new ApiError({
+                    msg: "Internal Server Error",
+                    code: "BAD_RESPONSE",
+                    http_status: 500,
+                });
+            },
+        });
+        open_from_menu(app, 1);
+        await settle();
+        expect(dialog()!.querySelector(".read-receipts-error")!.textContent).toBe(
+            "Failed to load read receipts.",
+        );
+        app.dispose();
+    });
+
     it("follows the organization's setting, live", async () => {
         const app = await render_feed();
         control(app, 1, "menu").click();
