@@ -24,11 +24,10 @@ import {error_text} from "../api/error_text.ts";
 import {OverlayBackLink} from "../channels/overlay_back_link.tsx";
 import {ButtonLink} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
-import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
 import {overlay_shows_both_panes} from "../layout/media_query.ts";
-import {Modal} from "../layout/modal.tsx";
+import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
@@ -382,28 +381,14 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
         {equals: (a, b) => a === b},
     );
     const shows_right_pane = (): boolean => is_creating() || active_group() !== undefined;
-    let dialog: HTMLDialogElement | undefined;
-    use_hotkeys({
-        keys: ["Escape"],
-        priority: hotkey_priority.overlay,
-        while_typing: true,
-        overlay: () => dialog,
-        run() {
-            props.on_close();
-            return true;
-        },
-    });
     return (
-        <Modal
+        <OverlayModal
             class={[
                 "channels-overlay",
                 "groups-overlay",
                 {"channels-overlay-detail-open": shows_right_pane()},
             ]}
             labelled_by={title_id}
-            on_open={(element) => {
-                dialog = element;
-            }}
             on_close={props.on_close}
         >
             <div class="channels-overlay-panel">
@@ -498,7 +483,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                     </div>
                 </div>
             </div>
-        </Modal>
+        </OverlayModal>
     );
 }
 

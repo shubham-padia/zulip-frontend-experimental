@@ -24,10 +24,9 @@ import {
 import {Button} from "../controls/button.tsx";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
-import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, EditIcon, LinkIcon} from "../icons.tsx";
-import {Modal} from "../layout/modal.tsx";
+import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {create_location_hash, view_hash_behind_overlay} from "../routing/narrow_route.ts";
@@ -234,23 +233,11 @@ function UserProfileDialog(props: {
     const user = createMemo(() =>
         Number.isNaN(props.user_id) ? undefined : state.users[props.user_id],
     );
-    let dialog: HTMLDialogElement | undefined;
-    use_hotkeys({
-        keys: ["Escape"],
-        priority: hotkey_priority.overlay,
-        while_typing: true,
-        overlay: () => dialog,
-        run() {
-            props.on_close();
-            return true;
-        },
-    });
     return (
-        <Modal
+        <OverlayModal
             class={["user-profile", {"user-profile-not-found": user() === undefined}]}
             labelled_by={title_id}
             on_open={(element) => {
-                dialog = element;
                 element
                     .querySelector<HTMLElement>(":scope .segmented-tab[aria-selected='true']")
                     ?.focus();
@@ -307,7 +294,7 @@ function UserProfileDialog(props: {
                     )}
                 </Show>
             </div>
-        </Modal>
+        </OverlayModal>
     );
 }
 
