@@ -171,6 +171,11 @@ export function AppLayout(): JSX.Element {
         has_user_list: show_user_list,
     });
     const {is_phone, overlay: open_overlay} = sidebars;
+    // A user list that is hidden from the start, as on phones, is drawn
+    // when it first shows. It takes long in a large organization.
+    const has_shown_user_list = createMemo(
+        (previous?: boolean): boolean => previous === true || sidebars.is_shown("right"),
+    );
     const current_tab = createMemo((): PhoneTab | undefined => {
         if (open_overlay() === "left") {
             return "channels";
@@ -407,12 +412,14 @@ export function AppLayout(): JSX.Element {
                             ]}
                             aria-label={$t({defaultMessage: "Users"})}
                         >
-                            <RightSidebar
-                                narrow={narrow() ?? channel_topics_narrow()}
-                                filter_input_ref={(element) => {
-                                    sidebars.elements.user_filter_input = element;
-                                }}
-                            />
+                            <Show when={has_shown_user_list()}>
+                                <RightSidebar
+                                    narrow={narrow() ?? channel_topics_narrow()}
+                                    filter_input_ref={(element) => {
+                                        sidebars.elements.user_filter_input = element;
+                                    }}
+                                />
+                            </Show>
                         </aside>
                     </Show>
                 </div>

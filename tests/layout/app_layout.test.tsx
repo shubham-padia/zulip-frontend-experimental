@@ -111,6 +111,7 @@ function narrow_shown(container: HTMLElement, selector: string): unknown {
 
 describe("AppLayout", () => {
     it("shows the combined feed", async () => {
+        stub_media_queries(1440);
         const {container} = await render_at("#feed");
         expect(document.title).toBe("Combined feed - Zulip Dev - Zulip");
         for (const selector of [
@@ -329,6 +330,7 @@ describe("AppLayout", () => {
     });
 
     it("says when a link is not valid", async () => {
+        stub_media_queries(1440);
         const {container} = await render_at("#narrow/unknown/8");
         expect(text(container, ".unsupported-view-message")).toBe("Invalid URL");
         const link = container.querySelector<HTMLAnchorElement>(".unsupported-view-link")!;
@@ -459,6 +461,8 @@ describe("AppLayout", () => {
         const column = container.querySelector<HTMLElement>(".app-right-column")!;
         expect(toggle.getAttribute("aria-label")).toBe("Users");
         expect(toggle.getAttribute("aria-controls")).toBe(column.id);
+        // Not drawn before it shows.
+        expect(column.childElementCount).toBe(0);
         const open_overlay = (): string[] => {
             flush();
             return [
@@ -477,9 +481,12 @@ describe("AppLayout", () => {
         toggle.click();
         expect(open_overlay()).toEqual(["app-right-column app-right-column-open"]);
 
+        const user_list = column.firstElementChild;
         container.querySelector<HTMLElement>(".sidebar-backdrop-right")!.click();
         expect(open_overlay()).toEqual([]);
         expect(document.activeElement).toBe(toggle);
+        // It keeps its scroll position for the next time.
+        expect(column.firstElementChild).toBe(user_list);
 
         toggle.click();
         expect(open_overlay()).toEqual(["app-right-column app-right-column-open"]);
