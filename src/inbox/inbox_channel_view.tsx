@@ -17,6 +17,7 @@ import type {ChannelInfo, TopicSummary} from "../state/types.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
+import {LoadingRows} from "../views/loading_rows.tsx";
 import {TopicsFilterDropdown} from "../views/view_menu.tsx";
 import {create_kept_value} from "../views/view_position.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -212,9 +213,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                             </LazyRows>
                         </div>
                         <Show when={is_loading(channel_id())}>
-                            <p class="inbox-loading" role="status">
-                                {$t({defaultMessage: "Loading…"})}
-                            </p>
+                            <LoadingRows class="inbox-loading" row_class="inbox-loading-row" />
                         </Show>
                     </InboxPage>
                 );

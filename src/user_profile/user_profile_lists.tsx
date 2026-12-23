@@ -14,6 +14,7 @@ import {vivid_channel_color} from "../channel_color.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
+import {LoadingIndicator} from "../controls/load_status.tsx";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CloseIcon} from "../icons.tsx";
 import {CardButton} from "../popovers/card_button.tsx";
@@ -277,9 +278,7 @@ export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.
                 </div>
                 <Switch>
                     <Match when={channels().status === "loading"}>
-                        <p class="user-profile-list-empty" role="status">
-                            {$t({defaultMessage: "Loading…"})}
-                        </p>
+                        <LoadingIndicator />
                     </Match>
                     <Match when={channels().status === "failed"}>
                         <p class="user-profile-list-empty user-profile-list-error" role="alert">

@@ -14,6 +14,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import {LoadingRows} from "../views/loading_rows.tsx";
 
 import {create_buddy_cursor} from "./buddy_cursor.ts";
 import type {BuddyListData} from "./buddy_data.ts";
@@ -236,7 +237,11 @@ export function RightSidebar(props: {
             >
                 <Switch>
                     <Match when={subscribers_status() === "loading"}>
-                        <p class="buddy-list-loading">{$t({defaultMessage: "Loading…"})}</p>
+                        <LoadingRows
+                            class="buddy-list-loading"
+                            row_class="buddy-list-loading-row"
+                            pictures
+                        />
                     </Match>
                     <Match when={data().hide_headers}>
                         <BuddySection
