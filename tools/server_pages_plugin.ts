@@ -2,6 +2,8 @@ import type {ServerResponse} from "node:http";
 
 import {type Connect, type Plugin, build} from "vite";
 
+import {css_target} from "./css_target.ts";
+
 const stylesheet = "src/server_pages/server_pages.css";
 
 // The app's own page, and the web app of the Zulip server.
@@ -92,6 +94,7 @@ export function server_pages(): Plugin {
                         outDir: out_dir,
                         emptyOutDir: false,
                         copyPublicDir: false,
+                        cssTarget: css_target,
                         rolldownOptions: {
                             input: stylesheet,
                             output: {
