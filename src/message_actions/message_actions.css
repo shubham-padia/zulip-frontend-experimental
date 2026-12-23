@@ -11,8 +11,10 @@
     z-index: 0;
     display: flex;
     gap: 1px;
-    padding: 2px;
-    border: 1px solid transparent;
+    /* Room for the border that shows with the buttons. A transparent
+       one would be drawn in high contrast themes. */
+    padding: 3px;
+    border: 0 solid var(--color-line);
     border-radius: 10px;
     pointer-events: none;
 
@@ -39,8 +41,9 @@
             .message-row-touch-controls
         )
         & {
+        padding: 2px;
         background-color: var(--color-background-message-controls);
-        border-color: var(--color-line);
+        border-width: 1px;
         box-shadow: var(--box-shadow-message-controls);
         backdrop-filter: blur(8px);
         pointer-events: auto;
@@ -51,8 +54,9 @@
        follows every tap, shows them only for a tapped message. */
     @media (hover: hover) {
         .message-row:is(:hover, .message-row-selected) & {
+            padding: 2px;
             background-color: var(--color-background-message-controls);
-            border-color: var(--color-line);
+            border-width: 1px;
             box-shadow: var(--box-shadow-message-controls);
             backdrop-filter: blur(8px);
             pointer-events: auto;

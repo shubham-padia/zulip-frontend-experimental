@@ -101,4 +101,8 @@ test("a high contrast theme shows the current view, the selection and the focus"
     await expect(filter).toHaveCSS("outline-style", "solid");
     await page.goto("/#feed");
     await expect(page.locator(".message-row-selected")).toHaveCSS("outline-style", "solid");
+    // The hidden buttons of the other messages leave no empty box.
+    await expect(
+        page.locator(".message-row:not(.message-row-selected) .message-controls").first(),
+    ).toHaveCSS("border-top-width", "0px");
 });
