@@ -7,6 +7,7 @@ import type {ServerEmojiData} from "../emoji/emoji_data.ts";
 import {zulip_emoji} from "../emoji/emoji_data.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {find_channel} from "../state/channel_info.ts";
+import {find_users_by_name} from "../state/find_by_name.ts";
 import {is_mentioned} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
@@ -62,11 +63,8 @@ function make_helpers(
 ): MarkdownHelpers {
     const url_context = make_narrow_url_context(state);
 
-    function users_named(full_name: string): number[] {
-        const key = full_name.toLowerCase();
-        return Object.values(state.users)
-            .filter((user) => user.full_name.toLowerCase() === key)
-            .map((user) => user.user_id);
+    function user_ids_named(full_name: string): number[] {
+        return find_users_by_name(state, full_name).map((user) => user.user_id);
     }
 
     function require_emoji_data(): ServerEmojiData {
@@ -79,7 +77,7 @@ function make_helpers(
     return {
         get_actual_name_from_user_id: (user_id) => state.users[user_id]?.full_name,
         get_user_id_from_name(full_name) {
-            const user_ids = users_named(full_name);
+            const user_ids = user_ids_named(full_name);
             if (user_ids.length === 0) {
                 // The client may not know every user, so the server
                 // may find one.

@@ -464,8 +464,9 @@ describe("sender_mention", () => {
         expect(sender_mention({...message, sender_full_name: "King Hamlet"}, state)).toBe(
             "@**King Hamlet**",
         );
-        state.users[30] = {...state.users[8]!, user_id: 30};
-        expect(sender_mention({...message, sender_full_name: "King Hamlet"}, state)).toBe(
+        const namesake = {...state.users[8]!, user_id: 30};
+        const shared = make_app_state({users: {...state.users, 30: namesake}});
+        expect(sender_mention({...message, sender_full_name: "King Hamlet"}, shared)).toBe(
             "@**King Hamlet|8**",
         );
     });

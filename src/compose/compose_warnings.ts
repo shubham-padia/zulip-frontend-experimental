@@ -9,6 +9,7 @@
 
 import {can_subscribe_others, has_content_access} from "../channels/channel_permissions.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
+import {find_users_by_name} from "../state/find_by_name.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 
@@ -79,10 +80,7 @@ export function find_user_mentions(content: string, state: Pick<AppState, "users
         if (wildcard_names.has(text)) {
             continue;
         }
-        const name = text.toLowerCase();
-        const matches = Object.values(state.users).filter(
-            (user) => user.is_active && user.full_name.toLowerCase() === name,
-        );
+        const matches = find_users_by_name(state, text).filter((user) => user.is_active);
         if (matches.length === 1) {
             user_ids.add(matches[0]!.user_id);
         }

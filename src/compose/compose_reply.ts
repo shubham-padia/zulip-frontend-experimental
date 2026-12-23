@@ -12,6 +12,7 @@ import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_url} from "../message_link.ts";
 import {sorted_other_user_ids} from "../narrow_terms.ts";
 import {get_channel_info} from "../state/channel_info.ts";
+import {find_users_by_name} from "../state/find_by_name.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_stream_topic_link_syntax} from "../topic_link_syntax.ts";
@@ -109,7 +110,7 @@ export function quote_content(
 }
 
 function has_shared_name(name: string, state: AppState): boolean {
-    return Object.values(state.users).filter((user) => user.full_name === name).length > 1;
+    return find_users_by_name(state, name).filter((user) => user.full_name === name).length > 1;
 }
 
 // The @ key's mention of a message's sender, as the web app's
