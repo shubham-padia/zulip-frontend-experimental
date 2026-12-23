@@ -202,8 +202,6 @@ function NewChannelGroupSettingField(props: {
 }): JSX.Element {
     const {state} = use_app();
     const id = (): string => `id_new_${props.field.name}`;
-    const waiting_period_threshold = (): number =>
-        read_setting(state.settings_data, "realm_waiting_period_threshold", z.number()) ?? 0;
     return (
         <div class="create-channel-field" data-tooltip={props.disabled_reason}>
             <div class="create-channel-label-row">
@@ -222,7 +220,6 @@ function NewChannelGroupSettingField(props: {
                 label={props.field.label()}
                 value={props.value}
                 config={channel_permission_config(state, props.field.name)}
-                waiting_period_threshold={waiting_period_threshold()}
                 disabled={props.disabled_reason !== undefined}
                 placeholder={$t({defaultMessage: "Add roles, groups or users"})}
                 on_change={props.on_change}

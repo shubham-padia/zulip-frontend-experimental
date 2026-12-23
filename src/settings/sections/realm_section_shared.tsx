@@ -233,7 +233,6 @@ export function GroupSettingField(props: {
     const {state} = use_app();
     const id = createUniqueId();
     const config = createMemo(() => get_realm_permission_config(state.settings_data, props.name));
-    const waiting_period = use_realm_setting("realm_waiting_period_threshold", z.number(), 0);
     return (
         <Show when={config()}>
             {(setting_config) => (
@@ -252,7 +251,6 @@ export function GroupSettingField(props: {
                             props.field.set(value);
                         }}
                         config={setting_config()}
-                        waiting_period_threshold={waiting_period()}
                         disabled={!props.can_edit}
                         placeholder={empty_group_setting_placeholder(props.name, props.can_edit)}
                         {...(props.on_text_change !== undefined && {
