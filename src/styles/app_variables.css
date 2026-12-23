@@ -222,6 +222,11 @@
             url("./sign_in_sheets_tall.svg"), var(--background-image-frame);
     }
 
+    /* High contrast themes keep a picture, though not a gradient. */
+    @media (forced-colors: active) {
+        --background-image-sign-in: none;
+    }
+
     /* For what covers a picture, such as the lightbox's buttons. */
     --backdrop-filter-glass: blur(14px) saturate(1.6);
     /* The sidebar's headings, which rows scroll under. */
