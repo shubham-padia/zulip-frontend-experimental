@@ -98,54 +98,17 @@
     flex: none;
 }
 
-.buddy-list-section-chevron {
-    flex: none;
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
-    transition:
-        rotate 260ms var(--easing-frosted),
-        opacity 150ms;
-
-    /* As in the left sidebar, an open section shows its arrow only
-       under a pointer or with the focus. */
-    @media (hover: hover) {
-        .buddy-list-section-toggle[aria-expanded="true"]:not(
-                :hover,
-                :focus-visible
-            )
-            & {
-            opacity: 0;
-        }
+/* As in the left sidebar, an open section shows its arrow only under a
+   pointer or with the focus. */
+@media (hover: hover) {
+    .buddy-list-section-toggle[aria-expanded="true"]:not(:hover, :focus-visible)
+        .buddy-list-section-chevron {
+        opacity: 0;
     }
 }
 
 .buddy-list-section-toggle {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    box-sizing: border-box;
-    width: 100%;
-    margin: 0;
     padding: 16px 8px 5px;
-    color: var(--color-text-muted);
-    font: inherit;
-    font-size: var(--font-size-sidebar-heading);
-    font-weight: var(--font-weight-sidebar-heading);
-    letter-spacing: var(--letter-spacing-sidebar-heading);
-    line-height: var(--base-line-height-unitless);
-    text-align: start;
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-    }
-
-    &[aria-expanded="false"] .buddy-list-section-chevron {
-        rotate: calc(-90deg * var(--inline-direction));
-    }
 }
 
 .buddy-list-section-title {

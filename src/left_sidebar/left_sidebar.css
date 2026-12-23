@@ -219,14 +219,6 @@
 }
 
 .left-sidebar-section-chevron {
-    display: flex;
-    flex: none;
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
-    transition:
-        transform 260ms var(--easing-frosted),
-        opacity 150ms;
-
     /* An open section's chevron waits for the pointer or the focus. */
     @media (hover: hover) {
         .left-sidebar-section:not(.left-sidebar-section-collapsed)
@@ -274,32 +266,10 @@
 
 /* Section headings are muted sentence-case labels. */
 .left-sidebar-section-toggle {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    box-sizing: border-box;
-    width: 100%;
-    margin: 0;
     padding: 18px 8px 4px;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    background: none;
-    color: var(--color-text-muted);
-    font: inherit;
-    font-size: var(--font-size-sidebar-heading);
-    font-weight: var(--font-weight-sidebar-heading);
-    letter-spacing: var(--letter-spacing-sidebar-heading);
-    line-height: var(--base-line-height-unitless);
-    text-align: start;
-    cursor: pointer;
 
-    &:hover {
-        color: var(--color-text-default);
-    }
-
-    &[aria-expanded="false"] .left-sidebar-section-chevron,
     .dm-section > [data-past-rows] & .left-sidebar-section-chevron {
-        transform: rotate(calc(-90deg * var(--inline-direction)));
+        rotate: calc(-90deg * var(--inline-direction));
     }
 }
 
