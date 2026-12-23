@@ -1,0 +1,89 @@
+// The image, video or embedded player that the lightbox shows.
+
+import type {JSX} from "@solidjs/web";
+import {Match, Show, Switch} from "solid-js";
+
+import {$t} from "../i18n.ts";
+
+import type {LightboxMedia} from "./lightbox_media.ts";
+import type {PanZoom} from "./pan_zoom.ts";
+
+// The sandbox of embedded video players, as in Zulip.
+const EMBED_SANDBOX =
+    "allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts";
+
+function LoadingMedia(): JSX.Element {
+    return (
+        <span
+            class="lightbox-loading"
+            role="status"
+            aria-label={$t({
+                defaultMessage: "Loading…",
+            })}
+        />
+    );
+}
+
+export function LightboxMediaView(props: {
+    media: LightboxMedia;
+    // Undefined while the full size loads.
+    full_src: string | undefined;
+    pan_zoom: PanZoom;
+}): JSX.Element {
+    return (
+        <Switch>
+            <Match when={props.media.kind === "image"}>
+                <div
+                    class={["lightbox-image-frame", {"lightbox-moving": props.pan_zoom.moving()}]}
+                    onWheel={props.pan_zoom.on_wheel}
+                    onPointerDown={props.pan_zoom.on_pointer_down}
+                    onPointerMove={props.pan_zoom.on_pointer_move}
+                    onPointerUp={props.pan_zoom.on_pointer_end}
+                    onPointerCancel={props.pan_zoom.on_pointer_end}
+                    onDblClick={() => {
+                        if (props.pan_zoom.is_reset()) {
+                            props.pan_zoom.zoom_by(2);
+                        } else {
+                            props.pan_zoom.reset();
+                        }
+                    }}
+                >
+                    <Show
+                        when={props.full_src ?? props.media.preview_src}
+                        fallback={<LoadingMedia />}
+                    >
+                        {(src) => (
+                            <img
+                                class="lightbox-image"
+                                src={src()}
+                                alt={props.media.title}
+                                draggable="false"
+                                style={{
+                                    transform: props.pan_zoom.transform(),
+                                }}
+                            />
+                        )}
+                    </Show>
+                </div>
+            </Match>
+            <Match when={props.media.kind === "video"}>
+                <Show when={props.full_src} fallback={<LoadingMedia />}>
+                    {(src) => <video class="lightbox-video" src={src()} controls autoplay />}
+                </Show>
+            </Match>
+            <Match when={props.media.embed_url}>
+                {(url) => (
+                    <div class="lightbox-player">
+                        <iframe
+                            class="lightbox-player-frame"
+                            src={url()}
+                            title={props.media.title}
+                            sandbox={EMBED_SANDBOX}
+                            allow="fullscreen"
+                        />
+                    </div>
+                )}
+            </Match>
+        </Switch>
+    );
+}
