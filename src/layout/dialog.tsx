@@ -15,6 +15,7 @@ import {HelpLink} from "../controls/help_link.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {on_leave_view} from "../routing/on_leave_view.ts";
 
 import type {ModalProps} from "./modal.tsx";
 import {Modal} from "./modal.tsx";
@@ -30,6 +31,10 @@ export type DialogProps = Omit<ModalProps, "label" | "labelled_by"> & {
 export function Dialog(props: DialogProps): JSX.Element {
     const title_id = createUniqueId();
     const modal_props = omit(props, "title", "help_url", "class", "children");
+    // As the web app's hashchange.ts, which closes the open modal.
+    on_leave_view(() => {
+        props.on_close();
+    });
     return (
         <Modal {...modal_props} class={["dialog", props.class]} labelled_by={title_id}>
             <div class="dialog-header">

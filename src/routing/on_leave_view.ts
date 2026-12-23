@@ -1,20 +1,35 @@
 import {onSettled} from "solid-js";
 
+const stay_open_callbacks = new Set<() => void>();
+
 // For what closes when the user goes elsewhere, such as with the
 // browser's back button. Must be called in a component.
 export function on_leave_view(leave: () => void): void {
     onSettled(() => {
         // The event of a change from just before it opened may still
         // come.
-        const opened_at = window.location.hash;
+        let view_hash = window.location.hash;
+        const stay_open = (): void => {
+            view_hash = window.location.hash;
+        };
         const on_hashchange = (): void => {
-            if (window.location.hash !== opened_at) {
+            if (window.location.hash !== view_hash) {
                 leave();
             }
         };
+        stay_open_callbacks.add(stay_open);
         window.addEventListener("hashchange", on_hashchange);
         return () => {
+            stay_open_callbacks.delete(stay_open);
             window.removeEventListener("hashchange", on_hashchange);
         };
     });
+}
+
+// Call it right after changing the URL when the user did not go
+// elsewhere, such as when their view got another name.
+export function stay_in_view(): void {
+    for (const stay_open of stay_open_callbacks) {
+        stay_open();
+    }
 }

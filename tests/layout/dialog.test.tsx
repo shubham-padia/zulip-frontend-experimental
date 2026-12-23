@@ -53,6 +53,22 @@ describe("Dialog", () => {
         expect(find(".help-link").getAttribute("target")).toBe("_blank");
     });
 
+    it("closes when the user goes to another view", () => {
+        const on_close = vi.fn();
+        window.history.replaceState(null, "", "#recent");
+        rendered = render_with_app(() => (
+            <Dialog title="Title" on_close={on_close}>
+                <DialogBody>Content</DialogBody>
+            </Dialog>
+        ));
+        // The event of a change from just before it opened.
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        expect(on_close).not.toHaveBeenCalled();
+        window.history.replaceState(null, "", "#inbox");
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        expect(on_close).toHaveBeenCalledOnce();
+    });
+
     it("closes with its button, Esc and a click outside it", () => {
         const on_close = vi.fn();
         rendered = render_with_app(() => (
