@@ -255,6 +255,16 @@
     --box-shadow-input-focus: 0 0 0 3px
         light-dark(hsl(210deg 94% 42% / 15%), hsl(208deg 100% 66% / 22%));
 
+    /* The message box, which has the focus most of the time, is
+       quieter. */
+    --color-border-compose-focus: color-mix(
+        in srgb,
+        var(--color-accent) 50%,
+        var(--color-line-strong)
+    );
+    --box-shadow-compose-focus: 0 0 0 3px
+        light-dark(hsl(210deg 94% 42% / 8%), hsl(208deg 100% 66% / 12%));
+
     /* The sheet, with the messages and the user list. */
     --color-background-sheet: light-dark(
         hsl(0deg 0% 100%),

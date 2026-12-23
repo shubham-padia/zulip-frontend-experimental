@@ -124,7 +124,8 @@
 }
 
 .message-edit-form:focus-within {
-    border-color: var(--color-text-faint);
+    border-color: var(--color-border-compose-focus);
+    box-shadow: var(--box-shadow-compose-focus);
 }
 
 .compose-box {
@@ -137,7 +138,8 @@
 
     /* The box is the message's field, so it shows the field's focus. */
     &:has(.compose-textarea:focus, .compose-preview:focus-visible) {
-        border-color: var(--color-text-faint);
+        border-color: var(--color-border-compose-focus);
+        box-shadow: var(--box-shadow-compose-focus);
     }
 }
 
