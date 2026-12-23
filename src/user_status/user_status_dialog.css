@@ -8,42 +8,6 @@
     overflow: visible;
 }
 
-.user-status-clear {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 28);
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-}
-
-.user-status-clear-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-}
-
 /* The emoji button, the text and the clear button share one field. */
 .user-status-field {
     display: flex;
@@ -66,35 +30,13 @@
 }
 
 .user-status-emoji-button {
-    display: grid;
-    flex: none;
-    place-items: center;
     width: calc(var(--scaled-px) * 32);
     height: calc(var(--scaled-px) * 32);
-    padding: 0;
     font-size: calc(var(--scaled-px) * 18);
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-popover-menu-item);
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
 
-    &:hover,
     &[aria-expanded="true"] {
         color: var(--color-text-default);
         background-color: var(--color-background-quiet-hover);
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: 0;
     }
 }
 
@@ -130,40 +72,9 @@
     display: flex;
     flex-direction: column;
     margin: 12px -6px 0;
+    font-size: calc(var(--scaled-px) * 14);
     padding: 0;
     list-style: none;
-}
-
-.user-status-option {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    box-sizing: border-box;
-    width: 100%;
-    padding: 7px 10px;
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 14);
-    text-align: start;
-    color: var(--color-text-sidebar-row);
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-popover-menu-item);
-    cursor: pointer;
-
-    &:hover,
-    &:focus {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
-        outline: 0;
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
-    }
-
-    &:focus-visible {
-        box-shadow: inset 0 0 0 2px var(--color-accent);
-    }
 }
 
 .user-status-option-emoji {

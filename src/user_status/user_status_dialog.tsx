@@ -3,12 +3,15 @@
 // emoji button, the status text, Zulip's suggested statuses, and
 // Save. The personal menu and Shift+Y open it.
 
+import "../controls/icon_button.css";
+import "../popovers/popover.css";
 import "./user_status_dialog.css";
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
 import {For, Show, createSignal, onSettled, untrack} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
@@ -150,7 +153,7 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
                         emoji_button = element;
                     }}
                     type="button"
-                    class="user-status-emoji-button"
+                    class="icon-button user-status-emoji-button"
                     aria-label={$t({defaultMessage: "Select emoji"})}
                     data-tooltip={$t({defaultMessage: "Select emoji"})}
                     aria-haspopup="dialog"
@@ -196,19 +199,16 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
                     }}
                 />
                 <Show when={has_status()}>
-                    <button
-                        type="button"
+                    <IconButton
+                        icon={CloseIcon}
                         class="user-status-clear"
-                        aria-label={$t({defaultMessage: "Clear status"})}
-                        data-tooltip={$t({defaultMessage: "Clear status"})}
+                        label={$t({defaultMessage: "Clear status"})}
                         onClick={() => {
                             set_status_text("");
                             set_emoji(undefined);
                             input?.focus();
                         }}
-                    >
-                        <CloseIcon class="user-status-clear-icon" />
-                    </button>
+                    />
                 </Show>
             </div>
             <ul
@@ -223,7 +223,7 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
                         <li class="user-status-option-item">
                             <button
                                 type="button"
-                                class="user-status-option"
+                                class="popover-menu-item user-status-option"
                                 onClick={() => {
                                     set_status_text(suggestion.status_text);
                                     set_emoji(suggestion.emoji);
