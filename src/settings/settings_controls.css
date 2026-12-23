@@ -403,6 +403,11 @@
         border-top: 1px solid var(--color-line);
     }
 
+    /* The tint of a notice is its end. */
+    & > .settings-banner + *::before {
+        display: none;
+    }
+
     & > .settings-field {
         display: grid;
         /* The name keeps a third, so that wide controls wrap. */

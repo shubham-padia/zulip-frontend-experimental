@@ -27,9 +27,9 @@
 }
 
 .profile-fields-label {
-    display: inline-flex;
+    display: flex;
     gap: 4px;
-    align-items: flex-start;
+    align-items: center;
 }
 
 .profile-fields-check-column {
