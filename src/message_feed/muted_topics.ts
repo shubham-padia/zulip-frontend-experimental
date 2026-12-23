@@ -6,7 +6,7 @@
 import {is_excluded_for_user_mutes, narrow_excludes_muted_users} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {is_topic_muted} from "../state/user_topics.ts";
 
 // Whether the narrow's feed leaves out the messages of muted topics:
 // every narrow but a topic, a search, direct messages, starred
@@ -64,7 +64,7 @@ export function visible_message_ids(
         return (
             !topic_mutes ||
             message.type !== "stream" ||
-            get_visibility_policy(state, message.stream_id, message.topic) !== "muted"
+            !is_topic_muted(state, message.stream_id, message.topic)
         );
     });
 }

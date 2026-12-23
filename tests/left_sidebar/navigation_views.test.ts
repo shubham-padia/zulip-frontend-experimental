@@ -14,13 +14,13 @@ import {
 } from "../../src/left_sidebar/navigation_views.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {get_unread_counts} from "../../src/state/unread_counts.ts";
+import {get_counts} from "../../src/state/unread_counts.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_reminder, make_scheduled_message} from "../fixtures/example_message.ts";
 
 function views(state: AppState, draft_count = 0): SidebarView[] {
     return get_sidebar_views(state, {
-        counts: get_unread_counts(state),
+        counts: get_counts(state),
         draft_count,
         url_context: make_narrow_url_context(state),
     });

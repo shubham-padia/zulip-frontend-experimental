@@ -21,12 +21,35 @@ export function visibility_policy_number(policy: VisibilityPolicy | undefined): 
     return policy_by_number.entries().find(([, value]) => value === policy)?.[0] ?? 0;
 }
 
-export function get_visibility_policy(
+export function get_topic_visibility_policy(
     state: Pick<AppState, "user_topics">,
     channel_id: number,
     topic: string,
 ): VisibilityPolicy | undefined {
     return state.user_topics[channel_id]?.[name_key(topic)];
+}
+
+type UserTopicsState = Pick<AppState, "user_topics">;
+
+export function is_topic_followed(
+    state: UserTopicsState,
+    channel_id: number,
+    topic: string,
+): boolean {
+    return get_topic_visibility_policy(state, channel_id, topic) === "followed";
+}
+
+export function is_topic_muted(state: UserTopicsState, channel_id: number, topic: string): boolean {
+    return get_topic_visibility_policy(state, channel_id, topic) === "muted";
+}
+
+export function is_topic_unmuted_or_followed(
+    state: UserTopicsState,
+    channel_id: number,
+    topic: string,
+): boolean {
+    const policy = get_topic_visibility_policy(state, channel_id, topic);
+    return policy === "unmuted" || policy === "followed";
 }
 
 // Whether a topic's messages are in the combined feed ("in:home"),
@@ -38,11 +61,13 @@ export function is_topic_visible_in_home(
     channel_id: number,
     topic: string,
 ): boolean {
-    const policy = get_visibility_policy(state, channel_id, topic);
-    if (policy === "muted") {
+    if (is_topic_muted(state, channel_id, topic)) {
         return false;
     }
-    return state.channels[channel_id]?.is_muted !== true || policy !== undefined;
+    return (
+        state.channels[channel_id]?.is_muted !== true ||
+        is_topic_unmuted_or_followed(state, channel_id, topic)
+    );
 }
 
 // Sets a topic's policy; undefined removes it.

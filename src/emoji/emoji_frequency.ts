@@ -4,7 +4,7 @@
 // first, and typeaheads favor them.
 
 import type {AppState, Message} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {is_topic_muted} from "../state/user_topics.ts";
 
 import type {EmojiItem} from "./emoji_matching.ts";
 import {popular_emojis} from "./emoji_matching.ts";
@@ -35,7 +35,7 @@ function is_ignored(message: Message, state: Pick<AppState, "channels" | "user_t
     return (
         message.type === "stream" &&
         (state.channels[message.stream_id]?.is_muted === true ||
-            get_visibility_policy(state, message.stream_id, message.topic) === "muted")
+            is_topic_muted(state, message.stream_id, message.topic))
     );
 }
 
