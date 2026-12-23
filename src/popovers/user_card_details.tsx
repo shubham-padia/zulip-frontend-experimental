@@ -155,6 +155,8 @@ export function UserCardDetails(props: {
     async function load_presence(): Promise<void> {
         try {
             await actions.load_user_presence(props.user.user_id);
+        } catch {
+            // As the web app, the card then says what is known.
         } finally {
             // The answer may be of activity after the card opened.
             update_now();

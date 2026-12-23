@@ -400,6 +400,21 @@ describe("UserCard", () => {
         });
     });
 
+    it("shows what it knows when the server does not tell the presence", async () => {
+        const {card} = open_card(8, {
+            actions: {
+                async load_user_presence() {
+                    await Promise.resolve();
+                    throw new Error("The server cannot be reached.");
+                },
+            },
+        });
+        await vi.waitFor(() => {
+            flush();
+            expect(text_of(card()!, ".user-card-last-seen")).toBe("Not active in the last year");
+        });
+    });
+
     it("fetches presence only for active humans the client knows no activity of", () => {
         const state = make_app_state({
             presences: {
