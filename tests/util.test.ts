@@ -12,6 +12,7 @@ import {
     robust_url_decode,
     same_ids,
     sha256_hash,
+    strcmp,
 } from "../src/util.ts";
 
 afterEach(() => {
@@ -21,6 +22,11 @@ afterEach(() => {
 it("compares texts without case", () => {
     expect(lower_same("abc", "AbC")).toBe(true);
     expect(lower_same("abc", "abcd")).toBe(false);
+});
+
+it("compares strings by locale", () => {
+    expect(strcmp("a", "B")).toBeLessThan(0);
+    expect(strcmp("b", "b")).toBe(0);
 });
 
 it("compares lists of ids in order", () => {

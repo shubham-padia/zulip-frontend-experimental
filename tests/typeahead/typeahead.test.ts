@@ -7,7 +7,6 @@ import {
     query_matches_string_in_order,
     query_matches_string_in_order_assume_canonicalized,
     sorter,
-    strcmp,
     triage,
     triage_raw,
 } from "../../src/typeahead/typeahead.ts";
@@ -131,9 +130,4 @@ describe("triage", () => {
             "Zed",
         ]);
     });
-});
-
-it("compares strings by locale", () => {
-    expect(strcmp("a", "B")).toBeLessThan(0);
-    expect(strcmp("b", "b")).toBe(0);
 });

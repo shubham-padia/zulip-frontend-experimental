@@ -20,6 +20,7 @@ import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings/sett
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {User} from "../state/types.ts";
+import {strcmp} from "../util.ts";
 
 import type {BotDraft} from "./bot_draft.ts";
 
@@ -43,7 +44,7 @@ export function ManageBotFields(props: {
                     (!candidate.is_bot && candidate.is_active) ||
                     candidate.user_id === props.bot.bot_owner_id,
             )
-            .toSorted((a, b) => a.full_name.localeCompare(b.full_name))
+            .toSorted((a, b) => strcmp(a.full_name, b.full_name))
             .map((candidate) => ({value: candidate.user_id, name: candidate.full_name})),
     );
     const type_id = createUniqueId();

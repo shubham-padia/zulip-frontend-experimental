@@ -25,6 +25,7 @@ import {
     is_user_in_group,
 } from "../state/user_groups.ts";
 import {role_name} from "../user_roles.ts";
+import {strcmp} from "../util.ts";
 
 type ProfileState = Pick<
     AppState,
@@ -129,7 +130,7 @@ export function manage_tab_label(state: ProfileState, user: User): string {
 }
 
 function compare_by_name(a: {name: string}, b: {name: string}): number {
-    return a.name.localeCompare(b.name);
+    return strcmp(a.name, b.name);
 }
 
 export type UserChannels =
@@ -231,7 +232,7 @@ export function user_group_rows(state: ProfileState, user: User): UserGroupRow[]
                               ? get_display_group_name(subgroup.name)
                               : [];
                       })
-                      .toSorted((a, b) => a.localeCompare(b));
+                      .toSorted(strcmp);
             return {
                 group,
                 is_direct_member,

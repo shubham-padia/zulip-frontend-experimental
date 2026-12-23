@@ -16,6 +16,7 @@ import {ChannelIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {Channel} from "../../state/types.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
+import {strcmp} from "../../util.ts";
 import {PreferenceIcon} from "../controls/preference_icons.tsx";
 import type {SettingsBinding} from "../controls/settings_binding.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -96,7 +97,7 @@ export function ChannelNotificationRows(props: {
     const user_setting = (name: string): boolean => props.binding.value(name, z.boolean(), false);
     const overrides = createMemo(() => channel_notification_overrides(state.settings_data));
     const channels = createMemo(() =>
-        Object.values(state.channels).toSorted((a, b) => a.name.localeCompare(b.name)),
+        Object.values(state.channels).toSorted((a, b) => strcmp(a.name, b.name)),
     );
     const custom_channels = createMemo(() =>
         channels().filter((channel) =>
