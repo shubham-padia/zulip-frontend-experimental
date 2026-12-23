@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import {upload_file} from "../../src/api/resumable_upload.ts";

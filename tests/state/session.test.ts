@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {createEffect, createRoot, flush, onSettled} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import * as z from "zod/mini";

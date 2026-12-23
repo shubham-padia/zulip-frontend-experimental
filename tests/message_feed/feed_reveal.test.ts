@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {createRoot, flush} from "solid-js";
 import {afterEach, beforeEach, expect, test, vi} from "vitest";
 

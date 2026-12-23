@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 // Zulip's shared Markdown test cases, from zulip/zulip's
 // zerver/tests/fixtures/markdown_test_cases.json (Apache-2.0), with
 // the users, groups and channels of zulip/zulip's

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {type Mock, describe, expect, it, vi} from "vitest";
 
 import type {Narrow} from "../../src/narrow_url.ts";

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import {loading_thumbnail_paths, wait_for_thumbnail} from "../../src/compose/thumbnail_polling.ts";

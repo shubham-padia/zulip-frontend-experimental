@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import {create_read_tracker} from "../../src/message_feed/read_tracker.ts";

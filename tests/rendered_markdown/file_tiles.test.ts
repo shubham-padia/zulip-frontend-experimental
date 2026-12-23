@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {expect, it} from "vitest";
 
 import {process_file_links} from "../../src/rendered_markdown/file_tiles.ts";

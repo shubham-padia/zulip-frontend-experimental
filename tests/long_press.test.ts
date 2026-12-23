@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {LONG_PRESS_MS, LONG_PRESS_SLOP_PX, watch_long_press} from "../src/long_press.ts";

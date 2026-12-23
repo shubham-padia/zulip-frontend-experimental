@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {focusable_elements, install_dialog_focus_trap, trap_tab} from "../src/focus_trap.ts";

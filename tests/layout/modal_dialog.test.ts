@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, expect, it} from "vitest";
 
 import {open_modal_dialog} from "../../src/layout/modal_dialog.ts";

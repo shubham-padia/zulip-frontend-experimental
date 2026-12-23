@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {expect, it} from "vitest";
 
 import {install_keyboard_used, was_pointer_used} from "../src/keyboard_used.ts";

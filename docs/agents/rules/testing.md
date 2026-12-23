@@ -11,6 +11,9 @@ Adapted from zulip/zulip's testing docs and `.claude/rules/testing.md`
 - Test against stable interfaces: Zulip API payloads in (register
   state, events, REST responses), user-visible behavior out. Avoid
   tests of internal helper signatures.
+- `*.test.ts` runs without a page, which is much faster. A test there
+  that needs one starts with `// @vitest-environment jsdom`, and
+  `*.test.tsx`, for components, always has one.
 - Tests run offline. Build fixtures from the documented API
   (`zerver/openapi/zulip.yaml` examples), never a live server.
 - Mock time explicitly; tests must be deterministic.

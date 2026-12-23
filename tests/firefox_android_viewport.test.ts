@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, expect, it} from "vitest";
 
 import {resize_for_firefox_android_keyboard} from "../src/firefox_android_viewport.ts";

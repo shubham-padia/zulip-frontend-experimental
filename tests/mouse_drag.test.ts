@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import {install_mouse_drag} from "../src/mouse_drag.ts";

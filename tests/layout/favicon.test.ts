@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {createRoot, createStore, flush} from "solid-js";
 import {describe, expect, it} from "vitest";
 

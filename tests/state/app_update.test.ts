@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {is_app_outdated} from "../../src/state/app_update.ts";

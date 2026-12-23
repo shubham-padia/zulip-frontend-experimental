@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {describe, expect, it} from "vitest";
 
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";

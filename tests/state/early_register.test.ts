@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, expect, it, vi} from "vitest";
 
 import {start_early_register, take_early_register} from "../../src/state/early_register.ts";

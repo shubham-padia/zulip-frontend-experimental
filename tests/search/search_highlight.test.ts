@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {describe, expect, it} from "vitest";
 
 import {highlighted_topic_parts} from "../../src/search/search_highlight.ts";

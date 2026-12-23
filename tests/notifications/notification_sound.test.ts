@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {describe, expect, it, vi} from "vitest";
 
 import {create_notification_sound} from "../../src/notifications/notification_sound.ts";

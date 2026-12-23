@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
 import {tab_into_view} from "../../src/views/view_tab_focus.ts";
