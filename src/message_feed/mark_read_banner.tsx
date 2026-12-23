@@ -56,26 +56,28 @@ export function MarkReadBanner(props: {
     on_dismiss: () => void;
 }): JSX.Element {
     return (
-        <div class="mark-read-banner" role="status">
-            <p class="mark-read-banner-text">{banner_text(props.reason)}</p>
-            <Button
-                variant="quiet"
-                size="small"
-                onClick={() => {
-                    props.on_mark_as_read();
-                }}
-            >
-                {$t({defaultMessage: "Mark as read"})}
-            </Button>
-            <IconButton
-                class="mark-read-banner-dismiss"
-                label={$t({defaultMessage: "Dismiss"})}
-                icon={CloseIcon}
-                tone="inherit"
-                onClick={() => {
-                    props.on_dismiss();
-                }}
-            />
+        <div class="mark-read-banner-area">
+            <div class="mark-read-banner" role="status">
+                <p class="mark-read-banner-text">{banner_text(props.reason)}</p>
+                <Button
+                    variant="quiet"
+                    size="small"
+                    onClick={() => {
+                        props.on_mark_as_read();
+                    }}
+                >
+                    {$t({defaultMessage: "Mark as read"})}
+                </Button>
+                <IconButton
+                    class="mark-read-banner-dismiss"
+                    label={$t({defaultMessage: "Dismiss"})}
+                    icon={CloseIcon}
+                    tone="inherit"
+                    onClick={() => {
+                        props.on_dismiss();
+                    }}
+                />
+            </div>
         </div>
     );
 }

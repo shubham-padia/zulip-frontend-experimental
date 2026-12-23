@@ -535,7 +535,7 @@ export function AppLayout(): JSX.Element {
                         <Show
                             when={narrow()}
                             fallback={
-                                <div class="message-sheet">
+                                <div class="message-sheet message-sheet-with-list">
                                     <Show
                                         when={view()}
                                         fallback={

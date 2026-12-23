@@ -1,8 +1,13 @@
+/* The banner fits itself to this width. */
+.mark-read-banner-area {
+    container: mark-read-banner-area / inline-size;
+    flex: none;
+}
+
 /* As the compose box's upload banners: an accent tint on the sheet,
    below the feed's messages. */
 .mark-read-banner {
     display: flex;
-    flex: none;
     align-items: center;
     gap: 8px;
     margin: 6px 12px 0;
@@ -34,7 +39,7 @@
 }
 
 /* On a phone the button follows the text on its last line. */
-@container message-sheet (width < 30.9333em) {
+@container mark-read-banner-area (width < 30.9333em) {
     /* 464px at 15px/1em */
     .mark-read-banner {
         position: relative;
