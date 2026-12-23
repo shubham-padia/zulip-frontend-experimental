@@ -52,7 +52,7 @@ export function LoginCard(props: {
 export function LoginErrors(props: {errors: readonly string[]}): JSX.Element {
     return (
         <Show when={props.errors.length > 0}>
-            <p class="login-card-error" role="alert">
+            <p class="login-card-error" role="alert" dir="auto">
                 {props.errors.join(" ")}
             </p>
         </Show>
