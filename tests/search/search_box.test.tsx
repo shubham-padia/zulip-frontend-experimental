@@ -5,15 +5,17 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import {format_date_operand} from "../../src/search/date_suggestions.ts";
 import {SearchBox} from "../../src/search/search_box.tsx";
 import {term_without_user} from "../../src/search/search_pill.tsx";
+import {split_matches} from "../../src/search/search_results.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 
-beforeEach(() => {
+beforeEach(async () => {
     Element.prototype.scrollIntoView = vi.fn();
     window.location.hash = "";
+    await settle();
 });
 
 afterEach(() => {
@@ -26,16 +28,32 @@ async function settle(): Promise<void> {
     flush();
 }
 
-function render_box(
-    narrow: Narrow | undefined,
-    state = make_app_state(),
-): {
-    input: HTMLInputElement;
-    container: HTMLElement;
-} {
+function render_box(narrow: Narrow | undefined, state = make_app_state()): HTMLElement {
     rendered = render_with_app(() => <SearchBox narrow={narrow} />, {state});
-    const input = rendered.container.querySelector<HTMLInputElement>(".search-box-input")!;
-    return {input, container: rendered.container};
+    return rendered.container;
+}
+
+function search_window(): HTMLDialogElement | null {
+    return document.querySelector<HTMLDialogElement>(".search-window");
+}
+
+function field(): HTMLInputElement {
+    return document.querySelector<HTMLInputElement>(".search-window-input")!;
+}
+
+// Opens the window with nothing in it.
+async function open_empty(narrow: Narrow | undefined): Promise<HTMLInputElement> {
+    render_box(narrow);
+    press(window, "/");
+    await settle();
+    return field();
+}
+
+// Opens the window with the search of the view in it.
+async function open_search(narrow: Narrow, state = make_app_state()): Promise<HTMLInputElement> {
+    render_box(narrow, state).querySelector<HTMLElement>(".search-box-button")!.click();
+    await settle();
+    return field();
 }
 
 function press(target: EventTarget, key: string): KeyboardEvent {
@@ -56,11 +74,26 @@ function options(): string[] {
     return [...document.querySelectorAll("[role=option]")].map((option) => option.textContent);
 }
 
-function pills(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(":scope .search-box-pills .search-pill")].map(
+function pills(container: ParentNode | null = search_window()): string[] {
+    return [...container!.querySelectorAll(":scope .search-box-pills .search-pill")].map(
         (pill) => pill.textContent,
     );
 }
+
+function group_titles(): string[] {
+    return [...document.querySelectorAll(".search-results-heading")].map(
+        (heading) => heading.textContent,
+    );
+}
+
+function click_chip(name: string): void {
+    [...document.querySelectorAll<HTMLElement>(".search-filter-chip")]
+        .find((chip) => chip.textContent === name)!
+        .click();
+    flush();
+}
+
+const denmark_lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 
 describe("term_without_user", () => {
     it("removes one person from a group direct message term", () => {
@@ -78,9 +111,24 @@ describe("term_without_user", () => {
     });
 });
 
+describe("split_matches", () => {
+    it("finds the starts of words", () => {
+        const matches = (text: string, query: string): string =>
+            split_matches(text, query)
+                .map((part) => (part.matches ? `[${part.text}]` : part.text))
+                .join("");
+        expect(matches("New onboarding (tablets)", "tab onb")).toBe("New [onb]oarding ([tab]lets)");
+        expect(matches("on onion", "o oni")).toBe("[o]n [oni]on");
+        expect(matches("Lunch", "")).toBe("Lunch");
+    });
+});
+
 describe("SearchBox", () => {
-    it("names its buttons in tooltips, as the web app", async () => {
-        const {container} = render_box({kind: "combined_feed"});
+    it("names its buttons in tooltips, as the web app", () => {
+        const container = render_box({
+            kind: "filter",
+            terms: [{operator: "search", operand: "lunch", negated: false}],
+        });
         vi.useFakeTimers();
         const tooltip_after = (button: HTMLElement, ms: number): string | undefined => {
             button.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
@@ -93,10 +141,6 @@ describe("SearchBox", () => {
         };
         const open_button = container.querySelector<HTMLElement>(".search-box-open-button")!;
         expect(tooltip_after(open_button, 380)).toBe("Search/");
-        vi.useRealTimers();
-        press(window, "/");
-        await settle();
-        vi.useFakeTimers();
         const clear = container.querySelector<HTMLElement>(".search-box-clear")!;
         expect(clear.getAttribute("aria-label")).toBe("Exit search");
         expect(tooltip_after(clear, 100)).toBeUndefined();
@@ -104,54 +148,82 @@ describe("SearchBox", () => {
         vi.useRealTimers();
     });
 
-    it("opens with / and narrows to a picked suggestion", async () => {
-        const {input, container} = render_box({kind: "combined_feed"});
-        expect(container.querySelector(".search-box-shortcut")?.textContent).toBe("/");
-        const event = press(window, "/");
-        expect(event.defaultPrevented).toBe(true);
-        await settle();
-        expect(document.activeElement).toBe(input);
-        expect(options()).toContain("is:starredStarred messages");
-        type(input, "is:st");
-        expect(options()).toEqual(["is:starredStarred messages"]);
-        expect(input.getAttribute("aria-activedescendant")).not.toBeNull();
-        press(input, "Enter");
-        expect(window.location.hash).toBe("#narrow/is/starred");
-        expect(pills(container)).toEqual(["is:starred"]);
+    it("shows a search in the bar, and leaves it with its button", () => {
+        const container = render_box({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "search", operand: "lunch", negated: false},
+            ],
+        });
+        expect(pills(container)).toEqual(["channel:Denmark"]);
+        expect(container.querySelector(".search-box-text")!.textContent).toBe("lunch");
+        container.querySelector<HTMLElement>(".search-box-clear")!.click();
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
     });
 
-    it("keeps what it drew of the suggestions that stay as the user types", async () => {
-        const {input} = render_box({kind: "combined_feed"});
-        press(document.body, "/");
-        await settle();
-        const drawn = (): Element | undefined =>
-            [...document.querySelectorAll("[role=option]")].find((option) =>
-                option.textContent.startsWith("sender:"),
-            )?.firstElementChild?.firstElementChild ?? undefined;
-        type(input, "se");
-        await settle();
-        const before = drawn();
-        expect(before).toBeDefined();
-        type(input, "sen");
-        await settle();
-        expect(drawn()).toBe(before);
+    it("goes back to the searched view with Escape", () => {
+        render_box({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "search", operand: "lunch", negated: false},
+            ],
+        });
+        press(window, "Escape");
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
     });
 
-    it("shows the suggestions outside the navbar's glass, under the field", async () => {
-        const {input, container} = render_box({kind: "combined_feed"});
-        const field = container.querySelector<HTMLElement>(".search-box-field")!;
-        field.getBoundingClientRect = () => new DOMRect(100, 8, 300, 36);
-        press(window, "/");
-        await settle();
-        const list = document.querySelector("[role=listbox]")!;
-        expect(input.getAttribute("aria-controls")).toBe(list.id);
-        expect(container.contains(list)).toBe(false);
-        const layer = list.closest<HTMLElement>(".search-box-suggestions-layer")!;
-        expect(layer.style.getPropertyValue("top")).toBe("44px");
-        expect(layer.style.getPropertyValue("left")).toBe("100px");
-        expect(layer.style.getPropertyValue("width")).toBe("300px");
-        press(input, "Escape");
-        expect(document.querySelector("[role=listbox]")).toBeNull();
+    it("leaves Escape alone when there is no searched view", () => {
+        render_box({kind: "combined_feed"});
+        press(window, "Escape");
+        expect(window.location.hash).toBe("");
+    });
+
+    it.each<[string, Narrow]>([
+        [
+            "a text search",
+            {kind: "filter", terms: [{operator: "search", operand: "lunch", negated: false}]},
+        ],
+        [
+            "unread messages",
+            {kind: "filter", terms: [{operator: "is", operand: "unread", negated: false}]},
+        ],
+    ])("goes to the home view when leaving %s", (_name, narrow) => {
+        const container = render_box(narrow);
+        container.querySelector<HTMLElement>(".search-box-clear")!.click();
+        // The fixture user's home view is Inbox.
+        expect(window.location.hash).toBe("#inbox");
+    });
+
+    it("names a date pill for a default date, as the web app", () => {
+        const today = format_date_operand(new Date());
+        const container = render_box({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "date", operand: today, negated: false},
+            ],
+        });
+        expect(pills(container)).toEqual(["channel:Denmark", "date:today"]);
+    });
+
+    it("marks guests and deactivated people", () => {
+        const state = make_app_state();
+        state.users[8] = make_user({user_id: 8, full_name: "Polonius", is_guest: true});
+        state.users[12] = make_user({user_id: 12, full_name: "Othello", is_active: false});
+        const container = render_box(
+            {
+                kind: "filter",
+                terms: [{operator: "dm-including", operand: [8, 12], negated: false}],
+            },
+            state,
+        );
+        expect(pills(container)).toEqual(["dm-including:Polonius (guest)Othello"]);
+        expect(
+            container.querySelector(":scope .search-pill-deactivated-user .search-pill-value")!
+                .textContent,
+        ).toBe("Othello");
     });
 
     it("ignores / typed into a text field", () => {
@@ -160,11 +232,12 @@ describe("SearchBox", () => {
         document.body.append(textarea);
         textarea.focus();
         expect(press(textarea, "/").defaultPrevented).toBe(false);
+        expect(search_window()).toBeNull();
         textarea.remove();
     });
 
-    it("opens with Ctrl+K, even from a text field", async () => {
-        const {input} = render_box({kind: "combined_feed"});
+    it("opens with Ctrl+K from a text field, and goes back to it with Escape", async () => {
+        render_box({kind: "combined_feed"});
         const textarea = document.createElement("textarea");
         document.body.append(textarea);
         textarea.focus();
@@ -179,47 +252,155 @@ describe("SearchBox", () => {
         flush();
         expect(event.defaultPrevented).toBe(true);
         await settle();
-        expect(document.activeElement).toBe(input);
+        expect(document.activeElement).toBe(field());
+        press(field(), "Escape");
+        await settle();
+        expect(search_window()).toBeNull();
+        expect(document.activeElement).toBe(textarea);
         textarea.remove();
     });
+});
 
-    it("searches for free text with Enter", async () => {
-        const {input} = render_box({kind: "channel", channel_id: 9});
+describe("SearchWindow", () => {
+    it("opens with / and narrows to a picked suggestion", async () => {
+        const container = render_box({kind: "combined_feed"});
+        expect(container.querySelector(".search-box-shortcut")?.textContent).toBe("/");
+        expect(press(window, "/").defaultPrevented).toBe(true);
+        await settle();
+        const input = field();
+        expect(document.activeElement).toBe(input);
+        expect(options()).toContain("is:starredStarred messages");
+        type(input, "is:st");
+        expect(options()).toEqual(["is:starredStarred messages"]);
+        expect(input.getAttribute("aria-activedescendant")).toBe(
+            document.querySelector("[role=option]")!.id,
+        );
+        press(input, "Enter");
+        expect(window.location.hash).toBe("#narrow/is/starred");
+        expect(search_window()).toBeNull();
+        // The keys are the results' again.
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it("keeps what it drew of the suggestions that stay as the user types", async () => {
+        const input = await open_empty({kind: "combined_feed"});
+        const drawn = (): Element | undefined =>
+            [...document.querySelectorAll("[role=option]")].find((option) =>
+                option.textContent.startsWith("sender:"),
+            )?.firstElementChild?.firstElementChild ?? undefined;
+        type(input, "se");
+        const before = drawn();
+        expect(before).toBeDefined();
+        type(input, "sen");
+        expect(drawn()).toBe(before);
+    });
+
+    it("groups what a word may lead to, places first and messages last", async () => {
+        const state = make_app_state({
+            topics: {9: [{topic: "Lunch for Hamlet", max_message_id: 5}]},
+        });
+        render_box({kind: "combined_feed"}, state);
         press(window, "/");
         await settle();
+        const input = field();
+        type(input, "ham");
+        expect(group_titles()).toEqual(["Topics", "People", "Messages"]);
+        expect(options()).toEqual([
+            "Lunch for HamletDenmark",
+            "King HamletDirect messages",
+            "King HamletMessages sent",
+            "King HamletDirect messages including them",
+            "King HamletMessages mentioning them",
+            "Search all messages for “ham”",
+        ]);
+        expect(
+            [...document.querySelectorAll(".search-result-match")].map(
+                (match) => match.textContent,
+            ),
+        ).toEqual(["Ham", "Ham", "Ham", "Ham", "Ham"]);
+        press(input, "Enter");
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/Lunch.20for.20Hamlet");
+    });
+
+    it("shows a few of each kind, and the rest when asked", async () => {
+        const state = make_app_state({
+            topics: {
+                9: Array.from({length: 8}, (_, index) => ({
+                    topic: `plan ${index}`,
+                    max_message_id: 100 - index,
+                })),
+            },
+        });
+        render_box({kind: "combined_feed"}, state);
+        press(window, "/");
+        await settle();
+        const input = field();
+        type(input, "plan");
+        expect(options()).toEqual([
+            "plan 0Denmark",
+            "plan 1Denmark",
+            "plan 2Denmark",
+            "plan 3Denmark",
+            "Show 4 more",
+            "Search all messages for “plan”",
+        ]);
+        for (let presses = 0; presses < 4; presses += 1) {
+            press(input, "ArrowDown");
+        }
+        press(input, "Enter");
+        await settle();
+        expect(options()).toHaveLength(9);
+        // On the first of those it added.
+        expect(document.querySelector("[role=option][aria-selected=true]")!.textContent).toBe(
+            "plan 4Denmark",
+        );
+        type(input, "pla");
+        expect(options()).toHaveLength(6);
+    });
+
+    it("searches all messages for the text", async () => {
+        const input = await open_empty({kind: "channel", channel_id: 9});
         type(input, "lunch plans");
         press(input, "Escape");
         expect(window.location.hash).toBe("");
         press(window, "/");
         await settle();
-        type(input, "lunch plans");
-        // The first suggestion, the search itself, is highlighted. As
-        // in the web app, it searches all messages, not just the view.
-        press(input, "Enter");
+        expect(field().value).toBe("");
+        type(field(), "lunch plans");
+        expect(options()).toEqual(["Search all messages for “lunch plans”"]);
+        press(field(), "Enter");
         expect(window.location.hash).toBe("#narrow/search/lunch.20plans");
     });
 
-    it("suggests the current view first, and removes the last pill with Backspace", async () => {
-        const {input, container} = render_box({kind: "topic", channel_id: 9, topic: "lunch"});
-        press(window, "/");
-        await settle();
-        expect(pills(container)).toEqual([]);
-        expect(options().slice(0, 2)).toEqual([
-            "channel:DenmarkMessages in Denmark",
-            "Denmark > lunch",
-        ]);
+    it("searches for the text with Shift+Enter, whatever is highlighted", async () => {
+        const input = await open_empty({kind: "combined_feed"});
+        type(input, "ham");
+        input.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Enter", shiftKey: true, bubbles: true}),
+        );
+        expect(window.location.hash).toBe("#narrow/search/ham");
+    });
+
+    it("suggests the current view first, to search in it", async () => {
+        const input = await open_empty(denmark_lunch);
+        expect(pills()).toEqual([]);
+        expect(group_titles()[0]).toBe("Search in");
+        expect(options().slice(0, 2)).toEqual([expect.stringMatching(/^Denmark/), "lunchDenmark"]);
         press(input, "ArrowDown");
         press(input, "ArrowDown");
         press(input, "Enter");
-        expect(pills(container)).toEqual(["channel:Denmark", "topic:lunch"]);
+        // It stays open for what to search for.
+        expect(window.location.hash).toBe("");
+        expect(pills()).toEqual(["channel:Denmark", "topic:lunch"]);
         // The first Backspace focuses the last pill, the next removes it.
         press(input, "Backspace");
-        expect(pills(container)).toEqual(["channel:Denmark", "topic:lunch"]);
+        expect(pills()).toEqual(["channel:Denmark", "topic:lunch"]);
         expect(document.activeElement?.textContent).toBe("topic:lunch");
         press(document.activeElement!, "Backspace");
-        expect(pills(container)).toEqual(["channel:Denmark"]);
+        expect(pills()).toEqual(["channel:Denmark"]);
         expect(document.activeElement).toBe(input);
         type(input, "lu");
+        // With a filter, the search comes first, as in the web app.
         expect(options()[0]).toBe("channel:Denmarksearch for lu");
         type(input, "");
         // With nothing typed or highlighted, Enter searches the pills.
@@ -227,10 +408,51 @@ describe("SearchBox", () => {
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
     });
 
-    it("moves between the pills with the arrow keys", async () => {
-        const {input, container} = render_box({kind: "topic", channel_id: 9, topic: "lunch"});
+    it("adds a suggestion with Tab, without searching yet", async () => {
+        const input = await open_empty({kind: "combined_feed"});
+        type(input, "is:st");
+        press(input, "Tab");
+        expect(pills()).toEqual(["is:starred"]);
+        expect(input.value).toBe("");
+        expect(window.location.hash).toBe("");
+        document.querySelector<HTMLElement>(".search-window-field .action-button")!.click();
+        expect(window.location.hash).toBe("#narrow/is/starred");
+    });
+
+    it("adds and removes filters with its buttons", async () => {
+        const input = await open_empty({kind: "combined_feed"});
+        type(input, "lunch");
+        click_chip("With a link");
+        click_chip("Starred");
+        expect(pills()).toEqual(["has:link", "is:starred"]);
+        click_chip("Starred");
+        expect(pills()).toEqual(["has:link"]);
+        click_chip("From a person");
+        expect(input.value).toBe("lunch sender:");
+        type(input, "lunch sender:haml");
+        press(input, "Enter");
+        expect(pills()).toEqual(["has:link", "sender:King Hamlet"]);
+        expect(input.value).toBe("lunch");
+        expect(window.location.hash).toBe("");
+        press(input, "Enter");
+        expect(window.location.hash).toMatch(
+            /^#narrow\/has\/link\/sender\/\d+-King-Hamlet\/search\/lunch$/,
+        );
+    });
+
+    it("leaves out the user's own messages for spectators", async () => {
+        const state = make_app_state();
+        state.is_spectator = true;
+        render_box({kind: "combined_feed"}, state);
         press(window, "/");
         await settle();
+        expect(
+            [...document.querySelectorAll(".search-filter-chip")].map((chip) => chip.textContent),
+        ).toEqual(["In a channel", "From a person", "With a link", "With a file"]);
+    });
+
+    it("moves between the pills with the arrow keys", async () => {
+        const input = await open_empty(denmark_lunch);
         press(input, "ArrowDown");
         press(input, "ArrowDown");
         press(input, "Enter");
@@ -248,7 +470,7 @@ describe("SearchBox", () => {
         press(document.activeElement!, "ArrowRight");
         press(document.activeElement!, "ArrowRight");
         expect(document.activeElement).toBe(input);
-        expect(pills(container)).toEqual(["channel:Denmark", "topic:lunch"]);
+        expect(pills()).toEqual(["channel:Denmark", "topic:lunch"]);
         // Typing on a pill goes on in the field.
         press(input, "ArrowLeft");
         press(document.activeElement!, "x");
@@ -256,187 +478,91 @@ describe("SearchBox", () => {
     });
 
     it("shakes for an invalid search", async () => {
-        const {input, container} = render_box({kind: "combined_feed"});
-        press(window, "/");
-        await settle();
+        const input = await open_empty({kind: "combined_feed"});
         type(input, "is:bogus");
         expect(options()).toEqual([]);
         press(input, "Enter");
         expect(window.location.hash).toBe("");
-        const field = container.querySelector(".search-box-field")!;
-        expect(field.classList.contains("search-box-shake")).toBe(true);
-        field.dispatchEvent(new Event("animationend"));
+        const content = document.querySelector(".search-window-content")!;
+        expect(content.classList.contains("search-window-shake")).toBe(true);
+        content.dispatchEvent(new Event("animationend"));
         flush();
-        expect(field.classList.contains("search-box-shake")).toBe(false);
-    });
-
-    it("keeps a search in the bar, and leaves it with Escape", () => {
-        const {input, container} = render_box({
-            kind: "filter",
-            terms: [
-                {operator: "channel", operand: 9, negated: false},
-                {operator: "search", operand: "lunch", negated: false},
-            ],
-        });
-        expect(pills(container)).toEqual(["channel:Denmark"]);
-        expect(input.value).toBe("lunch");
-        input.focus();
-        flush();
-        press(input, "Escape");
-        expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+        expect(content.classList.contains("search-window-shake")).toBe(false);
     });
 
     it("stays in a search with Enter on an emptied field", async () => {
-        const {input} = render_box({
+        window.location.hash = "#narrow/search/lunch";
+        await settle();
+        const input = await open_search({
             kind: "filter",
             terms: [{operator: "search", operand: "lunch", negated: false}],
         });
-        window.location.hash = "#narrow/search/lunch";
-        input.focus();
-        flush();
+        expect(input.value).toBe("lunch");
         type(input, "");
         press(input, "Enter");
         await settle();
-        expect(document.activeElement).toBe(input);
+        expect(search_window()).toBeNull();
         expect(window.location.hash).toBe("#narrow/search/lunch");
     });
 
-    it("leaves the arrow keys to the results after a search", async () => {
-        const {input, container} = render_box({kind: "combined_feed"});
-        press(window, "/");
+    it("stays open when the event of an earlier change comes late", async () => {
+        window.location.hash = "#inbox";
+        await open_empty(undefined);
         await settle();
-        type(input, "castle");
-        press(input, "ArrowDown");
-        expect(document.activeElement).toBe(input);
-        press(input, "Enter");
-        await settle();
-        const event = press(input, "ArrowUp");
-        expect(event.defaultPrevented).toBe(false);
-        expect(document.activeElement).toBe(document.body);
-        expect(container.querySelector(".search-box-expanded")).toBeNull();
+        expect(search_window()).not.toBeNull();
     });
 
-    it("closes when the user goes elsewhere, but not after its own search", async () => {
-        const {input, container} = render_box(undefined);
-        press(window, "/");
-        await settle();
-        type(input, "castle");
-        press(input, "Enter");
-        await settle();
-        expect(window.location.hash).toBe("#narrow/search/castle");
-        expect(document.activeElement).toBe(input);
-
-        // A focused pill closes it too.
-        type(input, "sender:me");
-        press(input, "Enter");
-        await settle();
-        press(input, "Backspace");
-        expect(document.activeElement?.classList.contains("search-pill")).toBe(true);
+    it("closes when the user goes elsewhere", async () => {
+        await open_empty({kind: "combined_feed"});
         window.location.hash = "#recent";
         await settle();
-        expect(document.activeElement).toBe(document.body);
-        expect(container.querySelector(".search-box-expanded")).toBeNull();
-        expect(pills(container)).toEqual([]);
-        expect(input.value).toBe("");
-    });
-
-    it("names a date pill for a default date, as the web app", () => {
-        const today = format_date_operand(new Date());
-        const {container} = render_box({
-            kind: "filter",
-            terms: [
-                {operator: "channel", operand: 9, negated: false},
-                {operator: "date", operand: today, negated: false},
-            ],
-        });
-        expect(pills(container)).toEqual(["channel:Denmark", "date:today"]);
-    });
-
-    it("keeps unread messages in the bar, and leaves them for the home view", () => {
-        const {input, container} = render_box({
-            kind: "filter",
-            terms: [{operator: "is", operand: "unread", negated: false}],
-        });
-        expect(pills(container)).toEqual(["is:unread"]);
-        input.focus();
-        flush();
-        press(input, "Escape");
-        expect(window.location.hash).toBe("#inbox");
-    });
-
-    it("goes to the home view when leaving a search with no view", () => {
-        const {input} = render_box({
-            kind: "filter",
-            terms: [{operator: "search", operand: "lunch", negated: false}],
-        });
-        input.focus();
-        flush();
-        press(input, "Escape");
-        // The fixture user's home view is Inbox.
-        expect(window.location.hash).toBe("#inbox");
+        expect(search_window()).toBeNull();
     });
 
     it("removes a pill with its button", async () => {
-        const {input, container} = render_box({kind: "topic", channel_id: 9, topic: "lunch"});
-        press(window, "/");
-        await settle();
-        press(input, "ArrowDown");
-        press(input, "ArrowDown");
-        press(input, "Enter");
-        container.querySelector<HTMLElement>(".pill-remove")!.click();
+        await open_search({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "is", operand: "starred", negated: false},
+            ],
+        });
+        search_window()!.querySelector<HTMLElement>(".pill-remove")!.click();
         flush();
-        expect(pills(container)).toEqual(["topic:lunch"]);
+        expect(pills()).toEqual(["is:starred"]);
     });
 
-    it("removes one person from a group direct message pill", () => {
-        const {input, container} = render_box({
+    it("removes one person from a group direct message pill", async () => {
+        const input = await open_search({
             kind: "filter",
             terms: [
                 {operator: "dm-including", operand: [8, 12], negated: false},
                 {operator: "search", operand: "lunch", negated: false},
             ],
         });
-        expect(pills(container)).toEqual(["dm-including:King HamletOthello, the Moor of Venice"]);
+        expect(pills()).toEqual(["dm-including:King HamletOthello, the Moor of Venice"]);
         const remove_buttons = (): HTMLElement[] => [
-            ...container.querySelectorAll<HTMLElement>(":scope .search-pill-user .pill-remove"),
+            ...search_window()!.querySelectorAll<HTMLElement>(
+                ":scope .search-pill-user .pill-remove",
+            ),
         ];
         expect(remove_buttons()).toHaveLength(2);
         remove_buttons()[0]!.click();
         flush();
         expect(document.activeElement).toBe(input);
         // A pill of one person has one button, which removes it.
-        expect(pills(container)).toEqual(["dm-including:Othello, the Moor of Venice"]);
+        expect(pills()).toEqual(["dm-including:Othello, the Moor of Venice"]);
         expect(remove_buttons()).toHaveLength(0);
         // Removing someone does not search until the user asks to.
         expect(window.location.hash).toBe("");
-        container.querySelector<HTMLElement>(".pill-remove")!.click();
+        search_window()!.querySelector<HTMLElement>(".pill-remove")!.click();
         flush();
-        expect(pills(container)).toEqual([]);
+        expect(pills()).toEqual([]);
         expect(input.value).toBe("lunch");
     });
 
-    it("marks guests and deactivated people", () => {
-        const state = make_app_state();
-        state.users[8] = make_user({user_id: 8, full_name: "Polonius", is_guest: true});
-        state.users[12] = make_user({user_id: 12, full_name: "Othello", is_active: false});
-        const {container} = render_box(
-            {
-                kind: "filter",
-                terms: [{operator: "dm-including", operand: [8, 12], negated: false}],
-            },
-            state,
-        );
-        expect(pills(container)).toEqual(["dm-including:Polonius (guest)Othello"]);
-        expect(
-            container.querySelector(":scope .search-pill-deactivated-user .search-pill-value")!
-                .textContent,
-        ).toBe("Othello");
-    });
-
-    it("keeps the suggestions open for an operator to fill in", async () => {
-        const {input} = render_box({kind: "combined_feed"});
-        press(window, "/");
-        await settle();
+    it("stays open for an operator to fill in", async () => {
+        const input = await open_empty({kind: "combined_feed"});
         type(input, "sen");
         const sender = [...document.querySelectorAll<HTMLElement>("[role=option]")].find((option) =>
             option.textContent.startsWith("sender:Sent by"),
@@ -444,35 +570,46 @@ describe("SearchBox", () => {
         sender!.click();
         flush();
         expect(input.value).toBe("sender:");
-        expect(options()[0]).toMatch(/^sender:/);
+        expect(group_titles()).toEqual(["People"]);
         expect(window.location.hash).toBe("");
     });
 
     it("moves the highlight with the arrow keys before typing", async () => {
-        const {input} = render_box({kind: "combined_feed"});
-        press(window, "/");
-        await settle();
+        const input = await open_empty({kind: "combined_feed"});
         expect(input.getAttribute("aria-activedescendant")).toBeNull();
         press(input, "ArrowUp");
-        expect(input.getAttribute("aria-activedescendant")).not.toBeNull();
+        const last = document.querySelector("[role=option][aria-selected=true]")!;
+        expect(input.getAttribute("aria-activedescendant")).toBe(last.id);
+        expect([...document.querySelectorAll("[role=option]")].at(-1)).toBe(last);
         press(input, "Enter");
-        expect(window.location.hash).toBe("#narrow/has/reaction");
-        expect(options()).toEqual([]);
+        expect(window.location.hash).not.toBe("");
+        expect(search_window()).toBeNull();
     });
 
-    it("leaves with Enter on an empty search, or the clear button", async () => {
-        const {input, container} = render_box({kind: "combined_feed"});
+    it("highlights what the mouse points at once it moves", async () => {
+        const input = await open_empty({kind: "combined_feed"});
+        type(input, "ham");
+        const second = document.querySelectorAll<HTMLElement>("[role=option]")[1]!;
+        second.dispatchEvent(new MouseEvent("mouseenter"));
+        flush();
+        expect(second.getAttribute("aria-selected")).toBe("false");
+        second.dispatchEvent(new MouseEvent("mousemove", {bubbles: true}));
+        flush();
+        expect(second.getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("closes with Enter on an empty search, or its button", async () => {
+        const container = render_box({kind: "combined_feed"});
         container.querySelector<HTMLElement>(".search-box-open-button")!.click();
         await settle();
-        expect(document.activeElement).toBe(input);
-        press(input, "Enter");
-        expect(document.activeElement).not.toBe(input);
-        container.querySelector<HTMLElement>(".search-box-field")!.click();
+        press(field(), "Enter");
+        expect(search_window()).toBeNull();
+        container.querySelector<HTMLElement>(".search-box-button")!.click();
         await settle();
-        type(input, "x");
-        container.querySelector<HTMLElement>(".search-box-clear")!.click();
+        type(field(), "x");
+        document.querySelector<HTMLElement>(".search-window-close")!.click();
         flush();
-        expect(input.value).toBe("");
+        expect(search_window()).toBeNull();
         expect(window.location.hash).toBe("");
     });
 });

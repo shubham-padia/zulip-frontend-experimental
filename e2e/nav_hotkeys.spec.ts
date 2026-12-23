@@ -93,7 +93,10 @@ test("global shortcuts go to views, filters and menus", async ({page, me, othell
     await textarea.focus();
     await expect(textarea).toBeFocused();
     await page.keyboard.press("ControlOrMeta+k");
-    await expect(page.locator(".search-box-input")).toBeFocused();
+    await expect(page.locator(".search-window-input")).toBeFocused();
+    // Leaving it goes back to the message.
+    await page.keyboard.press("Escape");
+    await expect(textarea).toBeFocused();
     await page.keyboard.press("Escape");
 
     // g toggles the gear menu.
