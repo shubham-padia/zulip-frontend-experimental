@@ -415,7 +415,21 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                                 show(item_index());
                                             }}
                                         >
-                                            <Show when={item.preview_src}>
+                                            <Show
+                                                when={item.preview_src}
+                                                fallback={
+                                                    <Show when={item.preview_video_src}>
+                                                        {(src) => (
+                                                            <video
+                                                                class="lightbox-media-list-image"
+                                                                src={src()}
+                                                                preload="metadata"
+                                                                muted
+                                                            />
+                                                        )}
+                                                    </Show>
+                                                }
+                                            >
                                                 {(src) => (
                                                     <img
                                                         class="lightbox-media-list-image"
