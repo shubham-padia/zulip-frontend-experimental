@@ -243,3 +243,19 @@ test("a channel's menu button shows without hovering, beside its unread count", 
     await menu_button.tap();
     await expect_sheet(page, page.locator(".popover-menu:popover-open"));
 });
+
+test("the sidebar's rows are tall enough to tap, and Channels fills the screen", async ({page}) => {
+    await page.goto("/#feed");
+    await page.locator(".left-sidebar-toggle-button").tap();
+    const row = page.locator(".left-sidebar .channel-row").first();
+    await expect(row).toBeVisible();
+    const row_box = await row.boundingBox();
+    expect(row_box!.height).toBeGreaterThanOrEqual(36);
+
+    await page.goto("/#channels/subscribed");
+    const overlay = page.locator(".channels-overlay");
+    await expect(overlay).toBeVisible();
+    await expect(async () => {
+        expect(await overlay.boundingBox()).toEqual({x: 0, y: 0, ...page.viewportSize()!});
+    }).toPass();
+});
