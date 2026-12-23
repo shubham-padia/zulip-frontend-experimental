@@ -30,20 +30,16 @@ import {FormDialog} from "../layout/dialog.tsx";
 import {Popover} from "../popovers/popover.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {SavedSnippet} from "../state/types.ts";
+import {strcmp} from "../util.ts";
 
 import type {ComposeTool} from "./compose_tool.ts";
 
 // As the web app's get_options_for_dropdown_widget: by title, ignoring
 // case.
 export function sorted_saved_snippets(snippets: Record<number, SavedSnippet>): SavedSnippet[] {
-    return Object.values(snippets).toSorted((a, b) => {
-        const title_a = a.title.toLowerCase();
-        const title_b = b.title.toLowerCase();
-        if (title_a === title_b) {
-            return 0;
-        }
-        return title_a < title_b ? -1 : 1;
-    });
+    return Object.values(snippets).toSorted((a, b) =>
+        strcmp(a.title.toLowerCase(), b.title.toLowerCase()),
+    );
 }
 
 // The title and content fields of creating or editing a snippet. As

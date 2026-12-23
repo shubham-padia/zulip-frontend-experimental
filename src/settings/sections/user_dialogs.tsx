@@ -15,6 +15,7 @@ import {use_app} from "../../state/app_context.ts";
 import {user_has_permission_for_group_setting} from "../../state/permissions.ts";
 import {plain_users} from "../../state/plain_state.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
+import {strcmp} from "../../util.ts";
 import {deactivate_own_user} from "../api/account.ts";
 import {get_invites} from "../api/users.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -76,7 +77,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
         Object.values(plain_users(state))
             .filter((bot) => bot.is_bot && bot.is_active && bot.bot_owner_id === props.user_id)
             .map((bot) => bot.full_name)
-            .toSorted((a, b) => a.localeCompare(b)),
+            .toSorted(strcmp),
     );
     // Messages may be deleted only by who may delete any message.
     const can_delete_messages = createMemo(() =>

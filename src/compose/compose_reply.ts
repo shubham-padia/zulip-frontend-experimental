@@ -16,6 +16,7 @@ import {is_duplicate_full_name} from "../state/find_by_name.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_stream_topic_link_syntax} from "../topic_link_syntax.ts";
+import {strcmp} from "../util.ts";
 
 import {message_recipient} from "./compose_fade.ts";
 import {paste_context, paste_handler_converter} from "./compose_paste.ts";
@@ -71,7 +72,7 @@ function quote_context(message: Message, state: AppState, with_recipient: boolea
         const others = message.recipient_ids.filter((user_id) => user_id !== message.sender_id);
         const mentions = (others.length === 0 ? [message.sender_id] : others)
             .map((user_id) => silent_mention(user_id, state.users[user_id]?.full_name ?? "", state))
-            .toSorted((a, b) => a.localeCompare(b));
+            .toSorted(strcmp);
         return $t(
             {
                 defaultMessage:

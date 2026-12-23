@@ -11,6 +11,7 @@ import {RowMoveHandle} from "../../controls/row_move_handle.tsx";
 import {create_moved_handle_focus} from "../../controls/row_reorder.tsx";
 import {$t} from "../../i18n.ts";
 import {EditIcon, TrashIcon} from "../../icons.tsx";
+import {strcmp} from "../../util.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsButton, SettingsTextInput} from "../settings_controls.tsx";
 
@@ -146,7 +147,7 @@ function ChoicesEditor(props: {
                 on_click={() => {
                     const filled = props.choices.filter((choice) => choice.text !== "");
                     props.on_change(
-                        with_empty_row(filled.toSorted((a, b) => a.text.localeCompare(b.text))),
+                        with_empty_row(filled.toSorted((a, b) => strcmp(a.text, b.text))),
                     );
                 }}
             >

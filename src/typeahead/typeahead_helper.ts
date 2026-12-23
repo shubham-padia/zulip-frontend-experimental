@@ -5,14 +5,13 @@
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import type {Channel, ChannelInfo, Realm} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
-import {remove_diacritics} from "../util.ts";
+import {remove_diacritics, strcmp} from "../util.ts";
 
 import pygments_data from "./pygments_data.json";
 import {
     clean_query_lowercase,
     contains_diacritics,
     query_matches_string_in_order,
-    strcmp,
     triage,
 } from "./typeahead.ts";
 

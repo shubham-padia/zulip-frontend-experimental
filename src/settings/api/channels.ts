@@ -7,12 +7,9 @@ import type {Account} from "../../api/client.ts";
 import {api_request} from "../../api/client.ts";
 import {plain_channels, plain_unsubscribed_channels} from "../../state/plain_state.ts";
 import type {AppState, ChannelInfo} from "../../state/types.ts";
+import {strcmp} from "../../util.ts";
 import type {SettingsData} from "../settings_data.ts";
 import {read_setting} from "../settings_data.ts";
-
-function compare_names(a: {name: string}, b: {name: string}): number {
-    return a.name.localeCompare(b.name, undefined, {sensitivity: "base"});
-}
 
 // Every channel the user can see, subscribed or not, by name, as the
 // web app sorts them.
@@ -21,7 +18,7 @@ export function channels_by_name(state: AppState): ChannelInfo[] {
         ...Object.values(plain_channels(state)),
         ...Object.values(plain_unsubscribed_channels(state)),
         ...Object.values(state.archived_channels),
-    ].toSorted(compare_names);
+    ].toSorted((a, b) => strcmp(a.name, b.name));
 }
 
 export function read_default_channel_ids(data: SettingsData): number[] {

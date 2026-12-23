@@ -6,7 +6,7 @@ import {$t, intl} from "./i18n.ts";
 import {is_user_muted} from "./muted_users.ts";
 import {plain_users} from "./state/plain_state.ts";
 import type {AppState, User} from "./state/types.ts";
-import {remove_diacritics} from "./util.ts";
+import {remove_diacritics, strcmp} from "./util.ts";
 
 type DisplayNameState = Pick<AppState, "users" | "muted_user_ids" | "realm">;
 
@@ -76,10 +76,9 @@ export function get_recipients(
 ): Recipient[] {
     const others = user_ids.filter((user_id) => user_id !== state.current_user_id);
     const ids = others.length > 0 ? others : [state.current_user_id];
-    const collator = new Intl.Collator(intl.locale);
     return ids
         .map((user_id) => ({user_id, name: get_display_full_name(user_id, state, options)}))
-        .toSorted((a, b) => collator.compare(a.name, b.name));
+        .toSorted((a, b) => strcmp(a.name, b.name));
 }
 
 // Only their names. Format them with intl.formatList, as Zulip's

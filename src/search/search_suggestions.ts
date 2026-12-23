@@ -28,7 +28,7 @@ import {topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, compare_users_for_dms, known_topics} from "../typeahead/people_ranking.ts";
 import {contains_diacritics, sorter, triage} from "../typeahead/typeahead.ts";
-import {remove_diacritics} from "../util.ts";
+import {remove_diacritics, strcmp} from "../util.ts";
 
 import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
 
@@ -642,9 +642,10 @@ function topic_suggestions(
             const matching = topics_matching(state, candidates, guess);
             if (guess === "") {
                 return matching.toSorted((a, b) =>
-                    without_resolved_prefix(a)
-                        .toLowerCase()
-                        .localeCompare(without_resolved_prefix(b).toLowerCase()),
+                    strcmp(
+                        without_resolved_prefix(a).toLowerCase(),
+                        without_resolved_prefix(b).toLowerCase(),
+                    ),
                 );
             }
             return sorter(guess, matching, without_resolved_prefix);

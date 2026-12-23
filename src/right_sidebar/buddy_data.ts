@@ -4,7 +4,6 @@
 
 import {createMemo, deep} from "solid-js";
 
-import {intl} from "../i18n.ts";
 import type {NarrowPlace} from "../narrow_place.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -15,6 +14,7 @@ import {plain_presences, plain_users} from "../state/plain_state.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, User} from "../state/types.ts";
+import {strcmp} from "../util.ts";
 
 // Below this many active humans, every user is listed, even those the
 // server sent no presence for, as presence.update_info_for_small_realm.
@@ -271,7 +271,6 @@ export function get_buddy_list_data(
     // answer come before the other offline users.
     const is_waiting = (user_id: number): boolean =>
         levels.get(user_id) === status_levels.offline && has_unread_direct_messages(state, user_id);
-    const collator = new Intl.Collator(intl.locale);
     const sorted_ids = levels
         .keys()
         .toArray()
@@ -279,7 +278,7 @@ export function get_buddy_list_data(
             (a, b) =>
                 levels.get(a)! - levels.get(b)! ||
                 Number(is_waiting(b)) - Number(is_waiting(a)) ||
-                collator.compare(state.users[a]!.full_name, state.users[b]!.full_name),
+                strcmp(state.users[a]!.full_name, state.users[b]!.full_name),
         );
     const sections: Record<keyof BuddyListData["counts"], number[]> = {
         participants: [],

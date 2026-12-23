@@ -16,6 +16,7 @@ import {use_app} from "../state/app_context.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {Channel, IncomingWebhookIntegration} from "../state/types.ts";
+import {strcmp} from "../util.ts";
 
 import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
 import {SettingsDropdown} from "./controls/settings_dropdown.tsx";
@@ -74,7 +75,7 @@ export function IntegrationUrlDialog(props: {
     const integration_options = createMemo((): SettingsDropdownOption<string>[] =>
         state.incoming_webhook_integrations
             .map((item) => ({value: item.name, name: item.display_name}))
-            .toSorted((a, b) => a.name.localeCompare(b.name)),
+            .toSorted((a, b) => strcmp(a.name, b.name)),
     );
     const integration = (): IncomingWebhookIntegration | undefined =>
         state.incoming_webhook_integrations.find((item) => item.name === integration_name());
@@ -85,7 +86,7 @@ export function IntegrationUrlDialog(props: {
     const channels = createMemo((): Channel[] =>
         Object.values(state.channels)
             .filter((channel) => can_post_messages_in_channel(state, channel))
-            .toSorted((a, b) => a.name.localeCompare(b.name)),
+            .toSorted((a, b) => strcmp(a.name, b.name)),
     );
     const target_options = (): SettingsDropdownOption<string>[] => [
         {value: direct_message_value, name: $t({defaultMessage: "Direct message to me"})},

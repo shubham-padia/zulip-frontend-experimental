@@ -5,6 +5,7 @@ import {For, Show} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
+import {strcmp} from "../util.ts";
 
 import {IntegrationUrlCheckbox} from "./integration_url_checkbox.tsx";
 
@@ -53,7 +54,7 @@ export function IntegrationEventsField(props: {
                             {$t({defaultMessage: "Uncheck all"})}
                         </Button>
                     </div>
-                    <For each={props.events.toSorted((a, b) => a.localeCompare(b))}>
+                    <For each={props.events.toSorted(strcmp)}>
                         {(event_type) => (
                             <IntegrationUrlCheckbox
                                 class="integration-url-event"

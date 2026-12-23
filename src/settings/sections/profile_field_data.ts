@@ -6,7 +6,7 @@
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
-import {parse_json} from "../../util.ts";
+import {parse_json, strcmp} from "../../util.ts";
 import type {SettingsData} from "../settings_data.ts";
 
 export const SHORT_TEXT = 1;
@@ -88,7 +88,7 @@ export function read_field_types(data: SettingsData): {id: number; name: string}
     if (!types.success) {
         return [];
     }
-    return Object.values(types.data).toSorted((a, b) => a.name.localeCompare(b.name));
+    return Object.values(types.data).toSorted((a, b) => strcmp(a.name, b.name));
 }
 
 export function field_type_name(data: SettingsData, type_id: number): string {
@@ -189,7 +189,7 @@ export function read_external_account_types(data: SettingsData): ExternalAccount
     }
     return Object.entries(accounts.data)
         .map(([key, account]) => ({key, ...account}))
-        .toSorted((a, b) => a.text.localeCompare(b.text));
+        .toSorted((a, b) => strcmp(a.text, b.text));
 }
 
 // The user ids of a users field's value, such as "[8, 9]".
