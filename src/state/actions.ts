@@ -175,12 +175,13 @@ const max_read_flag_retries = 5;
 // message_fetch.ts.
 const recent_view_initial_batch_size = 1000;
 const recent_view_more_batch_size = 2000;
-// The web app fetches at least 9,000 messages for Recent conversations,
-// and up to 25,000 for the last 180 days. This client stops at the first
-// limit: reading more messages would slow down the rest of the app, and
-// "Load more" gets them.
-const recent_view_initial_history_size = 9000;
-const recent_view_load_more_size = 10_000;
+// As in the web app, the first history is of the last 180 days, but at
+// least 9,000 messages and at most 25,000.
+const recent_view_min_initial_history_size = 9000;
+const recent_view_max_initial_history_size = 25_000;
+const recent_view_initial_history_seconds = 180 * 24 * 60 * 60;
+// What each "Load more" fetches at least.
+const recent_view_load_more_size = 25_000;
 // As the web app's catch_up_backfill_delay, not to reach rate limits.
 const recent_view_batch_delay_ms = 150;
 
@@ -1638,19 +1639,21 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
-    // Fetches a batch of Recent conversations' history over all
-    // conversations, before the anchor. The messages go to the store
-    // only, as no feed shows this narrow.
-    // Fetches at least this many messages, older than those fetched
-    // before, in batches that show as they arrive.
-    async function fetch_recent_view_history(history_size: number): Promise<void> {
+    // Fetches Recent conversations' history over all conversations, older
+    // than what was fetched before, in batches that show as they arrive,
+    // until there is enough, by the number of messages and the oldest
+    // one. The messages go to the store only, as no feed shows this
+    // narrow.
+    async function fetch_recent_view_history(
+        is_enough: (num_fetched: number, oldest: Pick<Message, "id" | "timestamp">) => boolean,
+    ): Promise<void> {
         update((draft) => {
             draft.recent_view_history.status = "loading";
         });
         let oldest_message_id = untrack(() => state.recent_view_history.oldest_message_id);
         let num_fetched = 0;
         try {
-            while (num_fetched < history_size) {
+            for (;;) {
                 if (num_fetched > 0) {
                     await new Promise((resolve) => {
                         setTimeout(resolve, recent_view_batch_delay_ms);
@@ -1678,7 +1681,12 @@ export function create_actions(context: ActionContext): DataActions {
                     }
                     draft.recent_view_history.found_oldest = response.found_oldest;
                 });
-                if (response.found_oldest || response.messages.length === 0) {
+                const oldest_message = response.messages[0];
+                if (
+                    response.found_oldest ||
+                    oldest_message === undefined ||
+                    is_enough(num_fetched, oldest_message)
+                ) {
                     break;
                 }
             }
@@ -1799,10 +1807,14 @@ export function create_actions(context: ActionContext): DataActions {
             }
             // As in the web app, a visitor who is not logged in gets only
             // the first messages.
+            const is_spectator = untrack(() => state.is_spectator);
+            const history_start = Date.now() / 1000 - recent_view_initial_history_seconds;
             await fetch_recent_view_history(
-                untrack(() => state.is_spectator)
-                    ? recent_view_initial_batch_size
-                    : recent_view_initial_history_size,
+                (num_fetched, oldest) =>
+                    is_spectator ||
+                    num_fetched >= recent_view_max_initial_history_size ||
+                    (num_fetched >= recent_view_min_initial_history_size &&
+                        oldest.timestamp < history_start),
             );
         },
         async load_more_recent_view_history() {
@@ -1810,7 +1822,13 @@ export function create_actions(context: ActionContext): DataActions {
             if (status === "loading" || found_oldest) {
                 return;
             }
-            await fetch_recent_view_history(recent_view_load_more_size);
+            // As in the web app, it also goes on until the oldest unread
+            // message.
+            const oldest_unread_id = Math.min(...Object.keys(state.unread_message_ids).map(Number));
+            await fetch_recent_view_history(
+                (num_fetched, oldest) =>
+                    num_fetched >= recent_view_load_more_size && oldest.id <= oldest_unread_id,
+            );
         },
         load_newer,
         load_narrow_edge,

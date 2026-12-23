@@ -2327,6 +2327,21 @@ describe("mark_as_read", () => {
     });
 });
 
+// A batch of as many messages, up to the newest id.
+function history_reply(newest_id: number, size: number, timestamp: number): [number, unknown] {
+    return success({
+        messages: Array.from({length: size}, (_value, index) => ({
+            ...server_stream_message({id: newest_id - size + 1 + index}),
+            timestamp,
+            flags: ["read"],
+        })),
+        found_oldest: false,
+        found_newest: true,
+        found_anchor: false,
+        history_limited: false,
+    });
+}
+
 describe("load_recent_view_history", () => {
     it("fetches the newest messages over all conversations", async () => {
         const fetch_mock = stub_fetch_sequence([messages_reply([10, 20], {found_oldest: true})]);
@@ -2386,6 +2401,25 @@ describe("load_recent_view_history", () => {
         });
     });
 
+    it("goes back 180 days, but not beyond 25,000 messages", async () => {
+        vi.useFakeTimers();
+        const count_requests = async (days_ago: number): Promise<number> => {
+            const timestamp = Date.now() / 1000 - days_ago * 24 * 60 * 60;
+            // 1,000 messages, then 2,000 each time.
+            const batches = Array.from({length: 20}, (_value, batch) => {
+                const size = batch === 0 ? 1000 : 2000;
+                return history_reply(100_000 - batch * 2000, size, timestamp);
+            });
+            const fetch_mock = stub_fetch_sequence(batches);
+            const loaded = setup().actions.load_recent_view_history();
+            await vi.advanceTimersByTimeAsync(5000);
+            await loaded;
+            return fetch_mock.mock.calls.length;
+        };
+        expect(await count_requests(181)).toBe(5);
+        expect(await count_requests(179)).toBe(13);
+    });
+
     it("fetches one batch for a visitor who is not logged in", async () => {
         const ids = Array.from({length: 1000}, (_value, index) => index + 1);
         const fetch_mock = stub_fetch_sequence([messages_reply(ids)]);
@@ -2435,6 +2469,33 @@ describe("load_more_recent_view_history", () => {
             oldest_message_id: 3,
             found_oldest: true,
         });
+    });
+
+    it("goes on for 25,000 messages, and to the oldest unread message", async () => {
+        vi.useFakeTimers();
+        const count_requests = async (oldest_unread_id: number): Promise<number> => {
+            const fetch_mock = stub_fetch_sequence(
+                Array.from({length: 20}, (_value, batch) =>
+                    history_reply(99_999 - batch * 2000, 2000, 1000),
+                ),
+            );
+            const {actions} = setup(
+                make_app_state({
+                    unread_message_ids: {[oldest_unread_id]: true, 200_000: true},
+                    recent_view_history: {
+                        status: "loaded",
+                        oldest_message_id: 100_000,
+                        found_oldest: false,
+                    },
+                }),
+            );
+            const loaded = actions.load_more_recent_view_history();
+            await vi.advanceTimersByTimeAsync(5000);
+            await loaded;
+            return fetch_mock.mock.calls.length;
+        };
+        expect(await count_requests(99_000)).toBe(13);
+        expect(await count_requests(71_000)).toBe(15);
     });
 
     it("does nothing when there is nothing older or a fetch is running", async () => {
