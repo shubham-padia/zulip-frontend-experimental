@@ -422,6 +422,16 @@
     color: var(--color-sidebar-channel);
 }
 
+/* Deeper on the current row's light chip, where the colors that suit
+   the frame are hard to see. */
+.left-sidebar-item.is-active > .left-sidebar-row > .channel-icon {
+    color: color-mix(
+        in oklab,
+        var(--color-sidebar-channel) 55%,
+        var(--color-text-selected-row)
+    );
+}
+
 .row-name,
 .topic-name {
     flex: 1;
