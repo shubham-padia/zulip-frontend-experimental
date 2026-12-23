@@ -13,6 +13,7 @@ import * as z from "zod/mini";
 import {ButtonLink} from "../../controls/button.tsx";
 import {$t} from "../../i18n.ts";
 import {ExternalLinkIcon} from "../../icons.tsx";
+import {RealmIcon} from "../../layout/realm_icon.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {
     delete_realm_icon,
@@ -154,6 +155,14 @@ function ProfileSettings(): JSX.Element {
                     can_delete={icon_source() === "U"}
                     max_size_mib={max_icon_size()}
                     crop_target="realm_icon"
+                    fallback={
+                        <RealmIcon
+                            class="image-upload-image realm-icon-upload-tile"
+                            icon_url={icon_url()}
+                            uploaded={false}
+                            realm_name={state.realm.realm_name}
+                        />
+                    }
                     on_upload={async (file) => {
                         await upload_realm_icon(account, file);
                     }}

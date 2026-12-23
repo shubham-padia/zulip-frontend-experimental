@@ -157,6 +157,24 @@ describe("OrganizationProfile", () => {
         ).not.toBeNull();
     });
 
+    it("shows the organization's first letter when the icon can't be loaded", () => {
+        const app = render(IAGO);
+        const widget = app.container.querySelector(".realm-icon-upload")!;
+        expect(widget.querySelector(".realm-icon-tile")).toBeNull();
+        widget.querySelector("img")!.dispatchEvent(new Event("error"));
+        flush();
+        expect(widget.querySelector("img")).toBeNull();
+        expect(widget.querySelector(".realm-icon-tile")!.textContent).toBe("Z");
+
+        // A new icon gets its own chance.
+        app.update((draft) => {
+            draft.settings_data["realm_icon_url"] = "/user_avatars/2/realm/icon.png";
+        });
+        expect(widget.querySelector("img")!.getAttribute("src")).toBe(
+            "/user_avatars/2/realm/icon.png",
+        );
+    });
+
     it("uploads and deletes the icon", async () => {
         const fetch_mock = stub_fetch_routes({
             "/json/realm/icon": () => success_response({icon_url: "/x.png"}),
