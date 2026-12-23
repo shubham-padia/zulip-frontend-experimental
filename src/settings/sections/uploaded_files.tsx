@@ -256,18 +256,21 @@ export function UploadedFilesSection(): JSX.Element {
                                             {format_settings_date(attachment().create_time, now)}
                                         </td>
                                         <td class="settings-table-cell settings-table-cell-wrap">
-                                            <span class="settings-attachment-messages">
-                                                <For each={attachment().message_ids}>
-                                                    {(message_id) => (
-                                                        <a
-                                                            class="settings-personal-list-link"
-                                                            href={`#narrow/id/${message_id}`}
-                                                        >
-                                                            #{message_id}
-                                                        </a>
-                                                    )}
-                                                </For>
-                                            </span>
+                                            {/* Phones show an empty cell as none. */}
+                                            <Show when={attachment().message_ids.length > 0}>
+                                                <span class="settings-attachment-messages">
+                                                    <For each={attachment().message_ids}>
+                                                        {(message_id) => (
+                                                            <a
+                                                                class="settings-personal-list-link"
+                                                                href={`#narrow/id/${message_id}`}
+                                                            >
+                                                                #{message_id}
+                                                            </a>
+                                                        )}
+                                                    </For>
+                                                </span>
+                                            </Show>
                                         </td>
                                         <td class="settings-table-cell settings-attachment-size-column settings-table-cell-wide-only">
                                             {bytes_to_size(attachment().size)}
