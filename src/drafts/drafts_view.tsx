@@ -294,7 +294,7 @@ export function DraftsView(props: {
     });
 
     return (
-        <div class="drafts-view">
+        <div class="drafts-view message-feed-cards">
             <Show
                 when={all_ids().length > 0}
                 fallback={
@@ -317,7 +317,7 @@ export function DraftsView(props: {
                     ref={(element) => {
                         list_element = element;
                     }}
-                    class="drafts-list"
+                    class="drafts-list unsent-messages"
                 >
                     <CardListHint
                         text={{
@@ -349,29 +349,21 @@ export function DraftsView(props: {
                             <SelectBox checked={all_selected()} />
                             {$t({defaultMessage: "Select all drafts"})}
                         </button>
-                        <Button
-                            variant="danger-quiet"
-                            class="drafts-delete-selected-button"
-                            disabled={selected_ids().length === 0}
-                            data-tooltip={
-                                selected_ids().length === 0
-                                    ? $t({defaultMessage: "No drafts selected"})
-                                    : $t({defaultMessage: "Delete all selected drafts"})
-                            }
-                            onClick={() => {
-                                delete_drafts(selected_ids());
-                            }}
-                        >
-                            <Show
-                                when={selected_ids().length > 0}
-                                fallback={$t({defaultMessage: "Delete selected"})}
+                        <Show when={selected_ids().length > 0}>
+                            <Button
+                                variant="danger-quiet"
+                                class="drafts-delete-selected-button"
+                                data-tooltip={$t({defaultMessage: "Delete all selected drafts"})}
+                                onClick={() => {
+                                    delete_drafts(selected_ids());
+                                }}
                             >
                                 {$t(
                                     {defaultMessage: "Delete {count} selected"},
                                     {count: selected_ids().length},
                                 )}
-                            </Show>
-                        </Button>
+                            </Button>
+                        </Show>
                     </div>
                     <Show when={groups().conversation.length > 0 ? conversation() : undefined}>
                         {(current) => (

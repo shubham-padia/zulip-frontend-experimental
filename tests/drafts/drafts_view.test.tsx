@@ -54,7 +54,7 @@ function mount(drafts: Draft[], previous_narrow?: Narrow): {app: RenderedApp; id
 }
 
 function card_texts(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(".draft-card-header")].map(
+    return [...container.querySelectorAll(":scope .draft-card .recipient-header")].map(
         (header) => header.textContent ?? "",
     );
 }
@@ -122,11 +122,11 @@ it("lists the current conversation's drafts first, with their recipients", () =>
         "To restore a draft, click on it or press Enter.",
     );
     const texts = card_texts(app.container);
-    expect(texts.slice(0, 2)).toEqual(["Denmarklunch2:04 PM", "Denmarklunch2:04 PM"]);
-    expect(texts).toContain("You and Othello, the Moor of Venice2:05 PM");
-    expect(texts).toContain("Veronageneral chat2:05 PM");
-    expect(texts).toContain("No DM recipients2:05 PM");
-    expect(texts).toContain("No channel selectedx2:05 PM");
+    expect(texts.slice(0, 2)).toEqual(["DenmarklunchToday", "DenmarklunchToday"]);
+    expect(texts).toContain("You and Othello, the Moor of VeniceToday");
+    expect(texts).toContain("Veronageneral chatToday");
+    expect(texts).toContain("No DM recipientsToday");
+    expect(texts).toContain("No channel selectedxToday");
     // The channel name is text in the header, never a pill.
     expect(app.container.querySelector(".recipient-header-channel-label")?.textContent).toBe(
         "Denmark",
@@ -145,13 +145,13 @@ it("names channels that the user is not subscribed to, or that are archived", ()
         delete draft.channels[9];
         delete draft.channels[10];
     });
-    expect(card_texts(app.container)).toEqual(["Denmarklunch2:05 PM", "Veronageneral chat2:05 PM"]);
+    expect(card_texts(app.container)).toEqual(["DenmarklunchToday", "Veronageneral chatToday"]);
     expect(headings(app.container)).toEqual(["Drafts from #Denmark", "Other drafts"]);
     // Without access, not even the name is known.
     app.update((draft) => {
         delete draft.unsubscribed_channels[9];
     });
-    expect(card_texts(app.container)).toContain("No channel selectedlunch2:05 PM");
+    expect(card_texts(app.container)).toContain("No channel selectedlunchToday");
     expect(headings(app.container)).toEqual([]);
 });
 
@@ -161,7 +161,7 @@ it("tints a card's header as the message feed's", () => {
     expect(color).toBeDefined();
     expect(
         app.container
-            .querySelector<HTMLElement>(".draft-card-header")
+            .querySelector<HTMLElement>(":scope .draft-card .recipient-header")
             ?.style.getPropertyValue("--color-recipient-channel"),
     ).toBe(vivid_channel_color(color));
 });
@@ -175,7 +175,17 @@ it("names direct message conversations in the heading", () => {
         "Drafts from conversation with Othello, the Moor of Venice",
         "Other drafts",
     ]);
-    expect(card_texts(app.container)).toContain("You2:05 PM");
+    expect(card_texts(app.container)).toContain("YouToday");
+});
+
+it("shows a draft as the user's message, with its time", () => {
+    const {app} = mount([channel_draft(9, "lunch", "Soup?")]);
+    const {users, current_user_id} = app.state;
+    expect(app.container.querySelector(".message-sender-name")?.textContent).toBe(
+        users[current_user_id]?.full_name,
+    );
+    expect(app.container.querySelector(":scope .draft-card .message-avatar")).not.toBeNull();
+    expect(app.container.querySelector(".draft-card-time")?.textContent).toBe("2:05 PM");
 });
 
 it("shows older drafts by their day", () => {
@@ -253,28 +263,29 @@ it("selects drafts to delete many at once", () => {
         dm_draft([12], "Hi"),
         dm_draft([8], "Hamlet"),
     ]);
-    const delete_selected = button(app.container, ".drafts-delete-selected-button");
-    expect(delete_selected.disabled).toBe(true);
-    expect(delete_selected.dataset["tooltip"]).toBe("No drafts selected");
+    const delete_selected = (): HTMLElement | null =>
+        app.container.querySelector<HTMLElement>(".drafts-delete-selected-button");
+    // As long as nothing is selected, there is nothing to delete.
+    expect(delete_selected()).toBeNull();
     const select_first = button(app.container, ".draft-select-button", 0);
     expect(select_first.dataset["tooltip"]).toBe("Select draft");
     select_first.click();
     flush();
     expect(select_first.dataset["tooltip"]).toBe("Deselect draft");
-    expect(delete_selected.dataset["tooltip"]).toBe("Delete all selected drafts");
-    expect(delete_selected.textContent).toBe("Delete 1 selected");
+    expect(delete_selected()?.dataset["tooltip"]).toBe("Delete all selected drafts");
+    expect(delete_selected()?.textContent).toBe("Delete 1 selected");
     const select_all = button(app.container, ".drafts-select-all-button");
     select_all.click();
     flush();
     expect(select_all.getAttribute("aria-checked")).toBe("true");
-    expect(delete_selected.textContent).toBe("Delete 3 selected");
+    expect(delete_selected()?.textContent).toBe("Delete 3 selected");
     select_all.click();
     flush();
-    expect(delete_selected.disabled).toBe(true);
+    expect(delete_selected()).toBeNull();
     button(app.container, ".draft-select-button", 1).click();
     button(app.container, ".draft-select-button", 2).click();
     flush();
-    delete_selected.click();
+    delete_selected()!.click();
     flush();
     expect(card_texts(app.container)).toHaveLength(1);
     expect(document.querySelector(".drafts-toast-message")?.textContent).toBe(
@@ -293,7 +304,7 @@ it("follows changes from elsewhere", () => {
     expect(card_texts(app.container)).toHaveLength(2);
     store.delete_synced(ids);
     flush();
-    expect(card_texts(app.container)).toEqual(["Denmarklunch2:05 PM"]);
+    expect(card_texts(app.container)).toEqual(["DenmarklunchToday"]);
 });
 
 it("works from the keyboard", () => {
@@ -358,11 +369,11 @@ it("follows the day while it is open", () => {
     vi.useFakeTimers({toFake: ["Date", "setInterval", "clearInterval"]});
     vi.setSystemTime(new Date(2025, 10, 30, 23, 59));
     const {container} = mount([dm_draft([11], "Hello")]).app;
-    const time = (): string | null | undefined =>
-        container.querySelector(".draft-card-time")?.textContent;
-    expect(time()).toBe("2:05 PM");
+    const date = (): string | null | undefined =>
+        container.querySelector(".draft-card-date")?.textContent;
+    expect(date()).toBe("Today");
 
     vi.advanceTimersByTime(60_000);
     flush();
-    expect(time()).toBe("Yesterday");
+    expect(date()).toBe("Yesterday");
 });
