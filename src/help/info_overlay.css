@@ -56,6 +56,10 @@
 .info-overlay-body {
     padding: 0 20px 18px;
     overflow-y: auto;
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
 }
 
 /* On phones it fills the screen, as the settings do, and the tabs share
@@ -116,6 +120,12 @@
     padding: 8px 4px;
     vertical-align: top;
     overflow-wrap: anywhere;
+
+    /* A time, which else keeps to one line, is wider than its half of a
+       phone. */
+    & .rendered-markdown time {
+        white-space: normal;
+    }
 }
 
 /* A link to the help center at the end of a tab. */
