@@ -1,9 +1,9 @@
 // The pictures of the people in a direct message conversation, in the
-// place of an icon: one person's, or those of two overlapping for a
-// group.
+// place of an icon: one person's, or up to four that share its square.
+// In a larger group, the last quarter says how many more there are.
 
 import type {JSX} from "@solidjs/web";
-import {For} from "solid-js";
+import {For, Show, createMemo} from "solid-js";
 
 import "./conversation_pictures.css";
 import {sorted_other_user_ids} from "./people.ts";
@@ -16,8 +16,9 @@ export function ConversationPictures(props: {
     class: string;
 }): JSX.Element {
     const {state} = use_app();
-    const shown = (): number[] =>
-        sorted_other_user_ids(props.user_ids, state.current_user_id).slice(0, 2);
+    const others = createMemo(() => sorted_other_user_ids(props.user_ids, state.current_user_id));
+    const shown = (): number[] => (others().length > 4 ? others().slice(0, 3) : others());
+    const hidden_count = (): number => others().length - shown().length;
     return (
         <span
             class={[
@@ -31,6 +32,13 @@ export function ConversationPictures(props: {
                     <UserPicture class="conversation-picture" user_id={user_id} loading="lazy" />
                 )}
             </For>
+            <Show when={hidden_count() > 0}>
+                <span
+                    class="conversation-picture conversation-pictures-more"
+                    data-count={hidden_count()}
+                    aria-hidden="true"
+                />
+            </Show>
         </span>
     );
 }

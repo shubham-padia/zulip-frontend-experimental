@@ -37,8 +37,6 @@
 
 .phone-dm-icon {
     --conversation-picture-radius: 11px;
-    --conversation-group-picture-radius: 8px;
-    --conversation-group-picture-gap: 2px;
 
     flex: none;
     width: calc(var(--scaled-px) * 40);
