@@ -296,7 +296,12 @@ span.settings-icon-button {
         text-align: start;
 
         &:first-child {
-            flex: 0 0 100%;
+            /* With room for the focus ring of the name, as the cell cuts
+               off what goes past it. */
+            flex: 0 0 calc(100% + 8px);
+            max-width: none;
+            margin: -4px;
+            padding: 4px;
             color: var(--color-text-default);
             font-size: calc(var(--scaled-px) * 14);
             line-height: 1.4286;
