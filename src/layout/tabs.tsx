@@ -1,7 +1,6 @@
-// Tabs in Frosted's segmented control: Tabs switches between
-// the parts of a dialog or page, with the keyboard behavior of
-// zulip/zulip's components.toggle (Apache-2.0), and TabLinks is
-// for parts that each have a URL.
+// Names over a line: Tabs switches between the parts of a dialog or
+// page, with the keyboard behavior of zulip/zulip's components.toggle
+// (Apache-2.0), and TabLinks is for parts that each have a URL.
 
 import "./tabs.css";
 
@@ -95,6 +94,7 @@ export function Tabs<K extends string>(props: {
                         type="button"
                         role="tab"
                         class="line-tab"
+                        data-label={tab().label}
                         data-tab={tab().key}
                         aria-selected={tab().key === props.value ? "true" : "false"}
                         aria-controls={props.panel_id}
@@ -140,6 +140,7 @@ export function TabLinks<K extends string>(props: {
                         fallback={
                             <span
                                 class="line-tab"
+                                data-label={tab().label}
                                 aria-disabled="true"
                                 data-tooltip={tab().disabled_reason}
                             >
@@ -149,6 +150,7 @@ export function TabLinks<K extends string>(props: {
                     >
                         <a
                             class="line-tab"
+                            data-label={tab().label}
                             href={tab().href}
                             aria-current={tab().key === props.value ? "page" : undefined}
                             onClick={() => props.on_click?.(tab().key)}

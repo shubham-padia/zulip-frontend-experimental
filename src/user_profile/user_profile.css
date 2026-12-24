@@ -152,7 +152,7 @@
 }
 
 .user-profile .line-tabs {
-    margin: 0 20px 12px;
+    margin: 0 20px;
 }
 
 .user-profile-panel {
@@ -161,7 +161,6 @@
     flex-direction: column;
     min-height: 0;
     overflow-y: auto;
-    border-top: 1px solid var(--color-line);
 }
 
 /* Profile tab */
