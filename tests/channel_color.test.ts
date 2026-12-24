@@ -69,7 +69,8 @@ it("gives channel names enough contrast on a tint of their color", () => {
     }
 });
 
-it("keeps a name's color that it cannot read", () => {
+it("keeps a name's color that it cannot read, or that is missing", () => {
+    expect(channel_name_color(undefined, "light")).toBeUndefined();
     expect(channel_name_color("hsl(0deg 0% 50%)", "light")).toBe("hsl(0deg 0% 50%)");
 });
 

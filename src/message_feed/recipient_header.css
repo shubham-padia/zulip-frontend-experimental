@@ -1,5 +1,4 @@
-/* Recipient headers, at the top of each conversation's card. Only the
-   channel's icon and name wear its color. */
+/* Recipient headers, at the top of each conversation's card. */
 
 .recipient-header {
     /* An icon is centered over the senders' pictures. */
@@ -38,7 +37,12 @@
 
     .message-feed-cards & {
         /* The date's text ends where the messages' times do. */
-        padding-inline-end: calc(var(--message-row-padding-inline) - 6px);
+        --recipient-header-icon-inline-start: 0px;
+        --recipient-header-icon-margin-inline: 0 7px;
+
+        padding-inline: var(--message-row-padding-inline)
+            calc(var(--message-row-padding-inline) - 6px);
+        font-size: var(--font-size-message);
         border: 1px solid var(--color-border-message-feed-card);
         border-block-end: 0;
     }
@@ -121,6 +125,23 @@
             light-dark(hsl(0deg 0% 0%), hsl(0deg 0% 100%))
         );
     }
+}
+
+/* Above messages, the channel and the topic read as one name, in the
+   channel's color, with the topic bolder. */
+.message-feed-cards
+    .recipient-header
+    :is(.recipient-header-channel-name, .recipient-header-topic) {
+    color: light-dark(
+        var(
+            --color-recipient-channel-name-light,
+            var(--color-text-recipient-header)
+        ),
+        var(
+            --color-recipient-channel-name-dark,
+            var(--color-text-recipient-header)
+        )
+    );
 }
 
 .recipient-header-channel-icon {
@@ -275,7 +296,7 @@
     padding: 0 6px;
     margin-inline-start: auto;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 12);
+    font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
     background: none;
     border: 0;
@@ -353,6 +374,46 @@
 
         > .recipient-header-date {
             grid-column: date-start;
+        }
+    }
+
+    /* There, a long topic gets a line of its own, below its channel. */
+    .message-feed-cards
+        .recipient-header:has(
+            > .recipient-header-channel-name + .recipient-header-separator
+        ) {
+        grid-template-columns:
+            [topic-start] minmax(0, 1fr) [date-start] auto
+            [controls-start] auto [controls-end];
+        grid-template-rows: auto auto;
+        gap: 1px 4px;
+        align-content: center;
+
+        > .recipient-header-channel-name {
+            grid-area: 1 / topic-start;
+            justify-self: start;
+            max-width: 100%;
+            font-size: calc(var(--scaled-px) * 14);
+            line-height: calc(var(--scaled-px) * 18);
+
+            > .recipient-header-channel-icon {
+                width: calc(var(--scaled-px) * 15);
+                height: calc(var(--scaled-px) * 15);
+                margin-inline-end: 5px;
+            }
+        }
+
+        > .recipient-header-separator {
+            display: none;
+        }
+
+        > :is(.recipient-header-topic, .recipient-header-topic-edit) {
+            grid-row: 2;
+            grid-column: topic-start;
+        }
+
+        > :is(.recipient-header-date, .recipient-header-controls) {
+            grid-row: 1 / 3;
         }
     }
 

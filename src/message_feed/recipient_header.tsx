@@ -1,7 +1,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, flush, untrack} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {channel_name_color, vivid_channel_color} from "../channel_color.ts";
 import {
     channel_link_opens_topic_list,
     channel_url_by_user_setting,
@@ -107,6 +107,7 @@ function ChannelHeader(
     );
     // Archived channels too, which Zulip still names and marks.
     const channel = createMemo(() => find_channel(state, props.message.stream_id));
+    const color = createMemo(() => subscription_color(state, props.message.stream_id));
     const channel_name = (): string => channel()?.name ?? $t({defaultMessage: "Unknown channel"});
     const topic_name = (): string => get_final_topic_display_name(props.message.topic, state.realm);
     // As in the web app, the channel's name leads where the user's
@@ -168,9 +169,9 @@ function ChannelHeader(
             }}
             class="recipient-header recipient-header-channel"
             style={{
-                "--color-recipient-channel": vivid_channel_color(
-                    subscription_color(state, props.message.stream_id),
-                ),
+                "--color-recipient-channel": vivid_channel_color(color()),
+                "--color-recipient-channel-name-light": channel_name_color(color(), "light"),
+                "--color-recipient-channel-name-dark": channel_name_color(color(), "dark"),
             }}
         >
             <Show when={props.is_title === true && channel()}>

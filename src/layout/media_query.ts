@@ -38,6 +38,12 @@ export function is_touch_screen(): boolean {
     );
 }
 
+// Whether the header over a conversation's messages has two lines, as
+// on a phone. Keep in sync with recipient_header.css.
+export function has_two_line_headers(): boolean {
+    return typeof window.matchMedia === "function" && window.matchMedia("(width < 577px)").matches;
+}
+
 // Whether the channels and groups overlays have room for what is open
 // beside their list. Keep in sync with their style sheets.
 export function overlay_shows_both_panes(settings_data: SettingsData): boolean {

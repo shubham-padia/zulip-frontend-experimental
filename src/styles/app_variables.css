@@ -139,8 +139,13 @@
     );
     /* Line icons on buttons, in the 24 units they are drawn in. */
     --button-icon-stroke-width: 1.8;
-    /* opening_place.ts knows this height too. */
+    /* A phone's has two lines. opening_place.ts knows these heights
+       too. */
     --recipient-header-min-height: calc(var(--scaled-px) * 44);
+
+    @media (width <= 576px) {
+        --recipient-header-min-height: calc(var(--scaled-px) * 54);
+    }
 
     /* Corner radii. */
     --border-radius-sheet: 8px;

@@ -148,7 +148,18 @@ export function channel_icon_color(color: string | undefined): string | undefine
 
 // The channel's color for its name on a tint of the color, where it
 // has to be darker, or lighter in the dark theme, to read well.
-export function channel_name_color(color: string, theme: "light" | "dark"): string {
+export function channel_name_color(color: string, theme: "light" | "dark"): string;
+export function channel_name_color(
+    color: string | undefined,
+    theme: "light" | "dark",
+): string | undefined;
+export function channel_name_color(
+    color: string | undefined,
+    theme: "light" | "dark",
+): string | undefined {
+    if (color === undefined) {
+        return undefined;
+    }
     const rgb = parse_hex(vivid_channel_color(color));
     if (rgb === undefined) {
         return color;
