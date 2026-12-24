@@ -25,6 +25,7 @@ import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
 import {is_setting_group_empty} from "../state/user_groups.ts";
+import {MatchedText} from "../typeahead/matched_text.tsx";
 import {sort_streams} from "../typeahead/typeahead_helper.ts";
 import {
     TypeaheadItem,
@@ -327,6 +328,7 @@ export function ChannelPicker(props: {
                         id={list_id}
                         label={$t({defaultMessage: "Channels"})}
                         items={shown_options()}
+                        query={query()}
                         navigation={navigation}
                         on_select={choose}
                         placement="inline"
@@ -352,9 +354,11 @@ export function ChannelPicker(props: {
                                         )
                                     }
                                     primary={
-                                        option.type === "channel"
-                                            ? option.channel.name
-                                            : $t({defaultMessage: "Direct message"})
+                                        option.type === "channel" ? (
+                                            <MatchedText text={option.channel.name} />
+                                        ) : (
+                                            $t({defaultMessage: "Direct message"})
+                                        )
                                     }
                                     primary_class={
                                         is_current(option) ? "channel-picker-current" : ""

@@ -447,6 +447,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
                     id={list_id}
                     label={$t({defaultMessage: "Suggestions"})}
                     items={items()}
+                    query={completion()?.token}
                     navigation={navigation}
                     on_select={(item) => {
                         const current = completion();

@@ -80,14 +80,13 @@
     margin: 0;
     width: min(var(--scaled-px) * 300, calc(100vw - 16px));
     box-sizing: border-box;
-    padding: 6px;
+    padding: 4px;
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.35;
     color: var(--color-text-default);
     background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.7);
     border: 1px solid var(--color-border-popover-menu);
-    border-radius: var(--border-radius-popover-menu);
+    border-radius: 8px;
     box-shadow: var(--box-shadow-popover-menu);
 
     &:popover-open {
@@ -114,7 +113,7 @@
 .channel-picker-search {
     box-sizing: border-box;
     width: 100%;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     padding: 6px 10px;
     font: inherit;
     color: var(--color-text-default);

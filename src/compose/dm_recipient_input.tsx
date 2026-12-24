@@ -185,6 +185,7 @@ export function DmRecipientInput(props: {
                 id={list_id}
                 label={$t({defaultMessage: "People"})}
                 items={suggestions()}
+                query={query()}
                 navigation={navigation}
                 on_select={choose}
                 render_item={(item) => <PersonTypeaheadItem item={item} is_dm={true} />}

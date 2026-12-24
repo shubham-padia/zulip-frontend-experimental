@@ -10,10 +10,13 @@
 // keeps the focus, and aria-activedescendant names the highlighted
 // option.
 
+import "../controls/current_option.css";
 import "./typeahead_list.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
+
+import {MatchedQuery} from "./matched_text.tsx";
 
 export type TypeaheadNavigation = {
     // The highlighted item.
@@ -156,6 +159,8 @@ export function TypeaheadList<T>(props: {
     id: string;
     label: string;
     items: readonly T[];
+    // What was typed, which MatchedText marks in the items.
+    query?: string | undefined;
     navigation: TypeaheadNavigation;
     on_select: (item: T, index: number) => void;
     render_item: (item: T) => JSX.Element;
@@ -221,12 +226,17 @@ export function TypeaheadList<T>(props: {
                                 index={index}
                                 count={props.items.length}
                                 navigation={props.navigation}
-                                class="typeahead-item"
+                                class={[
+                                    "typeahead-item",
+                                    {"current-option": props.navigation.active_index() === index},
+                                ]}
                                 on_pick={() => {
                                     props.on_select(item(), index);
                                 }}
                             >
-                                {props.render_item(item())}
+                                <MatchedQuery value={() => props.query ?? ""}>
+                                    {props.render_item(item())}
+                                </MatchedQuery>
                                 <Show when={props.option_label?.(item())}>
                                     {(option_label) => (
                                         <em class="typeahead-option-label">{option_label()}</em>

@@ -9,13 +9,13 @@
     box-sizing: border-box;
     min-width: min(var(--scaled-px) * 240, 100%);
     max-width: min(var(--scaled-px) * 320, calc(100vw - 16px));
-    padding: 6px;
+    padding: 4px;
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.35;
     color: var(--color-text-default);
     background-color: var(--color-background-popover-menu);
     border: 1px solid var(--color-border-popover-menu);
-    border-radius: var(--border-radius-popover-menu);
+    border-radius: 8px;
     box-shadow: var(--box-shadow-popover-menu);
     animation: typeahead-enter var(--duration-menu) var(--easing-frosted);
 
@@ -32,12 +32,12 @@
 }
 
 .typeahead-above {
-    bottom: calc(100% + 4px);
+    bottom: calc(100% + 5px);
     transform-origin: bottom var(--inline-start-edge);
 }
 
 .typeahead-below {
-    top: calc(100% + 4px);
+    top: calc(100% + 5px);
     transform-origin: top var(--inline-start-edge);
 }
 
@@ -72,20 +72,16 @@
 .typeahead-item {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    box-sizing: border-box;
     min-width: 0;
-    padding: 7px 10px;
-    color: var(--color-text-sidebar-row);
-    border-radius: var(--border-radius-popover-menu-item);
+    min-height: calc(var(--scaled-px) * 32);
+    padding: 2px 7px;
+    border-radius: 5px;
     cursor: pointer;
 
-    &[aria-selected="true"] {
-        color: var(--color-text-default);
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent) 10%,
-            transparent
-        );
+    @media (hover: none) {
+        min-height: max(44px, var(--scaled-px) * 44);
     }
 }
 
@@ -93,7 +89,7 @@
     display: flex;
     flex: 1 1 auto;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
 }
 
@@ -131,11 +127,10 @@
     }
 }
 
-/* Frosted's .av.s26: an avatar 11px taller than the text. */
 .typeahead-item-image {
     flex: none;
-    width: calc(var(--base-font-size-px) + 11px);
-    height: calc(var(--base-font-size-px) + 11px);
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
     object-fit: cover;
     border-radius: var(--border-radius-avatar-small);
     box-shadow: inset 0 0 0 1px hsl(0deg 0% 100% / 25%);
@@ -146,15 +141,15 @@
     flex: none;
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
-    margin: calc((var(--base-font-size-px) + 11px - 16px) / 2);
-    color: var(--typeahead-icon-color, var(--color-text-muted));
+    margin: calc(var(--scaled-px) * 2);
+    color: var(--color-text-muted);
 }
 
 .typeahead-item-emoji {
     flex: none;
-    width: calc(var(--base-font-size-px) + 11px);
-    font-size: calc(var(--scaled-px) * 20);
-    line-height: calc(var(--base-font-size-px) + 11px);
+    width: calc(var(--scaled-px) * 20);
+    font-size: calc(var(--scaled-px) * 18);
+    line-height: calc(var(--scaled-px) * 24);
     text-align: center;
 }
 
@@ -174,7 +169,7 @@
    .pop-h. */
 .typeahead-footer {
     margin: 5px 0 0;
-    padding: 6px 10px 2px;
+    padding: 6px 7px 2px;
     font-size: calc(var(--scaled-px) * 12);
     font-style: italic;
     color: var(--color-text-muted);

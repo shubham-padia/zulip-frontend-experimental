@@ -349,6 +349,12 @@
         hsl(217deg 100% 95%),
         hsl(217deg 45% 27%)
     );
+    /* The option of a list that Enter takes, in the navy of the frame. Its
+       colors are in current_option.css. */
+    --color-background-current-option: light-dark(
+        hsl(224deg 50% 28%),
+        hsl(222deg 46% 45%)
+    );
     --box-shadow-card:
         0 0 0 1px var(--color-line),
         0 1px 2px light-dark(hsl(223deg 40% 12% / 5%), transparent);

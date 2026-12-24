@@ -14,6 +14,7 @@ import {get_display_group_name} from "../state/user_groups.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 
+import {MatchedText} from "./matched_text.tsx";
 import type {GroupItem, PersonItem} from "./people_ranking.ts";
 import {broadcast_description, person_secondary_text} from "./person_suggestions.ts";
 import {TypeaheadItem} from "./typeahead_list.tsx";
@@ -70,7 +71,7 @@ export function PersonTypeaheadItem(props: {
                         }
                         primary={
                             <>
-                                {user().full_name}
+                                <MatchedText text={user().full_name} />
                                 <PersonNameMarks user={user()} />
                                 <Show when={user().is_bot}>
                                     <span
@@ -96,7 +97,7 @@ export function PersonTypeaheadItem(props: {
                 {(group) => (
                     <TypeaheadItem
                         image={<UserGroupIcon class="typeahead-item-icon" />}
-                        primary={get_display_group_name(group().name)}
+                        primary={<MatchedText text={get_display_group_name(group().name)} />}
                         secondary={group().description}
                     />
                 )}
@@ -105,7 +106,7 @@ export function PersonTypeaheadItem(props: {
                 {(broadcast) => (
                     <TypeaheadItem
                         image={<UserGroupIcon class="typeahead-item-icon" />}
-                        primary={broadcast().name}
+                        primary={<MatchedText text={broadcast().name} />}
                         secondary={broadcast_description(broadcast(), props.is_dm)}
                     />
                 )}
