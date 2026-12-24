@@ -529,7 +529,8 @@ function NarrowFeed(props: {
         // reach it.
         if (
             anchor === undefined ||
-            narrow?.loading !== false ||
+            narrow === undefined ||
+            (narrow.loading && !ids.includes(anchor)) ||
             ids.length === 0 ||
             (!narrow.found_oldest && anchor < ids[0]!) ||
             (!narrow.found_newest && anchor > ids.at(-1)!)
@@ -1128,10 +1129,14 @@ function NarrowFeed(props: {
         offset: number | undefined,
         is_on_screen = false,
     ): void {
-        const index = untrack(blocks).findIndex((block) =>
-            block.sender_runs.some((run) => run.message_ids.includes(message_id)),
-        );
-        if (list === undefined || index === -1) {
+        // Messages that arrive above it meanwhile move its block.
+        const scroll_to_block = (): void => {
+            list.scrollToIndex(
+                untrack(() => block_index(message_id)),
+                {align: "start"},
+            );
+        };
+        if (list === undefined || untrack(() => block_index(message_id)) === -1) {
             return;
         }
         if (center_frame !== undefined) {
@@ -1140,7 +1145,7 @@ function NarrowFeed(props: {
         positioning = true;
         center_target = {message_id, offset};
         if (!is_on_screen) {
-            list.scrollToIndex(index, {align: "start"});
+            scroll_to_block();
         }
         let frames_left = 60;
         let still_frames = 0;
@@ -1162,7 +1167,7 @@ function NarrowFeed(props: {
             const distance = distance_from_place(message_id, offset);
             if (distance === undefined) {
                 still_frames = 0;
-                list.scrollToIndex(index, {align: "start"});
+                scroll_to_block();
             } else {
                 const {row_top, delta, viewport} = distance;
                 // Near an end of the feed, the row stops short of its
@@ -1220,6 +1225,42 @@ function NarrowFeed(props: {
                 scroll_to_message(message_id, offset, true);
             };
         }),
+    );
+
+    // Once the feed has its oldest message, the notices above that take
+    // room, which would move the messages on screen.
+    createEffect(
+        () => {
+            if (!is_oldest_loaded()) {
+                return undefined;
+            }
+            return untrack(() => {
+                const message_id = selection.current_id();
+                const offset = message_id === undefined ? undefined : message_offset(message_id);
+                return message_id === undefined || offset === undefined
+                    ? undefined
+                    : {message_id, offset};
+            });
+        },
+        (place) => {
+            const notices = root?.querySelector(".message-feed-start-notices");
+            if (place === undefined || notices === null || notices === undefined) {
+                return undefined;
+            }
+            // The list has usually measured them by then, before they show.
+            const observer = new ResizeObserver(() => {
+                observer.disconnect();
+                const distance = distance_from_place(place.message_id, place.offset);
+                if (!at_bottom && distance !== undefined) {
+                    list.scrollBy(distance.delta);
+                    scroll_to_message(place.message_id, place.offset, true);
+                }
+            });
+            observer.observe(notices);
+            return () => {
+                observer.disconnect();
+            };
+        },
     );
 
     // As the web app's resize_handler, a feed that changed size with the

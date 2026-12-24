@@ -600,6 +600,17 @@ it("waits for the messages around the anchor before selecting", async () => {
     app.dispose();
 });
 
+it("selects the message it opens at while loading, if it has it", async () => {
+    const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const messages = [30, 31, 32].map((id) => make_channel_message({id}));
+    const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={31} />, {
+        state: make_feed_state(topic, messages, {fields: {loading: true}}),
+    });
+    await settle();
+    expect(selected_ids(app.container)).toEqual([31]);
+    app.dispose();
+});
+
 it("opens a date narrow at the day's first message, selected", async () => {
     const dated: Narrow = {
         kind: "filter",

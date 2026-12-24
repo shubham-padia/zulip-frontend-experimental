@@ -487,6 +487,13 @@ export function create_message_fetch(
             ) {
                 return;
             }
+        } else if (current !== undefined && !current.failed) {
+            return;
+        }
+        const held_ids = held_message_ids(state, narrow);
+        // As the web app, a narrow opens at a held message at once. The
+        // newest messages, fetched then, have it too.
+        if (anchor !== undefined && (anchor instanceof Date || !held_ids.includes(anchor))) {
             update((draft) => {
                 const narrow_messages = (draft.narrows[key] ??= loading_narrow());
                 narrow_messages.message_ids.length = 0;
@@ -498,14 +505,10 @@ export function create_message_fetch(
             await fetch_first_messages(narrow, anchor);
             return;
         }
-        if (current !== undefined && !current.failed) {
-            return;
-        }
         update((draft) => {
             const narrow_messages = (draft.narrows[key] ??= loading_narrow());
             narrow_messages.loading = true;
             narrow_messages.failed = false;
-            const held_ids = held_message_ids(draft, narrow);
             if (held_ids.length > 0) {
                 // Events keep the held messages current, so new ones
                 // are added after them until the fetch arrives.
