@@ -1,5 +1,5 @@
 diff --git a/lib/solid/index.jsx b/lib/solid/index.jsx
-index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..fa5071c7cd4a6798445bd9fe1b6f363ba1652a60 100644
+index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..0eeb1a80c57a45a3baeb05dab7f9f9798f1ea240 100644
 --- a/lib/solid/index.jsx
 +++ b/lib/solid/index.jsx
 @@ -1108,11 +1108,14 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
@@ -17,3 +17,53 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..fa5071c7cd4a6798445bd9fe1b6f363b
  		touching = true;
  		justTouchEnded = stillMomentumScrolling = false;
  	};
+@@ -1171,7 +1174,7 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
+ 			}
+ 			return shift;
+ 		},
+-		_scroll: (getTargetOffset, smooth, write = scrollTo) => {
++		_scroll: (getTargetOffset, smooth, write = scrollTo, once = false) => {
+ 			if (cancelScroll) {
+ 				cancelScroll();
+ 			}
+@@ -1202,6 +1205,13 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
+ 				store.$update(8);
+ 				write(normalizeScrollOffset(getTargetOffset()), smooth);
+ 			};
++			if (once) {
++				// Repeating a scroll by a distance would undo what the
++				// list scrolls as the items above get their real sizes.
++				onMeasured();
++				stop();
++				return;
++			}
+ 			if (smooth) {
+ 				store.$update(9, getTargetOffset());
+ 			}
+@@ -1279,7 +1289,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
+ 				resizeObserver._unobserve(el);
+ 			};
+ 		},
+-		async $scroll(index, { align, smooth, offset = 0 } = {}) {
++		async $scroll(index, { align, smooth, offset = 0, once = false } = {}) {
+ 			if (index != null) {
+ 				index = clamp(index, 0, layout.$getLength() - 1);
+ 				if (align === "nearest") {
+@@ -1295,7 +1305,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
+ 				}
+ 			}
+ 			if (await initialized[0]) {
+-				scrollObserver._scroll(() => index == null ? offset : offset + store.$getBaseOffset() + store.$getItemOffset(index) + (align === "end" ? layout.$getItemSize(index) - store.$getViewportSize() : align === "center" ? (layout.$getItemSize(index) - store.$getViewportSize()) / 2 : 0), smooth);
++				scrollObserver._scroll(() => index == null ? offset : offset + store.$getBaseOffset() + store.$getItemOffset(index) + (align === "end" ? layout.$getItemSize(index) - store.$getViewportSize() : align === "center" ? (layout.$getItemSize(index) - store.$getViewportSize()) / 2 : 0), smooth, undefined, once);
+ 			}
+ 		},
+ 		$effect() {
+@@ -1606,7 +1616,7 @@ var Virtualizer = (props) => {
+ 			getItemSize: layout.$getItemSize,
+ 			scrollToIndex: driver.$scroll,
+ 			scrollTo: (offset) => driver.$scroll(undefined, { offset }),
+-			scrollBy: (offset) => driver.$scroll(undefined, { offset: offset + store.$getScrollOffset() })
++			scrollBy: (offset) => driver.$scroll(undefined, { offset: offset + store.$getScrollOffset(), once: true })
+ 		});
+ 		onCleanup(() => ref());
+ 	}
