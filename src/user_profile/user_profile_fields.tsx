@@ -84,18 +84,30 @@ function FieldValue(props: {field: ProfileFieldValue}): JSX.Element {
     );
 }
 
-function DetailRow(props: {name: string; children: JSX.Element; class?: string}): JSX.Element {
+function DetailRow(props: {
+    name: string;
+    children: JSX.Element;
+    class?: string;
+    // The value as text, for a tooltip where it is cut off.
+    text?: string | undefined;
+}): JSX.Element {
     return (
         <div class={["user-profile-field", props.class ?? ""]}>
             <dt class="user-profile-field-name">{props.name}</dt>
-            <dd class="user-profile-field-dd">{props.children}</dd>
+            <dd
+                class="user-profile-field-dd"
+                data-tooltip={props.text}
+                data-tooltip-truncated={props.text === undefined ? undefined : ""}
+            >
+                {props.children}
+            </dd>
         </div>
     );
 }
 
-function CustomFieldRow(props: {field: ProfileFieldValue}): JSX.Element {
+function CustomFieldRow(props: {field: ProfileFieldValue; text?: string}): JSX.Element {
     return (
-        <DetailRow name={props.field.name} class="user-profile-custom-field">
+        <DetailRow name={props.field.name} class="user-profile-custom-field" text={props.text}>
             <FieldValue field={props.field} />
         </DetailRow>
     );
@@ -143,13 +155,17 @@ export function ProfileKeyFacts(props: {user: User; now: Date}): JSX.Element {
             </Show>
             <Show when={user().delivery_email}>
                 {(email) => (
-                    <DetailRow name={$t({defaultMessage: "Email"})} class="user-profile-email">
+                    <DetailRow
+                        name={$t({defaultMessage: "Email"})}
+                        class="user-profile-email"
+                        text={email()}
+                    >
                         <span class="user-profile-field-value">{email()}</span>
                     </DetailRow>
                 )}
             </Show>
             <For each={user().is_bot ? [] : fields()}>
-                {(field) => <CustomFieldRow field={field} />}
+                {(field) => <CustomFieldRow field={field} text={field.text} />}
             </For>
         </dl>
     );

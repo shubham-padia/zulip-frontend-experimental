@@ -245,6 +245,7 @@
 }
 
 .user-profile-key-facts {
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     margin-top: 18px;
 }
@@ -685,14 +686,14 @@
 }
 
 /* A low window */
-@container user-profile (height < 40em) {
+@container user-profile (height < 44em) {
     .user-profile-person {
         padding-block: 16px 8px;
     }
 
     .user-profile-identity {
         grid-template-columns: auto minmax(0, 1fr);
-        align-items: center;
+        align-items: start;
     }
 
     .user-profile-avatar {
@@ -713,6 +714,44 @@
     .user-profile-key-facts {
         gap: 5px;
         margin-top: 12px;
+    }
+}
+
+/* A window with room for little more than the buttons */
+@container user-profile (height < 34em) {
+    .user-profile-key-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 12px;
+    }
+}
+
+/* Beside the lists, a long fact keeps to its line, so that all of them
+   stay in view without scrolling. */
+@container app (width >= 46em) {
+    .user-profile-key-facts .user-profile-field-dd {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .user-profile-key-facts
+        :is(
+            .user-profile-field-value:not(.user-profile-field-text),
+            .user-profile-field-value > p
+        ) {
+        display: inline;
+    }
+
+    /* The button to copy the value stays in view. */
+    .user-profile-key-facts .user-profile-field-text {
+        display: flex;
+    }
+
+    .user-profile-key-facts .user-profile-field-link {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 }
 
