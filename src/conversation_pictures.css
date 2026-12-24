@@ -11,26 +11,54 @@
     border-radius: var(--conversation-picture-radius, 25%);
 }
 
-/* Two pictures from corner to corner, the second one over the first
-   with a gap in the color behind them. */
-.conversation-pictures-group > .conversation-picture {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    width: var(--conversation-group-picture-size, 70%);
-    height: var(--conversation-group-picture-size, 70%);
-    border-radius: var(--conversation-group-picture-radius, 25%);
+/* Each picture is cut to its part of the square: a half, or a quarter. */
+.conversation-pictures-group {
+    display: grid;
+    grid-template: 1fr 1fr / 1fr 1fr;
+    gap: 1.5px;
+    overflow: hidden;
+    border-radius: var(--conversation-picture-radius, 25%);
 
-    /* The second picture would cut through its letters. */
-    &:first-child::before {
-        content: none;
+    > .conversation-picture {
+        min-width: 0;
+        min-height: 0;
+        border-radius: 0;
+
+        /* The one letter there is room for. */
+        &::before {
+            font-size: 78cqi;
+        }
+
+        /* Halves: both of two people, and the first of three. */
+        &:first-child:nth-last-child(2),
+        &:nth-child(2):last-child,
+        &:first-child:nth-last-child(3) {
+            grid-row: span 2;
+        }
+    }
+}
+
+.conversation-pictures-more {
+    container-type: inline-size;
+    display: grid;
+    place-items: center;
+    color: var(--color-text-default);
+    background-color: light-dark(hsl(219deg 33% 91%), hsl(221deg 21% 33%));
+
+    &::before {
+        content: "+" attr(data-count);
+        font-size: 62cqi;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0;
+        text-box: trim-both cap alphabetic;
     }
 
-    + .conversation-picture {
-        inset: auto;
-        inset-block-end: 0;
-        inset-inline-end: 0;
-        box-shadow: 0 0 0 var(--conversation-group-picture-gap, 1.5px)
-            var(--color-icon-behind);
+    /* The number alone, which is easier to read in little room. */
+    @container (width < 14px) {
+        &::before {
+            content: attr(data-count);
+            font-size: 82cqi;
+        }
     }
 }
