@@ -37,7 +37,7 @@ export function create_channel_zoom(options: {
 }): ChannelZoom {
     const {state} = use_app();
     // The channel whose topics the sidebar is zoomed in to, as Zulip's
-    // "Show all topics", and the zoomed-in list's filter.
+    // "All topics", and the zoomed-in list's filter.
     const [zoomed_id, set_zoomed_id] = createSignal<number | undefined>(undefined);
     const [search_text, set_search_text] = createSignal("");
     const [state_filter, set_state_filter] = createSignal<TopicStateFilter | undefined>(undefined);

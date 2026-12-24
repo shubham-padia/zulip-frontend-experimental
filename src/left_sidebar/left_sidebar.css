@@ -639,11 +639,24 @@
     }
 }
 
-/* Rows that show more, such as "Show all topics". */
+/* Rows that show more, such as "All topics". */
 .left-sidebar-more-row {
     padding-inline-start: var(--left-sidebar-name-edge);
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
+
+    /* Something unread is among what it shows. */
+    &:has(.unread-count:not(.unread-count-quiet)) {
+        color: var(--color-text-default);
+        font-weight: 500;
+    }
+}
+
+.left-sidebar-more-arrow {
+    width: calc(var(--scaled-px) * 13);
+    height: calc(var(--scaled-px) * 13);
+    margin-inline-start: 3px;
+    vertical-align: -0.15em;
 }
 
 .left-sidebar-new-topic-icon {
@@ -672,7 +685,7 @@
     font-size: calc(var(--scaled-px) * 13);
     letter-spacing: -0.003em;
 
-    &.left-sidebar-more-row {
+    &.left-sidebar-more-row:not(:has(.unread-count:not(.unread-count-quiet))) {
         color: var(--color-text-muted);
     }
 

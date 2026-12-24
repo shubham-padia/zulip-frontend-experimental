@@ -6,7 +6,7 @@ import {Show} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
-import {navigation_icons} from "../icons.tsx";
+import {ChevronRightIcon, navigation_icons} from "../icons.tsx";
 import {narrow_permalink_hash} from "../narrow_url.ts";
 import {
     SidebarPopoverButton,
@@ -147,7 +147,10 @@ export function TopicList(topic_list_props: {
                                 on_show_all()();
                             }}
                         >
-                            <span class="row-name">{$t({defaultMessage: "Show all topics"})}</span>
+                            <span class="row-name">
+                                {$t({defaultMessage: "All topics"})}
+                                <ChevronRightIcon class="left-sidebar-more-arrow" />
+                            </span>
                             <Show when={topic_list_props.list.more_has_unread_mention}>
                                 <UnreadMentionMarker />
                             </Show>

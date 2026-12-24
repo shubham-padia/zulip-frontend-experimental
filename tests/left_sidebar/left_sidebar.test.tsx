@@ -1416,7 +1416,7 @@ it("zooms in to all topics, until the channel changes", () => {
         "topic 6",
         "topic 7",
     ]);
-    expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+    expect(show_all_topics_row(container)?.textContent).toBe("All topics");
     show_all_topics_row(container)?.click();
     flush();
 
@@ -1442,7 +1442,7 @@ it("zooms in to all topics, until the channel changes", () => {
     set_narrow({kind: "channel", channel_id: 10});
     expect(container.querySelector(".left-sidebar-topics-zoomed")).toBeNull();
     set_narrow({kind: "channel", channel_id: 9});
-    expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+    expect(show_all_topics_row(container)?.textContent).toBe("All topics");
 });
 
 it("starts a new topic with what the user looked for in all topics", () => {

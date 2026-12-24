@@ -243,7 +243,7 @@ test("the left sidebar shows all of a channel's many topics", async ({page, me})
     });
     const current = topic_name("sidebar", 250);
     await page.goto(`/#narrow/channel/${channel_id}-Verona/topic/${encodeURIComponent(current)}`);
-    await page.getByRole("button", {name: "Show all topics"}).click();
+    await page.getByRole("button", {name: "All topics"}).click();
     // The current topic shows, wherever it is.
     const current_row = page.locator(".topic-item.is-active");
     await expect(current_row).toContainText(current);
