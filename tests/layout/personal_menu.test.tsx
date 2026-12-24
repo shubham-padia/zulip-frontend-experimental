@@ -199,7 +199,7 @@ describe("PersonalMenu", () => {
             expect(control("Dark theme")).not.toBeNull();
         });
         expect(control("Automatic theme").getAttribute("aria-checked")).toBe("true");
-        expect(control("Automatic theme").dataset["tooltipNote"]).toBe("Follows system settings.");
+        expect(control("Automatic theme").dataset["tooltip"]).toBe("Follows system settings.");
         control("Dark theme").click();
         flush();
         expect(control("Dark theme").getAttribute("aria-checked")).toBe("true");

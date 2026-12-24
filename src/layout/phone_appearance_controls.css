@@ -3,34 +3,6 @@
     margin: 8px;
 }
 
-.phone-theme-option {
-    display: flex;
-    flex: auto;
-    gap: 7px;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    min-height: max(36px, var(--scaled-px) * 36);
-    padding: 0 4px;
-}
-
-.phone-theme-option-selected {
-    color: var(--color-text-segmented-control-selected);
-    background-color: var(--color-background-segmented-control-selected);
-    box-shadow: var(--box-shadow-segmented-control-selected);
-}
-
-.phone-theme-icon {
-    flex: none;
-    width: calc(var(--scaled-px) * 17);
-    height: calc(var(--scaled-px) * 17);
-
-    /* The words need the room. */
-    @container app (width < 22em) {
-        display: none;
-    }
-}
-
 .phone-densities {
     display: flex;
     gap: 8px;

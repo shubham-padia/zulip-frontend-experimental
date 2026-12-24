@@ -5,15 +5,13 @@
 import "./phone_appearance_controls.css";
 
 import type {JSX} from "@solidjs/web";
-import {For} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
 import {InfoDensityButton} from "../settings/controls/info_density_control.tsx";
-import {PreferenceIcon} from "../settings/controls/preference_icons.tsx";
 import type {SettingsBinding} from "../settings/controls/settings_binding.tsx";
 import {create_settings_binding} from "../settings/controls/settings_binding.tsx";
-import {theme_options} from "../settings/controls/theme_options.ts";
+import {ThemePicker} from "../settings/controls/theme_picker.tsx";
 import type {InformationDensitySetting} from "../settings/user_settings_fields.ts";
 import {color_scheme_codes} from "../settings/user_settings_fields.ts";
 
@@ -53,31 +51,14 @@ export function PhoneAppearanceControls(): JSX.Element {
         binding.value("color_scheme", z.number(), color_scheme_codes.automatic);
     return (
         <>
-            <div
-                class="segmented-tabs phone-theme"
-                role="group"
-                aria-label={$t({defaultMessage: "App theme"})}
-            >
-                <For each={theme_options()}>
-                    {(option) => (
-                        <button
-                            type="button"
-                            class={[
-                                "segmented-tab phone-theme-option",
-                                {
-                                    "phone-theme-option-selected": option.code === color_scheme(),
-                                },
-                            ]}
-                            aria-pressed={option.code === color_scheme() ? "true" : "false"}
-                            onClick={() => {
-                                void binding.set("color_scheme", option.code);
-                            }}
-                        >
-                            <PreferenceIcon name={option.icon_name} class="phone-theme-icon" />
-                            {option.short_label}
-                        </button>
-                    )}
-                </For>
+            <div class="phone-theme">
+                <ThemePicker
+                    compact
+                    value={color_scheme()}
+                    on_change={(code) => {
+                        void binding.set("color_scheme", code);
+                    }}
+                />
             </div>
             <div class="phone-densities">
                 <DensityStepper

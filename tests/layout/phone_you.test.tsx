@@ -140,14 +140,14 @@ describe("PhoneAppearanceControls", () => {
         state.settings_data = {user_settings: {color_scheme: 3, web_font_size_px: 15}};
         rendered = render_with_app(() => <PhoneAppearanceControls />, {state});
         const {container} = rendered;
-        const themes = [...container.querySelectorAll<HTMLElement>(".phone-theme-option")];
-        expect(
-            themes.map((theme) => [theme.textContent, theme.getAttribute("aria-pressed")]),
-        ).toEqual([
-            ["Automatic", "false"],
-            ["Light", "true"],
-            ["Dark", "false"],
-        ]);
+        const themes = [...container.querySelectorAll<HTMLInputElement>("[type=radio]")];
+        expect(themes.map((theme) => [theme.closest("label")!.textContent, theme.checked])).toEqual(
+            [
+                ["Automatic", false],
+                ["Light", true],
+                ["Dark", false],
+            ],
+        );
         themes[2]!.click();
         const font_size = container.querySelector<HTMLElement>("[aria-label='Font size']")!;
         const default_button = font_size.querySelector<HTMLElement>(".phone-density-default")!;
