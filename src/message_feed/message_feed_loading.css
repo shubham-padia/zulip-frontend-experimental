@@ -12,6 +12,11 @@
     padding: 22px var(--message-row-padding-inline);
     overflow: hidden;
     pointer-events: none;
+
+    /* Where the cards' messages will be. */
+    .message-feed-cards > & {
+        padding-inline: calc(var(--message-feed-cards-margin) + 28px);
+    }
 }
 
 .message-feed-loading-message {

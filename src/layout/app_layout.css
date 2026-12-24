@@ -33,6 +33,7 @@
    long as there is room for. */
 .app-layout-fluid {
     --message-text-max-width: none;
+    --message-feed-cards-margin: 0px;
 }
 
 /* The left sidebar scrolls its own list, under its filter field. */
@@ -131,6 +132,11 @@
 .compose-area {
     flex: none;
     padding: 6px 12px 12px;
+
+    /* As wide as the cards above it. */
+    .main-panes:has(> .message-sheet > .message-feed-cards) > & {
+        padding-inline: calc(var(--message-feed-cards-margin) + 12px);
+    }
 }
 
 .app-right-column {
