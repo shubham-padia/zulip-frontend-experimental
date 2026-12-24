@@ -267,6 +267,13 @@
             border: 0;
             border-radius: 6px;
         }
+
+        /* On a phone, some need a second line. */
+        > .search-suggestion-description {
+            padding-block: 4px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
     }
 }
 
