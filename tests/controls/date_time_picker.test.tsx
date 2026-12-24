@@ -1,8 +1,9 @@
 import {render} from "@solidjs/web";
 import {flush} from "solid-js";
-import {afterEach, beforeEach, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {DateTimePicker} from "../../src/controls/date_time_picker.tsx";
+import {set_language} from "../../src/i18n.ts";
 import {
     pick_day,
     picked_day,
@@ -29,7 +30,9 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-function show_picker(options: {after?: Date; twenty_four_hour_time?: boolean} = {}): Date[] {
+function show_picker(
+    options: {initial?: Date; after?: Date; twenty_four_hour_time?: boolean} = {},
+): Date[] {
     const chosen: Date[] = [];
     dispose = render(
         () => (
@@ -95,6 +98,26 @@ it("moves the time to full quarters of an hour, over midnight too", () => {
     click("Quarter of an hour earlier");
     picker_submit().click();
     expect(chosen).toEqual([new Date(2026, 5, 9, 23, 45)]);
+});
+
+describe("in other languages", () => {
+    afterEach(async () => {
+        await set_language("en");
+    });
+
+    // "a. m." with spaces, "ч. am" with a word before it, and "오전"
+    // in front of the time.
+    it.each(["es", "ca", "bg", "ko"])(
+        "reads the 12-hour time it opens with in %s",
+        async (code) => {
+            await set_language(code);
+            const chosen = show_picker({initial: new Date(2026, 5, 9, 21, 45)});
+            picker_submit().click();
+            type_time("9:30 p.m.");
+            picker_submit().click();
+            expect(chosen).toEqual([new Date(2026, 5, 9, 21, 45), new Date(2026, 5, 9, 21, 30)]);
+        },
+    );
 });
 
 it("moves between days with the keyboard", async () => {
