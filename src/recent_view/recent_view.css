@@ -582,8 +582,11 @@
     }
 
     .recent-head {
-        /* The time is above the buttons, too. */
-        grid-template-columns: minmax(0, 1fr) calc(var(--scaled-px) * 52);
+        /* The time is above the buttons, too. Its name is long in some
+           languages. */
+        grid-template-columns:
+            minmax(0, 1fr)
+            minmax(calc(var(--scaled-px) * 52), max-content);
 
         .recent-cell-actions {
             display: none;

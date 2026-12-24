@@ -530,6 +530,16 @@ export async function set_enter_sends(user: ZulipUser, enter_sends: boolean): Pr
     });
 }
 
+export async function set_language(user: ZulipUser, default_language: string): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {default_language},
+        schema: success_schema,
+    });
+}
+
 // 1 is "always", 2 is "only in conversation views" and 3 is "never".
 export async function set_mark_read_on_scroll_policy(
     user: ZulipUser,
