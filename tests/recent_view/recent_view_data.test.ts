@@ -240,6 +240,35 @@ describe("conversation_passes_filters", () => {
         expect(shown({search: "general"}, state)).toEqual(["9:"]);
         expect(shown({}, state)).toEqual(["9:"]);
     });
+
+    it.each([
+        ["Recent topic", ["t", "T", "to", "ToP", "tOpi", "topic", "recent", "RECENT"], true],
+        // In any order, each from the start of a word.
+        ["Recent topic", ["topic recent", "to recen"], true],
+        ["Recent topic", ["o", "ner opic", "?", ".*+?^${}()[]\\"], false],
+        // Each word of the search needs a word of its own.
+        ["pro PRs", ["pr pro"], true],
+        ["pro PRs", ["pr pro pr pro"], false],
+        ["one cow 2 cows", ["co cows"], true],
+        ["one cow 2 cows", ["cows cows"], false],
+        ["?at-start", ["?"], true],
+        ["?", ["?"], true],
+        [String.raw`\?`, ["?"], false],
+        [String.raw`\x`, ["\\"], true],
+        ["", ["general chat"], true],
+    ])(
+        "searches topics as in Zulip's test_search: %j for each of %j",
+        (topic, searches, expected) => {
+            const state = make_state({
+                messages: {1: make_channel_message({id: 1, stream_id: 9, topic})},
+            });
+            for (const search of searches) {
+                expect(shown({search}, state), search).toEqual(
+                    expected ? [`9:${topic.toLowerCase()}`] : [],
+                );
+            }
+        },
+    );
 });
 
 describe("sort_recent_conversations", () => {
