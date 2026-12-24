@@ -1,4 +1,4 @@
-import {flush} from "solid-js";
+import {For, createSignal, flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {create_row_reorder, move_id} from "../../src/controls/row_reorder.tsx";
@@ -69,5 +69,38 @@ describe("create_row_reorder", () => {
             flush();
             expect(order.textContent).toBe("a b");
         });
+    });
+
+    it("forgets a dragged row that someone else deletes", () => {
+        const on_reorder = vi.fn();
+        const [ids, set_ids] = createSignal([1, 2, 3]);
+        rendered = render_with_app(() => {
+            const reorder = create_row_reorder({ids, on_reorder});
+            return (
+                <ul>
+                    <For each={reorder.order()}>
+                        {(id) => (
+                            <li id={`row-${id}`} {...reorder.row_props(id)}>
+                                <reorder.Handle id={id} label="Move" />
+                            </li>
+                        )}
+                    </For>
+                </ul>
+            );
+        });
+        const {container} = rendered;
+        container
+            .querySelector(":scope #row-3 .row-move-handle")!
+            .dispatchEvent(
+                Object.assign(new Event("dragstart", {bubbles: true}), {dataTransfer: null}),
+            );
+        set_ids([1, 2]);
+        flush();
+        const over = new MouseEvent("dragover", {bubbles: true, cancelable: true});
+        container.querySelector("#row-1")!.dispatchEvent(over);
+        flush();
+        expect(over.defaultPrevented).toBe(false);
+        container.querySelector("#row-1")!.dispatchEvent(new Event("drop", {bubbles: true}));
+        expect(on_reorder).not.toHaveBeenCalled();
     });
 });
