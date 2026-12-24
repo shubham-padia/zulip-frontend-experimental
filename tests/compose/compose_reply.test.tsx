@@ -107,6 +107,26 @@ describe("quote_content", () => {
             ].join("\n\n"),
         );
     });
+
+    it("says where messages of an archived channel are from", () => {
+        const {9: denmark, ...channels} = make_app_state().channels;
+        const state = make_app_state({
+            channels,
+            archived_channels: {9: {...denmark!, is_archived: true}},
+        });
+        const text = quote_content(
+            [
+                {message: channel_message, raw_content: "One"},
+                {message: {...channel_message, id: 31}, raw_content: "Two"},
+                {
+                    message: make_direct_message({id: 32, sender_id: 8, recipient_ids: [8, 11]}),
+                    raw_content: "Three",
+                },
+            ],
+            state,
+        );
+        expect(text).toContain(" in #**Denmark>lunch**:\n");
+    });
 });
 
 describe("reply_options", () => {
