@@ -2017,6 +2017,32 @@ describe("user_topic events", () => {
         expect(effects.stale_narrow_keys).toEqual(new Set());
     });
 
+    it("moves a topic into and out of the followed topics", () => {
+        const state = make_app_state({
+            messages: {
+                5: make_channel_message({id: 5, topic: "dinner"}),
+                6: make_channel_message({id: 6, topic: "lunch"}),
+                7: make_channel_message({id: 7, topic: "dinner"}),
+            },
+            user_topics: {9: {dinner: "followed"}},
+        });
+        const followed = narrow_key({
+            kind: "filter",
+            terms: [{operator: "is", operand: "followed", negated: false}],
+        });
+        state.narrows[followed] = loaded([5, 7]);
+        const event = {type: "user_topic", stream_id: 9, topic_name: "lunch", last_updated: 1};
+        // The view may miss some of the topic's messages.
+        let effects = apply(state, {...event, visibility_policy: 3});
+        expect(state.narrows[followed].message_ids).toEqual([5, 6, 7]);
+        expect(effects.stale_narrow_keys).toEqual(new Set([followed]));
+        effects = apply(state, {...event, visibility_policy: 3});
+        expect(effects.stale_narrow_keys).toEqual(new Set());
+        effects = apply(state, {...event, visibility_policy: 0});
+        expect(state.narrows[followed].message_ids).toEqual([5, 7]);
+        expect(effects.stale_narrow_keys).toEqual(new Set());
+    });
+
     it("shows unmuted topics of a muted channel in the combined feed", () => {
         const state = make_app_state({
             messages: {

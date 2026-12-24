@@ -54,7 +54,8 @@ import {
     remove_topic,
     topic_lost_newest,
 } from "./messages.ts";
-import {narrow_from_key} from "./narrow_filter.ts";
+import type {MessagePlace} from "./narrow_filter.ts";
+import {narrow_from_key, place_matches_narrow} from "./narrow_filter.ts";
 import {update_presences} from "./presence.ts";
 import type {AppState, Channel} from "./types.ts";
 import {apply_typing} from "./typing.ts";
@@ -76,11 +77,7 @@ import {
     convert_stream_unreads_count_display_policy,
 } from "./user_settings.ts";
 import {set_user_status} from "./user_status.ts";
-import {
-    convert_visibility_policy,
-    is_topic_visible_in_home,
-    set_visibility_policy,
-} from "./user_topics.ts";
+import {convert_visibility_policy, set_visibility_policy} from "./user_topics.ts";
 
 export type EventEffects = {
     // Channels whose topic lists may be out of date, because the
@@ -433,17 +430,31 @@ function apply_update_message_flags(
     }
 }
 
-// After a change to which of a channel's topics the combined feed
-// shows: the loaded messages that left it are taken out, and those
-// that joined it put back. If topics joined it, the feed may miss
-// their other messages, so it is fetched again.
-function refresh_combined_feed(
+// The loaded narrows that show a conversation.
+function narrows_showing(draft: AppState, place: MessagePlace): string[] {
+    return Object.keys(draft.narrows).filter((key) => {
+        const narrow = narrow_from_key(key, draft.current_user_id);
+        return narrow !== undefined && place_matches_narrow(place, narrow, draft);
+    });
+}
+
+// Makes a change to whether a topic, or a channel's topics without a
+// policy of their own, are muted or followed. The loaded messages that
+// leave a narrow by it, such as the combined feed or the followed
+// topics, are taken out, and those that join it put in. Such a narrow
+// may miss their other messages, so it is fetched again, as the web
+// app's update_current_view_for_topic_visibility.
+function change_visibility(
     draft: AppState,
     channel_id: number,
     topic: string | undefined,
-    topics_joined: boolean,
+    change: () => void,
     effects: EventEffects,
 ): void {
+    // No topic has a line break in its name, so this has no policy.
+    const place: MessagePlace = {type: "stream", stream_id: channel_id, topic: topic ?? "\n"};
+    const narrows_before = new Set(narrows_showing(draft, place));
+    change();
     const message_ids = Object.values(draft.messages)
         .filter(
             (message) =>
@@ -453,8 +464,10 @@ function refresh_combined_feed(
         )
         .map((message) => message.id);
     refresh_narrows(draft, message_ids);
-    if (topics_joined && draft.narrows["combined_feed"] !== undefined) {
-        effects.stale_narrow_keys.add("combined_feed");
+    for (const key of narrows_showing(draft, place)) {
+        if (!narrows_before.has(key)) {
+            effects.stale_narrow_keys.add(key);
+        }
     }
 }
 
@@ -470,8 +483,15 @@ function set_channel_muted(
     if (channel.is_muted === is_muted) {
         return;
     }
-    channel.is_muted = is_muted;
-    refresh_combined_feed(draft, channel.stream_id, undefined, !is_muted, effects);
+    change_visibility(
+        draft,
+        channel.stream_id,
+        undefined,
+        () => {
+            channel.is_muted = is_muted;
+        },
+        effects,
+    );
 }
 
 function apply_subscription(
@@ -1306,25 +1326,26 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
     }
 }
 
-// A topic's policy can move it into or out of the combined feed, as
-// muting a channel does.
 function apply_user_topic(
     draft: AppState,
     event: EventOf<"user_topic">,
     effects: EventEffects,
 ): void {
     const {stream_id, topic_name} = event;
-    const was_visible = is_topic_visible_in_home(draft, stream_id, topic_name);
-    set_visibility_policy(
+    change_visibility(
         draft,
         stream_id,
         topic_name,
-        convert_visibility_policy(event.visibility_policy),
+        () => {
+            set_visibility_policy(
+                draft,
+                stream_id,
+                topic_name,
+                convert_visibility_policy(event.visibility_policy),
+            );
+        },
+        effects,
     );
-    const is_visible = is_topic_visible_in_home(draft, stream_id, topic_name);
-    if (is_visible !== was_visible) {
-        refresh_combined_feed(draft, stream_id, topic_name, is_visible, effects);
-    }
 }
 
 function apply_onboarding_steps(draft: AppState, event: EventOf<"onboarding_steps">): void {
