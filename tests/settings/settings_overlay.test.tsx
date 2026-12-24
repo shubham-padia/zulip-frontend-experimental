@@ -163,9 +163,7 @@ describe("the settings overlay", () => {
         expect(labels()).not.toContain("Profile");
         expect(labels()).not.toContain("Data exports");
         const tabs = [
-            ...container.querySelectorAll<HTMLAnchorElement>(
-                ":scope .settings-tabs .segmented-tab",
-            ),
+            ...container.querySelectorAll<HTMLAnchorElement>(":scope .settings-tabs .line-tab"),
         ];
         expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
             ["Personal", "#settings/profile"],
@@ -328,9 +326,7 @@ describe("the settings overlay", () => {
         const {container} = await render_at("#settings/preferences");
         await go_to("#organization/bots/your-bots");
         const tab_links = [
-            ...container.querySelectorAll<HTMLAnchorElement>(
-                ":scope .settings-tabs .segmented-tab",
-            ),
+            ...container.querySelectorAll<HTMLAnchorElement>(":scope .settings-tabs .line-tab"),
         ];
         expect(tab_links.map((tab) => tab.getAttribute("href"))).toEqual([
             "#settings/preferences",

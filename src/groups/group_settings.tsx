@@ -11,7 +11,7 @@ import {Match, Show, Switch, createSignal} from "solid-js";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {EditIcon} from "../icons.tsx";
-import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
+import {TabLinks} from "../layout/tabs.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {KeptChangesContext, create_kept_changes} from "../settings/pending_changes.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -242,7 +242,7 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
     return (
         <div class="channel-settings group-settings" data-group-id={props.group.id}>
             <GroupTitle group={props.group} />
-            <SegmentedLinks
+            <TabLinks
                 class="channel-settings-tabs group-settings-tabs"
                 label={$t({defaultMessage: "Group settings"})}
                 value={shown_tab()}

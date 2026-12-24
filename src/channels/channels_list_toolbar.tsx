@@ -7,7 +7,7 @@ import {For} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {UsersIcon} from "../icons.tsx";
-import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
+import {TabLinks} from "../layout/tabs.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 
@@ -72,7 +72,7 @@ export function ChannelsTabs(props: {tab: ChannelsTab}): JSX.Element {
         }),
     });
     return (
-        <SegmentedLinks<ChannelsTab>
+        <TabLinks<ChannelsTab>
             class="channels-overlay-tabs"
             label={$t({defaultMessage: "Channel lists"})}
             value={props.tab}

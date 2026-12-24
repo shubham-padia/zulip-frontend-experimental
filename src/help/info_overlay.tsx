@@ -15,7 +15,7 @@ import {KeyboardShortcutsList} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
-import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
+import {Tabs} from "../layout/tabs.tsx";
 import {watch_leaving_view} from "../routing/on_leave_view.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 
@@ -175,7 +175,7 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
         >
             <div class="info-overlay-box">
                 <div class="info-overlay-header">
-                    <SegmentedTabs
+                    <Tabs
                         label={$t({defaultMessage: "Help"})}
                         value={current_tab()}
                         tabs={tabs()}

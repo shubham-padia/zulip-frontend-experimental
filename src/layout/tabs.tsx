@@ -1,16 +1,16 @@
-// Tabs in Frosted's segmented control: SegmentedTabs switches between
+// Tabs in Frosted's segmented control: Tabs switches between
 // the parts of a dialog or page, with the keyboard behavior of
-// zulip/zulip's components.toggle (Apache-2.0), and SegmentedLinks is
+// zulip/zulip's components.toggle (Apache-2.0), and TabLinks is
 // for parts that each have a URL.
 
-import "./segmented_tabs.css";
+import "./tabs.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect} from "solid-js";
 
 import {reading_order_key} from "./page_direction.ts";
 
-type SegmentedTab<K extends string> = {
+type Tab<K extends string> = {
     key: K;
     label: string;
     // How many unread messages the part has.
@@ -46,10 +46,10 @@ function keep_selected_in_view(selected: () => string): (element: HTMLElement) =
     };
 }
 
-export function SegmentedTabs<K extends string>(props: {
+export function Tabs<K extends string>(props: {
     label: string;
     value: K;
-    tabs: readonly SegmentedTab<K>[];
+    tabs: readonly Tab<K>[];
     // The id of the tabpanel element that the tabs switch, if they
     // switch only one.
     panel_id?: string;
@@ -72,7 +72,7 @@ export function SegmentedTabs<K extends string>(props: {
     return (
         <div
             ref={keep_selected}
-            class={["segmented-tabs", props.class]}
+            class={["line-tabs", props.class]}
             role="tablist"
             aria-label={props.label}
             onKeyDown={(event) => {
@@ -94,7 +94,7 @@ export function SegmentedTabs<K extends string>(props: {
                         }}
                         type="button"
                         role="tab"
-                        class="segmented-tab"
+                        class="line-tab"
                         data-tab={tab().key}
                         aria-selected={tab().key === props.value ? "true" : "false"}
                         aria-controls={props.panel_id}
@@ -113,7 +113,7 @@ export function SegmentedTabs<K extends string>(props: {
                             {tab().label}
                             <Show when={(tab().count ?? 0) > 0}>
                                 {" "}
-                                <span class="segmented-tab-count">{tab().count}</span>
+                                <span class="line-tab-count">{tab().count}</span>
                             </Show>
                         </span>
                     </button>
@@ -123,23 +123,23 @@ export function SegmentedTabs<K extends string>(props: {
     );
 }
 
-export function SegmentedLinks<K extends string>(props: {
+export function TabLinks<K extends string>(props: {
     label: string;
     value: K;
-    tabs: readonly (SegmentedTab<K> & {href: string})[];
+    tabs: readonly (Tab<K> & {href: string})[];
     class?: string;
     on_click?: (key: K) => void;
 }): JSX.Element {
     const keep_selected = keep_selected_in_view(() => props.value);
     return (
-        <nav ref={keep_selected} class={["segmented-tabs", props.class]} aria-label={props.label}>
+        <nav ref={keep_selected} class={["line-tabs", props.class]} aria-label={props.label}>
             <For each={props.tabs} keyed={(tab) => tab.key}>
                 {(tab) => (
                     <Show
                         when={tab().disabled !== true}
                         fallback={
                             <span
-                                class="segmented-tab"
+                                class="line-tab"
                                 aria-disabled="true"
                                 data-tooltip={tab().disabled_reason}
                             >
@@ -148,7 +148,7 @@ export function SegmentedLinks<K extends string>(props: {
                         }
                     >
                         <a
-                            class="segmented-tab"
+                            class="line-tab"
                             href={tab().href}
                             aria-current={tab().key === props.value ? "page" : undefined}
                             onClick={() => props.on_click?.(tab().key)}

@@ -4,7 +4,7 @@
 /* In a layer, so that a component's own class overrides these
    whatever the order the files load in. */
 @layer shared {
-    .segmented-tabs {
+    .line-tabs {
         display: flex;
         align-self: flex-start;
         gap: 2px;
@@ -19,7 +19,7 @@
         scrollbar-width: none;
     }
 
-    .segmented-tab {
+    .line-tab {
         display: grid;
         place-items: center;
         box-sizing: border-box;
@@ -73,7 +73,7 @@
             opacity: 0.45;
         }
 
-        .segmented-tab-count {
+        .line-tab-count {
             margin-inline-start: 3px;
             font-size: calc(var(--scaled-px) * 13);
             font-variant-numeric: tabular-nums;
