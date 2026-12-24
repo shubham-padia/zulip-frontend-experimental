@@ -154,7 +154,7 @@ it("shows a bot icon after a bot sender's name, but not for a muted one", () => 
     expect(bot.getAttribute("aria-label")).toBe("Bot");
     expect(bot.querySelector("svg.zulip-icon-bot")).not.toBeNull();
     app.update((draft) => {
-        draft.muted_user_ids[8] = true;
+        draft.muted_users[8] = 1_764_000_000;
     });
     expect(app.container.querySelector(".message-sender-bot")).toBeNull();
     app.dispose();

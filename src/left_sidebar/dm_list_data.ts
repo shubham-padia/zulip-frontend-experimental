@@ -58,7 +58,7 @@ type DmListState = Pick<
     AppState,
     | "current_user_id"
     | "users"
-    | "muted_user_ids"
+    | "muted_users"
     | "recent_dm_conversations"
     | "local_echo_ids"
     | "messages"

@@ -12,7 +12,7 @@ import type {Narrow} from "../src/narrow_url.ts";
 import {make_app_state} from "./fixtures/app_state.ts";
 import {make_channel_message, make_direct_message} from "./fixtures/example_message.ts";
 
-const state = make_app_state({muted_user_ids: {8: true, 12: true}});
+const state = make_app_state({muted_users: {8: 1_764_000_000, 12: 1_764_000_000}});
 
 it("tells muted users", () => {
     expect(is_user_muted(state, 8)).toBe(true);

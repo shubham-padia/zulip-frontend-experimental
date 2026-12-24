@@ -4,6 +4,7 @@
 
 import {createMemo, deep} from "solid-js";
 
+import {is_user_muted} from "../muted_users.ts";
 import type {NarrowPlace} from "../narrow_place.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -33,7 +34,7 @@ type BuddyState = Pick<
     | "presences"
     | "realm"
     | "user_settings"
-    | "muted_user_ids"
+    | "muted_users"
     | "channels"
     | "archived_channels"
     | "unsubscribed_channels"
@@ -48,7 +49,7 @@ export function create_plain_buddy_state(
     state: AppState,
     channel_id: () => number | undefined,
 ): () => BuddyState {
-    const muted_user_ids = createMemo(() => deep(state.muted_user_ids));
+    const muted_users = createMemo(() => deep(state.muted_users));
     const unread_direct_message_counts = createMemo(() => deep(state.unread_direct_message_counts));
     const realm = createMemo(() => deep(state.realm));
     const channel_subscribers = createMemo(() => {
@@ -59,7 +60,7 @@ export function create_plain_buddy_state(
     return () => ({
         users: plain_users(state),
         presences: plain_presences(state),
-        muted_user_ids: muted_user_ids(),
+        muted_users: muted_users(),
         unread_direct_message_counts: unread_direct_message_counts(),
         realm: realm(),
         channel_subscribers: channel_subscribers(),
@@ -135,7 +136,7 @@ function view_context(state: BuddyState, narrow: Narrow | undefined): ViewContex
 // all. Bots, muted users, deleted users and users the client does not
 // know are never shown; deactivated users only in their direct message conversation.
 export function is_listable(
-    state: Pick<AppState, "muted_user_ids">,
+    state: Pick<AppState, "muted_users">,
     user: User | undefined,
     dm_user_ids?: ReadonlySet<number>,
 ): user is User {
@@ -144,7 +145,7 @@ export function is_listable(
         !user.is_bot &&
         !user.is_deleted &&
         (user.is_active || dm_user_ids?.has(user.user_id) === true) &&
-        state.muted_user_ids[user.user_id] === undefined
+        !is_user_muted(state, user.user_id)
     );
 }
 

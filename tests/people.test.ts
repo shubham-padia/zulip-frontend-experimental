@@ -55,7 +55,7 @@ it("names users the client does not know", () => {
 });
 
 it("names muted users as Zulip does, except where asked for their names", () => {
-    const muted: typeof state = {...state, muted_user_ids: {8: true}};
+    const muted: typeof state = {...state, muted_users: {8: 1_764_000_000}};
     expect(get_display_full_name(8, muted)).toBe("Muted user");
     expect(get_display_full_name(12, muted)).toBe("Othello, the Moor of Venice");
     expect(get_display_full_name(99, muted)).toBe("Unknown user");

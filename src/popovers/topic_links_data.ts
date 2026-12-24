@@ -8,6 +8,7 @@
 
 import {untrack} from "solid-js";
 
+import {is_user_muted} from "../muted_users.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {parse_narrow_location} from "../narrow_url.ts";
 import {find_channel} from "../state/channel_info.ts";
@@ -101,7 +102,7 @@ function resolve(state: LinksState, link: TopicLink): TopicLink | undefined {
         } else if (message !== undefined) {
             if (
                 message.type !== "stream" ||
-                (link.kind === "message" && state.muted_user_ids[message.sender_id] === true)
+                (link.kind === "message" && is_user_muted(state, message.sender_id))
             ) {
                 return undefined;
             }
@@ -120,7 +121,7 @@ function resolve(state: LinksState, link: TopicLink): TopicLink | undefined {
 
 // The loaded channel messages that links count from, oldest first.
 function linking_messages(state: LinksState): ChannelOutline[] {
-    const muted_user_ids = new Set(Object.keys(state.muted_user_ids).map(Number));
+    const muted_user_ids = new Set(Object.keys(state.muted_users).map(Number));
     return message_outlines(state)
         .filter(
             (outline): outline is ChannelOutline =>

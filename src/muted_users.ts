@@ -5,10 +5,10 @@
 import type {Narrow} from "./narrow_url.ts";
 import type {AppState, Message} from "./state/types.ts";
 
-type MutedUsersState = Pick<AppState, "current_user_id" | "muted_user_ids">;
+type MutedUsersState = Pick<AppState, "current_user_id" | "muted_users">;
 
-export function is_user_muted(state: Pick<AppState, "muted_user_ids">, user_id: number): boolean {
-    return state.muted_user_ids[user_id] === true;
+export function is_user_muted(state: Pick<AppState, "muted_users">, user_id: number): boolean {
+    return state.muted_users[user_id] !== undefined;
 }
 
 // Whether every other participant of a direct message conversation

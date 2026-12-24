@@ -611,7 +611,7 @@ describe("UserCard", () => {
         expect(app.actions.calls).toEqual([["set_user_muted", 8, true]]);
         expect(card()).toBeNull();
         app.update((draft) => {
-            draft.muted_user_ids[8] = true;
+            draft.muted_users[8] = 1_764_000_000;
         });
         toggle_popover({kind: "user_card", user_id: 8, anchor: anchor!, placement: "bottom-start"});
         flush();

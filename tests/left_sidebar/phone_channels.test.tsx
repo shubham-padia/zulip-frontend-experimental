@@ -101,7 +101,7 @@ it("leaves out what a muted user wrote", () => {
     const {container, update} = render_screen();
     container.querySelectorAll<HTMLButtonElement>("[role=tab]")[1]!.click();
     update((draft) => {
-        draft.muted_user_ids[12] = true;
+        draft.muted_users[12] = 1_764_000_000;
     });
     expect(container.querySelector(".phone-dm-message")!.textContent).toBe("");
 });

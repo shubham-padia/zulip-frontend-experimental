@@ -75,7 +75,7 @@ it("announces new messages from others in the narrow", () => {
 it("leaves out the user's own, muted users' and older messages", () => {
     const app = render(() => lunch);
     app.update((draft) => {
-        draft.muted_user_ids[12] = true;
+        draft.muted_users[12] = 1_764_000_000;
         draft.messages[0] = make_channel_message({id: 0, sender_id: 8});
         draft.messages[4] = make_channel_message({id: 4, sender_id: 11});
         draft.messages[4.01] = make_channel_message({id: 4.01, sender_id: 8});

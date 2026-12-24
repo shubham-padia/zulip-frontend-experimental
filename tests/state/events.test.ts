@@ -2078,7 +2078,7 @@ describe("user_topic events", () => {
 
 describe("muted_users events", () => {
     it("replaces the muted users", () => {
-        const state = make_app_state({muted_user_ids: {8: true, 12: true}});
+        const state = make_app_state({muted_users: {8: 1_764_000_000, 12: 1_764_000_000}});
         apply(state, {
             type: "muted_users",
             muted_users: [
@@ -2086,7 +2086,7 @@ describe("muted_users events", () => {
                 {id: 20, timestamp: 1_764_000_001},
             ],
         });
-        expect(state.muted_user_ids).toEqual({12: true, 20: true});
+        expect(state.muted_users).toEqual({12: 1_764_000_000, 20: 1_764_000_001});
     });
 });
 

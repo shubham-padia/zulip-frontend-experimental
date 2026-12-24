@@ -53,10 +53,10 @@ describe("can_toggle_link_previews", () => {
         expect(can_toggle_link_previews(state, {...message, content: "<p>Hi</p>"}, false)).toBe(
             false,
         );
-        state.muted_user_ids = {[message.sender_id]: true};
+        state.muted_users = {[message.sender_id]: 1_764_000_000};
         expect(can_toggle_link_previews(state, message, false)).toBe(false);
         expect(can_toggle_link_previews(state, message, true)).toBe(true);
-        state.muted_user_ids = {};
+        state.muted_users = {};
         state.realm.zulip_feature_level = 509;
         expect(can_toggle_link_previews(state, message, false)).toBe(false);
     });
@@ -67,7 +67,7 @@ describe("hiding link previews in the feed", () => {
         const app = await render_feed();
         app.update((draft) => {
             draft.messages[1]!.content = embed;
-            draft.muted_user_ids = {[draft.messages[1]!.sender_id]: true};
+            draft.muted_users = {[draft.messages[1]!.sender_id]: 1_764_000_000};
         });
         const labels = async (): Promise<string[]> => {
             control(app, 1, "menu").click();

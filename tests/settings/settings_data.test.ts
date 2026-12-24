@@ -17,7 +17,6 @@ describe("build_settings_data", () => {
                 server_name_changes_disabled: false,
                 alert_words: ["lunch"],
                 user_settings: {enter_sends: true},
-                muted_users: [],
                 unread_msgs: {},
                 realm_users: [{user_id: 1}],
                 realm_user_groups: [],
@@ -29,7 +28,6 @@ describe("build_settings_data", () => {
             server_name_changes_disabled: false,
             alert_words: ["lunch"],
             user_settings: {enter_sends: true},
-            muted_users: [],
         });
     });
 });
@@ -135,10 +133,8 @@ describe("apply_settings_events", () => {
         apply_settings_events(data, [
             {id: 1, type: "alert_words", alert_words: ["a"]},
             {id: 3, type: "realm_playgrounds", realm_playgrounds: [{id: 2}]},
-            {id: 6, type: "muted_users", muted_users: [{id: 8, timestamp: 1}]},
         ]);
         expect(data).toEqual({
-            muted_users: [{id: 8, timestamp: 1}],
             alert_words: ["a"],
             realm_playgrounds: [{id: 2}],
         });

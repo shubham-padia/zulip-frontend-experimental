@@ -10,7 +10,7 @@ import type {AppState} from "../state/types.ts";
 
 type TitleState = Pick<
     AppState,
-    "users" | "current_user_id" | "is_spectator" | "realm" | "muted_user_ids"
+    "users" | "current_user_id" | "is_spectator" | "realm" | "muted_users"
 >;
 
 function only_sender(terms: readonly NarrowCanonicalTerm[]): number | undefined {

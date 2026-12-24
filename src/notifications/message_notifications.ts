@@ -4,6 +4,7 @@
 // (Apache-2.0).
 
 import {$t, intl} from "../i18n.ts";
+import {is_user_muted} from "../muted_users.ts";
 import {get_recipient_names} from "../people.ts";
 import {message_text} from "../rendered_markdown/message_text.ts";
 import {receives_notifications} from "../state/channel_notifications.ts";
@@ -18,7 +19,7 @@ export type NotificationState = Pick<
     | "channels"
     | "user_topics"
     | "user_settings"
-    | "muted_user_ids"
+    | "muted_users"
     | "unread_message_ids"
     | "realm"
 >;
@@ -41,7 +42,7 @@ export function message_is_notifiable(state: NotificationState, message: Message
     }
     // The server marks messages from muted users as read, so the web
     // app never notifies about them; this makes sure.
-    if (state.muted_user_ids[message.sender_id] === true) {
+    if (is_user_muted(state, message.sender_id)) {
         return false;
     }
     // Personal and group mentions notify even in muted conversations.

@@ -109,7 +109,7 @@ describe("get_users_typing_for_narrow", () => {
 
     it("leaves out muted users and users the client does not know", () => {
         const state = state_with({"topic:9:lunch": [8, 12, 13, 99]});
-        state.muted_user_ids = {12: true};
+        state.muted_users = {12: 1_764_000_000};
         expect(
             get_users_typing_for_narrow(state, {kind: "topic", channel_id: 9, topic: "lunch"}),
         ).toEqual([8, 13]);

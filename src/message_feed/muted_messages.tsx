@@ -19,10 +19,8 @@ export type RevealedMessages = {
 
 // Each feed keeps the messages the user revealed. As in Zulip, a
 // change to the muted users hides them all again.
-export function create_revealed_messages(
-    state: Pick<AppState, "muted_user_ids">,
-): RevealedMessages {
-    const muted_users = createMemo(() => Object.keys(state.muted_user_ids).join(","));
+export function create_revealed_messages(state: Pick<AppState, "muted_users">): RevealedMessages {
+    const muted_users = createMemo(() => Object.keys(state.muted_users).join(","));
     const [revealed, set_revealed] = createSignal<ReadonlySet<number>>(() => {
         muted_users();
         return new Set<number>();

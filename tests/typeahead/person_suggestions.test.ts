@@ -360,7 +360,7 @@ describe("get_person_suggestions", () => {
     };
     const state = make_app_state({
         users,
-        muted_user_ids: {14: true},
+        muted_users: {14: 1_764_000_000},
         messages: {
             1: make_channel_message({id: 1, sender_id: 12}),
             2: make_direct_message({id: 2, sender_id: 11, recipient_ids: [11, 13]}),

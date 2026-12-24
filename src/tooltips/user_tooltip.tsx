@@ -28,7 +28,7 @@ type TooltipState = Pick<
     AppState,
     | "users"
     | "current_user_id"
-    | "muted_user_ids"
+    | "muted_users"
     | "presences"
     | "realm"
     | "user_settings"
