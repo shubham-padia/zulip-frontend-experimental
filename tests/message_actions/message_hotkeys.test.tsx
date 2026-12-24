@@ -8,6 +8,7 @@ import {
     close_edit_history,
     edit_history_message_id,
 } from "../../src/message_edit_history/edit_history_overlay.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {
     clean_up_feed_environment,
     control,
@@ -207,7 +208,7 @@ describe("keyboard shortcuts", () => {
         ]);
         expect(hotkey_feedback(app.state).current()).toBeUndefined();
         app.update((draft) => {
-            draft.user_topics[9] = {lunch: "muted"};
+            draft.user_topics = make_user_topics({9: {lunch: "muted"}});
         });
         press("M", {shiftKey: true});
         await settle();

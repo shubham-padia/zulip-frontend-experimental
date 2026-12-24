@@ -17,6 +17,7 @@ import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {hover_tooltip} from "../fixtures/hover.ts";
 import {mark_keyboard_used} from "../fixtures/keyboard.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -1177,7 +1178,7 @@ it("counts channels as Zulip does, and masks counts as the setting says", () => 
     set_state((draft) => {
         draft.user_settings.web_stream_unreads_count_display_policy = "all_channels";
         // A muted topic's unread messages leave the channel's count.
-        draft.user_topics[9] = {lunch: "muted"};
+        draft.user_topics = make_user_topics({9: {lunch: "muted"}});
     });
     expect(counts()).toMatchObject({"core team": "1", Denmark: "", Verona: "1"});
 });
@@ -1392,7 +1393,7 @@ function show_all_topics_row(container: HTMLElement): HTMLButtonElement | null {
 
 it("zooms in to all topics, until the channel changes", () => {
     const state = eight_topics();
-    state.user_topics = {9: {"topic 1": "muted"}};
+    state.user_topics = make_user_topics({9: {"topic 1": "muted"}});
     const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9}, state);
     // The unread topic 7 is shown with the six newest that are not
     // muted.
@@ -1583,7 +1584,7 @@ it("filters the zoomed-in topics, and goes back to the channels", () => {
 
 it("filters the zoomed-in topics by whether they are resolved", () => {
     const state = make_state();
-    state.user_topics = {9: {lunch: "followed"}};
+    state.user_topics = make_user_topics({9: {lunch: "followed"}});
     const {container} = render_sidebar({kind: "channel", channel_id: 9}, state);
     container
         .querySelector<HTMLButtonElement>(
@@ -1658,7 +1659,7 @@ it("marks channels and sections with unread mentions", () => {
     expect(marker_of(denmark)).toBe("unread-mention-marker");
     expect(marker_of(section_toggle(container, "Other"))).toBe("unread-mention-marker");
     set_state((draft) => {
-        draft.user_topics[9] = {lunch: "muted"};
+        draft.user_topics = make_user_topics({9: {lunch: "muted"}});
     });
     flush();
     expect(marker_of(denmark)).toContain("unread-mention-marker-muted");
@@ -1668,7 +1669,7 @@ it("marks mentioned, followed and muted topics, live", () => {
     const state = make_state();
     state.unread_mention_ids = unread(1);
     state.unread_mention_count = 1;
-    state.user_topics = {9: {"✔ plans": "followed", "": "muted"}};
+    state.user_topics = make_user_topics({9: {"✔ plans": "followed", "": "muted"}});
     const {container, set_state} = render_sidebar({kind: "topic", channel_id: 9, topic: ""}, state);
     const items = (): Element[] => [
         ...container.querySelectorAll(":scope .topic-list .topic-item"),
@@ -1689,7 +1690,7 @@ it("marks mentioned, followed and muted topics, live", () => {
 
     set_state((draft) => {
         remove_unread(draft, 1);
-        draft.user_topics[9] = {lunch: "followed"};
+        draft.user_topics = make_user_topics({9: {lunch: "followed"}});
     });
     expect(markers()).toEqual(["You follow this topic.", "", ""]);
     expect(items().some((item) => item.classList.contains("is-muted"))).toBe(false);
@@ -1701,7 +1702,7 @@ it("fades the topics of a muted channel that are not unmuted", () => {
         {topic: "plays", max_message_id: 40},
         {topic: "poems", max_message_id: 30},
     ];
-    state.user_topics = {10: {poems: "unmuted"}};
+    state.user_topics = make_user_topics({10: {poems: "unmuted"}});
     const {container} = render_sidebar({kind: "channel", channel_id: 10}, state);
     const items = [...container.querySelectorAll(":scope .topic-list .topic-item")];
     // The unmuted topic comes first.

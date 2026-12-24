@@ -14,6 +14,7 @@ import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -558,7 +559,7 @@ describe("RecentView", () => {
         // A followed topic counts in a muted channel, too.
         app.update((draft) => {
             draft.channels[9]!.is_muted = true;
-            draft.user_topics[9] = {lunch: "followed"};
+            draft.user_topics = make_user_topics({9: {lunch: "followed"}});
         });
         expect(is_gray()).toBe(false);
     });
@@ -783,7 +784,7 @@ it("keeps a topic that its open menu mutes for half a second", () => {
     flush();
     expect(names(container)).toContain("lunch");
     update((draft) => {
-        draft.user_topics[9] = {lunch: "muted"};
+        draft.user_topics = make_user_topics({9: {lunch: "muted"}});
     });
     vi.advanceTimersByTime(499);
     flush();
@@ -801,7 +802,7 @@ it("keeps a topic that its open menu mutes for half a second", () => {
     flush();
     expect(names(container)).toContain("lunch");
     update((draft) => {
-        draft.user_topics[9] = {lunch: "muted"};
+        draft.user_topics = make_user_topics({9: {lunch: "muted"}});
     });
     expect(names(container)).not.toContain("lunch");
 });

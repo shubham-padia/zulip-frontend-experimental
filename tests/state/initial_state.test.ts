@@ -643,8 +643,11 @@ describe("build_initial_state", () => {
             ],
         });
         expect(state.user_topics).toEqual({
-            9: {dinner: "muted", lunch: "unmuted"},
-            10: {plays: "followed"},
+            9: {
+                dinner: {topic_name: "Dinner", last_updated: 1, visibility_policy: "muted"},
+                lunch: {topic_name: "lunch", last_updated: 1, visibility_policy: "unmuted"},
+            },
+            10: {plays: {topic_name: "plays", last_updated: 1, visibility_policy: "followed"}},
         });
     });
 

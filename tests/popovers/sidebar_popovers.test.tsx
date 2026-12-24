@@ -8,6 +8,7 @@ import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {system_group_ids} from "../fixtures/example_group.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -371,7 +372,7 @@ describe("TopicPopover", () => {
             );
         expect(options()).toEqual(["Mute:false", "Default:true", "Follow:false"]);
         app.update((draft) => {
-            draft.user_topics[9] = {lunch: "followed"};
+            draft.user_topics = make_user_topics({9: {lunch: "followed"}});
         });
         expect(options()).toEqual(["Mute:false", "Default:false", "Follow:true"]);
         // A muted channel offers unmuting the topic.

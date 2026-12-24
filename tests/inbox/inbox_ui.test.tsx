@@ -18,6 +18,7 @@ import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user} from "../fixtures/example_user.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {hover_tooltip} from "../fixtures/hover.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -57,7 +58,7 @@ function make_state(): AppState {
         },
         unread_direct_messages: {5: "8"},
         unread_mention_ids: {2: true},
-        user_topics: {9: {lunch: "followed"}},
+        user_topics: make_user_topics({9: {lunch: "followed"}}),
     });
 }
 

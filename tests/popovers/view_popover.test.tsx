@@ -8,6 +8,7 @@ import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts
 import {mark_all_as_read_counts} from "../../src/popovers/view_popover_data.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -253,7 +254,7 @@ describe("mark_all_as_read_counts", () => {
         state.unread_message_ids = {1: true, 2: true, 3: true, 4: true, 5: true};
         state.unread_direct_message_count = 1;
         state.unread_topic_counts = {9: {lunch: 2, dinner: 2}};
-        state.user_topics = {9: {lunch: "followed", dinner: "muted"}};
+        state.user_topics = make_user_topics({9: {lunch: "followed", dinner: "muted"}});
         expect(mark_all_as_read_counts(state)).toEqual({
             all_messages: 5,
             muted_topics: 2,

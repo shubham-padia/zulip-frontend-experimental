@@ -5,6 +5,7 @@ import {INBOX_CHANNEL_FILTERS_KEY, InboxChannelView} from "../../src/inbox/inbox
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -40,7 +41,7 @@ function make_state(): AppState {
         },
         unread_message_ids: {3: true},
         unread_channel_messages: {3: {stream_id: 9, topic: "lunch"}},
-        user_topics: {9: {plays: "muted"}},
+        user_topics: make_user_topics({9: {plays: "muted"}}),
     });
 }
 
