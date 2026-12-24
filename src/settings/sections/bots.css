@@ -21,15 +21,6 @@
     margin-bottom: 16px;
 }
 
-.settings-list-header .settings-bots-status-select {
-    width: calc(var(--base-font-size-px) * 10.6667);
-
-    /* As wide as the room its row gives it. */
-    @media (width < 600px) {
-        width: 100%;
-    }
-}
-
 /* In a list of bots, the label after each name says nothing. */
 .settings-bots-table .person-cell .person-label {
     display: none;

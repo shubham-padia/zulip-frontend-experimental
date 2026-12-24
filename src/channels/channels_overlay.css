@@ -118,14 +118,9 @@
     display: contents;
 
     & .settings-select {
-        flex: 1 1 0;
-        width: auto;
+        flex: 0 1 auto;
         min-width: 0;
-    }
-
-    /* On a line of its own, which its choices need. */
-    & .channels-overlay-archived-filter {
-        flex-basis: 100%;
+        margin-inline: -9px auto;
     }
 }
 

@@ -39,10 +39,6 @@
     max-width: calc(var(--scaled-px) * 190);
 }
 
-.users-list .settings-list-header-controls .settings-select {
-    width: auto;
-}
-
 /* Without a title above it, the table has more room. */
 .users-list > .settings-table-wrapper {
     max-height: max(
@@ -132,7 +128,6 @@
 
     .users-list .settings-list-header-controls .settings-select {
         flex: 0 1 auto;
-        width: auto;
         min-width: 0;
     }
 }
