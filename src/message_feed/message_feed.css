@@ -57,6 +57,14 @@
     }
 }
 
+/* Its time is on its only line, which the button to the next
+   conversation would cover. */
+.recipient-block:not(.recipient-block-continues)
+    > .recipient-block-messages
+    > .message-row:last-child:has(.message-status-text) {
+    --message-row-padding-bottom: 12px;
+}
+
 /* In a feed of several conversations, each is a card, in a column in
    the middle of the sheet. */
 .message-feed-cards > .message-feed-list {
