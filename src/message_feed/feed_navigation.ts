@@ -255,7 +255,15 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
             return;
         }
         move_selection(next_id);
-        if (!recenter(next_id, amount_to_paginate(area))) {
+        const next_row = row_element(next_id)?.getBoundingClientRect();
+        // Zulip never jumps by more than a page, which can leave the
+        // selection just off the screen, press after press. A short
+        // message fits on it with the end of the one before.
+        const max_delta =
+            next_row !== undefined && is_long_message(next_row, area)
+                ? amount_to_paginate(area)
+                : Infinity;
+        if (!recenter(next_id, max_delta)) {
             select(next_id, {scroll: true});
         }
     }
