@@ -19,10 +19,13 @@ import {add_code_block_headers} from "./code_blocks.ts";
 import {
     archive_icon,
     bot_icon,
+    chevron_right_icon,
     clock_icon,
     download_icon,
     globe_icon,
+    hash_icon,
     lock_icon,
+    message_square_icon,
 } from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
 import {process_file_links} from "./file_tiles.ts";
@@ -414,37 +417,31 @@ function topic_of_link(href: string): string | undefined {
     }
 }
 
-// The icon of a channel that is not an ordinary public one, as
-// ChannelIcon in src/icons.tsx.
-function channel_privacy_icon(channel: LinkedChannel): SVGSVGElement | undefined {
+// As ChannelIcon in src/icons.tsx.
+function channel_icon(channel: LinkedChannel): SVGSVGElement {
     if (channel.is_archived) {
         return archive_icon();
     }
     if (channel.invite_only) {
         return lock_icon();
     }
-    return channel.is_web_public ? globe_icon() : undefined;
+    return channel.is_web_public ? globe_icon() : hash_icon();
 }
 
-// A channel's name in a link. As in Zulip, an icon says that the
-// channel is private, web-public or archived; the "#" it replaces
-// stays in the text, for copying and for screen readers.
-function linked_channel_name(channel: LinkedChannel): string | Node {
-    const icon = channel_privacy_icon(channel);
-    if (icon === undefined) {
-        return `#${channel.name}`;
-    }
-    const hash = document.createElement("span");
-    hash.className = "visually-hidden";
-    hash.textContent = "#";
-    const name = document.createElement("span");
-    name.className = "channel-link-name-with-icon";
-    name.append(icon, hash, channel.name);
-    return name;
+// An icon in place of a link's sign, such as "#". The sign stays in
+// the text, for copying and for screen readers.
+function icon_for_sign(icon: SVGSVGElement, sign: string): HTMLElement {
+    const text = document.createElement("span");
+    text.className = "visually-hidden";
+    text.textContent = sign;
+    const wrapper = document.createElement("span");
+    wrapper.className = "channel-link-sign";
+    wrapper.append(icon, text);
+    return wrapper;
 }
 
-// Channel, topic and message links take their channel's color and
-// show the channel's current name and privacy, as Zulip's
+// Channel, topic and message links show the channel's current name
+// and, as an icon in its color, its privacy, as Zulip's
 // rendered_markdown.ts does.
 function process_channel_links(content: DocumentFragment, context: PostprocessContext): void {
     for (const link of content.querySelectorAll<HTMLElement>(
@@ -460,8 +457,9 @@ function process_channel_links(content: DocumentFragment, context: PostprocessCo
         if (channel === undefined || has_search_highlight(link)) {
             continue;
         }
+        const channel_sign = icon_for_sign(channel_icon(channel), "#");
         if (link.classList.contains("stream")) {
-            link.replaceChildren(linked_channel_name(channel));
+            link.replaceChildren(channel_sign, channel.name);
             continue;
         }
         const topic = topic_of_link(href);
@@ -483,9 +481,15 @@ function process_channel_links(content: DocumentFragment, context: PostprocessCo
             );
             topic_name = topic_html.content;
         }
-        link.replaceChildren(linked_channel_name(channel), " > ", topic_name);
+        link.replaceChildren(
+            channel_sign,
+            channel.name,
+            " ",
+            icon_for_sign(chevron_right_icon(), "> "),
+            topic_name,
+        );
         if (link.classList.contains("message-link")) {
-            link.append(" @ 💬");
+            link.append(icon_for_sign(message_square_icon(), " @ 💬"));
         }
     }
 }

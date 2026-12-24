@@ -499,7 +499,7 @@ describe("postprocess_content", () => {
         expect(links[3]!.style.getPropertyValue("--color-channel-link")).toBe("#76ce90");
     });
 
-    it("shows an icon in links to private, web-public and archived channels", () => {
+    it("shows the icon of a channel in links to it", () => {
         const icon_class = (fields: Partial<LinkedChannel>): string | null | undefined => {
             const {root} = process(
                 '<p><a class="stream" data-stream-id="9" href="/#narrow/channel/9-old">#old</a> <a class="stream-topic" data-stream-id="9" href="/#narrow/channel/9-old/topic/lunch">#old &gt; lunch</a></p>',
@@ -511,7 +511,7 @@ describe("postprocess_content", () => {
             expect(classes[1]).toBe(classes[0]);
             return classes[0];
         };
-        expect(icon_class({})).toBeUndefined();
+        expect(icon_class({})).toContain("zulip-icon-hashtag");
         expect(icon_class({invite_only: true})).toContain("zulip-icon-lock");
         expect(icon_class({is_web_public: true})).toContain("zulip-icon-globe");
         expect(icon_class({invite_only: true, is_archived: true})).toContain("zulip-icon-archive");

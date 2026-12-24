@@ -128,6 +128,25 @@ export function image_off_icon(): SVGSVGElement {
     ]);
 }
 
+export function message_square_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-message-square", [
+        path("M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"),
+    ]);
+}
+
+export function hash_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-hashtag", [
+        {
+            tag: "path",
+            attributes: {
+                fill: "currentColor",
+                stroke: "none",
+                d: "M9.35 1.52a1.93 1.93 0 0 1 1.69 2.17l-0.36 2.89h3.85l0.49-3.37a1.93 1.93 0 1 1 3.85 0.48l-0.36 2.89h2.05a1.93 1.93 0 1 1 0 3.86H18.03l-0.36 3.13h2.05a1.93 1.93 0 1 1 0 3.86h-2.53l-0.49 3.37a1.93 1.93 0 1 1-3.85-0.48l0.36-2.89H9.35l-0.48 3.37a1.93 1.93 0 1 1-3.86-0.48l0.37-2.89H3.45a1.93 1.93 0 1 1 0-3.86h2.41l0.36-3.13H4.29a1.93 1.93 0 1 1 0-3.86h2.53L7.18 3.21a1.93 1.93 0 0 1 2.17-1.69zM10.2 10.44l-0.37 3.13h3.86l0.36-3.13z",
+            },
+        },
+    ]);
+}
+
 export function lock_icon(): SVGSVGElement {
     return lucide_icon("zulip-icon-lock", [
         {tag: "rect", attributes: {width: "14", height: "10", x: "5", y: "11", rx: "2.5"}},
