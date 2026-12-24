@@ -457,6 +457,9 @@ function process_channel_links(content: DocumentFragment, context: PostprocessCo
         if (channel === undefined || has_search_highlight(link)) {
             continue;
         }
+        // The arrow points the way that the names are read, whatever the
+        // language of the page.
+        link.dir = "auto";
         const channel_sign = icon_for_sign(channel_icon(channel), "#");
         if (link.classList.contains("stream")) {
             link.replaceChildren(channel_sign, channel.name);

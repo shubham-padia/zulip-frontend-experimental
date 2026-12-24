@@ -527,6 +527,8 @@ describe("postprocess_content", () => {
             "lunch",
         ]);
         const topic_link = root.querySelector("a.stream-topic")!;
+        // Its arrow follows the names, not the language of the page.
+        expect(topic_link.getAttribute("dir")).toBe("auto");
         expect(topic_link.textContent).toBe("#Denmark > lunch <today>");
         expect(topic_link.querySelector(".alert-word")!.textContent).toBe("lunch");
     });
