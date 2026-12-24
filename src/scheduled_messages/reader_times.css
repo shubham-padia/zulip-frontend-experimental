@@ -1,0 +1,50 @@
+:root {
+    --color-text-reader-times-late: light-dark(
+        hsl(28deg 100% 31%),
+        hsl(33deg 100% 72%)
+    );
+}
+
+.reader-times {
+    margin: 0;
+    padding: 6px 0 0;
+    border-top: 1px solid var(--color-line-menu);
+    list-style: none;
+}
+
+.reader-times-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: calc(var(--scaled-px) * 32);
+    font-size: calc(var(--scaled-px) * 14);
+}
+
+.reader-times-picture {
+    flex: none;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
+    border-radius: var(--border-radius-avatar-small);
+    object-fit: cover;
+}
+
+.reader-times-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reader-times-time {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.reader-times-late {
+    color: var(--color-text-reader-times-late);
+
+    &:not(.reader-times-time) {
+        font-size: calc(var(--scaled-px) * 13);
+    }
+}
