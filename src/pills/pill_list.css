@@ -136,7 +136,7 @@
         }
 
         @media (hover: hover) {
-            .pill-name + & {
+            :is(.pill-name, .pill-name + .person-label) + & {
                 position: absolute;
                 inset-inline-end: 3px;
                 border-radius: 5px;
