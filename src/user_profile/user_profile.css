@@ -481,14 +481,12 @@
     margin: 0;
 }
 
-.user-profile-manage .settings-dropdown,
 .user-profile-manage .settings-pill-field {
     width: 100%;
     max-width: none;
 }
 
-.user-profile-manage
-    :is(.settings-text-input, .settings-textarea, .settings-select) {
+.user-profile-manage :is(.settings-text-input, .settings-textarea) {
     box-sizing: border-box;
     width: 100%;
     max-width: none;

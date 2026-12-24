@@ -69,8 +69,6 @@
 }
 
 .channel-folder-add-select.settings-select {
-    flex: 1 1 auto;
-    width: auto;
     min-width: 0;
 }
 
