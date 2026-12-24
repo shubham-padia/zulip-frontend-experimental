@@ -41,11 +41,19 @@ export async function renew_session(options: {
     on_page_params: (page_params: PageParams) => void;
 }): Promise<boolean> {
     const key = storage_key(options.user_id);
-    const visited_at = load_saved(key, saved_visit_schema)?.visited_at ?? 0;
+    const last_visit = load_saved(key, saved_visit_schema);
+    const visited_at = last_visit?.visited_at ?? 0;
     const elapsed_ms = Date.now() - visited_at;
     const restarted_since = options.server_generation * 1000 > visited_at;
     // Negative if the clock was wrong at the time.
-    if (elapsed_ms >= 0 && elapsed_ms < RENEW_AFTER_MS && !restarted_since) {
+    if (
+        last_visit !== undefined &&
+        elapsed_ms >= 0 &&
+        elapsed_ms < RENEW_AFTER_MS &&
+        !restarted_since
+    ) {
+        // Another tab may have made it since this one loaded.
+        options.on_page_params(last_visit.page_params);
         return false;
     }
     const page = await fetch_server_page(options.signal);
