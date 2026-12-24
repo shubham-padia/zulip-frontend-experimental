@@ -5,11 +5,11 @@
 
 import {group_setting_value_schema} from "../api/register.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
+import {channel_permission_sections} from "../channels/channel_permission_sections.ts";
 import {
     can_change_permissions_requiring_content_access,
     can_change_permissions_requiring_metadata_access,
 } from "../channels/channel_permissions.ts";
-import {channel_permission_sections} from "../channels/create_channel_permissions.tsx";
 import {$t} from "../i18n.ts";
 import {
     realm_group_setting_labels,
