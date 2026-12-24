@@ -282,6 +282,12 @@
 
 /* A channel's description in its row. */
 .user-profile-row-description {
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
     /* The ellipsis of this line does not reach into the paragraphs of
        a channel's description. */
     p {
@@ -411,14 +417,6 @@
 .user-profile-row-text {
     display: grid;
     min-width: 0;
-}
-
-.user-profile-row-description {
-    overflow: hidden;
-    color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13);
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .user-profile-row-icon {
