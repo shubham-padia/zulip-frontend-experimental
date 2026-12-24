@@ -1,6 +1,8 @@
 // The compose box's toolbar of formatting buttons, as zulip/zulip's
 // compose_control_buttons.hbs (Apache-2.0).
 
+import "../controls/icon_button.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
@@ -155,8 +157,7 @@ function FormattingButtons(props: {
                 >
                     <For each={format_groups}>
                         {(group) => (
-                            <>
-                                <span class="compose-toolbar-divider" aria-hidden="true" />
+                            <span class="icon-button-strip">
                                 <For each={group}>
                                     {(button) => (
                                         <button
@@ -192,7 +193,7 @@ function FormattingButtons(props: {
                                         </button>
                                     )}
                                 </For>
-                            </>
+                            </span>
                         )}
                     </For>
                     <button
@@ -242,7 +243,7 @@ export function ComposeToolbar(props: {
             aria-label={$t({defaultMessage: "Message formatting"})}
             onKeyDown={on_toolbar_keydown}
         >
-            <div class="compose-toolbar-main">
+            <div class="compose-toolbar-main icon-button-strip">
                 <ComposeAddMenu tools={add_tools} disabled={props.preview_mode} />
                 {props.upload}
                 <button

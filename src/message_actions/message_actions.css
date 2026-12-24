@@ -11,12 +11,11 @@
        stuck header. */
     z-index: 1;
     display: flex;
-    gap: 1px;
     /* Room for the border that shows with the buttons. A transparent
        one would be drawn in high contrast themes. */
-    padding: 3px;
+    padding: 1px;
     border: 0 solid var(--color-line);
-    border-radius: var(--border-radius-button);
+    border-radius: 9px;
     pointer-events: none;
 
     .message-row:is(
@@ -25,11 +24,11 @@
             .message-row-touch-controls
         )
         & {
-        padding: 2px;
+        padding: 0;
         background-color: var(--color-background-message-controls);
         border-width: 1px;
         box-shadow: var(--box-shadow-message-controls);
-        backdrop-filter: blur(8px);
+        overflow: clip;
         pointer-events: auto;
         top: var(--message-controls-raised-top);
     }
@@ -43,11 +42,11 @@
         .message-feed:not(.message-feed-selects-with-keys)
             .message-row:hover
             & {
-            padding: 2px;
+            padding: 0;
             background-color: var(--color-background-message-controls);
             border-width: 1px;
             box-shadow: var(--box-shadow-message-controls);
-            backdrop-filter: blur(8px);
+            overflow: clip;
             pointer-events: auto;
             top: var(--message-controls-raised-top);
         }
@@ -57,14 +56,14 @@
 .message-control {
     display: grid;
     place-items: center;
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 26);
+    box-sizing: border-box;
+    width: calc(var(--scaled-px) * 36);
+    height: calc(var(--scaled-px) * 30);
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
     background: none;
     border: 0;
-    border-radius: var(--border-radius-button);
     cursor: pointer;
     opacity: 0;
     transform: translateX(calc(4px * var(--inline-direction)));
@@ -74,19 +73,29 @@
         background-color 150ms,
         color 150ms;
 
+    /* The lines of the strip, which show with it. */
+    + .message-control {
+        border-inline-start: 1px solid var(--color-line);
+    }
+
     &:hover,
     &[aria-expanded="true"] {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
+        color: var(--color-accent-text);
+        background-color: var(--color-background-quiet-selected);
     }
 
     &:active {
-        background-color: var(--color-background-quiet-pressed);
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 22%,
+            transparent
+        );
     }
 
     &:focus-visible {
         outline: var(--focus-ring-outline);
         outline-offset: -2px;
+        border-radius: 8px;
     }
 
     .message-row:is(
@@ -111,6 +120,7 @@
 
     /* A starred message shows its star at all times. */
     &.message-control-starred {
+        border-color: transparent;
         color: var(--color-star);
         opacity: 1;
         transform: none;
@@ -168,6 +178,10 @@
 @media (width < 576px) or ((width >= 768px) and (width < 849px)) {
     .message-control:nth-last-child(3) {
         display: none;
+    }
+
+    .message-control:nth-last-child(2) {
+        border-inline-start: 0;
     }
 }
 

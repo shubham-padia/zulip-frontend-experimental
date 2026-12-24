@@ -430,29 +430,21 @@
 }
 
 .compose-toolbar-main {
-    --toolbar-button-size: calc(var(--scaled-px) * 32);
     --toolbar-icon-size: calc(var(--scaled-px) * 18);
 
-    display: flex;
     flex: none;
-    gap: 2px;
     /* The rest of the row goes to its end. */
     margin-inline-end: auto;
 
     /* As large as fingers need, where the row also has room for Send. */
     @media (hover: none) {
-        --toolbar-button-size: calc(var(--scaled-px) * 44);
+        --strip-button-height: calc(var(--scaled-px) * 44);
+        --strip-button-width: clamp(
+            var(--scaled-px) * 32,
+            (100cqi - var(--scaled-px) * 100) / 6,
+            var(--scaled-px) * 44
+        );
         --toolbar-icon-size: calc(var(--scaled-px) * 20);
-
-        gap: 0;
-
-        > .compose-toolbar-button {
-            width: clamp(
-                var(--scaled-px) * 32,
-                (100cqi - var(--scaled-px) * 100) / 6,
-                var(--scaled-px) * 44
-            );
-        }
     }
 }
 
@@ -510,22 +502,25 @@
 
 .compose-toolbar-buttons {
     --toolbar-direction: to right;
-    --toolbar-button-size: calc(var(--scaled-px) * 30);
+    --strip-button-width: calc(var(--scaled-px) * 32);
+    --strip-button-height: calc(var(--scaled-px) * 30);
     --toolbar-icon-size: calc(var(--scaled-px) * 17);
 
     @media (hover: none) {
-        --toolbar-button-size: calc(var(--scaled-px) * 44);
+        --strip-button-width: calc(var(--scaled-px) * 44);
+        --strip-button-height: calc(var(--scaled-px) * 44);
         --toolbar-icon-size: calc(var(--scaled-px) * 19);
     }
 
     display: flex;
     flex: 1 1 0;
     align-items: center;
-    gap: 1px;
+    gap: 6px;
     min-width: 0;
     /* Room for focus rings, which the scrolling would clip. */
     margin: -3px;
     padding: 3px;
+    padding-inline-start: 9px;
     overflow-x: auto;
     scrollbar-width: none;
     /* The keyboard moves to a button clear of the arrows. */
@@ -547,45 +542,48 @@
     }
 }
 
-.compose-toolbar-button {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: var(--toolbar-button-size, calc(var(--scaled-px) * 28));
-    height: var(--toolbar-button-size, calc(var(--scaled-px) * 28));
-    margin: 0;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 8px;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
+/* In the layer of the strips that most of them are in. */
+@layer shared {
+    .compose-toolbar-button {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: calc(var(--scaled-px) * 28);
+        height: calc(var(--scaled-px) * 28);
+        margin: 0;
+        padding: 0;
+        color: var(--color-text-muted);
+        background: none;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+        transition:
+            background-color 150ms,
+            color 150ms;
 
-    &:disabled,
-    &[aria-disabled="true"] {
-        opacity: 0.65;
-        cursor: default;
-    }
+        &:disabled,
+        &[aria-disabled="true"] {
+            opacity: 0.65;
+            cursor: default;
+        }
 
-    &:hover:not(:disabled, [aria-disabled="true"]) {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
-    }
+        &:hover:not(:disabled, [aria-disabled="true"]) {
+            color: var(--color-text-default);
+            background-color: var(--color-background-quiet-hover);
+        }
 
-    &:active:not(:disabled, [aria-disabled="true"]) {
-        background-color: var(--color-background-quiet-pressed);
-    }
+        &:active:not(:disabled, [aria-disabled="true"]) {
+            background-color: var(--color-background-quiet-pressed);
+        }
 
-    &:is([aria-pressed="true"], [aria-expanded="true"]):not(:disabled) {
-        color: var(--color-accent-text);
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent) 12%,
-            transparent
-        );
+        &:is([aria-pressed="true"], [aria-expanded="true"]):not(:disabled) {
+            color: var(--color-accent-text);
+            background-color: color-mix(
+                in srgb,
+                var(--color-accent) 12%,
+                transparent
+            );
+        }
     }
 }
 
@@ -593,14 +591,6 @@
     stroke-width: var(--button-icon-stroke-width);
     width: var(--toolbar-icon-size, calc(var(--scaled-px) * 16));
     height: var(--toolbar-icon-size, calc(var(--scaled-px) * 16));
-}
-
-.compose-toolbar-divider {
-    flex: none;
-    width: 1px;
-    height: calc(var(--scaled-px) * 18);
-    margin: 0 4px;
-    background-color: var(--color-line-strong);
 }
 
 /* Between the send options and Send. */

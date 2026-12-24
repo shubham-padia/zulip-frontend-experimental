@@ -30,7 +30,7 @@ export function ToolbarScroller(props: {
     function covered_by_arrow(element: HTMLElement, end: "left" | "right"): number {
         const bar_rect = element.getBoundingClientRect();
         let width = ARROW_WIDTH_PX;
-        const parts = element.querySelectorAll(".compose-toolbar-button, .compose-toolbar-divider");
+        const parts = element.querySelectorAll(".compose-toolbar-button");
         for (const child of parts) {
             const rect = child.getBoundingClientRect();
             const [near, far] =

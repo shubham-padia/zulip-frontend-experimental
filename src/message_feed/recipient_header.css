@@ -216,10 +216,8 @@
    while it is over the block, or while one of them has the focus or
    its menu open. */
 .recipient-header-controls {
-    display: flex;
     grid-column: controls-start;
     justify-self: end;
-    gap: 1px;
     transition: opacity 200ms;
 
     @media (hover: hover) {

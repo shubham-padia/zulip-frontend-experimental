@@ -115,9 +115,7 @@
 }
 
 .user-profile-header-actions {
-    display: flex;
     flex: none;
-    gap: 2px;
 }
 
 .user-profile-role-line {
@@ -503,7 +501,7 @@
 
 .user-profile-manage .settings-input-suffix {
     box-sizing: border-box;
-    height: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 36);
     font-size: calc(var(--scaled-px) * 14);
 }
 
