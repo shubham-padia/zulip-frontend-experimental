@@ -8,7 +8,6 @@ import {
     unsubscribe_users,
     update_channel,
     update_subscription_properties,
-    update_subscription_property,
 } from "../../src/api/channels.ts";
 import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
 
@@ -28,25 +27,12 @@ describe("channel requests", () => {
     });
 
     it("changes the user's settings for a channel", async () => {
-        const fetch_mock = stub_fetch_sequence([success(), success()]);
-        await update_subscription_property(account, 9, {
-            property: "desktop_notifications",
-            value: true,
-        });
+        const fetch_mock = stub_fetch_sequence([success()]);
         await update_subscription_properties(account, [
             {stream_id: 9, property: "is_muted", value: false},
             {stream_id: 9, property: "email_notifications", value: false},
         ]);
         expect(requests_of(fetch_mock)).toEqual([
-            {
-                method: "POST",
-                path: "/users/me/subscriptions/properties",
-                params: {
-                    subscription_data: JSON.stringify([
-                        {stream_id: 9, property: "desktop_notifications", value: true},
-                    ]),
-                },
-            },
             {
                 method: "POST",
                 path: "/users/me/subscriptions/properties",

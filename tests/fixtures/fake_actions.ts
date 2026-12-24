@@ -73,6 +73,7 @@ export function make_fake_actions(): AppActions & {
         mark_narrow_as_unread: record("mark_narrow_as_unread"),
         set_topic_visibility_policy: record("set_topic_visibility_policy"),
         set_subscription_property: record("set_subscription_property"),
+        set_subscription_properties: record("set_subscription_properties"),
         set_user_muted: record("set_user_muted"),
         create_saved_snippet: record("create_saved_snippet"),
         edit_saved_snippet: record("edit_saved_snippet"),

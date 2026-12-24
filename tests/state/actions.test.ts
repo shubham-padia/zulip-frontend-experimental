@@ -4122,6 +4122,37 @@ describe("set_subscription_property", () => {
     });
 });
 
+describe("set_subscription_properties", () => {
+    it("changes several personal settings of a channel at once", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        const changing = actions.set_subscription_properties(9, [
+            {property: "is_muted", value: true},
+            {property: "desktop_notifications", value: false},
+        ]);
+        expect(state.channels[9]).toMatchObject({is_muted: true, desktop_notifications: false});
+        await changing;
+        const [request] = requests_of(fetch_mock);
+        expect(request?.params["subscription_data"]).toBe(
+            JSON.stringify([
+                {stream_id: 9, property: "is_muted", value: true},
+                {stream_id: 9, property: "desktop_notifications", value: false},
+            ]),
+        );
+
+        // A failure undoes all of them, also to follow the user's
+        // settings again.
+        expect(state.channels[9]?.push_notifications).toBeNull();
+        const failing = actions.set_subscription_properties(9, [
+            {property: "is_muted", value: false},
+            {property: "push_notifications", value: true},
+        ]);
+        expect(state.channels[9]).toMatchObject({is_muted: false, push_notifications: true});
+        await expect(failing).rejects.toThrow();
+        expect(state.channels[9]).toMatchObject({is_muted: true, push_notifications: null});
+    });
+});
+
 describe("set_user_muted", () => {
     it("mutes and unmutes a user", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);

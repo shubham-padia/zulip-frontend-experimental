@@ -9,7 +9,6 @@ import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
 import type {SubscriptionProperty} from "../api/channels.ts";
-import {update_subscription_properties} from "../api/channels.ts";
 import {channel_color_palette} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {SaveStatusIndicator, create_save_status} from "../settings/save_status.tsx";
@@ -45,7 +44,7 @@ function notification_label(setting: ChannelNotificationSetting): string {
 }
 
 export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
-    const {state, actions, account} = use_app();
+    const {state, actions} = use_app();
     const personal_status = create_save_status();
     const notification_status = create_save_status();
 
@@ -65,10 +64,9 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
     // each setting set to the user's global one.
     function reset_notifications(): void {
         void notification_status.run(async () =>
-            update_subscription_properties(account, [
-                {stream_id: props.channel.stream_id, property: "is_muted", value: false},
+            actions.set_subscription_properties(props.channel.stream_id, [
+                {property: "is_muted", value: false},
                 ...stream_specific_notification_settings.map((property) => ({
-                    stream_id: props.channel.stream_id,
                     property,
                     value: state.user_settings[generalize_stream_notification_setting[property]],
                 })),
