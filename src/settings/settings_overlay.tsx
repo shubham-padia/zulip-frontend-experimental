@@ -55,9 +55,22 @@ function SettingsNavRow(props: {
     current: boolean;
 }): JSX.Element {
     const {state} = use_app();
+    let link: HTMLAnchorElement | undefined;
+    // In a low window, the page that a link opens can be further down.
+    createEffect(
+        () => props.current,
+        (is_current) => {
+            if (is_current) {
+                link?.scrollIntoView?.({block: "nearest"});
+            }
+        },
+    );
     return (
         <li>
             <a
+                ref={(element) => {
+                    link = element;
+                }}
                 class={["settings-nav-row", {"settings-nav-row-current": props.current}]}
                 href={props.href}
                 aria-current={props.current ? "page" : undefined}
