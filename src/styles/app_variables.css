@@ -161,6 +161,7 @@
     }
 
     --border-radius-message: 6px;
+    --border-radius-message-reaction: 9px;
     /* Pictures of people. */
     --border-radius-avatar: calc(var(--scaled-px) * 8);
     --border-radius-avatar-small: 27%;
