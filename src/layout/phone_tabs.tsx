@@ -10,7 +10,7 @@ import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {HashtagIcon, navigation_icons} from "../icons.tsx";
+import {HashtagIcon, mentions_icon, navigation_icons} from "../icons.tsx";
 import {use_long_press_menus} from "../left_sidebar/long_press_menus.ts";
 import {SidebarPopoverButton} from "../popovers/sidebar_popover_buttons.tsx";
 import {has_view_menu} from "../popovers/view_popover_data.ts";
@@ -145,7 +145,7 @@ export function PhoneTabs(props: {
                     view="mentions"
                     href="#narrow/is/mentioned"
                     label={$t({defaultMessage: "Mentions"})}
-                    icon={navigation_icons.mentions}
+                    icon={mentions_icon(mentions().count)}
                     count={mentions().count}
                     current={props.current === "mentions"}
                     on_open={props.on_view}

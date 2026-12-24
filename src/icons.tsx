@@ -1529,3 +1529,12 @@ export const navigation_icons = {
     // people in it, see conversation_icon.tsx.
     direct_message: UsersIcon,
 } satisfies Record<string, (props: IconProps) => JSX.Element>;
+
+function UnreadMentionsIcon(props: IconProps): JSX.Element {
+    return <MentionsIcon class={`${props.class} unread-mentions-icon`} />;
+}
+
+// The icon of the Mentions view, red while there are unread mentions.
+export function mentions_icon(unread_mention_count: number): IconComponent {
+    return unread_mention_count > 0 ? UnreadMentionsIcon : MentionsIcon;
+}

@@ -447,9 +447,7 @@
     margin-inline-start: 10px;
 
     + .view-unread-count {
-        margin-inline-start: -1px;
-        font-weight: 600;
-        color: var(--color-mention-text);
+        margin-inline-start: 1px;
     }
 }
 
@@ -497,12 +495,7 @@
     color: var(--color-on-action);
     background-color: var(--color-action);
 
-    :is(
-        .view-unread-count,
-        .view-unread-mention,
-        .view-unread-mention + .view-unread-count,
-        .icon-button
-    ) {
+    :is(.view-unread-count, .view-unread-mention, .icon-button) {
         color: inherit;
     }
 

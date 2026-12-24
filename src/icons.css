@@ -69,6 +69,11 @@
     color: var(--color-text-muted);
 }
 
+/* Beside a count of mentions, the icon is the red "@" of other counts. */
+.solid-icon.unread-mentions-icon {
+    color: var(--color-unread-mention);
+}
+
 @media (forced-colors: active) {
     .solid-icon {
         --icon-sign: Canvas;

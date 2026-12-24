@@ -164,7 +164,11 @@ it("lists the views in Zulip's order, with their links and counts", () => {
         [{name: "Drafts", count: ""}, "#drafts"],
     ]);
     expect(
-        view_rows(container).map((row) => row.querySelector(".view-icon")?.classList[1]),
+        view_rows(container).map((row) =>
+            [...row.querySelector(".view-icon")!.classList].find((name) =>
+                name.startsWith("zulip-icon-"),
+            ),
+        ),
     ).toEqual([
         "zulip-icon-inbox",
         "zulip-icon-recent",
@@ -174,6 +178,12 @@ it("lists the views in Zulip's order, with their links and counts", () => {
         "zulip-icon-star",
         "zulip-icon-edit",
     ]);
+    // The icon is the red "@" of the unread mentions beside it.
+    expect(
+        [...container.querySelectorAll(".unread-mentions-icon")].map((icon) =>
+            icon.closest(".view-item")!.getAttribute("data-view"),
+        ),
+    ).toEqual(["mentions"]);
     // Starred messages and drafts are not unread, and read quieter.
     expect(
         view_row(container, "Starred messages")

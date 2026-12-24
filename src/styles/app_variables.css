@@ -39,7 +39,7 @@
 @property --color-text-selected-row-mention {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(36deg 100% 23%);
+    initial-value: hsl(349deg 62% 42%);
 }
 
 :root {
@@ -226,8 +226,8 @@
         hsl(223deg 30% 28%)
     );
     --color-text-selected-row-mention: light-dark(
-        hsl(36deg 100% 23%),
-        hsl(36deg 100% 18%)
+        hsl(349deg 62% 42%),
+        hsl(349deg 72% 34%)
     );
     --background-image-frame: linear-gradient(
         172deg,
@@ -595,8 +595,14 @@
     --color-accent-text: light-dark(hsl(210deg 94% 40%), hsl(208deg 100% 75%));
     --color-accent-hover: light-dark(hsl(210deg 94% 36%), hsl(208deg 100% 72%));
     --color-on-accent: light-dark(hsl(0deg 0% 100%), hsl(217deg 60% 12%));
-    /* Mentions of the user, in the yellow that is used for nothing else. */
+    /* Mentions of the user in a message, in the yellow that is used for
+       nothing else. */
     --color-mention-text: light-dark(hsl(36deg 100% 23%), hsl(43deg 100% 74%));
+    /* The "@" beside the unread counts that hold a mention. */
+    --color-unread-mention: light-dark(
+        hsl(349deg 62% 48%),
+        hsl(350deg 100% 75%)
+    );
     --color-text-default: light-dark(hsl(225deg 7% 11%), hsl(225deg 19% 92%));
     --color-text-muted: light-dark(hsl(223deg 11% 33%), hsl(222deg 14% 72%));
     --color-text-faint: light-dark(hsl(222deg 9% 43%), hsl(222deg 12% 60%));
@@ -685,7 +691,7 @@
     );
     --color-behind-channel-sign: hsl(224deg 50% 24%);
     --color-accent-text: hsl(208deg 100% 82%);
-    --color-mention-text: hsl(44deg 100% 67%);
+    --color-unread-mention: hsl(350deg 100% 75%);
     --color-text-default: hsl(0deg 0% 100%);
     --color-text-muted: hsl(222deg 36% 77%);
     --color-text-faint: var(--color-text-muted);
