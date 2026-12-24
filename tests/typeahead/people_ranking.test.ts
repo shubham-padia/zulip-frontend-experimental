@@ -280,3 +280,141 @@ describe("sort_recipients", () => {
         ).toEqual(["alfred", "Alice Smith"]);
     });
 });
+
+// Cases of web/tests/typeahead_helper.test.cjs in zulip/zulip, with
+// its people.
+describe("sort_recipients, as in Zulip's tests", () => {
+    const [a_bot, a_user, b_user_1, b_user_2, b_user_3, b_bot, zman] = [
+        make_user({
+            user_id: 1,
+            full_name: "A Zulip test bot",
+            email: "a_bot@zulip.com",
+            is_bot: true,
+        }),
+        make_user({user_id: 2, full_name: "A Zulip user", email: "a_user@zulip.org"}),
+        make_user({user_id: 3, full_name: "Bob 1", email: "b_user_1@zulip.net"}),
+        make_user({user_id: 4, full_name: "Bob 2", email: "b_user_2@zulip.net"}),
+        make_user({user_id: 5, full_name: "Bob 3", email: "b_user_3@zulip.net"}),
+        make_user({user_id: 6, full_name: "B bot", email: "b_bot@example.com", is_bot: true}),
+        make_user({user_id: 7, full_name: "Zman", email: "zman@test.net"}),
+    ];
+    const everyone = [a_bot, a_user, b_user_1, b_user_2, b_user_3, b_bot, zman];
+    const state = make_app_state();
+    const wildcards = ["all", "everyone", "stream", "channel", "topic"].map(
+        (name, idx): BroadcastItem => ({type: "broadcast", name, idx}),
+    );
+
+    function sorted(
+        query: string,
+        context: Partial<RankingContext> = {},
+        users: PersonItem[] = everyone.map((user) => user_item(user)),
+    ): string[] {
+        return names(
+            sort_recipients({users, query, context: {recency: empty_recency(), ...context}, state}),
+        );
+    }
+
+    // Who sent the latest message to a channel and a topic of it.
+    function recency_of_senders(stream_id: number, topic: string, senders: User[]): Recency {
+        const message_ids = new Map(senders.map((user, index) => [user.user_id, index + 1]));
+        return {
+            ...empty_recency(),
+            channel_senders: new Map([[stream_id, message_ids]]),
+            topic_senders: new Map([[`${stream_id}:${topic}`, message_ids]]),
+        };
+    }
+
+    function subscribers(...users: User[]): Record<number, true> {
+        return Object.fromEntries(users.map((user) => [user.user_id, true]));
+    }
+
+    it("puts people before bots, and matches by name before those by email", () => {
+        expect(sorted("b")).toEqual([
+            "Bob 1",
+            "Bob 2",
+            "Bob 3",
+            "B bot",
+            "A Zulip test bot",
+            // These do not match, and the shorter name comes first.
+            "Zman",
+            "A Zulip user",
+        ]);
+        expect(sorted("b_user_1@zulip.net")).toEqual([
+            "Bob 1",
+            "Zman",
+            "Bob 2",
+            "Bob 3",
+            "A Zulip user",
+            "B bot",
+            "A Zulip test bot",
+        ]);
+        expect(sorted("a")).toEqual([
+            "A Zulip user",
+            "A Zulip test bot",
+            "Zman",
+            "Bob 1",
+            "Bob 2",
+            "Bob 3",
+            "B bot",
+        ]);
+    });
+
+    it("puts the channel's subscribers and latest senders first", () => {
+        expect(
+            sorted("b", {
+                stream_id: 1,
+                topic: "Dev topic",
+                subscribed: subscribers(b_user_2, b_user_3, b_bot),
+                recency: recency_of_senders(1, "dev topic", [zman, b_user_3, b_bot]),
+            }),
+        ).toEqual(["Bob 3", "Bob 2", "Bob 1", "B bot", "A Zulip test bot", "Zman", "A Zulip user"]);
+        expect(
+            sorted("h", {
+                stream_id: 2,
+                topic: "Linux topic",
+                recency: recency_of_senders(2, "linux topic", [b_user_3, zman]),
+            }),
+        ).toEqual(["Zman", "Bob 3", "A Zulip user", "Bob 1", "Bob 2", "A Zulip test bot", "B bot"]);
+    });
+
+    it("puts recent direct messages after the channel's own people", () => {
+        const recency = {
+            ...empty_recency(),
+            latest_dm_message_id: new Map([
+                [b_user_2.user_id, 200],
+                [b_user_1.user_id, 100],
+            ]),
+        };
+        expect(sorted("b", {recency}).slice(0, 3)).toEqual(["Bob 2", "Bob 1", "Bob 3"]);
+        const in_channel = {stream_id: 2, topic: "Linux topic", recency};
+        expect(sorted("b", {...in_channel, subscribed: subscribers(b_user_3)}).slice(0, 3)).toEqual(
+            ["Bob 3", "Bob 2", "Bob 1"],
+        );
+        const sent_by_bob_3 = recency_of_senders(2, "linux topic", [b_user_3]);
+        expect(
+            sorted("b", {
+                ...in_channel,
+                subscribed: subscribers(b_user_1, b_user_2, b_user_3),
+                recency: {...sent_by_bob_3, latest_dm_message_id: recency.latest_dm_message_id},
+            }).slice(0, 3),
+        ).toEqual(["Bob 3", "Bob 2", "Bob 1"]);
+    });
+
+    it("puts a matching wildcard first, once, and the wildcards in their order", () => {
+        const all = wildcards[0]!;
+        const in_channel = {stream_id: 2, topic: "Linux topic"};
+        expect(sorted("a", in_channel, [all, user_item(a_user), all])).toEqual([
+            "@all",
+            "A Zulip user",
+        ]);
+        expect(sorted("a", {}, [all, user_item(a_user), all])).toEqual(["@all", "A Zulip user"]);
+        const context = {recency: empty_recency(), ...in_channel};
+        expect(
+            names(
+                [user_item(zman), ...wildcards.toReversed(), user_item(a_user)].toSorted((a, b) =>
+                    compare_people_for_relevance(a, b, context),
+                ),
+            ),
+        ).toEqual(["@all", "@everyone", "@stream", "@channel", "@topic", "A Zulip user", "Zman"]);
+    });
+});
