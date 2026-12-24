@@ -263,6 +263,19 @@
     }
 }
 
+/* What the user looked for may be long. */
+.channel-directory-create-searched {
+    max-width: 100%;
+    margin-block-start: 8px;
+}
+
+.channel-directory-searched-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 @container app (width < 40em) {
     .channel-directory-tools {
         padding-inline: 16px;

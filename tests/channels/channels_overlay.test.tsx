@@ -563,6 +563,20 @@ describe("ChannelsOverlay", () => {
             expect(inputs(container)[0]!.autofocus).toBe(true);
         });
 
+        it("offers to create the channel that a search did not find", async () => {
+            const {container} = await render_overlay("#channels/all", {state: creator_state()});
+            const create = (): Element | null =>
+                container.querySelector(":scope .channel-directory-create-searched");
+            const filter = container.querySelector<HTMLInputElement>(
+                ":scope .channel-directory .filter-field-input",
+            )!;
+            type(filter, "Denm");
+            expect(create()).toBeNull();
+            type(filter, "castles");
+            expect(create()?.textContent).toBe("Create “castles”");
+            expect(create()?.getAttribute("href")).toBe("#channels/new");
+        });
+
         it("is offered only to users who may create channels", async () => {
             const {container} = await render_overlay("#channels/new");
             // Others see their channels, as in the web app.

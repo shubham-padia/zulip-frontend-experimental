@@ -320,6 +320,21 @@ export function ChannelDirectory(props: {
                                 {$t({defaultMessage: "View all channels"})}
                             </a>
                         </Show>
+                        <Show when={props.list.text().trim() !== "" && can_create_channels(state)}>
+                            <ButtonLink
+                                variant="secondary"
+                                class="channel-directory-create-searched"
+                                href={new_channel_hash}
+                            >
+                                <PlusIcon class="channels-overlay-create-icon" />
+                                <span dir="auto" class="channel-directory-searched-name">
+                                    {$t(
+                                        {defaultMessage: "Create “{channel_name}”"},
+                                        {channel_name: props.list.text().trim()},
+                                    )}
+                                </span>
+                            </ButtonLink>
+                        </Show>
                     </div>
                 }
             >
