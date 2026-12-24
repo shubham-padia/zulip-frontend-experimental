@@ -2,6 +2,11 @@
 .mark-read-banner-area {
     container: mark-read-banner-area / inline-size;
     flex: none;
+
+    /* As wide as the cards above it. */
+    .message-feed-cards > & {
+        margin-inline: var(--message-feed-cards-margin);
+    }
 }
 
 /* As the compose box's upload banners: an accent tint on the sheet,

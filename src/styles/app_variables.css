@@ -117,6 +117,9 @@
     );
     /* Longer lines are hard to read. */
     --message-text-max-width: calc(var(--scaled-px) * 760);
+    /* The room on each side of a feed of several conversations, and of
+       its message box, which are up to 924px wide. */
+    --message-feed-cards-margin: max(0px, (100% - var(--scaled-px) * 924) / 2);
 
     @media (width < 768px) {
         --message-row-padding-inline: 16px;
@@ -156,7 +159,7 @@
     /* Pictures of people. */
     --border-radius-avatar: calc(var(--scaled-px) * 8);
     --border-radius-avatar-small: 27%;
-    --border-radius-message-feed-card: 10px;
+    --border-radius-message-feed-card: 14px;
     --border-radius-title-tile: calc(var(--scaled-px) * 10);
     --border-radius-field: 6px;
     --border-radius-button: 6px;
@@ -323,8 +326,12 @@
     /* Behind cards: the conversations of a feed of several, groups of
        settings and a channel's details. */
     --color-background-behind-cards: light-dark(
-        hsl(223deg 41% 97%),
+        hsl(220deg 33% 95%),
         hsl(223deg 28% 12%)
+    );
+    --color-border-message-feed-card: light-dark(
+        hsl(220deg 31% 90%),
+        hsl(223deg 22% 26%)
     );
     --box-shadow-sheet:
         0 0 0 1px light-dark(transparent, hsl(0deg 0% 100% / 9%)),

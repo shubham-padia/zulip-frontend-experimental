@@ -21,6 +21,10 @@
         pointer-events: none;
     }
 
+    .message-feed-cards > & {
+        margin-inline: var(--message-feed-cards-margin);
+    }
+
     .message-feed-cards > .message-feed-list ~ &::before {
         background-image: linear-gradient(
             to bottom,
