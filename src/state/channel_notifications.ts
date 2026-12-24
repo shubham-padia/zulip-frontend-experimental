@@ -4,7 +4,8 @@
 
 import {strcmp} from "../util.ts";
 
-import type {AppState, Channel, ChannelNotificationSettings, UserSettings} from "./types.ts";
+import type {AppState, Channel, ChannelNotificationSettings} from "./types.ts";
+import type {UserSettings} from "./user_settings.ts";
 
 export type ChannelNotificationSetting = keyof ChannelNotificationSettings;
 

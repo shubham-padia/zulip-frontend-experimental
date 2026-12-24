@@ -3,6 +3,8 @@
 
 import * as z from "zod/mini";
 
+import {user_settings_schema} from "../state/user_settings.ts";
+
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 import {server_draft_schema} from "./drafts.ts";
@@ -599,60 +601,7 @@ export const register_response_schema = z.object({
     // From "starred_messages".
     starred_messages: z.array(z.number()),
     // From "user_settings", with the user_settings_object capability.
-    user_settings: z.object({
-        enter_sends: z.boolean(),
-        twenty_four_hour_time: z.boolean(),
-        presence_enabled: z.boolean(),
-        fluid_layout_width: z.boolean(),
-        // From feature level 105, below the client's minimum.
-        send_private_typing_notifications: z.boolean(),
-        send_stream_typing_notifications: z.boolean(),
-        // From feature level 253, below the client's minimum.
-        receives_typing_notifications: z.boolean(),
-        emojiset: z.string(),
-        starred_message_counts: z.boolean(),
-        // "recent_topics", "inbox" or "all_messages"; see
-        // convert_web_home_view.
-        web_home_view: z.string(),
-        // 1 automatic, 2 always, 3 never.
-        demote_inactive_streams: z.number(),
-        // From feature level 411.
-        web_left_sidebar_show_channel_folders: z.optional(z.boolean()),
-        // From feature level 398.
-        web_left_sidebar_unreads_count_summary: z.optional(z.boolean()),
-        translate_emoticons: z.boolean(),
-        // From feature level 125, below the client's minimum.
-        display_emoji_reaction_users: z.boolean(),
-        web_escape_navigates_to_home_view: z.boolean(),
-        // From feature level 526.
-        web_right_click_opens_message_actions_menu: z.optional(z.boolean()),
-        // Which messages notify, and how; see message_notifications.ts.
-        enable_desktop_notifications: z.boolean(),
-        enable_sounds: z.boolean(),
-        enable_stream_desktop_notifications: z.boolean(),
-        enable_stream_audible_notifications: z.boolean(),
-        enable_stream_push_notifications: z.boolean(),
-        enable_stream_email_notifications: z.boolean(),
-        wildcard_mentions_notify: z.boolean(),
-        // From feature level 189, below the client's minimum.
-        enable_followed_topic_desktop_notifications: z.boolean(),
-        enable_followed_topic_audible_notifications: z.boolean(),
-        enable_followed_topic_wildcard_mentions_notify: z.boolean(),
-        pm_content_in_desktop_notifications: z.boolean(),
-        notification_sound: z.string(),
-        enable_drafts_synchronization: z.boolean(),
-        web_mark_read_on_scroll_policy: z.number(),
-        web_stream_unreads_count_display_policy: z.number(),
-        desktop_icon_count_display: z.number(),
-        // 1 compact, 2 with status, 3 with avatar.
-        user_list_style: z.number(),
-        // From feature level 269, below the client's minimum. 1 top
-        // topic, 2 channel feed, 3 list of topics, 4 top unread topic.
-        web_channel_default_view: z.number(),
-        web_navigate_to_sent_message: z.boolean(),
-        // A language code, such as "de" or "zh-hans".
-        default_language: z.string(),
-    }),
+    user_settings: user_settings_schema,
     // From "drafts": the newest drafts, at most 1000, or none when
     // enable_drafts_synchronization is off.
     drafts: z.array(server_draft_schema),

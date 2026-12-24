@@ -24,16 +24,12 @@ import {
     convert_channel,
     convert_channel_folder,
     convert_custom_profile_fields,
-    convert_demote_inactive_streams,
     convert_muted_users,
     convert_one_time_notices,
     convert_reminder,
     convert_scheduled_message,
     convert_subscription,
     convert_user,
-    convert_user_list_style,
-    convert_web_channel_default_view,
-    convert_web_home_view,
 } from "./initial_state.ts";
 import {remove_local_echo} from "./local_echoes.ts";
 import {
@@ -71,11 +67,7 @@ import {
     set_unread_mention,
     unread_place_of,
 } from "./unread.ts";
-import {
-    convert_desktop_icon_count_display,
-    convert_mark_read_on_scroll_policy,
-    convert_stream_unreads_count_display_policy,
-} from "./user_settings.ts";
+import {parse_user_setting} from "./user_settings.ts";
 import {set_user_status} from "./user_status.ts";
 import {convert_user_topic, is_topic_visible_in_home, set_user_topic} from "./user_topics.ts";
 
@@ -1145,156 +1137,12 @@ function apply_user_group(draft: AppState, event: EventOf<"user_group">): void {
 }
 
 function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): void {
-    switch (event.property) {
-        case "emojiset":
-        case "notification_sound": {
-            const string_value = z.string().safeParse(event.value);
-            if (string_value.success) {
-                draft.user_settings[event.property] = string_value.data;
-            }
-            return;
-        }
-        case "web_home_view": {
-            const view = z.string().safeParse(event.value);
-            if (view.success) {
-                draft.user_settings.web_home_view = convert_web_home_view(view.data);
-            }
-            return;
-        }
-        case "default_language": {
-            const language = z.string().safeParse(event.value);
-            if (language.success) {
-                draft.user_settings.default_language = language.data;
-            }
-            return;
-        }
-        case "demote_inactive_streams": {
-            const code = z.number().safeParse(event.value);
-            if (code.success) {
-                draft.user_settings.demote_inactive_streams = convert_demote_inactive_streams(
-                    code.data,
-                );
-            }
-            return;
-        }
-        // A value from a newer server that the client does not know
-        // leaves the setting as it was.
-        case "web_mark_read_on_scroll_policy": {
-            const code = z.number().safeParse(event.value);
-            const policy = code.success ? convert_mark_read_on_scroll_policy(code.data) : undefined;
-            if (policy !== undefined) {
-                draft.user_settings.web_mark_read_on_scroll_policy = policy;
-            }
-            return;
-        }
-        case "web_stream_unreads_count_display_policy": {
-            const code = z.number().safeParse(event.value);
-            const policy = code.success
-                ? convert_stream_unreads_count_display_policy(code.data)
-                : undefined;
-            if (policy !== undefined) {
-                draft.user_settings.web_stream_unreads_count_display_policy = policy;
-            }
-            return;
-        }
-        case "desktop_icon_count_display": {
-            const code = z.number().safeParse(event.value);
-            const display = code.success
-                ? convert_desktop_icon_count_display(code.data)
-                : undefined;
-            if (display !== undefined) {
-                draft.user_settings.desktop_icon_count_display = display;
-            }
-            return;
-        }
-        case "user_list_style": {
-            const code = z.number().safeParse(event.value);
-            if (code.success) {
-                draft.user_settings.user_list_style = convert_user_list_style(code.data);
-            }
-            return;
-        }
-        case "web_channel_default_view": {
-            const code = z.number().safeParse(event.value);
-            if (code.success) {
-                draft.user_settings.web_channel_default_view = convert_web_channel_default_view(
-                    code.data,
-                );
-            }
-            return;
-        }
-    }
-    const value = z.boolean().safeParse(event.value);
-    if (!value.success) {
-        return;
-    }
-    switch (event.property) {
-        case "enter_sends":
-            draft.user_settings.enter_sends = value.data;
-            break;
-        case "twenty_four_hour_time":
-            draft.user_settings.twenty_four_hour_time = value.data;
-            break;
-        case "presence_enabled":
-            draft.user_settings.presence_enabled = value.data;
-            break;
-        case "fluid_layout_width":
-            draft.user_settings.fluid_layout_width = value.data;
-            break;
-        case "send_private_typing_notifications":
-            draft.user_settings.send_private_typing_notifications = value.data;
-            break;
-        case "send_stream_typing_notifications":
-            draft.user_settings.send_stream_typing_notifications = value.data;
-            break;
-        case "starred_message_counts":
-            draft.user_settings.starred_message_counts = value.data;
-            break;
-        case "web_left_sidebar_show_channel_folders":
-            draft.user_settings.web_left_sidebar_show_channel_folders = value.data;
-            break;
-        case "web_left_sidebar_unreads_count_summary":
-            draft.user_settings.web_left_sidebar_unreads_count_summary = value.data;
-            break;
-        case "translate_emoticons":
-            draft.user_settings.translate_emoticons = value.data;
-            break;
-        case "display_emoji_reaction_users":
-            draft.user_settings.display_emoji_reaction_users = value.data;
-            break;
-        case "web_escape_navigates_to_home_view":
-            draft.user_settings.web_escape_navigates_to_home_view = value.data;
-            break;
-        case "web_right_click_opens_message_actions_menu":
-            draft.user_settings.web_right_click_opens_message_actions_menu = value.data;
-            break;
-        case "receives_typing_notifications":
-            draft.user_settings.receives_typing_notifications = value.data;
-            // The server stops sending typing events, so no "stop"
-            // would come for the users shown as typing.
-            if (!value.data) {
-                draft.typing_user_ids = {};
-            }
-            break;
-        case "enable_desktop_notifications":
-        case "enable_sounds":
-        case "enable_stream_desktop_notifications":
-        case "enable_stream_audible_notifications":
-        case "enable_stream_push_notifications":
-        case "enable_stream_email_notifications":
-        case "wildcard_mentions_notify":
-        case "enable_followed_topic_desktop_notifications":
-        case "enable_followed_topic_audible_notifications":
-        case "enable_followed_topic_wildcard_mentions_notify":
-        case "pm_content_in_desktop_notifications":
-            draft.user_settings[event.property] = value.data;
-            break;
-        case "enable_drafts_synchronization":
-            draft.user_settings.enable_drafts_synchronization = value.data;
-            break;
-        case "web_navigate_to_sent_message":
-            draft.user_settings.web_navigate_to_sent_message = value.data;
-            break;
+    Object.assign(draft.user_settings, parse_user_setting(event.property, event.value));
+    // Once the user turns off typing notifications, the server stops
+    // sending typing events, so no "stop" would come for the users
+    // shown as typing.
+    if (!draft.user_settings.receives_typing_notifications) {
+        draft.typing_user_ids = {};
     }
 }
 
