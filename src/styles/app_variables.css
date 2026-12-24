@@ -162,14 +162,34 @@
     /* Sidebars, which slide in from the side. */
     --duration-reveal: 300ms;
 
-    /* What sends or saves: Send, and the one main button of a screen,
-       in a blue of the website's buttons. */
+    /* Text buttons, in the navy of the frame, and pale where the page is
+       dark: Send and the one main button of a screen are filled, and
+       other buttons have a line around them. */
+    --color-main-button: light-dark(hsl(224deg 50% 28%), hsl(223deg 85% 89%));
+    --color-main-button-hover: light-dark(
+        hsl(224deg 48% 37%),
+        hsl(0deg 0% 100%)
+    );
+    --color-main-button-pressed: light-dark(
+        hsl(224deg 53% 19%),
+        hsl(223deg 65% 79%)
+    );
+    --color-on-main-button: light-dark(hsl(0deg 0% 100%), hsl(226deg 53% 16%));
+    --color-button-text: light-dark(hsl(224deg 50% 28%), hsl(223deg 74% 88%));
+    --color-button-line: light-dark(hsl(222deg 37% 78%), hsl(224deg 27% 42%));
+    --color-button-line-hover: light-dark(
+        hsl(224deg 50% 28%),
+        hsl(224deg 70% 80%)
+    );
+    --color-background-button-pressed: light-dark(
+        hsl(223deg 49% 92%),
+        hsl(226deg 36% 29%)
+    );
+
+    /* What is chosen or switched on, such as a checkbox, in a blue of the
+       website's buttons. */
     --color-action: light-dark(hsl(214deg 70% 47%), hsl(217deg 66% 51%));
     --color-action-hover: light-dark(hsl(214deg 70% 41%), hsl(217deg 66% 46%));
-    --color-action-pressed: light-dark(
-        hsl(214deg 70% 36%),
-        hsl(217deg 66% 41%)
-    );
     --color-on-action: hsl(0deg 0% 100%);
     --color-danger: light-dark(hsl(350deg 69% 48%), hsl(350deg 90% 70%));
     /* Behind white text. */
@@ -476,8 +496,6 @@
         hsl(350deg 69% 51% / 15%),
         hsl(350deg 90% 68% / 25%)
     );
-    --box-shadow-send-button: 0 1px 2px
-        light-dark(hsl(0deg 0% 0% / 20%), hsl(0deg 0% 0% / 40%));
     /* A control with a surface sits just above the sheet. */
     --box-shadow-control: 0 1px 2px
         light-dark(hsl(0deg 0% 0% / 7%), hsl(0deg 0% 0% / 25%));

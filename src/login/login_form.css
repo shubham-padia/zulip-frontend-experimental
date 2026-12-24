@@ -107,7 +107,7 @@
     }
 
     &.action-button-secondary {
-        font-weight: 500;
+        background-color: var(--color-background-control);
     }
 
     @container app (width < 51.2em) {

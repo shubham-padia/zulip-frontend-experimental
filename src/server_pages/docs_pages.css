@@ -146,13 +146,12 @@
         font-size: calc(var(--base-font-size-px) - 0.5px);
         font-weight: 600;
         letter-spacing: normal;
-        color: var(--color-on-action);
-        background-color: var(--color-action);
+        color: var(--color-on-main-button);
+        background-color: var(--color-main-button);
         border-radius: var(--border-radius-button);
-        box-shadow: var(--box-shadow-send-button);
 
         &:hover {
-            background-color: var(--color-action-hover);
+            background-color: var(--color-main-button-hover);
         }
     }
 

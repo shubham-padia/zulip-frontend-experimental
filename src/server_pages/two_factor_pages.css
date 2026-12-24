@@ -211,13 +211,12 @@ body:has(> .alert-success > p.container) {
     }
 
     .btn:is(.btn-primary, .btn-success) {
-        color: var(--color-on-action);
-        background-color: var(--color-action);
+        color: var(--color-on-main-button);
+        background-color: var(--color-main-button);
         border-color: transparent;
-        box-shadow: var(--box-shadow-send-button);
 
         &:hover {
-            background-color: var(--color-action-hover);
+            background-color: var(--color-main-button-hover);
         }
     }
 

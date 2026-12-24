@@ -365,8 +365,8 @@
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     white-space: nowrap;
-    color: var(--color-on-action);
-    background-color: var(--color-action);
+    color: var(--color-on-main-button);
+    background-color: var(--color-main-button);
     border: 0;
     border-start-start-radius: 8px;
     border-end-start-radius: 8px;
@@ -378,11 +378,11 @@
     }
 
     &:hover {
-        background-color: var(--color-action-hover);
+        background-color: var(--color-main-button-hover);
     }
 
     &:active {
-        background-color: var(--color-action-pressed);
+        background-color: var(--color-main-button-pressed);
     }
 
     /* With nothing to send yet, it waits for a message. */

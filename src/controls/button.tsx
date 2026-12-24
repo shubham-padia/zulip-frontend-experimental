@@ -7,13 +7,11 @@ import type {JSX} from "@solidjs/web";
 import {merge, omit} from "solid-js";
 
 // "primary" for what the user came to do, at most one in a view;
-// "secondary" for other actions; "quiet" for Cancel and actions
-// inside a banner; "danger" to confirm what destroys something.
-// On a page with many actions, such as settings, "tinted" is for the
-// main action of a part of it, and "danger-outline" for one that
-// opens a dialog to confirm.
-export type ButtonVariant =
-    "primary" | "secondary" | "quiet" | "tinted" | "danger" | "danger-outline";
+// "secondary" for other actions, and Cancel; "quiet", an underlined
+// word, for actions beside those or inside a banner; "danger" to
+// confirm what destroys something, and "danger-quiet", a red word, for
+// what opens a dialog to confirm.
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "danger-quiet";
 export type ButtonSize = "normal" | "small";
 
 type ButtonLook = {variant: ButtonVariant; size?: ButtonSize};

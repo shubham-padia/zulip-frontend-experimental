@@ -6,7 +6,7 @@
         gap: 7px;
         min-width: 0;
         max-width: calc(var(--scaled-px) * 360);
-        height: calc(var(--scaled-px) * 34);
+        height: calc(var(--scaled-px) * 36);
         box-sizing: border-box;
         padding-block: 0;
         padding-inline: 10px 6px;

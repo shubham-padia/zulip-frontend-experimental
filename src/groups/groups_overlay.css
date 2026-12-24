@@ -170,7 +170,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 12px;
-    min-height: calc(var(--scaled-px) * 34);
+    min-height: calc(var(--scaled-px) * 36);
 }
 
 .group-assigned-permission-owner {

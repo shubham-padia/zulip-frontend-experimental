@@ -168,7 +168,7 @@ function GroupRow(props: {
             </a>
             <Show when={!props.group.is_system_group}>
                 <Button
-                    variant={is_member() ? "quiet" : "tinted"}
+                    variant={is_member() ? "quiet" : "secondary"}
                     size="small"
                     class="channels-overlay-subscribe groups-overlay-join"
                     disabled={!can_toggle() || pending()}

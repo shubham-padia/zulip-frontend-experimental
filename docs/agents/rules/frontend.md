@@ -121,8 +121,9 @@ a shared place once a second part of the app needs it.
 | Links with `{placeholders}`                              | `src/url_template.ts`                                                            |
 | Sorting a settings table                                 | `src/settings/sections/table_sort.ts`                                            |
 
-- A view has at most one `primary` button. Use `danger` only for what
-  destroys something, and `quiet` for Cancel.
+- A view has at most one `primary` button. Use `danger` only to
+  confirm what destroys something, `danger-quiet` for what opens that
+  question, and `secondary` for Cancel.
 - A dialog asks to close with `on_close`, and closes when its
   component is removed. It moves the focus in and gives it back by
   itself.
