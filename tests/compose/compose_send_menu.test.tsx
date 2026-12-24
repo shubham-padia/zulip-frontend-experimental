@@ -304,6 +304,15 @@ describe("EnterSendsMenu's schedule items", () => {
         expect(document.activeElement).toBe(input);
         expect(input.value).toBe("2026-12-01T09:00");
         expect(input.min).toBe("2026-12-01T08:05");
+        const step = (label: string): void => {
+            click(
+                document.querySelector<HTMLButtonElement>(`[aria-label="${CSS.escape(label)}"]`)!,
+            );
+        };
+        step("Half an hour later");
+        expect(input.value).toBe("2026-12-01T09:30");
+        step("Half an hour earlier");
+        expect(input.value).toBe("2026-12-01T09:00");
         const submit = document.querySelector<HTMLButtonElement>(
             ".compose-send-menu-schedule-button",
         )!;
