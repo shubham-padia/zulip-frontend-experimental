@@ -152,6 +152,15 @@
     }
 }
 
+/* In a narrow feed they lie over the time, which must show while it has
+   the focus. */
+@media (width < 849px) {
+    .message-row:has(:is(.message-time, .message-edited-notice):focus-visible)
+        .message-controls {
+        visibility: hidden;
+    }
+}
+
 /* As in Zulip, only the menu and the star stay where the feed is
    narrow, on a phone or beside the left sidebar on a tablet. The menu
    has the rest. Keep in sync with hides_first_control in
