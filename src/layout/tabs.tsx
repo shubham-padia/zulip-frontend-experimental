@@ -1,7 +1,6 @@
-// Tabs in Frosted's segmented control: Tabs switches between
-// the parts of a dialog or page, with the keyboard behavior of
-// zulip/zulip's components.toggle (Apache-2.0), and TabLinks is
-// for parts that each have a URL.
+// Names over a line: Tabs switches between the parts of a dialog or
+// page, with the keyboard behavior of zulip/zulip's components.toggle
+// (Apache-2.0), and TabLinks is for parts that each have a URL.
 
 import "./tabs.css";
 
@@ -44,6 +43,11 @@ function keep_selected_in_view(selected: () => string): (element: HTMLElement) =
     return (element) => {
         tabs = element;
     };
+}
+
+// All of a tab's text, to keep the room for it in bold.
+function tab_text(tab: {label: string; count?: number | undefined}): string {
+    return (tab.count ?? 0) > 0 ? `${tab.label} ${tab.count}` : tab.label;
 }
 
 function TabLabel(props: {label: string; count: number | undefined}): JSX.Element {
@@ -107,6 +111,7 @@ export function Tabs<K extends string>(props: {
                         type="button"
                         role="tab"
                         class="line-tab"
+                        data-label={tab_text(tab())}
                         data-tab={tab().key}
                         aria-selected={tab().key === props.value ? "true" : "false"}
                         aria-controls={props.panel_id}
@@ -146,6 +151,7 @@ export function TabLinks<K extends string>(props: {
                         fallback={
                             <span
                                 class="line-tab"
+                                data-label={tab_text(tab())}
                                 aria-disabled="true"
                                 data-tooltip={tab().disabled_reason}
                             >
@@ -155,6 +161,7 @@ export function TabLinks<K extends string>(props: {
                     >
                         <a
                             class="line-tab"
+                            data-label={tab_text(tab())}
                             href={tab().href}
                             aria-current={tab().key === props.value ? "page" : undefined}
                             onClick={() => props.on_click?.(tab().key)}
