@@ -182,6 +182,17 @@
     .topic-input {
         font-weight: 500;
     }
+
+    /* On phones, the lists of topics and people line up with the row,
+       as they are wider than what is left of it beside the channel. */
+    @container message-box (width < 32em) {
+        position: relative;
+
+        .topic-input-field,
+        .dm-recipient-field {
+            position: static;
+        }
+    }
 }
 
 .compose-recipient-divider {

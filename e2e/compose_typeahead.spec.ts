@@ -170,7 +170,10 @@ test("the code button offers languages for a new code block", async ({page, me})
     await expect(textarea).toHaveValue(/^```python\n/);
 });
 
-for (const size of [{width: 1000, height: 420}]) {
+for (const size of [
+    {width: 360, height: 700},
+    {width: 1000, height: 420},
+]) {
     test(`suggestions fit in a window of ${size.width} by ${size.height}`, async ({page, me}) => {
         await open_new_topic(page, me, unique_topic("typeahead fits"));
         await page.setViewportSize(size);

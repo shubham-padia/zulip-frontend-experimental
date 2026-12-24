@@ -3,11 +3,14 @@
 
 .topic-input-field {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     flex: 1 1 0;
     min-width: 0;
 }
 
 .topic-input {
+    grid-area: 1 / 1;
     box-sizing: border-box;
     width: 100%;
     height: calc(var(--scaled-px) * 32);
@@ -53,9 +56,9 @@
 
 /* Zulip's "New topic" button, inside the field's right end. */
 .topic-input-new-button {
-    position: absolute;
-    top: 4px;
-    inset-inline-end: 4px;
+    grid-area: 1 / 1;
+    place-self: center end;
+    margin-inline-end: 4px;
 }
 
 /* Room for the button, so that a long topic ends before it. */
