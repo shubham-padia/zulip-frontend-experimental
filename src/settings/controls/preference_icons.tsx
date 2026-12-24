@@ -1,22 +1,13 @@
 // Line icons of the preferences and notifications forms, from Lucide
 // (see THIRDPARTY), drawn as src/icons.tsx draws the app's icons.
 // Each also gets the class of Zulip's icon font for the same icon,
-// such as zulip-icon-sun.
+// such as zulip-icon-reset.
 
 import type {JSX} from "@solidjs/web";
 import {Match, Switch} from "solid-js";
 
 export type PreferenceIconName =
-    | "sun"
-    | "moon"
-    | "monitor"
-    | "reset"
-    | "play-circle"
-    | "type-big"
-    | "line-height-big"
-    | "minus"
-    | "plus"
-    | "mute";
+    "reset" | "play-circle" | "type-big" | "line-height-big" | "minus" | "plus" | "mute";
 
 export function PreferenceIcon(props: {name: PreferenceIconName; class: string}): JSX.Element {
     return (
@@ -31,17 +22,6 @@ export function PreferenceIcon(props: {name: PreferenceIconName; class: string})
             aria-hidden="true"
         >
             <Switch>
-                <Match when={props.name === "sun"}>
-                    <circle cx="12" cy="12" r="4" />
-                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                </Match>
-                <Match when={props.name === "moon"}>
-                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-                </Match>
-                <Match when={props.name === "monitor"}>
-                    <rect width="20" height="14" x="2" y="3" rx="2" />
-                    <path d="M8 21h8M12 17v4" />
-                </Match>
                 <Match when={props.name === "reset"}>
                     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                     <path d="M3 3v5h5" />

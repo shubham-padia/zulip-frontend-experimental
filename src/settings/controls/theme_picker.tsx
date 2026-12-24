@@ -13,11 +13,17 @@ import {ThemePicture} from "./theme_picture.tsx";
 export function ThemePicker(props: {
     value: number;
     disabled?: boolean;
+    // Smaller pictures, with only one word below each.
+    compact?: boolean;
     on_change: (code: number) => void;
 }): JSX.Element {
     const name = createUniqueId();
     return (
-        <div class="theme-picker" role="radiogroup" aria-label={$t({defaultMessage: "Theme"})}>
+        <div
+            class={["theme-picker", {"theme-picker-compact": props.compact}]}
+            role="radiogroup"
+            aria-label={$t({defaultMessage: "Theme"})}
+        >
             <For each={theme_options()}>
                 {(option) => (
                     <label class="theme-picker-option" data-tooltip={option.note}>
@@ -33,7 +39,7 @@ export function ThemePicker(props: {
                             }}
                         />
                         <ThemePicture theme={option} />
-                        {option.label}
+                        {props.compact === true ? option.short_label : option.label}
                     </label>
                 )}
             </For>

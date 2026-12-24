@@ -2,20 +2,33 @@
    for its text. The automatic theme shows a part of each. */
 
 .theme-picture {
+    /* What the picture is drawn in, so that all of it can be smaller. */
+    --theme-picture-px: var(--scaled-px);
+
     position: relative;
     display: block;
-    height: calc(var(--scaled-px) * 84);
+    height: calc(var(--theme-picture-px) * 84);
     margin-bottom: 9px;
     overflow: hidden;
     border-radius: 9px;
     box-shadow: 0 0 0 1px var(--color-line-strong);
 
-    :checked + & {
+    .theme-picker-compact & {
+        --theme-picture-px: calc(var(--scaled-px) * 0.5);
+
+        width: calc(var(--scaled-px) * 66);
+        margin: 0 auto 5px;
+        border-radius: 7px;
+    }
+
+    :checked + &,
+    [aria-checked="true"] > & {
         outline: 2px solid var(--color-action);
         outline-offset: 2px;
     }
 
-    :focus-visible + & {
+    :focus-visible + &,
+    :focus-visible > & {
         outline: var(--focus-ring-outline);
         outline-offset: 2px;
     }
@@ -26,7 +39,7 @@
 }
 
 .theme-picture-app {
-    --theme-picture-line: calc(var(--scaled-px) * 5);
+    --theme-picture-line: calc(var(--theme-picture-px) * 5);
 
     position: absolute;
     inset: 0;
@@ -39,24 +52,26 @@
     &::before {
         content: "";
         position: absolute;
-        inset-block: calc(var(--scaled-px) * 18) auto;
-        inset-inline-start: calc(var(--scaled-px) * 9);
-        width: calc(var(--scaled-px) * 27);
+        inset-block: calc(var(--theme-picture-px) * 18) auto;
+        inset-inline-start: calc(var(--theme-picture-px) * 9);
+        width: calc(var(--theme-picture-px) * 27);
         height: var(--theme-picture-line);
         border-radius: 3px;
         background-color: hsl(0deg 0% 100% / 85%);
         box-shadow:
-            0 calc(var(--scaled-px) * 12) hsl(0deg 0% 100% / 32%),
-            0 calc(var(--scaled-px) * 24) hsl(0deg 0% 100% / 32%),
-            0 calc(var(--scaled-px) * 36) hsl(0deg 0% 100% / 32%);
+            0 calc(var(--theme-picture-px) * 12) hsl(0deg 0% 100% / 32%),
+            0 calc(var(--theme-picture-px) * 24) hsl(0deg 0% 100% / 32%),
+            0 calc(var(--theme-picture-px) * 36) hsl(0deg 0% 100% / 32%);
     }
 
     /* The sheet, with lines of messages. */
     &::after {
         content: "";
         position: absolute;
-        inset-block: calc(var(--scaled-px) * 12) calc(var(--scaled-px) * 5);
-        inset-inline: calc(var(--scaled-px) * 46) calc(var(--scaled-px) * 5);
+        inset-block: calc(var(--theme-picture-px) * 12)
+            calc(var(--theme-picture-px) * 5);
+        inset-inline: calc(var(--theme-picture-px) * 46)
+            calc(var(--theme-picture-px) * 5);
         border-radius: 5px;
         background:
             linear-gradient(var(--color-theme-picture-text) 0 0) 50% 28% / 78%
@@ -75,7 +90,7 @@
     --color-theme-picture-sheet: hsl(0deg 0% 100%);
     --color-theme-picture-text: hsl(222deg 22% 87%);
 
-    .theme-picture-moon & {
+    .theme-picture-of-dark & {
         display: none;
     }
 }
@@ -86,11 +101,11 @@
     --color-theme-picture-sheet: hsl(223deg 26% 16%);
     --color-theme-picture-text: hsl(222deg 22% 29%);
 
-    .theme-picture-sun & {
+    .theme-picture-of-light & {
         display: none;
     }
 
-    .theme-picture-monitor & {
+    .theme-picture-of-automatic & {
         clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%);
     }
 }

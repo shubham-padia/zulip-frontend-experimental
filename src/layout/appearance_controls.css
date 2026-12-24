@@ -60,9 +60,3 @@
         opacity: 0.7;
     }
 }
-
-.appearance-control-selected {
-    color: var(--color-text-default);
-    background-color: var(--color-background-segmented-control-selected);
-    box-shadow: var(--box-shadow-segmented-control-selected);
-}

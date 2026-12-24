@@ -2,6 +2,7 @@
 // zulip/zulip's navbar_personal_menu_popover.hbs (Apache-2.0). They
 // load apart from the menu, with the settings they share code with.
 
+import "../settings/controls/theme_picker.css";
 import "./appearance_controls.css";
 
 import type {JSX} from "@solidjs/web";
@@ -10,10 +11,10 @@ import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
 import {InfoDensityButton} from "../settings/controls/info_density_control.tsx";
-import {PreferenceIcon} from "../settings/controls/preference_icons.tsx";
 import type {SettingsBinding} from "../settings/controls/settings_binding.tsx";
 import {create_settings_binding} from "../settings/controls/settings_binding.tsx";
 import {theme_options} from "../settings/controls/theme_options.ts";
+import {ThemePicture} from "../settings/controls/theme_picture.tsx";
 import type {InformationDensitySetting} from "../settings/user_settings_fields.ts";
 import {color_scheme_codes} from "../settings/user_settings_fields.ts";
 
@@ -47,7 +48,7 @@ export function AppearanceControls(): JSX.Element {
     return (
         <div class="appearance-controls" role="none">
             <div
-                class="appearance-control-group"
+                class="theme-picker theme-picker-compact"
                 role="group"
                 aria-label={$t({defaultMessage: "App theme"})}
             >
@@ -55,24 +56,18 @@ export function AppearanceControls(): JSX.Element {
                     {(option) => (
                         <button
                             type="button"
-                            class={[
-                                "navbar-menu-control",
-                                "appearance-control",
-                                {
-                                    "appearance-control-selected": option.code === color_scheme(),
-                                },
-                            ]}
+                            class="navbar-menu-control theme-picker-option"
                             role="menuitemradio"
                             tabindex={-1}
                             aria-checked={option.code === color_scheme() ? "true" : "false"}
                             aria-label={option.label}
-                            data-tooltip={option.label}
-                            data-tooltip-note={option.note}
+                            data-tooltip={option.note}
                             onClick={() => {
                                 void binding.set("color_scheme", option.code);
                             }}
                         >
-                            <PreferenceIcon name={option.icon_name} class="info-density-icon" />
+                            <ThemePicture theme={option} />
+                            {option.short_label}
                         </button>
                     )}
                 </For>
