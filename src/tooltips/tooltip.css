@@ -9,7 +9,8 @@
     /* Frosted's 5px 8px, less the border. */
     padding: 4px 7px;
     overflow: visible;
-    font-family: inherit;
+    font-family: var(--font-family-app);
+    font-feature-settings: var(--font-features-app);
     font-size: calc(var(--scaled-px) * 12);
     font-weight: 500;
     line-height: 1.4;

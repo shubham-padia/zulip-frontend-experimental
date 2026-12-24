@@ -13,7 +13,9 @@
 
 .sample-message-content {
     min-width: 0;
-    font-size: calc(var(--scaled-px) * 15);
+    font-family: var(--font-family-message);
+    font-feature-settings: normal;
+    font-size: var(--font-size-message);
     line-height: var(--message-line-height-unitless);
 }
 
