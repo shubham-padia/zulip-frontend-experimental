@@ -205,6 +205,11 @@
     cursor: pointer;
 }
 
+/* As wide as the cards below it. */
+.channel-settings-content .settings-banner {
+    max-width: none;
+}
+
 .channel-settings-content .settings-banner p {
     margin: 0;
 }
