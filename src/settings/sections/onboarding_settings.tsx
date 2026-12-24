@@ -8,7 +8,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createSignal, flush, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
-import {TextArea} from "../../controls/text_area.tsx";
+import {TextArea, text_area_formats} from "../../controls/text_area.tsx";
 import {$t} from "../../i18n.ts";
 import {narrow_near_hash} from "../../narrow_url.ts";
 import {find_welcome_bot} from "../../people.ts";
@@ -167,6 +167,7 @@ export function OnboardingSettings(): JSX.Element {
                     for_id="id_realm_welcome_message_custom_text"
                 >
                     <TextArea
+                        formats={text_area_formats}
                         ref={(element) => {
                             custom_text_field = element;
                         }}

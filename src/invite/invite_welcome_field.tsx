@@ -5,7 +5,7 @@ import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
 import {Show, createSignal, createUniqueId} from "solid-js";
 
-import {TextArea} from "../controls/text_area.tsx";
+import {TextArea, text_area_formats} from "../controls/text_area.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
@@ -90,6 +90,7 @@ export function InviteWelcomeField(props: {welcome: InviteWelcome}): JSX.Element
                     {$t({defaultMessage: "Message text"})}
                 </label>
                 <TextArea
+                    formats={text_area_formats}
                     id={id}
                     class="invite-welcome-text"
                     rows={3}

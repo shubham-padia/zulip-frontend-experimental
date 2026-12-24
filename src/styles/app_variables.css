@@ -313,6 +313,14 @@
     --color-border-input-focus: var(--color-accent);
     --box-shadow-input-focus: 0 0 0 3px
         light-dark(hsl(210deg 94% 42% / 15%), hsl(208deg 100% 66% / 22%));
+    --color-border-text-area-hover: light-dark(
+        hsl(221deg 18% 67%),
+        hsl(222deg 17% 42%)
+    );
+    --color-border-text-area-focus: light-dark(
+        hsl(227deg 49% 28%),
+        hsl(219deg 100% 78%)
+    );
 
     /* The message box, which has the focus most of the time, is
        quieter. */

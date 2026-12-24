@@ -9,7 +9,7 @@ import "./profile_field_input.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createUniqueId} from "solid-js";
 
-import {TextArea} from "../../controls/text_area.tsx";
+import {TextArea, text_area_formats} from "../../controls/text_area.tsx";
 import {parse_choices, parse_user_ids, profile_field_types} from "../../custom_profile_fields.ts";
 import type {CustomProfileField} from "../../state/types.ts";
 import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
@@ -49,6 +49,7 @@ export function ProfileFieldInput(props: {
             >
                 <Match when={props.field.type === profile_field_types.long_text}>
                     <TextArea
+                        formats={text_area_formats}
                         id={id}
                         value={props.value}
                         maxlength={500}
