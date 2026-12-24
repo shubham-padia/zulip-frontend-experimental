@@ -422,19 +422,23 @@
     }
 }
 
-/* On a phone each row has two lines beside the channel's icon: the
-   channel and the time, and under them the topic, which would otherwise
-   get only a few letters. */
-@container message-sheet (width < 30.9333em) {
-    /* 464px at 15px/1em */
-    /* The filters fit on one line of most phones. */
+/* The filter chips fit on one line of most phones, and leave room for
+   the text field beside them where both sidebars are open on a laptop. */
+@container message-sheet (width < 54em) {
+    /* 810px at 15px/1em */
     .recent-view .filter-chip {
         gap: 5px;
         padding-inline: 8px 9px;
         margin-inline-end: -3px;
         font-size: calc(var(--scaled-px) * 13);
     }
+}
 
+/* On a phone each row has two lines beside the channel's icon: the
+   channel and the time, and under them the topic, which would otherwise
+   get only a few letters. */
+@container message-sheet (width < 30.9333em) {
+    /* 464px at 15px/1em */
     /* While the user types, the text has the line to itself. */
     .recent-view
         .view-tools:has(.filter-field:focus-within)
