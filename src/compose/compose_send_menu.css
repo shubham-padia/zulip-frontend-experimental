@@ -146,6 +146,12 @@
     }
 }
 
+.compose-send-menu-time {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
 .compose-send-menu-schedule-button {
     align-self: flex-end;
 }

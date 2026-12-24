@@ -10,8 +10,10 @@ import {For, Show, createSignal, createUniqueId, untrack} from "solid-js";
 
 import {SendMenuItem} from "../compose/send_menu_item.tsx";
 import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {format_iso_date, two_digits} from "../dates.ts";
 import {$t} from "../i18n.ts";
+import {MinusIcon, PlusIcon} from "../icons.tsx";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 
 import type {SendLaterOption} from "./scheduled_messages_data.ts";
@@ -83,11 +85,14 @@ export function ScheduleOptions(props: {
     );
 }
 
+const STEP_MINUTES = 30;
+
 // The custom time picker: a local date and time, from 5 minutes
 // ahead, starting an hour ahead, as the web app's flatpickr.
 export function CustomTimeForm(props: {
     now: Date;
     on_choose: (choice: ScheduleChoice) => void;
+    reader_times: ((time: Date) => JSX.Element) | undefined;
     input_ref: (element: HTMLInputElement) => void;
 }): JSX.Element {
     const input_id = createUniqueId();
@@ -100,6 +105,11 @@ export function CustomTimeForm(props: {
             new Date(props.now.getTime() + MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS * 1000),
         );
     const choice = (): ScheduleChoice | undefined => custom_time_choice(value(), new Date());
+    const move = (minutes: number): void => {
+        const time = new Date(value());
+        time.setMinutes(time.getMinutes() + minutes);
+        set_value(datetime_local_value(time));
+    };
     return (
         <form
             class="compose-send-menu-custom-time"
@@ -115,17 +125,35 @@ export function CustomTimeForm(props: {
             <label class="compose-send-menu-header" for={input_id}>
                 {$t({defaultMessage: "Custom time"})}
             </label>
-            <input
-                ref={props.input_ref}
-                id={input_id}
-                class="field-input"
-                type="datetime-local"
-                value={value()}
-                min={minimum()}
-                onInput={(event) => {
-                    set_value(event.currentTarget.value);
-                }}
-            />
+            <div class="compose-send-menu-time">
+                <IconButton
+                    label={$t({defaultMessage: "Half an hour earlier"})}
+                    icon={MinusIcon}
+                    disabled={value() === ""}
+                    onClick={() => {
+                        move(-STEP_MINUTES);
+                    }}
+                />
+                <input
+                    ref={props.input_ref}
+                    id={input_id}
+                    class="field-input"
+                    type="datetime-local"
+                    value={value()}
+                    min={minimum()}
+                    onInput={(event) => {
+                        set_value(event.currentTarget.value);
+                    }}
+                />
+                <IconButton
+                    label={$t({defaultMessage: "Half an hour later"})}
+                    icon={PlusIcon}
+                    disabled={value() === ""}
+                    onClick={() => {
+                        move(STEP_MINUTES);
+                    }}
+                />
+            </div>
             <Show when={choice()?.below_minimum === true}>
                 <p class="compose-send-menu-minor">
                     {$t(
@@ -139,6 +167,9 @@ export function CustomTimeForm(props: {
                         },
                     )}
                 </p>
+            </Show>
+            <Show when={choice()}>
+                {(chosen) => props.reader_times?.(new Date(chosen().timestamp * 1000))}
             </Show>
             <Button
                 type="submit"

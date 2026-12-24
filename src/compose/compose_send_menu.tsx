@@ -201,6 +201,7 @@ export function EnterSendsMenu(props: {
                                             <CustomTimeForm
                                                 now={now()}
                                                 on_choose={schedule_choice}
+                                                reader_times={props.schedule?.reader_times}
                                                 input_ref={(element) => {
                                                     custom_time_input = element;
                                                 }}
