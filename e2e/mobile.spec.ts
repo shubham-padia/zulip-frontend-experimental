@@ -6,10 +6,12 @@ import {
     archive_channel,
     create_channel,
     dev_login,
+    dev_login_cookies,
     get_channel_id,
     remove_subscriber,
     send_channel_message,
     send_direct_message,
+    set_language,
     upload_image,
 } from "./zulip_api.ts";
 
@@ -505,4 +507,15 @@ test("shows the whole name of a recipient above another", async ({page}) => {
     const name = page.locator(".dm-recipient-field .pill-name").first();
     await expect(name).toHaveText("King Hamlet");
     expect(await name.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+});
+
+test("the columns of Recent conversations keep apart with long names", async ({page, new_user}) => {
+    await set_language(new_user, "de");
+    await page.context().addCookies(await dev_login_cookies(new_user.email));
+    await page.goto("/#recent");
+    const time = page.getByRole("button", {name: "Zeitpunkt"});
+    await expect(time).toBeVisible();
+    const time_box = (await time.boundingBox())!;
+    const unread_box = (await page.locator(".recent-unread-sort-button").boundingBox())!;
+    expect(unread_box.x + unread_box.width).toBeLessThanOrEqual(time_box.x);
 });
