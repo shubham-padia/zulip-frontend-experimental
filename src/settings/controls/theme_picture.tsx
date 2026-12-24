@@ -9,7 +9,7 @@ import type {ThemeOption} from "./theme_options.ts";
 export function ThemePicture(props: {theme: ThemeOption}): JSX.Element {
     return (
         <span
-            class={["theme-picture", `theme-picture-${props.theme.icon_name}`]}
+            class={["theme-picture", `theme-picture-of-${props.theme.picture}`]}
             aria-hidden="true"
         >
             <span class="theme-picture-app theme-picture-light" />

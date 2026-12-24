@@ -4,16 +4,45 @@
     gap: 14px;
 }
 
+/* In a menu, and on a phone's page with the menu's settings. */
+.theme-picker-compact {
+    gap: 4px;
+}
+
 .theme-picker-option {
     position: relative;
+    padding: 0;
     color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    font: inherit;
     font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
     text-align: center;
     cursor: pointer;
 
-    &:has(:checked) {
-        color: var(--color-text-default);
+    .theme-picker-compact > & {
+        padding: 8px 4px 6px;
+        border-radius: 9px;
+
+        &:focus {
+            outline: 0;
+        }
+
+        &:active {
+            background-color: var(--color-background-quiet-pressed);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                background-color: var(--color-background-quiet-hover);
+            }
+        }
+    }
+
+    &:has(:checked),
+    &[aria-checked="true"] {
+        color: var(--color-accent-text);
         font-weight: 600;
     }
 
