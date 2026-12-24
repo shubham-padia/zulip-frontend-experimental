@@ -299,6 +299,7 @@ describe("build_initial_state", () => {
                 id: 1,
                 pattern: "#D(?P<id>[0-9]{2,8})",
                 url_template: "https://github.com/zulip/zulip-desktop/pull/{id}",
+                example_input: null,
                 reverse_template: null,
                 alternative_url_templates: [],
             },

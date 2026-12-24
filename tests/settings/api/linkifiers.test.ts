@@ -6,7 +6,6 @@ import {
     delete_linkifier,
     linkify_example,
     read_linkifier_errors,
-    read_linkifiers,
     reorder_linkifiers,
     update_linkifier,
 } from "../../../src/settings/api/linkifiers.ts";
@@ -67,12 +66,6 @@ it("reads what the server says of each field", () => {
     ).toEqual({pattern: "Bad regular expression", __all__: "No"});
     expect(read_linkifier_errors(refusal({}))).toBeUndefined();
     expect(read_linkifier_errors(new TypeError("offline"))).toBeUndefined();
-});
-
-it("reads the register's linkifiers, or none", () => {
-    const linkifier = {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://x/{id}"};
-    expect(read_linkifiers({realm_linkifiers: [linkifier]})).toEqual([linkifier]);
-    expect(read_linkifiers({})).toEqual([]);
 });
 
 describe("linkify_example", () => {

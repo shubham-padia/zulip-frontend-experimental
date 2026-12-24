@@ -24,6 +24,7 @@ export type RawEvent = Record<string, unknown> & {type?: unknown};
 const typed_fields = new Set([
     "realm_user_groups",
     "realm_emoji",
+    "realm_linkifiers",
     "realm_users",
     "realm_non_active_users",
     "realm_default_streams",
@@ -243,9 +244,6 @@ export const settings_event_handlers: Record<
     },
     alert_words(data, event) {
         data["alert_words"] = event["alert_words"];
-    },
-    realm_linkifiers(data, event) {
-        data["realm_linkifiers"] = event["realm_linkifiers"];
     },
     realm_playgrounds(data, event) {
         data["realm_playgrounds"] = event["realm_playgrounds"];
