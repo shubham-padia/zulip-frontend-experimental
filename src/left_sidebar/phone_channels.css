@@ -61,6 +61,8 @@
     }
 
     .left-sidebar-section-toggle {
+        --sidebar-heading-line-start: 8px;
+
         min-height: calc(var(--scaled-px) * 38 + 8px);
         padding-block: 8px 0;
         font-size: calc(var(--scaled-px) * 13);

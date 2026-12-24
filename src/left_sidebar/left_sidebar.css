@@ -266,6 +266,8 @@
 
 /* Section headings are muted sentence-case labels. */
 .left-sidebar-section-toggle {
+    --sidebar-heading-line-start: 14px;
+
     padding: 18px 8px 4px;
 
     .dm-section > [data-past-rows] & .left-sidebar-section-chevron {
@@ -831,7 +833,7 @@
 
 .left-sidebar-zoomed-scroll .dm-item.is-highlighted > .left-sidebar-row,
 .left-sidebar-row[data-row-cursor],
-.left-sidebar-section-toggle[data-row-cursor] {
+.left-sidebar-section-toggle[data-row-cursor]::before {
     background-color: var(--color-background-quiet-hover);
     box-shadow: inset 0 0 0 1px var(--color-border-input-focus);
 }

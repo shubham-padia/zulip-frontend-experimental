@@ -87,6 +87,8 @@
 }
 
 .buddy-list-section-toggle {
+    --sidebar-heading-line-start: 11px;
+
     padding: 16px 8px 5px;
 }
 
