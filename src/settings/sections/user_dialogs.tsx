@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 
 import {deactivate_user, reactivate_user} from "../../api/user_profile.ts";
+import {TextArea} from "../../controls/text_area.tsx";
 import {$t} from "../../i18n.ts";
 import {focus_submit} from "../../layout/dialog.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -224,15 +225,13 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
                                     "The administrators provided the following comment:",
                             })}
                         </p>
-                        <textarea
-                            class="field-input settings-textarea deactivate-user-comment"
+                        <TextArea
+                            class="deactivate-user-comment"
                             rows={8}
                             maxlength={2000}
                             aria-label={$t({defaultMessage: "Comment"})}
                             value={comment()}
-                            onInput={(event) => {
-                                set_comment(event.currentTarget.value);
-                            }}
+                            on_input={set_comment}
                         />
                     </div>
                 </Show>

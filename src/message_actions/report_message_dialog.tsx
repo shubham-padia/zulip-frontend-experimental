@@ -11,6 +11,7 @@ import {Portal} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {report_message} from "../api/messages.ts";
+import {TextArea} from "../controls/text_area.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {FormDialog} from "../layout/dialog.tsx";
@@ -127,15 +128,12 @@ function ReportForm(props: {message: Message; on_close: () => void}): JSX.Elemen
             <label class="field-label" for={description_id}>
                 {$t({defaultMessage: "Can you provide more details?"})}
             </label>
-            <textarea
+            <TextArea
                 id={description_id}
-                class="field-input"
                 rows={4}
                 maxlength={max_description_length}
                 value={description()}
-                onInput={(event) => {
-                    set_description(event.currentTarget.value);
-                }}
+                on_input={set_description}
             />
         </FormDialog>
     );

@@ -10,6 +10,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from
 import * as z from "zod/mini";
 
 import {IconButton} from "../../controls/icon_button.tsx";
+import {TextArea} from "../../controls/text_area.tsx";
 import {parse_choices, parse_user_ids, profile_field_types} from "../../custom_profile_fields.ts";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, ExternalLinkIcon} from "../../icons.tsx";
@@ -36,7 +37,6 @@ import {
     SettingsSelect,
     SettingsSubsection,
     SettingsTextInput,
-    SettingsTextarea,
 } from "../settings_controls.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
 
@@ -140,7 +140,7 @@ function ProfileFieldInput(props: {
                     }
                 >
                     <Match when={props.field.type === profile_field_types.long_text}>
-                        <SettingsTextarea
+                        <TextArea
                             id={id}
                             value={value()}
                             maxlength={500}

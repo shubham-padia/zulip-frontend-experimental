@@ -147,8 +147,7 @@
 }
 
 /* Over the full width of the app's fields. */
-.settings-text-input,
-.settings-textarea {
+.settings-text-input {
     width: var(--settings-field-width);
     max-width: 100%;
 }
@@ -170,10 +169,8 @@
     max-width: 100%;
 }
 
-.settings-textarea {
-    display: block;
+:where(.settings-field) > .text-area {
     width: min(var(--scaled-px) * 500, 100%);
-    line-height: 1.4;
 }
 
 .settings-field-error {
@@ -488,7 +485,7 @@
     /* Wide controls go below the name. */
     &
         > .settings-field:has(
-            .settings-textarea,
+            .text-area,
             .settings-radio-list,
             .settings-pill-field,
             .theme-picker,
@@ -528,7 +525,7 @@
     }
 
     & .settings-radio-list,
-    & .settings-textarea,
+    & .text-area,
     & .settings-pill-field {
         width: 100%;
     }

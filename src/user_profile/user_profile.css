@@ -492,7 +492,7 @@
     max-width: none;
 }
 
-.user-profile-manage :is(.settings-text-input, .settings-textarea) {
+.user-profile-manage :is(.settings-text-input, .text-area) {
     box-sizing: border-box;
     width: 100%;
     max-width: none;

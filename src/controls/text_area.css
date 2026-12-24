@@ -1,0 +1,7 @@
+/* In a layer, so that a component's own class overrides these. */
+@layer shared {
+    .text-area {
+        display: block;
+        line-height: 1.4;
+    }
+}
