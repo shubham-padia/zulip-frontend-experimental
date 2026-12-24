@@ -248,7 +248,7 @@ describe("InviteDialog", () => {
         container.querySelector<HTMLInputElement>(".invite-custom-welcome")!.click();
         flush();
         type(
-            container.querySelector<HTMLTextAreaElement>(".invite-welcome-text")!,
+            container.querySelector<HTMLTextAreaElement>(".invite-welcome-text textarea")!,
             "Welcome to Verona!",
         );
         await submit(container);

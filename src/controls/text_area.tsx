@@ -1,10 +1,22 @@
-// A field for several lines of text.
+// A field for several lines of text. Where the server renders it as
+// Markdown, it has the message box's formatting buttons at its foot.
 
 import type {JSX} from "@solidjs/web";
-import {onSettled} from "solid-js";
+import {For, Show, createSignal, onSettled} from "solid-js";
+
+import {format_shortcut} from "../compose/compose_format.ts";
+import type {FormatType} from "../compose/compose_format.ts";
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {FormattingButton} from "../compose/formatting_button.tsx";
+import {create_textarea_tools} from "../compose/textarea_tools.ts";
+import {$t} from "../i18n.ts";
 
 import "./field.css";
 import "./text_area.css";
+
+export const text_area_formats: FormatType[] = ["bold", "italic", "link", "bulleted"];
+// For Markdown that has to stay on one line.
+export const one_line_formats: FormatType[] = ["bold", "italic", "link"];
 
 export function TextArea(props: {
     ref?: (element: HTMLTextAreaElement) => void;
@@ -20,6 +32,9 @@ export function TextArea(props: {
     // Shows this many rows, from rows on, if the text needs them when
     // the field first shows or after it changed.
     max_rows?: number;
+    // The buttons at its foot. Without any, it has none.
+    formats?: FormatType[];
+    // The class of the box around the text and its foot.
     class?: JSX.ClassValue;
     on_keydown?: (event: KeyboardEvent) => void;
 }): JSX.Element {
@@ -39,30 +54,70 @@ export function TextArea(props: {
         }
     };
     onSettled(fit_text);
+    // Some forms take the text only once it is done.
+    const [length, set_length] = createSignal(() => props.value.length);
+    const is_mac = has_mac_keyboard();
+    const tools = create_textarea_tools({
+        get_textarea: () => field,
+        offer_code_languages: () => undefined,
+    });
+    const formats = (): FormatType[] => (props.disabled === true ? [] : (props.formats ?? []));
     return (
-        <textarea
-            ref={(element) => {
-                field = element;
-                props.ref?.(element);
-            }}
-            id={props.id}
-            class={["field-input text-area", props.class]}
-            value={props.value}
-            maxlength={props.maxlength}
-            disabled={props.disabled}
-            placeholder={props.placeholder}
-            aria-label={props["aria-label"]}
-            rows={min_rows()}
-            onKeyDown={(event) => {
-                props.on_keydown?.(event);
-            }}
-            onInput={(event) => {
-                props.on_input(event.currentTarget.value);
-            }}
-            onChange={(event) => {
-                fit_text();
-                props.on_change?.(event.currentTarget.value);
-            }}
-        />
+        <div class={["text-area", props.class]}>
+            <textarea
+                ref={(element) => {
+                    field = element;
+                    props.ref?.(element);
+                }}
+                id={props.id}
+                class="text-area-input"
+                value={props.value}
+                maxlength={props.maxlength}
+                disabled={props.disabled}
+                placeholder={props.placeholder}
+                aria-label={props["aria-label"]}
+                rows={min_rows()}
+                onKeyDown={(event) => {
+                    const format = format_shortcut(event, is_mac);
+                    if (format !== undefined && formats().includes(format)) {
+                        event.preventDefault();
+                        tools.format(format);
+                        return;
+                    }
+                    props.on_keydown?.(event);
+                }}
+                onInput={(event) => {
+                    set_length(event.currentTarget.value.length);
+                    props.on_input(event.currentTarget.value);
+                }}
+                onChange={(event) => {
+                    fit_text();
+                    props.on_change?.(event.currentTarget.value);
+                }}
+            />
+            <Show when={formats().length > 0}>
+                <div class="text-area-foot">
+                    <For each={formats()}>
+                        {(format) => (
+                            <FormattingButton
+                                type={format}
+                                is_mac={is_mac}
+                                on_format={tools.format}
+                            />
+                        )}
+                    </For>
+                    <Show when={props.maxlength}>
+                        {(limit) => (
+                            <span class="text-area-length">
+                                {$t(
+                                    {defaultMessage: "{length} of {limit}"},
+                                    {length: length(), limit: limit()},
+                                )}
+                            </span>
+                        )}
+                    </Show>
+                </div>
+            </Show>
+        </div>
     );
 }

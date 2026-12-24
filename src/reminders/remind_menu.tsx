@@ -12,7 +12,7 @@ import {For, Show, createSignal, createUniqueId} from "solid-js";
 
 import {create_clock} from "../clock.ts";
 import {Button} from "../controls/button.tsx";
-import {TextArea} from "../controls/text_area.tsx";
+import {TextArea, text_area_formats} from "../controls/text_area.tsx";
 import {$t} from "../i18n.ts";
 import type {MessageActions} from "../message_actions/message_actions.ts";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
@@ -59,6 +59,7 @@ export function RemindMenu(props: {
                     {$t({defaultMessage: "Note"})}
                 </label>
                 <TextArea
+                    formats={text_area_formats}
                     id={note_id}
                     class="remind-menu-note"
                     rows={2}

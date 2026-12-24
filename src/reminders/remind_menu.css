@@ -37,7 +37,7 @@
 }
 
 /* It grows with its text, up to a third of the window. */
-.remind-menu-note {
+.remind-menu-note .text-area-input {
     field-sizing: content;
     resize: none;
     min-height: calc(var(--scaled-px) * 52);

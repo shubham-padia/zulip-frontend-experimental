@@ -62,7 +62,7 @@
     padding: 8px 20px 0;
 }
 
-.invite-welcome-text {
+.invite-welcome-text .text-area-input {
     min-height: calc(var(--scaled-px) * 72);
 }
 

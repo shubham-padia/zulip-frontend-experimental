@@ -10,7 +10,7 @@ import * as z from "zod/mini";
 
 import {UserError} from "../../api/error_text.ts";
 import {ChannelTile} from "../../channels/channel_tile.tsx";
-import {TextArea} from "../../controls/text_area.tsx";
+import {TextArea, text_area_formats} from "../../controls/text_area.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
@@ -71,6 +71,7 @@ function FolderFields(props: {
                 {$t({defaultMessage: "Description"})}
             </label>
             <TextArea
+                formats={text_area_formats}
                 id={`${id}-description`}
                 class="org-list-dialog-input"
                 value={props.description}
