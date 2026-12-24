@@ -27,72 +27,6 @@
     );
 }
 
-.recent-filter-chip {
-    box-sizing: border-box;
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    height: var(--view-tool-height);
-    padding-inline: 14px;
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 13);
-    font-weight: 500;
-    color: var(--color-text-message-default);
-    background-color: var(--color-background-control);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        border-color 150ms,
-        color 150ms;
-
-    &[aria-pressed="true"] {
-        color: var(--color-accent-text);
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent) 10%,
-            transparent
-        );
-        border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-
-    &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
-
-    /* The tints are translucent, so they go over its surface. */
-    &:hover:not(:disabled) {
-        background-image: linear-gradient(
-            var(--color-background-quiet-hover) 0 0
-        );
-    }
-
-    &:active:not(:disabled) {
-        background-image: linear-gradient(
-            var(--color-background-quiet-pressed) 0 0
-        );
-    }
-}
-
-.recent-filter-chip-check {
-    display: none;
-    flex: none;
-    width: 12px;
-    height: 12px;
-    margin-inline: -2px 5px;
-
-    [aria-pressed="true"] > & {
-        display: block;
-    }
-}
-
 .recent-view .view-page-content {
     max-width: none;
 }
@@ -486,12 +420,6 @@
         order: -1;
         min-width: calc(var(--scaled-px) * 100);
     }
-
-    @media (hover: none) {
-        .recent-filter-chip {
-            height: max(36px, var(--scaled-px) * 36);
-        }
-    }
 }
 
 /* On a phone each row has two lines beside the channel's icon: the
@@ -499,6 +427,14 @@
    get only a few letters. */
 @container message-sheet (width < 30.9333em) {
     /* 464px at 15px/1em */
+    /* The filters fit on one line of most phones. */
+    .recent-view .filter-chip {
+        gap: 5px;
+        padding-inline: 8px 9px;
+        margin-inline-end: -3px;
+        font-size: calc(var(--scaled-px) * 13);
+    }
+
     /* While the user types, the text has the line to itself. */
     .recent-view
         .view-tools:has(.filter-field:focus-within)

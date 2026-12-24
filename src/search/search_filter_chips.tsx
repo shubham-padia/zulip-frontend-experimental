@@ -3,6 +3,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
+import {FilterChip} from "../controls/filter_chip.tsx";
 import {$t} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
 import {AttachmentIcon, HashtagIcon, LinkIcon, StarIcon, UserIcon} from "../icons.tsx";
@@ -10,7 +11,7 @@ import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {same_terms} from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
 
-type FilterChip = {
+type SearchFilter = {
     icon: IconComponent;
     label: () => string;
     // A whole filter, or an operator to fill in.
@@ -20,7 +21,7 @@ type FilterChip = {
     needs_account?: boolean;
 };
 
-const filter_chips: FilterChip[] = [
+const search_filters: SearchFilter[] = [
     {
         icon: HashtagIcon,
         label: () => $t({defaultMessage: "In a channel"}),
@@ -57,23 +58,19 @@ export function SearchFilterChips(props: {
     const {state} = use_app();
     return (
         <div class="search-filter-chips" role="group" aria-label={$t({defaultMessage: "Filters"})}>
-            <For each={filter_chips}>
+            <For each={search_filters}>
                 {(chip) => {
                     const {filter} = chip;
-                    const pressed = (): "true" | "false" | undefined => {
-                        if ("operator" in filter) {
-                            return undefined;
-                        }
-                        return props.pills.some((pill) => same_terms([pill], [filter.term]))
-                            ? "true"
-                            : "false";
-                    };
+                    const is_on = (): boolean | undefined =>
+                        "operator" in filter
+                            ? undefined
+                            : props.pills.some((pill) => same_terms([pill], [filter.term]));
                     return (
                         <Show when={chip.needs_account !== true || !state.is_spectator}>
-                            <button
-                                type="button"
-                                class="search-filter-chip"
-                                aria-pressed={pressed()}
+                            <FilterChip
+                                icon={chip.icon}
+                                label={chip.label()}
+                                is_on={is_on()}
                                 // Keep the focus in the field.
                                 onMouseDown={(event) => {
                                     event.preventDefault();
@@ -85,10 +82,7 @@ export function SearchFilterChips(props: {
                                         props.on_toggle(filter.term);
                                     }
                                 }}
-                            >
-                                {chip.icon({class: "search-filter-chip-icon"})}
-                                {chip.label()}
-                            </button>
+                            />
                         </Show>
                     );
                 }}

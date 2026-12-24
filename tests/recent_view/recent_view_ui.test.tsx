@@ -120,7 +120,7 @@ function click(element: Element | null): void {
 }
 
 function chip(container: HTMLElement, label: string): HTMLButtonElement {
-    const found = [...container.querySelectorAll<HTMLButtonElement>(".recent-filter-chip")].find(
+    const found = [...container.querySelectorAll<HTMLButtonElement>(".filter-chip")].find(
         (button) => button.textContent === label,
     );
     if (found === undefined) {
@@ -204,7 +204,7 @@ describe("RecentView", () => {
         localStorage.setItem(RECENT_VIEW_FILTERS_KEY, JSON.stringify({filters: ["muted"]}));
         const {container} = render_recent(make_state({is_spectator: true}));
         expect(names(container)).toEqual(["lunch"]);
-        const chips = [...container.querySelectorAll<HTMLButtonElement>(".recent-filter-chip")];
+        const chips = [...container.querySelectorAll<HTMLButtonElement>(".filter-chip")];
         expect(chips.length).toBeGreaterThan(0);
         expect(chips.every((button) => button.disabled)).toBe(true);
         // They have no notifications to configure.
