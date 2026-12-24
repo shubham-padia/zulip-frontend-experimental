@@ -12,6 +12,7 @@ import {For, Show, createSignal, createUniqueId} from "solid-js";
 
 import {create_clock} from "../clock.ts";
 import {Button} from "../controls/button.tsx";
+import {TextArea} from "../controls/text_area.tsx";
 import {$t} from "../i18n.ts";
 import type {MessageActions} from "../message_actions/message_actions.ts";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
@@ -57,16 +58,14 @@ export function RemindMenu(props: {
                 <label class="visually-hidden" for={note_id}>
                     {$t({defaultMessage: "Note"})}
                 </label>
-                <textarea
+                <TextArea
                     id={note_id}
-                    class="field-input remind-menu-note"
+                    class="remind-menu-note"
                     rows={2}
                     placeholder={$t({defaultMessage: "Note"})}
                     maxlength={state.realm.max_reminder_note_length}
                     value={note()}
-                    onInput={(event) => {
-                        set_note(event.currentTarget.value);
-                    }}
+                    on_input={set_note}
                 />
             </Show>
             {/* Unlike a menu's, its items take part in Tab, which leads to

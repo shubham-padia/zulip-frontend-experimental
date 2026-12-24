@@ -10,6 +10,7 @@ import * as z from "zod/mini";
 
 import {UserError} from "../../api/error_text.ts";
 import {ChannelTile} from "../../channels/channel_tile.tsx";
+import {TextArea} from "../../controls/text_area.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
@@ -28,7 +29,6 @@ import {
     SettingsEmptyState,
     SettingsFilterInput,
     SettingsSelect,
-    SettingsTextarea,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 
@@ -70,7 +70,7 @@ function FolderFields(props: {
             <label class="org-list-dialog-label" for={`${id}-description`}>
                 {$t({defaultMessage: "Description"})}
             </label>
-            <SettingsTextarea
+            <TextArea
                 id={`${id}-description`}
                 class="org-list-dialog-input"
                 value={props.description}

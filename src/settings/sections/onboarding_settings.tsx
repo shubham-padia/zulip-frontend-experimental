@@ -8,6 +8,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createSignal, flush, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
+import {TextArea} from "../../controls/text_area.tsx";
 import {$t} from "../../i18n.ts";
 import {narrow_near_hash} from "../../narrow_url.ts";
 import {find_welcome_bot} from "../../people.ts";
@@ -22,7 +23,6 @@ import {
     SettingsCheckbox,
     SettingsField,
     SettingsRadioList,
-    SettingsTextarea,
 } from "../settings_controls.tsx";
 
 import {
@@ -166,7 +166,7 @@ export function OnboardingSettings(): JSX.Element {
                     label={$t({defaultMessage: "Message text"})}
                     for_id="id_realm_welcome_message_custom_text"
                 >
-                    <SettingsTextarea
+                    <TextArea
                         ref={(element) => {
                             custom_text_field = element;
                         }}

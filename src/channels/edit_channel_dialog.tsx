@@ -9,6 +9,7 @@ import {Show, createSignal} from "solid-js";
 import {update_channel} from "../api/channels.ts";
 import {ApiError} from "../api/client.ts";
 import {UserError} from "../api/error_text.ts";
+import {TextArea} from "../controls/text_area.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {SettingsDialog, focus_text_end} from "../settings/controls/settings_dialog.tsx";
@@ -148,16 +149,14 @@ function EditChannelForm(props: {
                 for_id="change_stream_description"
                 help_url="/help/change-the-channel-description"
             >
-                <textarea
+                <TextArea
                     id="change_stream_description"
-                    class="field-input settings-textarea channel-settings-dialog-input"
+                    class="channel-settings-dialog-input"
                     rows={4}
                     value={description()}
                     maxlength={state.realm.max_stream_description_length}
-                    onInput={(event) => {
-                        set_description(event.currentTarget.value);
-                    }}
-                    onKeyDown={(event) => {
+                    on_input={set_description}
+                    on_keydown={(event) => {
                         if (event.key === "Enter") {
                             event.preventDefault();
                         }
