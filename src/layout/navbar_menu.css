@@ -1,6 +1,7 @@
 /* The navbar's menus, in the look of the other popover menus. */
 
 .navbar-menu {
-    max-height: calc(100dvh - var(--header-height) - 8px);
+    top: var(--navbar-menu-top);
+    max-height: calc(100dvh - var(--navbar-menu-top) - 8px);
     transform-origin: top var(--inline-end-edge);
 }
