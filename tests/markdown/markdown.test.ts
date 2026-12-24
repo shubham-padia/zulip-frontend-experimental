@@ -48,6 +48,14 @@ describe("parse", () => {
         expect(html("\\`code\\`")).toBe("<p>\\`code\\`</p>");
     });
 
+    it("tells strong text and emphasis apart where the backend does", () => {
+        expect(html("*a **b** c*")).toBe("<p><em>a <strong>b</strong> c</em></p>");
+        expect(html("**a *b* c**")).toBe("<p><strong>a <em>b</em> c</strong></p>");
+        expect(html("***both***")).toBe("<p><strong><em>both</em></strong></p>");
+        expect(html("2*3 **bold**")).toBe("<p>2*3 <strong>bold</strong></p>");
+        expect(html("*a^b* and *a *")).toBe("<p>*a^b* and *a *</p>");
+    });
+
     it("renders a backtick before thousands of spaces in no time", () => {
         // Trying every split of the spaces would take minutes.
         const spaces = " ".repeat(9000);
