@@ -220,43 +220,58 @@
         }
     }
 
-    /* Channel, topic and message links in their channel's color;
-       Frosted item 9. */
+    /* Links to channels, topics and messages all lie on the same
+       ground, and only the channel's icon has a color, so that they
+       differ from mentions and from links to websites. */
     & a.stream,
     & a.stream-topic,
     & a.message-link {
-        color: color-mix(
-            in oklab,
-            var(--color-channel-link, var(--color-markdown-link)) 55%,
-            var(--color-text-message-default)
-        );
-        font-weight: 600;
+        padding: 1px 4px 2px;
+        color: var(--color-text-message-default);
         text-decoration: none;
-        border-bottom: 1px solid
-            color-mix(
-                in srgb,
-                var(--color-channel-link, var(--color-markdown-link)) 40%,
-                transparent
-            );
+        background-color: var(--color-background-place-link);
+        border-radius: 6px;
+        box-decoration-break: clone;
 
         &:hover {
-            border-bottom-color: currentcolor;
+            color: var(--color-text-message-default);
+            background-color: var(--color-background-place-link-hover);
         }
 
-        /* The icon of a private, web-public or archived channel. It
-           is in the name's padding, so that no line ends between the
-           two. */
-        .channel-link-name-with-icon {
+        /* The icon is in the padding, as no line can end between that
+           and the name. */
+        .channel-link-sign {
             position: relative;
-            padding-inline-start: 1em;
+            padding-inline-start: 1.15em;
+            color: color-mix(
+                in oklab,
+                var(--color-channel-link, var(--color-text-muted)),
+                light-dark(hsl(0deg 0% 0%), hsl(0deg 0% 100%)) 30%
+            );
 
             & svg {
                 position: absolute;
-                inset-block-end: 0.15em;
+                inset-block-end: 0.12em;
                 inset-inline-start: 0;
-                width: 0.85em;
-                height: 0.85em;
+                width: 0.95em;
+                height: 0.95em;
+                stroke-width: 2.4;
             }
+
+            /* Or copying leaves out the spaces around a sign. */
+            .visually-hidden {
+                white-space: pre;
+            }
+        }
+
+        /* The icon of a message, after its topic. */
+        &.message-link > .channel-link-sign:last-child {
+            margin-inline-start: 0.25em;
+        }
+
+        .zulip-icon-chevron-right {
+            color: var(--color-text-muted);
+            transform: scaleX(var(--inline-direction));
         }
     }
 
