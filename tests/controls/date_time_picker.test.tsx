@@ -54,9 +54,9 @@ function click(label: string): void {
     flush();
 }
 
-function press(key: string): void {
+function press(key: string, modifiers: KeyboardEventInit = {}): void {
     document.activeElement!.dispatchEvent(
-        new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}),
+        new KeyboardEvent("keydown", {...modifiers, key, bubbles: true, cancelable: true}),
     );
     flush();
 }
@@ -121,6 +121,8 @@ it("moves between days with the keyboard", async () => {
     press("PageUp");
     expect(picked_day()).toBe("2026-05-30");
     press("a");
+    // The browser's own shortcuts still work.
+    press("ArrowLeft", {altKey: true});
     expect(picked_day()).toBe("2026-05-30");
 });
 

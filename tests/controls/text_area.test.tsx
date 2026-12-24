@@ -37,7 +37,12 @@ it("formats the selected text with its buttons and shortcuts", () => {
     const field = show_text_area({formats: text_area_formats});
     expect(button_names()).toEqual(["Bold", "Italic", "Link", "Bulleted list"]);
     field.setSelectionRange(2, 7);
-    document.querySelector<HTMLButtonElement>("[aria-label=Bold]")!.click();
+    const bold = document.querySelector<HTMLButtonElement>("[aria-label=Bold]")!;
+    // A press on it leaves the focus and the selection in the text.
+    const press_event = new MouseEvent("mousedown", {bubbles: true, cancelable: true});
+    bold.dispatchEvent(press_event);
+    expect(press_event.defaultPrevented).toBe(true);
+    bold.click();
     flush();
     expect(field.value).toBe("a **quiet** place");
     field.setSelectionRange(12, 17);
@@ -81,4 +86,39 @@ it("has no buttons for plain text, or if it can't be changed", () => {
     dispose?.();
     show_text_area({formats: text_area_formats, disabled: true});
     expect(document.querySelector(".text-area-foot")).toBeNull();
+});
+
+it("grows with its text once it is changed, up to max_rows", () => {
+    const changes: string[] = [];
+    dispose = render(
+        () => (
+            <TextArea
+                value=""
+                rows={2}
+                max_rows={5}
+                on_input={() => undefined}
+                on_change={(text) => {
+                    changes.push(text);
+                }}
+            />
+        ),
+        document.body,
+    );
+    flush();
+    const field = document.querySelector("textarea")!;
+    field.style.lineHeight = "20px";
+    field.style.padding = "0";
+    let text_height = 0;
+    Object.defineProperty(field, "scrollHeight", {get: () => text_height});
+    const change = (value: string, height: number): number => {
+        text_height = height;
+        field.value = value;
+        field.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        return field.rows;
+    };
+    expect(change("four lines", 80)).toBe(4);
+    expect(change("ten lines", 200)).toBe(5);
+    expect(change("one line", 20)).toBe(2);
+    expect(changes).toEqual(["four lines", "ten lines", "one line"]);
 });
