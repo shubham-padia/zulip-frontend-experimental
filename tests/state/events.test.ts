@@ -2775,6 +2775,24 @@ describe("user_group events", () => {
         expect(state.user_groups[30]).toBeUndefined();
     });
 
+    it("takes a deactivated user out of all groups", () => {
+        const state = make_app_state({
+            user_groups: {
+                30: make_user_group({id: 30, members: [8, 11]}),
+                31: make_user_group({id: 31, members: [11]}),
+            },
+        });
+        apply(state, {type: "realm_user", op: "update", person: {user_id: 8, is_active: false}});
+        expect(state.user_groups[30]?.members).toEqual([11]);
+        expect(state.user_groups[31]?.members).toEqual([11]);
+        apply(
+            state,
+            {type: "realm_user", op: "update", person: {user_id: 8, is_active: true}},
+            {type: "user_group", op: "add_members", group_id: 30, user_ids: [8]},
+        );
+        expect(state.user_groups[30]?.members).toEqual([11, 8]);
+    });
+
     it("adds and removes members and subgroups once", () => {
         const state = make_app_state({user_groups: {30: make_user_group({id: 30, members: [8]})}});
         apply(

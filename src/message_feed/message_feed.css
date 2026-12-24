@@ -17,6 +17,19 @@
     overscroll-behavior: contain;
     flex-direction: column;
 
+    /* While the feed scrolls, virtua keeps its rows from the pointer,
+       which makes scrolling faster. Browsers look again for what is
+       under a pointer that rests only when the layout changes. Without
+       this element, which goes when the scrolling ends, the message
+       there often showed no buttons until the pointer moved. */
+    & > [style*="pointer-events: none"]::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        width: 1px;
+        height: 1px;
+    }
+
     /* See feed_reveal.ts. */
     .message-feed-opening > & {
         opacity: 0;

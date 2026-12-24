@@ -1,12 +1,14 @@
 // Muting a topic with Shift+M, as zulip/zulip's
 // user_topics_ui.toggle_topic_visibility_policy (Apache-2.0).
 
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {$t} from "../i18n.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import {toggled_visibility_policy} from "../views/views_util.ts";
 
 import {hotkey_feedback} from "./hotkey_feedback.ts";
+import {hotkey_name} from "./hotkey_name.ts";
 import {report_failure} from "./report_failure.ts";
 
 // Says that it muted a topic, whose messages may disappear, since
@@ -59,14 +61,7 @@ export function toggle_focused_topic_mute(
     actions: Pick<AppActions, "set_topic_visibility_policy">,
 ): boolean {
     const target = event.target;
-    if (
-        event.key !== "M" ||
-        !event.shiftKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        !(target instanceof HTMLElement)
-    ) {
+    if (hotkey_name(event, has_mac_keyboard()) !== "Shift+M" || !(target instanceof HTMLElement)) {
         return false;
     }
     const row = target.closest<HTMLElement>("[data-channel-id][data-topic]");

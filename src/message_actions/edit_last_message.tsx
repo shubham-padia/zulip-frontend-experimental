@@ -144,7 +144,7 @@ export function EditLastMessageHotkey(props: {
     }
 
     use_hotkeys({
-        keys: ["ArrowLeft", "Shift+ArrowLeft"],
+        keys: ["ArrowLeft"],
         priority: hotkey_priority.feed,
         while_typing: true,
         run() {

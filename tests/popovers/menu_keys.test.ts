@@ -26,6 +26,10 @@ describe("menu_focus_key", () => {
         expect(menu_focus_key(new KeyboardEvent("keydown", {key: "K"}))).toBe("ArrowUp");
         expect(menu_focus_key(new KeyboardEvent("keydown", {key: "k", ctrlKey: true}))).toBe("k");
         expect(menu_focus_key(new KeyboardEvent("keydown", {key: "Home"}))).toBe("Home");
+        // J on a Russian keyboard.
+        expect(menu_focus_key(new KeyboardEvent("keydown", {key: "о", code: "KeyJ"}))).toBe(
+            "ArrowDown",
+        );
     });
 });
 

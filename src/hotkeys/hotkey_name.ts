@@ -8,6 +8,15 @@
 // turns into another character. Shift is ignored for them.
 const ignore_shift_keys = new Set(["*", "+", "=", "-", "/", ":", "<", ">", "?", "@"]);
 
+// As Zulip's KEYDOWN_MAPPINGS, Shift alone changes nothing for these.
+const ignore_shift_alone_keys = new Set([
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "Enter",
+]);
+
 const named_keys = new Set([
     "Alt",
     "ArrowDown",
@@ -87,7 +96,12 @@ export function hotkey_name(event: KeyboardEventKeys, is_mac: boolean): string |
     if (/^[a-z]$/.test(key)) {
         key = key.toUpperCase();
     }
-    if (event.shiftKey && !ignore_shift_keys.has(key)) {
+    const shift_alone = !event.altKey && !event.ctrlKey && !event.metaKey;
+    if (
+        event.shiftKey &&
+        !ignore_shift_keys.has(key) &&
+        !(shift_alone && ignore_shift_alone_keys.has(key))
+    ) {
         key = `Shift+${key}`;
     }
     if (event.altKey) {

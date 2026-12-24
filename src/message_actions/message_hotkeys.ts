@@ -8,6 +8,8 @@
 // copies its link, Shift+H opens its edit history, - collapses or
 // expands it and v shows its images in the lightbox.
 
+import type {Accessor} from "solid-js";
+
 import {paste_context} from "../compose/compose_paste.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
@@ -87,6 +89,8 @@ function is_busy(message_actions: MessageActions): boolean {
 // menu, picker or dialog has the keys.
 export function use_message_hotkeys(
     message_actions: MessageActions,
+    // All messages of the feed.
+    message_ids: Accessor<readonly number[]>,
     state: AppState,
     actions: AppActions,
 ): void {
@@ -185,7 +189,7 @@ export function use_message_hotkeys(
                     condense.toggle_collapse(message);
                     break;
                 case "show_lightbox":
-                    return show_lightbox_near_message(message_id, state);
+                    return show_lightbox_near_message(message_id, message_ids(), state);
             }
             return true;
         },

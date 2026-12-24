@@ -72,11 +72,19 @@ describe("grid_key_of", () => {
         expect(key_of("x")).toBeUndefined();
     });
 
+    it("takes the arrow keys with Shift, and the vim keys of other layouts", () => {
+        expect(key_of("ArrowDown", {shiftKey: true})).toBe("down");
+        expect(key_of("о", {code: "KeyJ"})).toBe("down");
+        expect(key_of("д", {code: "KeyL"})).toBe("right");
+    });
+
     it("ignores page and vim keys in a text field and keys with modifiers", () => {
         expect(key_of("j", {}, document.createElement("input"))).toBeUndefined();
         expect(key_of("PageDown", {}, document.createElement("input"))).toBeUndefined();
         expect(key_of("ArrowDown", {}, document.createElement("input"))).toBe("down");
-        expect(key_of("ArrowDown", {shiftKey: true})).toBeUndefined();
+        expect(
+            key_of("ArrowDown", {shiftKey: true}, document.createElement("input")),
+        ).toBeUndefined();
         expect(key_of("j", {ctrlKey: true})).toBeUndefined();
     });
 });
@@ -206,6 +214,26 @@ describe("handle_view_keydown", () => {
         expect(focused()).toBe("r1b");
         expect(press("j")).toBe(true);
         expect(focused()).toBe("r3b");
+    });
+
+    it("opens a row's link with Shift+Enter as with Enter", () => {
+        setup();
+        const link = document.querySelector<HTMLAnchorElement>("[data-nav-row] a")!;
+        const on_click = vi.fn();
+        link.addEventListener("click", on_click);
+        link.focus();
+        const event = new KeyboardEvent("keydown", {
+            key: "Enter",
+            shiftKey: true,
+            cancelable: true,
+        });
+        Object.defineProperty(event, "target", {value: link});
+        expect(handle_view_keydown(event, container!)).toBe(true);
+        expect(event.defaultPrevented).toBe(true);
+        expect(on_click).toHaveBeenCalledOnce();
+        // The browser opens the link.
+        expect(press("Enter")).toBe(false);
+        expect(on_click).toHaveBeenCalledOnce();
     });
 
     it("leaves keys in a menu and outside rows alone", () => {
