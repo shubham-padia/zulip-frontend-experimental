@@ -484,4 +484,7 @@ it("offers spectators nothing that takes an account", () => {
     expect(banner({kind: "channel", channel_id: 9}, spectator_state)).toEqual({
         title: "There are no messages here.",
     });
+    expect(banner({kind: "channel", channel_id: 99}, spectator_state)).toEqual({
+        title: "This is not a [publicly accessible](/help/public-access-option) conversation.",
+    });
 });

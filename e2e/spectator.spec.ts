@@ -32,8 +32,11 @@ test("anyone can read public channels, and is asked to log in to do more", async
         window.location.hash = hash;
     }, `#narrow/channel/${other_id}-${CHANNEL}`);
     await expect(dialog).toContainText("This is not a publicly accessible conversation.");
-    await expect(message).toBeVisible();
-    await dialog.getByRole("button", {name: "Log in"}).click();
+    await dialog.getByRole("button", {name: "Close"}).click();
+    await expect(page.getByRole("main")).toContainText(
+        "This is not a publicly accessible conversation.",
+    );
+    await page.getByRole("banner").getByRole("button", {name: "Log in"}).click();
     await page.getByRole("button", {name: "prospero@zulip.com"}).click();
     await expect(
         page.getByRole("banner").getByRole("button", {name: "Personal menu"}),
