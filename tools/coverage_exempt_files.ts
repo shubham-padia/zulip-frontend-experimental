@@ -151,6 +151,7 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/popovers/scroll_to_time_popover.tsx",
     "src/popovers/topic_links_popover.tsx",
     "src/popovers/topic_visibility_picker.tsx",
+    "src/popovers/mute_user_confirm.tsx",
     "src/popovers/user_card.tsx",
     "src/popovers/user_card_actions.tsx",
     "src/popovers/user_card_hotkeys.ts",

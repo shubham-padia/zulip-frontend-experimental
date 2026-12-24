@@ -27,33 +27,23 @@ import {
     WrenchIcon,
 } from "../icons.tsx";
 import {is_user_muted} from "../muted_users.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
 import {user_can_direct_message} from "../people.ts";
-import {close_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
-import type {AppState, Message, User} from "../state/types.ts";
+import type {Message, User} from "../state/types.ts";
 import {reactivation_text} from "../user_profile/user_profile_data.ts";
 import {opens_profile_as_modal, show_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {has_user_status} from "../user_status/status_emoji.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
+import {MuteUserConfirm} from "./mute_user_confirm.tsx";
 import {PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import {PopoverConfirm} from "./popover_confirm.tsx";
+import {sent_by_hash, start_direct_message, user_dm_hash} from "./start_direct_message.ts";
 import {profile_long_text_fields, user_mention_syntax} from "./user_card_data.ts";
 
 type UserCardView = "menu" | "confirm_mute" | "confirm_reactivate";
-
-export function user_dm_hash(state: AppState, user_id: number): string {
-    return narrow_to_hash({kind: "dm", user_ids: [user_id]}, make_narrow_url_context(state));
-}
-
-// Zulip's sender narrow, whose slug is the DM narrow's.
-export function sent_by_hash(dm_hash: string): string {
-    return dm_hash.replace(/^#narrow\/dm\//, "#narrow/sender/");
-}
 
 export function UserCardActions(props: {
     user: User;
@@ -101,25 +91,6 @@ export function UserCardActions(props: {
         }
     }
 
-    // As the web app, the compose box opens to the user, without
-    // leaving the view. A view without the box goes to the
-    // conversation, whose box opens.
-    async function start_direct_message(): Promise<void> {
-        const user_id = props.user.user_id;
-        const hash = dm_hash();
-        const overlay_closed = close_overlay();
-        if (overlay_closed !== undefined) {
-            await overlay_closed;
-        }
-        const started = compose_controller(state).request({
-            kind: "start",
-            options: {message_type: "dm", trigger: "user_card", user_ids: [user_id]},
-        });
-        if (!started) {
-            window.location.hash = hash;
-        }
-    }
-
     async function set_muted(muted: boolean): Promise<void> {
         await report_failure(state, actions.set_user_muted(props.user.user_id, muted));
     }
@@ -154,7 +125,7 @@ export function UserCardActions(props: {
                                     full_name={$t({defaultMessage: "Send direct message"})}
                                     hotkey={is_sender_card() ? "Shift R" : undefined}
                                     on_click={() => {
-                                        void start_direct_message();
+                                        void start_direct_message(state, props.user.user_id);
                                     }}
                                 />
                             </Show>
@@ -357,17 +328,8 @@ export function UserCardActions(props: {
                     />
                 </Match>
                 <Match when={view() === "confirm_mute"}>
-                    <PopoverConfirm
-                        question={$t({defaultMessage: "Mute user"})}
-                        detail={$t(
-                            {
-                                defaultMessage:
-                                    "Are you sure you want to mute {user_name}? Messages sent by muted users will never trigger notifications, will be marked as read, and will be hidden.",
-                            },
-                            {user_name: props.user.full_name},
-                        )}
-                        help_url="/help/mute-a-user"
-                        confirm_label={$t({defaultMessage: "Confirm"})}
+                    <MuteUserConfirm
+                        user={props.user}
                         on_cancel={() => {
                             show_view("menu");
                         }}

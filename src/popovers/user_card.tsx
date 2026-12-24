@@ -22,7 +22,8 @@ import {LargeAvatar} from "../user_profile/large_avatar.tsx";
 
 import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem} from "./popover.tsx";
-import {UserCardActions, sent_by_hash, user_dm_hash} from "./user_card_actions.tsx";
+import {sent_by_hash, user_dm_hash} from "./start_direct_message.ts";
+import {UserCardActions} from "./user_card_actions.tsx";
 import {UserCardDetails} from "./user_card_details.tsx";
 
 // The card of a user without a profile: a deleted one, of whom only
