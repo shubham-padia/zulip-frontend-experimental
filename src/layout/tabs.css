@@ -1,35 +1,33 @@
-/* The prototype's segmented control (.seg): tabs on a tinted track,
-   with the selected one raised. */
+/* Tabs: names over a line, which is thick and blue under the tab that
+   shows. */
 
 /* In a layer, so that a component's own class overrides these
    whatever the order the files load in. */
 @layer shared {
     .line-tabs {
         display: flex;
-        align-self: flex-start;
-        gap: 2px;
+        align-self: stretch;
+        gap: 22px;
         min-width: 0;
         /* As it scrolls, a full column could squash it. */
         min-height: max-content;
-        padding: 3px;
-        background-color: var(--color-background-segmented-control);
-        border-radius: var(--border-radius-popover-menu);
+        box-shadow: inset 0 -1px var(--color-line);
         /* Names that fit in no other way scroll. */
         overflow-x: auto;
         scrollbar-width: none;
+
+        @container app (width < 30em) {
+            gap: 16px;
+        }
     }
 
     .line-tab {
+        position: relative;
         display: grid;
         place-items: center;
         box-sizing: border-box;
-        min-height: calc(var(--scaled-px) * 28);
-
-        @media (hover: none) {
-            min-height: max(38px, var(--scaled-px) * 38);
-        }
-
-        padding: 0 12px;
+        min-height: calc(var(--scaled-px) * 38);
+        padding: 0;
         font: inherit;
         font-size: calc(var(--scaled-px) * 14);
         font-weight: 500;
@@ -39,50 +37,71 @@
         color: var(--color-text-muted);
         background: none;
         border: 0;
-        border-radius: var(--border-radius-popover-menu-item);
         cursor: pointer;
-        transition:
-            background-color 150ms,
-            color 150ms;
+        transition: color 150ms;
+
+        @media (hover: none) {
+            min-height: max(44px, var(--scaled-px) * 44);
+        }
+
+        /* Keeps the room for the name in bold, so that the tabs don't
+           move when another one is chosen. */
+        &::before {
+            content: attr(data-label);
+            height: 0;
+            overflow: hidden;
+            font-weight: 600;
+            visibility: hidden;
+        }
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            height: 3px;
+            border-radius: 3px 3px 0 0;
+        }
 
         /* A finger leaves its hover on the tab it last touched. */
         @media (hover: hover) {
             &:hover {
                 color: var(--color-text-default);
+
+                &::after {
+                    background-color: var(--color-line-strong);
+                }
             }
         }
 
         &:is([aria-selected="true"], [aria-current="page"]) {
-            color: var(--color-text-segmented-control-selected);
-            background-color: var(
-                --color-background-segmented-control-selected
-            );
-            box-shadow: var(--box-shadow-segmented-control-selected);
+            color: var(--color-accent-text);
+            font-weight: 600;
+
+            &::after {
+                background-color: var(--color-accent);
+            }
         }
 
         .keyboard-used &:focus-visible {
             outline: var(--focus-ring-outline);
-            /* Outside, it would cover the next tab. */
+            /* Outside, it would be cut off. */
             outline-offset: -2px;
         }
 
-        &[aria-disabled="true"],
-        &[aria-disabled="true"]:hover {
+        &[aria-disabled="true"] {
             color: var(--color-text-muted);
             cursor: not-allowed;
             opacity: 0.45;
+
+            &::after {
+                background: none;
+            }
         }
 
         .line-tab-count {
             margin-inline-start: 3px;
             font-size: calc(var(--scaled-px) * 13);
             font-variant-numeric: tabular-nums;
-        }
-
-        /* Long names wrap to a second line where a phone has no room for
-       them in one. */
-        @container app (width < 30em) {
-            padding: 2px 7px;
         }
     }
 }
