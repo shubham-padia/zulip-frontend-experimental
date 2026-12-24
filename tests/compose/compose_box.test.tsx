@@ -19,6 +19,7 @@ import type {AppActions, AppState, Message, ScheduledMessage} from "../../src/st
 import {view_reply_target} from "../../src/views/reply_target.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {add_menu_item, use_tool} from "../fixtures/compose_tools.tsx";
+import {pick_day, picker_submit} from "../fixtures/date_time_picker.ts";
 import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group, system_group_ids} from "../fixtures/example_group.ts";
@@ -1696,13 +1697,8 @@ describe("toolbar", () => {
         type(textarea(container), "meet at");
         select(textarea(container), 7, 7);
         use_tool("compose-time-item", container);
-        const date = document.querySelector<HTMLInputElement>(
-            ".compose-time-picker input[type=date]",
-        )!;
-        date.value = "2026-12-24";
-        date.dispatchEvent(new InputEvent("input", {bubbles: true}));
-        flush();
-        document.querySelector<HTMLButtonElement>(".compose-time-picker-confirm")!.click();
+        pick_day("2026-12-24");
+        picker_submit().click();
         flush();
         expect(textarea(container).value).toBe(
             `meet at ${global_time_syntax(new Date(2026, 11, 24, 19, 0))}`,

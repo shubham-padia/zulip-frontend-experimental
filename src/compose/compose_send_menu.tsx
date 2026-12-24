@@ -46,7 +46,6 @@ export function EnterSendsMenu(props: {
     );
     let button: HTMLButtonElement | undefined;
     let page_element: HTMLDivElement | undefined;
-    let custom_time_input: HTMLInputElement | undefined;
 
     function open_menu(): void {
         set_now(new Date());
@@ -68,9 +67,8 @@ export function EnterSendsMenu(props: {
         set_now(new Date());
         set_page(new_page);
         flush();
-        if (new_page === "custom_time") {
-            custom_time_input?.focus();
-        } else {
+        // The picker for a custom time takes the focus by itself.
+        if (new_page !== "custom_time") {
             focus_first_item(() => page_element);
         }
     }
@@ -200,11 +198,11 @@ export function EnterSendsMenu(props: {
                                         <Match when={page() === "custom_time"}>
                                             <CustomTimeForm
                                                 now={now()}
+                                                twenty_four_hour_time={
+                                                    props.schedule?.twenty_four_hour_time === true
+                                                }
                                                 on_choose={schedule_choice}
                                                 reader_times={props.schedule?.reader_times}
-                                                input_ref={(element) => {
-                                                    custom_time_input = element;
-                                                }}
                                             />
                                         </Match>
                                     </Switch>

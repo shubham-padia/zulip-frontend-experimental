@@ -71,16 +71,18 @@ test("schedules a reminder at a custom time", async ({page, me, othello}) => {
     await row.getByRole("button", {name: "Message actions"}).click();
     await page.getByRole("menuitem", {name: "Remind me about this"}).click();
     await page.getByRole("menuitem", {name: "Custom time"}).click();
-    const time = page.locator(".remind-menu-time-input");
-    await expect(time).toBeFocused();
-    const next_year = new Date().getFullYear() + 1;
-    await time.fill(`${next_year}-01-15T10:30`);
-    await page.getByRole("button", {name: "Schedule reminder"}).click();
+    const today = page.getByRole("button", {pressed: true}).and(page.locator("[data-day]"));
+    await expect(today).toBeFocused();
+    await page.getByRole("button", {name: "Next month"}).click();
+    await page.getByRole("button", {name: / 15, /}).click();
+    await page.getByRole("textbox", {name: "Time", exact: true}).fill("10:30 am");
+    await page.getByRole("button", {name: "Schedule", exact: true}).click();
+    const now = new Date();
     await expect
         .poll(async () =>
             (await get_reminders(me)).map((reminder) => reminder.scheduled_delivery_timestamp),
         )
-        .toEqual([new Date(next_year, 0, 15, 10, 30).getTime() / 1000]);
+        .toEqual([new Date(now.getFullYear(), now.getMonth() + 1, 15, 10, 30).getTime() / 1000]);
     const scheduled = await get_reminders(me);
     for (const reminder of scheduled) {
         await delete_reminder(me, reminder.reminder_id);

@@ -111,28 +111,26 @@ describe("ReaderTimes", () => {
         rendered = render_with_app(
             () => (
                 <CustomTimeForm
-                    now={new Date()}
+                    now={new Date(Date.UTC(2026, 11, 1, 8, 0))}
+                    twenty_four_hour_time
                     on_choose={vi.fn()}
                     reader_times={(time) => (
                         <ReaderTimes recipient={{kind: "dm", user_ids: [20]}} time={time()} />
                     )}
-                    input_ref={vi.fn()}
                 />
             ),
             {state: make_state()},
         );
         const {container} = rendered;
+        flush();
         const shown_time = (): string | undefined =>
             container.querySelector("li")?.lastElementChild?.textContent.replace("\u{202F}", " ");
-        const input = container.querySelector("input")!;
-        const next_year = new Date().getFullYear() + 1;
-        input.value = `${next_year}-06-01T09:00`;
-        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        expect(shown_time()).toBe("2:30 PM");
+        container
+            .querySelector<HTMLButtonElement>('[aria-label="Quarter of an hour later"]')!
+            .click();
         flush();
-        expect(shown_time()).toMatch(/2:30 PM$/);
-        container.querySelector<HTMLButtonElement>('[aria-label="Half an hour later"]')!.click();
-        flush();
-        expect(shown_time()).toMatch(/3:00 PM$/);
+        expect(shown_time()).toBe("2:45 PM");
     });
 
     it("takes no room without readers", () => {
