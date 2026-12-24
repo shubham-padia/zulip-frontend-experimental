@@ -5,7 +5,7 @@
 // each message's sender and content, with a recipient line wherever
 // the conversation changes, as HTML and as plain text.
 
-import {MENTION_SELECTOR} from "../compose/compose_paste.ts";
+import {EMOJI_IMAGE_SELECTOR, MENTION_SELECTOR} from "../compose/compose_paste.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
@@ -546,6 +546,10 @@ export function get_plain_text_for_copy_div(copy_div: Element): string {
                 if (child.tagName === "BR") {
                     pending_space = false;
                     append("\n");
+                    continue;
+                }
+                if (child.matches(EMOJI_IMAGE_SELECTOR)) {
+                    append_collapsible_text(child.getAttribute("alt") ?? "");
                     continue;
                 }
                 const line_breaks = get_line_breaks_around(child);

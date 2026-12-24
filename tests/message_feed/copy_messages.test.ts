@@ -34,6 +34,13 @@ describe("get_plain_text_for_copy_div", () => {
         );
     });
 
+    it("names emoji", () => {
+        const emoji = (name: string): string => `<img class="emoji" alt=":${name}:" src="/x.png">`;
+        expect(get_plain_text(`<p>Hi ${emoji("wave")} all${emoji("tada")}</p>`)).toBe(
+            "Hi :wave: all:tada:",
+        );
+    });
+
     it("puts recipient lines above their messages", () => {
         const copy_div_html =
             '<p data-message-header-paragraph="true"><strong>Verona &gt; copy-paste-topic #1</strong><span> | Today</span></p>' +

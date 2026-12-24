@@ -60,7 +60,7 @@ function deduplicate_newlines(attribute: string): string {
 }
 
 // An emoji in a Zulip message, whose alternative text is its name.
-const EMOJI_IMAGE_SELECTOR = "img.emoji[alt]";
+export const EMOJI_IMAGE_SELECTOR = "img.emoji[alt]";
 
 function image_to_zulip_markdown(_content: string, node: HTMLElement): string {
     if (node.matches(EMOJI_IMAGE_SELECTOR)) {
