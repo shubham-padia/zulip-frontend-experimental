@@ -28,7 +28,13 @@ import {
 } from "./channel_settings_data.ts";
 import {DefaultPushNotificationsField} from "./default_push_notifications_field.tsx";
 
-export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => void}): JSX.Element {
+export function ChannelGeneralTab(props: {
+    channel: ChannelInfo;
+    on_edit: () => void;
+    // Undefined for users who may not, and where it is done.
+    on_archive: (() => void) | undefined;
+    on_unarchive: (() => void) | undefined;
+}): JSX.Element {
     const {state, account} = use_app();
     const pending = create_pending_changes("general");
 
@@ -132,6 +138,54 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                         </SettingsField>
                     </Show>
                 </SettingsSubsection>
+            </Show>
+            <Show when={props.on_archive}>
+                {(on_archive) => (
+                    <SettingsSubsection>
+                        <SettingsField
+                            label={$t({defaultMessage: "Archive channel"})}
+                            description={$t({
+                                defaultMessage:
+                                    "Takes it out of everyone's sidebar. Messages can still be found, and you can undo this.",
+                            })}
+                            help_url="/help/archive-a-channel"
+                        >
+                            <div>
+                                <SettingsButton
+                                    variant="danger"
+                                    on_click={() => {
+                                        on_archive()();
+                                    }}
+                                >
+                                    {$t({defaultMessage: "Archive"})}
+                                </SettingsButton>
+                            </div>
+                        </SettingsField>
+                    </SettingsSubsection>
+                )}
+            </Show>
+            <Show when={props.on_unarchive}>
+                {(on_unarchive) => (
+                    <SettingsSubsection>
+                        <SettingsField
+                            label={$t({defaultMessage: "Unarchive channel"})}
+                            description={$t({
+                                defaultMessage: "Allow sending new messages to this channel.",
+                            })}
+                        >
+                            <div>
+                                <SettingsButton
+                                    variant="neutral"
+                                    on_click={() => {
+                                        on_unarchive()();
+                                    }}
+                                >
+                                    {$t({defaultMessage: "Unarchive"})}
+                                </SettingsButton>
+                            </div>
+                        </SettingsField>
+                    </SettingsSubsection>
+                )}
             </Show>
             <Show when={email_open()}>
                 <ChannelEmailDialog
