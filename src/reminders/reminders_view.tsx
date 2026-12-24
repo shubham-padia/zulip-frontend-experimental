@@ -10,15 +10,18 @@ import {For, createMemo} from "solid-js";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {navigation_icons} from "../icons.tsx";
+import {NOTIFICATION_BOT_EMAIL} from "../message_actions/read_receipts.ts";
+import {get_by_email} from "../people.ts";
 import {SendLaterCard, SendLaterView} from "../scheduled_messages/send_later.tsx";
 import {use_app} from "../state/app_context.ts";
+import {UnsentDirectMessageHeader} from "../views/unsent_message.tsx";
 
 import {reminder_to_show, sorted_reminders} from "./reminders_data.ts";
 
 export function RemindersView(): JSX.Element {
     const {state, actions} = use_app();
     const reminders = createMemo(() => sorted_reminders(state));
+    const notification_bot = createMemo(() => get_by_email(NOTIFICATION_BOT_EMAIL, state));
 
     // The reminder whose link was clicked, for this time only.
     function take_reminder_to_show(view: HTMLElement): HTMLElement | null {
@@ -44,14 +47,15 @@ export function RemindersView(): JSX.Element {
                     <SendLaterCard
                         class="reminder"
                         data-reminder-id={reminder.reminder_id}
-                        recipient={
-                            <span class="scheduled-message-dm">
-                                <navigation_icons.direct_message class="scheduled-message-recipient-icon" />
-                                <span class="scheduled-message-dm-label">
-                                    {$t({defaultMessage: "Notification Bot to you"})}
-                                </span>
-                            </span>
-                        }
+                        sender_id={notification_bot()?.user_id}
+                        sender_name="Notification Bot"
+                        header={(date) => (
+                            <UnsentDirectMessageHeader
+                                user_ids={[state.current_user_id]}
+                                label={$t({defaultMessage: "Notification Bot to you"})}
+                                date={date}
+                            />
+                        )}
                         failure={
                             reminder.failed
                                 ? $t({

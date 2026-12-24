@@ -11,7 +11,7 @@ export const READ_RECEIPTS_POLLING_INTERVAL_MS = 60 * 1000;
 
 // The bot whose messages, such as notices of moved topics, have no
 // read receipts.
-const NOTIFICATION_BOT_EMAIL = "notification-bot@zulip.com";
+export const NOTIFICATION_BOT_EMAIL = "notification-bot@zulip.com";
 
 export type ReadReceiptUser = {
     user_id: number;

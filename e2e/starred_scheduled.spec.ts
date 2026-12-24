@@ -56,7 +56,7 @@ test("schedules, edits and deletes a scheduled message", async ({page, me}) => {
     await expect(page.locator(".narrow-title-name")).toHaveText("Scheduled messages");
     const card = page.locator(".scheduled-message");
     await expect(card).toHaveCount(1);
-    await expect(card.locator(".scheduled-message-topic")).toHaveText(topic);
+    await expect(card.locator(".recipient-header-topic")).toHaveText(topic);
     await expect(card.locator(".scheduled-message-content")).toHaveText("See you tomorrow.");
 
     // Editing opens it in the compose box of its topic.
