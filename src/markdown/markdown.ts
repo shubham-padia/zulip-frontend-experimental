@@ -316,6 +316,10 @@ marked.InlineLexer.rules.zulip["del"] = /^(?!<~)~~([^~]+)~~(?!~)/;
 // "char **x = (char **)y".
 marked.InlineLexer.rules.zulip["em"] = /^\*(?!\s+)((?:\*\*|[\S\s])+?)(\S)\*(?!\*)/;
 
+// The backend has no backslash escapes, so the backslash stays. It
+// only keeps a backtick from starting code.
+marked.InlineLexer.rules.zulip["escape"] = /^(\\`)/;
+
 // As the backend's BACKTICK_RE. marked's own pattern takes minutes for
 // a backtick before thousands of spaces, or thousands of backticks:
 // this one looks for a closing backtick first.
