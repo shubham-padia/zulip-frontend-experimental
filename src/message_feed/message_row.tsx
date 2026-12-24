@@ -372,9 +372,9 @@ export function MessageRow(props: {
                             />
                         )}
                     </Show>
-                    <MessageTime message={props.message} />
                     <Show when={has_edit_notice()}>{edit_notice()}</Show>
                 </span>
+                <MessageTime message={props.message} />
             </Show>
             <Show when={props.message.is_local_echo && props.message.failed_request !== true}>
                 <SlowSendSpinner />

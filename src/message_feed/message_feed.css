@@ -133,7 +133,9 @@
     .recipient-block-beside-button
         > .recipient-block-messages
         > .message-row:last-child {
-        --message-row-padding-inline-end: calc(var(--scaled-px) * 32 + 20px);
+        > .message-body {
+            padding-inline-end: calc(var(--scaled-px) * 32);
+        }
 
         &:not(.message-row-includes-sender) {
             --message-controls-raised-top: calc(var(--scaled-px) * -32);

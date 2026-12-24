@@ -3,29 +3,31 @@
 .message-row {
     position: relative;
     display: grid;
-    grid-template-columns: var(--avatar-size) minmax(0, 1fr);
-    grid-template-areas: "left body";
+    /* The last column is wide enough for "10:47 PM". The controls sit
+       before it, at one place in all messages. */
+    grid-template-columns:
+        var(--avatar-size) minmax(0, 1fr)
+        minmax(calc(var(--scaled-px) * 54), auto);
+    grid-template-areas: "left body body";
     column-gap: var(--message-row-column-gap);
 
     /* As in Zulip, messages of one sender are as far apart as the
        paragraphs of a message. */
     --message-row-padding-top: var(--markdown-interelement-space-px);
     --message-row-padding-bottom: var(--markdown-interelement-space-px);
-    --message-row-padding-inline-end: var(--message-row-padding-inline);
     /* The controls float on the row's top edge, off its text. */
     --message-controls-raised-top: calc(var(--scaled-px) * -15);
     padding-block: var(--message-row-padding-top)
         var(--message-row-padding-bottom);
-    padding-inline: var(--message-row-padding-inline)
-        var(--message-row-padding-inline-end);
+    padding-inline: var(--message-row-padding-inline);
 
     &.message-row-includes-sender {
         --message-row-padding-top: 8px;
         --message-controls-raised-top: calc(var(--scaled-px) * -18);
 
         grid-template-areas:
-            "left sender"
-            "left body";
+            "left sender time"
+            "left body body";
     }
 
     /* Next to its conversation's header. */
@@ -35,9 +37,11 @@
         --message-row-padding-top: 4px;
     }
 
-    /* Room for the star. */
-    &:has(.message-control-starred) {
-        padding-inline-end: calc(24px + var(--scaled-px) * 28);
+    /* The star has the sender's line, or else the end of the text's
+       first one. */
+    &:not(.message-row-includes-sender):has(.message-control-starred)
+        > .message-body {
+        padding-inline-end: calc(var(--scaled-px) * 34);
     }
 
     @media (hover: hover) {
@@ -185,6 +189,7 @@
 
 .message-sender {
     grid-area: sender;
+    align-self: baseline;
     display: flex;
     align-items: baseline;
     gap: 8px;
@@ -267,7 +272,7 @@
 
 .message-time {
     flex: none;
-    font-size: calc(var(--scaled-px) * 12);
+    font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -288,6 +293,14 @@
        others show it on hover or focus, above an edited notice. */
     .message-left-column > & {
         font-size: inherit;
+    }
+
+    /* Away from the names, at the end of the sender's line. */
+    .message-row > & {
+        grid-area: time;
+        align-self: baseline;
+        justify-self: end;
+        line-height: var(--message-line-height-px);
     }
 
     .message-row:not(

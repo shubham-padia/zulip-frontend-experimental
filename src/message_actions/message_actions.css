@@ -4,9 +4,10 @@
 
 .message-controls {
     position: absolute;
-    /* On the message's first line, for its star. */
+    /* On the message's first line, for its star, and before the time. */
     top: calc(var(--message-row-padding-top) - 3px);
-    inset-inline-end: 20px;
+    grid-column: 2 / 3;
+    inset-inline-end: 0;
     /* Over the message above and the content of its own, and under the
        stuck header. */
     z-index: 1;
@@ -146,16 +147,18 @@
     }
 }
 
+/* Where there is less room for text, it goes up to the star of a
+   message without a time of its own. */
 @media (width < 768px) {
-    .message-controls {
-        inset-inline-end: 12px;
+    .message-row:not(.message-row-includes-sender) > .message-controls {
+        grid-column: 2 / -1;
     }
 }
 
-/* In a narrow feed they lie over the time, which must show while it has
-   the focus. */
+/* In a narrow feed they lie over the edited notice, which must show
+   while it has the focus. */
 @media (width < 849px) {
-    .message-row:has(:is(.message-time, .message-edited-notice):focus-visible)
+    .message-row:has(.message-edited-notice:focus-visible)
         .message-controls {
         visibility: hidden;
     }

@@ -5,7 +5,7 @@
         var(--message-row-padding-top) +
             (var(--message-line-height-px) - 12px) / 2
     );
-    inset-inline-end: 14px;
+    inset-inline-end: var(--message-row-padding-inline);
     display: flex;
     color: var(--color-text-muted);
 }
