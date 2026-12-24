@@ -71,3 +71,14 @@ test("invites a user by email and creates an invitation link", async ({page, me}
         }
     }
 });
+
+test("keeps its tabs whole in a short window", async ({page}) => {
+    await page.setViewportSize({width: 1300, height: 600});
+    await page.goto("/#invite");
+    const dialog = page.getByRole("dialog", {name: "Invite users to organization"});
+    await expect(dialog).toBeVisible({timeout: 30_000});
+    const cut_off = await dialog
+        .getByRole("tablist")
+        .evaluate((tabs) => tabs.scrollHeight - tabs.clientHeight);
+    expect(cut_off).toBe(0);
+});

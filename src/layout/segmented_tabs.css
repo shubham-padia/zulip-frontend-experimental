@@ -9,6 +9,8 @@
         align-self: flex-start;
         gap: 2px;
         min-width: 0;
+        /* As it scrolls, a full column could squash it. */
+        min-height: max-content;
         padding: 3px;
         background-color: var(--color-background-segmented-control);
         border-radius: var(--border-radius-popover-menu);
