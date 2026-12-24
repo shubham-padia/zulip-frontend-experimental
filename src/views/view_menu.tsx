@@ -5,14 +5,12 @@ import "../controls/icon_button.css";
 import "./view_menu.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, omit} from "solid-js";
+import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, FolderChevronIcon, FolderSearchIcon} from "../icons.tsx";
-import {Popover} from "../popovers/popover.tsx";
+import {ChoiceMenuButton} from "../popovers/choice_menu_button.tsx";
 import type {PopoverChoice} from "../popovers/popover_choices.tsx";
-import {PopoverChoices} from "../popovers/popover_choices.tsx";
-import type {PopoverPlacement} from "../popovers/popover_position.ts";
 import {
     VisibilityPolicyIcon,
     visibility_choice_label,
@@ -21,66 +19,6 @@ import type {Channel, VisibilityPolicy} from "../state/types.ts";
 
 import type {TopicsFilter} from "./views_util.ts";
 import {topics_filter_description, topics_filter_name, topics_filters} from "./views_util.ts";
-
-// A button that opens a menu of choices under it. The menu exists
-// only while it is open: a view has one for every topic.
-function ChoiceMenuButton<T>(
-    props: {
-        menu_label: string;
-        placement: PopoverPlacement;
-        choices: readonly PopoverChoice<T>[];
-        current: T;
-        on_choose: (value: T) => void;
-    } & JSX.ButtonHTMLAttributes<HTMLButtonElement>,
-): JSX.Element {
-    const [anchor, set_anchor] = createSignal<HTMLElement | undefined>(undefined);
-    const attributes = omit(
-        props,
-        "menu_label",
-        "placement",
-        "choices",
-        "current",
-        "on_choose",
-        "children",
-    );
-    return (
-        <>
-            <button
-                {...attributes}
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={anchor() === undefined ? "false" : "true"}
-                onClick={(event) => {
-                    const button = event.currentTarget;
-                    set_anchor((current) => (current === undefined ? button : undefined));
-                }}
-            >
-                {props.children}
-            </button>
-            <Show when={anchor()}>
-                {(button) => (
-                    <Popover
-                        anchor={button()}
-                        placement={props.placement}
-                        label={props.menu_label}
-                        role="menu"
-                        class="view-menu"
-                        focus_checked
-                        on_close={() => {
-                            set_anchor(undefined);
-                        }}
-                    >
-                        <PopoverChoices
-                            choices={props.choices}
-                            current={props.current}
-                            on_choose={props.on_choose}
-                        />
-                    </Popover>
-                )}
-            </Show>
-        </>
-    );
-}
 
 // The dropdown that picks which topics a view shows, as the web
 // app's views_util.filters_dropdown_options.
