@@ -11,7 +11,7 @@ import {$t, intl} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_url} from "../message_link.ts";
 import {get_mention_syntax, sorted_other_user_ids} from "../people.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_stream_topic_link_syntax} from "../topic_link_syntax.ts";
@@ -56,7 +56,7 @@ function get_quote_context_for_message(
         link_to_message: message_url(message, url_context, state.realm.realm_url),
     };
     if (with_recipient && message.type === "stream") {
-        const channel = get_channel_info(state, message.stream_id);
+        const channel = find_channel(state, message.stream_id);
         if (channel !== undefined) {
             const topic_link = get_stream_topic_link_syntax(
                 channel,
