@@ -389,4 +389,9 @@
     .recipient-header-controls > :not(.recipient-header-topic-menu) {
         display: none;
     }
+
+    .recipient-header-controls > .recipient-header-topic-menu {
+        margin-inline-start: 0;
+        border-radius: 9px;
+    }
 }
