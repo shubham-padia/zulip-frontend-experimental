@@ -10,6 +10,12 @@ import {
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
+import {
+    date_time_picker,
+    pick_day,
+    picked_day,
+    picker_submit,
+} from "../fixtures/date_time_picker.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_user} from "../fixtures/example_user.ts";
@@ -231,15 +237,11 @@ describe("create_compose_typeahead", () => {
         press(textarea, "Enter");
         expect(options(app)).toEqual([]);
         expect(textarea.value).toBe("at <time:2026-12-22T10:00:00Z");
-        const picker = document.querySelector<HTMLElement>(".compose-time-picker")!;
-        const date = picker.querySelector<HTMLInputElement>("input[type=date]")!;
-        expect(date.value).toBe("2026-12-22");
-        date.value = "2026-12-24";
-        date.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        picker.querySelector<HTMLButtonElement>(".compose-time-picker-confirm")!.click();
+        expect(picked_day()).toBe("2026-12-22");
+        pick_day("2026-12-24");
+        picker_submit().click();
         await settle();
-        expect(document.querySelector(".compose-time-picker")).toBeNull();
+        expect(date_time_picker()).toBeNull();
         expect(textarea.value).toMatch(/^at <time:2026-12-24T\d\d:\d\d:00[^>]*> $/);
         expect(textarea.dataset["content"]).toBe(textarea.value);
         expect(textarea.selectionStart).toBe(textarea.value.length);

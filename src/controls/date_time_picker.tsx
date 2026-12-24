@@ -17,7 +17,7 @@ import {
     untrack,
 } from "solid-js";
 
-import {format_iso_date, is_same_day} from "../dates.ts";
+import {format_iso_date, is_same_day, time_format_options} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
@@ -85,7 +85,7 @@ export function DateTimePicker(props: {
     submit_label: string;
     on_choose: (time: Date) => void;
     // More about the chosen moment, above the foot.
-    details?: ((time: Date) => JSX.Element) | undefined;
+    details?: ((time: () => Date) => JSX.Element) | undefined;
 }): JSX.Element {
     // Only the start: the user's choice takes over from it.
     const initial = untrack(() => props.initial);
@@ -124,6 +124,24 @@ export function DateTimePicker(props: {
         start_of_month(day()).getTime() === month().getTime()
             ? day()
             : days_of_month(month()).find((date) => !is_past_day(date));
+
+    // The chosen moment in words, or what is wrong with it.
+    function foot_text(): string {
+        const time = chosen();
+        if (time === undefined) {
+            return $t({defaultMessage: "Enter a time, such as 14:30."});
+        }
+        if (is_too_early(time)) {
+            return $t({defaultMessage: "{time} has passed"}, {time: time_text_of(time)});
+        }
+        return intl.formatDate(time, {
+            ...time_format_options(props.twenty_four_hour_time),
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            ...(time.getFullYear() !== new Date().getFullYear() && {year: "numeric"}),
+        });
+    }
 
     function focus_day(): void {
         days_element?.querySelector<HTMLElement>(":scope [tabindex='0']")?.focus();
@@ -288,33 +306,11 @@ export function DateTimePicker(props: {
                 />
             </div>
             <Show when={can_choose() ? chosen() : undefined}>
-                {(time) => props.details?.(time())}
+                {(time) => props.details?.(time)}
             </Show>
             <div class="date-time-picker-foot">
                 <span id={foot_id} class={{"date-time-picker-error": !can_choose()}} role="status">
-                    <Show
-                        when={chosen()}
-                        fallback={$t({defaultMessage: "Enter a time, such as 14:30."})}
-                    >
-                        {(time) =>
-                            is_too_early(time())
-                                ? $t(
-                                      {defaultMessage: "{time} has passed"},
-                                      {time: time_text_of(time())},
-                                  )
-                                : intl.formatDate(time(), {
-                                      weekday: "short",
-                                      day: "numeric",
-                                      month: "short",
-                                      ...(time().getFullYear() !== new Date().getFullYear() && {
-                                          year: "numeric",
-                                      }),
-                                      hour: "numeric",
-                                      minute: "2-digit",
-                                      hourCycle: props.twenty_four_hour_time ? "h23" : "h12",
-                                  })
-                        }
-                    </Show>
+                    {foot_text()}
                 </span>
                 <Button type="submit" variant="primary" size="small" disabled={!can_choose()}>
                     {props.submit_label}

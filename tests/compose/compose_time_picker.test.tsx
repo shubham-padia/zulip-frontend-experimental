@@ -6,10 +6,17 @@ import {
     create_time_tool,
     format_iso_with_offset,
     global_time_syntax,
-    parse_fields,
 } from "../../src/compose/compose_time_picker.tsx";
-import {format_markdown_time} from "../../src/rendered_markdown/postprocess_content.ts";
+import {time_zone_with_utc_offset} from "../../src/rendered_markdown/postprocess_content.ts";
 import {AddMenuWith, add_button, add_menu_item, use_tool} from "../fixtures/compose_tools.tsx";
+import {
+    date_time_picker,
+    pick_day,
+    picker_foot,
+    picker_submit,
+    time_field,
+    type_time,
+} from "../fixtures/date_time_picker.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 
 let dispose: (() => void) | undefined;
@@ -41,17 +48,6 @@ describe("format_iso_with_offset", () => {
     });
 });
 
-describe("parse_fields", () => {
-    it("reads the date field in local time", () => {
-        expect(parse_fields("2026-12-01", 9, 30)).toEqual(new Date(2026, 11, 1, 9, 30));
-    });
-
-    it("rejects empty and impossible dates", () => {
-        expect(parse_fields("", 9, 30)).toBeUndefined();
-        expect(parse_fields("2026-02-30", 9, 30)).toBeUndefined();
-    });
-});
-
 describe("create_time_tool", () => {
     const now = new Date(2026, 11, 1, 19, 42, 13);
 
@@ -80,97 +76,29 @@ describe("create_time_tool", () => {
         return {inserted};
     }
 
-    function picker(): HTMLElement | null {
-        return document.querySelector(".compose-time-picker");
-    }
-
-    function date_field(): HTMLInputElement {
-        return document.querySelector<HTMLInputElement>(".compose-time-picker input[type=date]")!;
-    }
-
-    function select(name: "hour" | "minute" | "period"): HTMLSelectElement | null {
-        const selectors = {
-            hour: ".compose-time-picker-hour",
-            minute: ".compose-time-picker-minute",
-            period: ".compose-time-picker-period",
-        };
-        return document.querySelector<HTMLSelectElement>(selectors[name]);
-    }
-
-    function choose(name: "hour" | "minute" | "period", value: string): void {
-        const element = select(name)!;
-        element.value = value;
-        element.dispatchEvent(new Event("change", {bubbles: true}));
-        flush();
-    }
-
-    function set_date(value: string): void {
-        date_field().value = value;
-        date_field().dispatchEvent(new InputEvent("input", {bubbles: true}));
-        flush();
-    }
-
-    function preview(): string {
-        return document.querySelector(".compose-time-picker-preview-time")?.textContent ?? "";
-    }
-
-    function confirm(): HTMLButtonElement {
-        return document.querySelector<HTMLButtonElement>(".compose-time-picker-confirm")!;
-    }
-
-    it("opens at the current hour, in 12-hour time, and inserts the chosen time", async () => {
+    it("opens at the current hour, and inserts the chosen time", () => {
         const {inserted} = mount();
         expect(add_menu_item("compose-time-item")?.textContent).toBe("Add global time");
-        expect(picker()).toBeNull();
+        expect(date_time_picker()).toBeNull();
         use_tool("compose-time-item");
         expect(document.querySelector(".compose-add-menu")).toBeNull();
-        expect(date_field().value).toBe("2026-12-01");
-        expect(select("hour")!.selectedOptions[0]?.textContent).toBe("7");
-        expect(select("minute")!.value).toBe("0");
-        expect(select("period")!.value).toBe("pm");
-        expect(preview()).toBe(format_markdown_time(new Date(2026, 11, 1, 19, 0), false));
-        await Promise.resolve();
-        expect(document.activeElement).toBe(date_field());
-
-        set_date("2026-12-24");
-        choose("hour", "8");
-        choose("minute", "15");
-        choose("period", "am");
-        expect(preview()).toBe(format_markdown_time(new Date(2026, 11, 24, 8, 15), false));
-        // 12 AM is midnight.
-        choose("hour", "12");
-        expect(preview()).toBe(format_markdown_time(new Date(2026, 11, 24, 0, 15), false));
-        choose("period", "pm");
-        choose("hour", "8");
-        confirm().click();
+        expect(picker_foot()).toBe("Tue, Dec 1, 7:00 PM");
+        expect(document.querySelector(".compose-time-picker-zone")!.textContent).toBe(
+            time_zone_with_utc_offset(new Date(2026, 11, 1, 19, 0)),
+        );
+        // A time that has passed can be written about too.
+        type_time("8:15 am");
+        pick_day("2026-12-24");
+        picker_submit().click();
         flush();
-        expect(inserted).toEqual([global_time_syntax(new Date(2026, 11, 24, 20, 15))]);
-        expect(picker()).toBeNull();
+        expect(inserted).toEqual([global_time_syntax(new Date(2026, 11, 24, 8, 15))]);
+        expect(date_time_picker()).toBeNull();
     });
 
     it("shows 24-hour time as the setting says", () => {
-        const {inserted} = mount({twenty_four_hour_time: true});
+        mount({twenty_four_hour_time: true});
         use_tool("compose-time-item");
-        expect(select("period")).toBeNull();
-        expect(select("hour")!.options).toHaveLength(24);
-        expect(select("hour")!.selectedOptions[0]?.textContent).toBe("19");
-        expect(preview()).toBe(format_markdown_time(new Date(2026, 11, 1, 19, 0), true));
-        choose("hour", "7");
-        confirm().click();
-        flush();
-        expect(inserted).toEqual([global_time_syntax(new Date(2026, 11, 1, 7, 0))]);
-    });
-
-    it("cannot confirm without a date", () => {
-        const {inserted} = mount();
-        use_tool("compose-time-item");
-        set_date("");
-        expect(confirm().disabled).toBe(true);
-        expect(document.querySelector(".compose-time-picker-preview")).toBeNull();
-        date_field().form!.requestSubmit();
-        flush();
-        expect(inserted).toEqual([]);
-        expect(picker()).not.toBeNull();
+        expect(time_field().value).toBe("19:00");
     });
 
     it("closes on a press on the + button and on Escape, without inserting", () => {
@@ -178,12 +106,12 @@ describe("create_time_tool", () => {
         use_tool("compose-time-item");
         add_button().click();
         flush();
-        expect(picker()).toBeNull();
+        expect(date_time_picker()).toBeNull();
 
         use_tool("compose-time-item");
-        date_field().dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+        time_field().dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
         flush();
-        expect(picker()).toBeNull();
+        expect(date_time_picker()).toBeNull();
         expect(document.activeElement).toBe(add_button());
         expect(inserted).toEqual([]);
     });

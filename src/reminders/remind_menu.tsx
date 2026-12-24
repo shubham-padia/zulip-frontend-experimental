@@ -4,7 +4,6 @@
 // options' preset times, and a custom time, which the web app picks
 // with flatpickr.
 
-import "../controls/field.css";
 import "./remind_menu.css";
 
 import type {JSX} from "@solidjs/web";
@@ -12,15 +11,13 @@ import {For, Show, createSignal, createUniqueId} from "solid-js";
 
 import {create_clock} from "../clock.ts";
 import {Button} from "../controls/button.tsx";
+import {DateTimePicker} from "../controls/date_time_picker.tsx";
 import {TextArea, text_area_formats} from "../controls/text_area.tsx";
 import {$t} from "../i18n.ts";
 import type {MessageActions} from "../message_actions/message_actions.ts";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
-import {custom_time_choice, datetime_local_value} from "../scheduled_messages/schedule_options.tsx";
-import {
-    MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
-    get_filtered_send_opts,
-} from "../scheduled_messages/scheduled_messages_data.ts";
+import {custom_time_choice, initial_custom_time} from "../scheduled_messages/schedule_options.tsx";
+import {get_filtered_send_opts} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {reminder_notes_supported} from "./reminders_data.ts";
@@ -37,15 +34,11 @@ export function RemindMenu(props: {
     const {now} = create_clock(UPDATE_INTERVAL_MS);
     const [note, set_note] = createSignal("");
     const [custom, set_custom] = createSignal(false);
-    const [custom_value, set_custom_value] = createSignal("");
     const note_id = createUniqueId();
-    const time_id = createUniqueId();
 
     const schedule = (timestamp: number): void => {
         props.message_actions.schedule_reminder(props.message_id, timestamp, note().trim());
     };
-    const custom_choice = (): number | undefined =>
-        custom_time_choice(custom_value(), new Date())?.timestamp;
 
     return (
         <div
@@ -116,9 +109,6 @@ export function RemindMenu(props: {
                             data-remind-option="custom"
                             data-keep-open=""
                             onClick={() => {
-                                set_custom_value(
-                                    datetime_local_value(new Date(Date.now() + 60 * 60 * 1000)),
-                                );
                                 set_custom(true);
                             }}
                         >
@@ -130,59 +120,27 @@ export function RemindMenu(props: {
                 }
             >
                 <PopoverMenuSeparator />
-                <form
-                    class="remind-menu-custom-time"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        const timestamp = custom_choice();
-                        if (timestamp !== undefined) {
-                            schedule(timestamp);
-                        }
+                <div class="remind-menu-custom-time">
+                    <span class="remind-menu-label">{$t({defaultMessage: "Custom time"})}</span>
+                    <Button
+                        variant="quiet"
+                        size="small"
+                        onClick={() => {
+                            set_custom(false);
+                        }}
+                    >
+                        {$t({defaultMessage: "Back"})}
+                    </Button>
+                </div>
+                <DateTimePicker
+                    initial={initial_custom_time(now())}
+                    after={now()}
+                    twenty_four_hour_time={state.user_settings.twenty_four_hour_time}
+                    submit_label={$t({defaultMessage: "Schedule"})}
+                    on_choose={(time) => {
+                        schedule(custom_time_choice(time, new Date()).timestamp);
                     }}
-                >
-                    <label class="remind-menu-label" for={time_id}>
-                        {$t({defaultMessage: "Custom time"})}
-                    </label>
-                    <input
-                        ref={(element) => {
-                            queueMicrotask(() => {
-                                element.focus();
-                            });
-                        }}
-                        id={time_id}
-                        class="field-input remind-menu-time-input"
-                        type="datetime-local"
-                        value={custom_value()}
-                        min={datetime_local_value(
-                            new Date(
-                                now().getTime() + MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS * 1000,
-                            ),
-                        )}
-                        onInput={(event) => {
-                            set_custom_value(event.currentTarget.value);
-                        }}
-                    />
-                    <div class="remind-menu-buttons">
-                        <Button
-                            variant="quiet"
-                            size="small"
-                            onClick={() => {
-                                set_custom(false);
-                            }}
-                        >
-                            {$t({defaultMessage: "Back"})}
-                        </Button>
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            size="small"
-                            class="remind-menu-schedule"
-                            disabled={custom_choice() === undefined}
-                        >
-                            {$t({defaultMessage: "Schedule reminder"})}
-                        </Button>
-                    </div>
-                </form>
+                />
             </Show>
         </div>
     );
