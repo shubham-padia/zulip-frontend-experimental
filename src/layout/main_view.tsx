@@ -25,10 +25,7 @@ export type ChannelNarrow = Extract<Narrow, {kind: "channel"}>;
 
 export function MainView(props: {
     view: ViewKind | undefined;
-    // The Inbox view of one channel, whose id is undefined if the
-    // channel cannot be found.
-    channel_topics: {channel_id: number | undefined} | undefined;
-    // That channel, as a narrow.
+    // The channel of the Inbox view of one channel.
     channel_narrow: ChannelNarrow | undefined;
     // The last narrow shown, whose drafts the drafts view lists first.
     previous_narrow: Narrow | undefined;
@@ -85,7 +82,7 @@ export function MainView(props: {
                 <Match when={props.view === "inbox"}>
                     <InboxView opens_beside={props.opens_beside} open_narrow={props.open_narrow} />
                 </Match>
-                <Match when={props.channel_topics}>
+                <Match when={props.channel_narrow}>
                     {(current) => <InboxChannelView channel_id={current().channel_id} />}
                 </Match>
                 <Match when={props.view === "recent"}>

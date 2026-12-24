@@ -49,7 +49,7 @@ describe("parse_route", () => {
         });
         expect(parse_route("#topics/channel/404", context)).toEqual({
             kind: "channel_topics",
-            channel_id: undefined,
+            channel_id: 404,
         });
     });
 

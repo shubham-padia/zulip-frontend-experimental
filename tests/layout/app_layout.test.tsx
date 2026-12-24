@@ -180,6 +180,12 @@ describe("AppLayout", () => {
         });
     });
 
+    it("titles the topics of a channel that does not exist", async () => {
+        const {container} = await render_at("#topics/channel/404-secret");
+        expect(document.title).toBe("Unknown channel - Zulip Dev - Zulip");
+        expect(container.querySelector(".narrow-title-name")?.textContent).toBe("Unknown channel");
+    });
+
     it("titles the tab by the narrow, until it goes away", async () => {
         document.title = "Zulip";
         const {dispose} = await render_at("#narrow/channel/9-Denmark/topic/lunch");

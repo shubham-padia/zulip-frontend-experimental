@@ -38,10 +38,9 @@ const kept_searches = create_kept_value<ReadonlyMap<number, string>>(new Map());
 // the topics too.
 type FetchedTopics = {channel_id: number; topics?: TopicSummary[]};
 
-export function InboxChannelView(props: {channel_id: number | undefined}): JSX.Element {
+export function InboxChannelView(props: {channel_id: number}): JSX.Element {
     const {state, actions, account} = use_app();
-    const channel = (): ChannelInfo | undefined =>
-        props.channel_id === undefined ? undefined : find_channel(state, props.channel_id);
+    const channel = (): ChannelInfo | undefined => find_channel(state, props.channel_id);
     const [filters, set_filters] = createSignal<Record<string, TopicsFilter>>(
         load_saved(INBOX_CHANNEL_FILTERS_KEY, z.record(z.string(), topics_filter_schema)) ?? {},
     );

@@ -53,10 +53,7 @@ export function spectator_access(hash: string, state: AppState): SpectatorAccess
     const context = make_narrow_url_context(state);
     const topic_list = parse_channel_topic_list_hash(hash, context);
     if (topic_list !== undefined) {
-        const {channel_id} = topic_list;
-        return channel_id !== undefined && state.channels[channel_id] !== undefined
-            ? "public"
-            : "private";
+        return state.channels[topic_list.channel_id] === undefined ? "private" : "public";
     }
     const accesses = parse_narrow_terms(hash, context)?.map((term) => term_access(term, state));
     if (accesses === undefined || accesses.includes("account")) {

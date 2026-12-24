@@ -98,13 +98,11 @@ export function AppLayout(): JSX.Element {
     });
     // The Inbox view of one channel, whose navbar and left sidebar
     // show its channel as a channel narrow would, as in the web app.
-    const channel_topics = createMemo(() => {
-        const current = route();
-        return current.kind === "channel_topics" ? current : undefined;
-    });
     const channel_topics_narrow = createMemo((): ChannelNarrow | undefined => {
-        const channel_id = channel_topics()?.channel_id;
-        return channel_id === undefined ? undefined : {kind: "channel", channel_id};
+        const current = route();
+        return current.kind === "channel_topics"
+            ? {kind: "channel", channel_id: current.channel_id}
+            : undefined;
     });
     // The hash of a view that is not a narrow, such as #inbox, which
     // the left sidebar marks as current.
@@ -294,7 +292,7 @@ export function AppLayout(): JSX.Element {
         view() === "inbox" ||
         view() === "recent" ||
         view() === "drafts" ||
-        channel_topics() !== undefined;
+        channel_topics_narrow() !== undefined;
     return (
         <div
             class={[
@@ -465,7 +463,6 @@ export function AppLayout(): JSX.Element {
                             <Show when={narrow() === undefined || is_from_inbox()}>
                                 <MainView
                                     view={view()}
-                                    channel_topics={channel_topics()}
                                     channel_narrow={channel_topics_narrow()}
                                     previous_narrow={previous_narrow()}
                                     opens_beside={opens_beside()}
