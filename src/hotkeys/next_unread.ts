@@ -102,18 +102,18 @@ export function next_topic(
     return undefined;
 }
 
-// The channels the n key goes through, in the sidebar's order but
-// with those of collapsed sections last, and the topics it goes to in
+type TopicsToVisit = {
+    visits_channel: (channel: Channel) => boolean;
+    get_topics: (channel_id: number) => string[];
+};
+
+// The channels the n key goes through, and the topics it goes to in
 // each.
 function topics_to_visit(
     state: TopicState,
     narrow: Narrow | undefined,
-    options: NextTopicOptions,
-): {
-    channel_ids: number[];
-    is_in_collapsed_section: (channel_id: number) => boolean;
-    get_topics: (channel_id: number) => string[];
-} {
+    options: Pick<NextTopicOptions, "only_followed_topics">,
+): TopicsToVisit {
     const {channel_id: current_channel_id} = narrow_place(narrow);
     const is_muted = (channel_id: number, topic: string): boolean =>
         is_topic_muted(state, channel_id, topic);
@@ -124,28 +124,10 @@ function topics_to_visit(
     const recent_topics = (channel_id: number): string[] =>
         (state.topics[channel_id] ?? []).map((summary) => summary.topic);
 
-    const is_collapsed = (section: ChannelSection): boolean =>
-        options.collapsed_sections?.has(section.id) === true;
-    const channels_of = (section: ChannelSection): Channel[] => [
-        ...section.channels,
-        ...section.muted_channels,
-        ...section.inactive_channels,
-    ];
-    const sections = sort_channel_sections(state);
-    const collapsed_channels = sections
-        .filter((section) => is_collapsed(section))
-        .flatMap((section) => channels_of(section));
-    const collapsed_channel_ids = new Set(collapsed_channels.map((channel) => channel.stream_id));
-
-    // Leaving out muted channels, unless the user is in one or it has
-    // a topic they unmuted.
-    const channel_ids = [
-        ...sections
-            .filter((section) => !is_collapsed(section))
-            .flatMap((section) => channels_of(section)),
-        ...collapsed_channels,
-    ]
-        .filter((channel) => {
+    return {
+        // Leaving out muted channels, unless the user is in one or it
+        // has a topic they unmuted.
+        visits_channel(channel) {
             if (!channel.is_muted) {
                 return true;
             }
@@ -157,33 +139,55 @@ function topics_to_visit(
                 channel.stream_id === current_channel_id ||
                 topics.some((topic) => is_unmuted_or_followed(channel.stream_id, topic))
             );
-        })
-        .map((channel) => channel.stream_id);
-
-    function get_topics(channel_id: number): string[] {
-        const topics = recent_topics(channel_id);
-        if (options.only_followed_topics) {
-            return topics.filter((topic) => is_followed(channel_id, topic));
-        }
-        // n inside a muted topic goes on to the topics of its channel
-        // that are not muted, so that n works in muted channels.
-        if (
-            narrow?.kind === "topic" &&
-            narrow.channel_id === channel_id &&
-            !is_unmuted_or_followed(channel_id, narrow.topic)
-        ) {
+        },
+        get_topics(channel_id) {
+            const topics = recent_topics(channel_id);
+            if (options.only_followed_topics) {
+                return topics.filter((topic) => is_followed(channel_id, topic));
+            }
+            // n inside a muted topic goes on to the topics of its
+            // channel that are not muted, so that n works in muted
+            // channels.
+            if (
+                narrow?.kind === "topic" &&
+                narrow.channel_id === channel_id &&
+                !is_unmuted_or_followed(channel_id, narrow.topic)
+            ) {
+                return topics.filter((topic) => !is_muted(channel_id, topic));
+            }
+            if (state.channels[channel_id]?.is_muted === true) {
+                return topics.filter((topic) => is_unmuted_or_followed(channel_id, topic));
+            }
             return topics.filter((topic) => !is_muted(channel_id, topic));
-        }
-        if (state.channels[channel_id]?.is_muted === true) {
-            return topics.filter((topic) => is_unmuted_or_followed(channel_id, topic));
-        }
-        return topics.filter((topic) => !is_muted(channel_id, topic));
-    }
+        },
+    };
+}
 
+// The user's channels in the sidebar's order, but with those of
+// collapsed sections last.
+function channels_in_order(
+    state: TopicState,
+    collapsed_sections: ReadonlySet<string> | undefined,
+): {channels: Channel[]; collapsed_channel_ids: ReadonlySet<number>} {
+    const is_collapsed = (section: ChannelSection): boolean =>
+        collapsed_sections?.has(section.id) === true;
+    const channels_of = (section: ChannelSection): Channel[] => [
+        ...section.channels,
+        ...section.muted_channels,
+        ...section.inactive_channels,
+    ];
+    const sections = sort_channel_sections(state);
+    const collapsed_channels = sections
+        .filter((section) => is_collapsed(section))
+        .flatMap((section) => channels_of(section));
     return {
-        channel_ids,
-        is_in_collapsed_section: (channel_id) => collapsed_channel_ids.has(channel_id),
-        get_topics,
+        channels: [
+            ...sections
+                .filter((section) => !is_collapsed(section))
+                .flatMap((section) => channels_of(section)),
+            ...collapsed_channels,
+        ],
+        collapsed_channel_ids: new Set(collapsed_channels.map((channel) => channel.stream_id)),
     };
 }
 
@@ -199,11 +203,8 @@ export function get_next_topic(
 ): NextTopic | undefined {
     const {channel_id: current_channel_id, topic: current_topic} = narrow_place(narrow);
     const unread_ids = unread_ids_by_topic(state);
-    const {channel_ids, is_in_collapsed_section, get_topics} = topics_to_visit(
-        state,
-        narrow,
-        options,
-    );
+    const {visits_channel, get_topics} = topics_to_visit(state, narrow, options);
+    const {channels, collapsed_channel_ids} = channels_in_order(state, options.collapsed_sections);
 
     if (narrow?.kind === "topic") {
         const first_unread = unread_ids.get(topic_key(narrow.channel_id, narrow.topic))?.[0];
@@ -229,8 +230,8 @@ export function get_next_topic(
     }
 
     return next_topic(
-        channel_ids,
-        is_in_collapsed_section,
+        channels.filter((channel) => visits_channel(channel)).map((channel) => channel.stream_id),
+        (channel_id) => collapsed_channel_ids.has(channel_id),
         get_topics,
         has_unread_messages,
         current_channel_id,
@@ -246,20 +247,25 @@ export function has_next_unread_topic(
 ): boolean {
     const {channel_id: current_channel_id, topic: current_topic} = narrow_place(narrow);
     const current_key = current_topic === undefined ? undefined : name_key(current_topic);
-    const {channel_ids, get_topics} = topics_to_visit(state, narrow, {
+    const {visits_channel, get_topics} = topics_to_visit(state, narrow, {
         only_followed_topics: false,
     });
-    return channel_ids.some((channel_id) => {
-        // Few topics have unread messages, and a channel may have
-        // thousands of topics, so those are only read if needed.
+    // Few channels have unread messages, and few of their topics, so
+    // the others are not read.
+    return Object.entries(state.unread_topic_counts).some(([id, counts]) => {
+        const channel = state.channels[Number(id)];
+        if (channel === undefined) {
+            return false;
+        }
         const unread_keys = new Set(
-            Object.keys(state.unread_topic_counts[channel_id] ?? {}).filter(
-                (key) => channel_id !== current_channel_id || key !== current_key,
+            Object.keys(counts).filter(
+                (key) => channel.stream_id !== current_channel_id || key !== current_key,
             ),
         );
         return (
             unread_keys.size > 0 &&
-            get_topics(channel_id).some((topic) => unread_keys.has(name_key(topic)))
+            visits_channel(channel) &&
+            get_topics(channel.stream_id).some((topic) => unread_keys.has(name_key(topic)))
         );
     });
 }
