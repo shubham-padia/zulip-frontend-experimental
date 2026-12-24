@@ -113,6 +113,7 @@ function ChannelChip(props: {channel: Channel | undefined; in_column: boolean}):
                         <ChannelIcon class="recent-channel-icon" channel={found()} />
                     </span>
                     <span
+                        dir="auto"
                         class="recent-channel-name"
                         data-tooltip={found().name}
                         data-tooltip-truncated=""

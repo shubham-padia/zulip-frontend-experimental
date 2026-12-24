@@ -126,6 +126,7 @@ function DraftHeader(props: {draft: Draft; today: Date}): JSX.Element {
                                 channel={channel()}
                             />
                             <span
+                                dir="auto"
                                 class={[
                                     "recipient-header-channel-label",
                                     {"draft-card-unknown": channel() === undefined},
@@ -136,6 +137,7 @@ function DraftHeader(props: {draft: Draft; today: Date}): JSX.Element {
                         </span>
                         <ChevronRightIcon class="recipient-header-separator" />
                         <span
+                            dir="auto"
                             class={[
                                 "recipient-header-topic",
                                 {"recipient-header-topic-empty": topic().empty},
