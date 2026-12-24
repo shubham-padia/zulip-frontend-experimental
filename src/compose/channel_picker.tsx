@@ -20,6 +20,7 @@ import {$t} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
 import {place_beside_button} from "../popovers/beside_button.ts";
 import {follow_size} from "../popovers/follow_size.ts";
+import {on_leave_view_while} from "../routing/on_leave_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
@@ -132,6 +133,9 @@ export function ChannelPicker(props: {
     // Ends the placing of the open popover.
     let stop_placing: (() => void) | undefined;
     onCleanup(() => stop_placing?.());
+    on_leave_view_while(open, () => {
+        popover?.hidePopover();
+    });
 
     // The button renders before its popover can open.
     function place(): void {

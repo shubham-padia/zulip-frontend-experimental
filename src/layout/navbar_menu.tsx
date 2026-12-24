@@ -16,6 +16,7 @@ import {menu_focus_key, move_menu_focus} from "../popovers/menu_keys.ts";
 import {MenuHotkey} from "../popovers/popover.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 import {watch_sheet_closing} from "../popovers/sheet_gestures.ts";
+import {on_leave_view_while} from "../routing/on_leave_view.ts";
 
 import {is_page_rtl} from "./page_direction.ts";
 
@@ -94,6 +95,9 @@ export function NavbarMenu(props: {
         if (menu !== undefined) {
             end_popover(menu);
         }
+    });
+    on_leave_view_while(open, () => {
+        menu?.hidePopover();
     });
 
     const items = (menu: HTMLElement): HTMLElement[] => [

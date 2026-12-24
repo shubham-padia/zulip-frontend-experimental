@@ -1,4 +1,4 @@
-import {onSettled} from "solid-js";
+import {createEffect, onSettled} from "solid-js";
 
 const stay_open_callbacks = new Set<() => void>();
 
@@ -26,6 +26,11 @@ export function watch_leaving_view(leave: () => void): () => void {
 // For a component that closes when the user goes elsewhere.
 export function on_leave_view(leave: () => void): void {
     onSettled(() => watch_leaving_view(leave));
+}
+
+// For a component that stays while what it opens is closed.
+export function on_leave_view_while(is_open: () => boolean, leave: () => void): void {
+    createEffect(is_open, (open) => (open ? watch_leaving_view(leave) : undefined));
 }
 
 // Call it right after changing the URL when the user did not go

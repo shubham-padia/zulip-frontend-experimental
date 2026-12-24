@@ -151,6 +151,15 @@ describe("InviteDialog", () => {
         expect(window.location.hash).toBe("#inbox");
     });
 
+    it("closes when the user goes elsewhere", async () => {
+        const {container} = await render_dialog();
+        window.history.replaceState(null, "", "#recent");
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        flush();
+        expect(container.querySelector(".invite-dialog")).toBeNull();
+        expect(window.location.hash).toBe("#recent");
+    });
+
     it("asks the owner of a demo organization for an email first", async () => {
         const state = invite_state(100);
         state.settings_data = {delivery_email: ""};
