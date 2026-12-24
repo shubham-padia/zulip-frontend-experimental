@@ -59,9 +59,11 @@ function deduplicate_newlines(attribute: string): string {
     return attribute.replaceAll(/(\n+\s*)+/g, "\n");
 }
 
+// An emoji in a Zulip message, whose alternative text is its name.
+const EMOJI_IMAGE_SELECTOR = "img.emoji[alt]";
+
 function image_to_zulip_markdown(_content: string, node: HTMLElement): string {
-    if (node.nodeName === "IMG" && node.classList.contains("emoji") && node.hasAttribute("alt")) {
-        // For Zulip's custom emoji.
+    if (node.matches(EMOJI_IMAGE_SELECTOR)) {
         return node.getAttribute("alt") ?? "";
     }
     // For inline images presented in Markdown syntax, we need the
@@ -88,15 +90,19 @@ function is_ignored_node(child: ChildNode): boolean {
     return child.nodeValue?.trim() === "" || child.nodeName === "#comment";
 }
 
-// The count of text nodes with text in the tree, stopping once it
-// reaches `cutoff`, to avoid walking the whole tree.
+// The count of text nodes with text in the tree, and of emoji, which
+// stand for text, stopping once it reaches `cutoff`, to avoid walking
+// the whole tree.
 function count_valid_text_nodes_upto(child_nodes: ChildNode[], cutoff: number): number {
     let textful_nodes = 0;
     for (const child of child_nodes) {
         if (is_ignored_node(child)) {
             continue;
         }
-        if (child.nodeValue && child.nodeType === Node.TEXT_NODE) {
+        if (
+            (child.nodeValue && child.nodeType === Node.TEXT_NODE) ||
+            (child instanceof Element && child.matches(EMOJI_IMAGE_SELECTOR))
+        ) {
             textful_nodes += 1;
             if (textful_nodes >= cutoff) {
                 return textful_nodes;

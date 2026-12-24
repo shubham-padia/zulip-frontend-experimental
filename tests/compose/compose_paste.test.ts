@@ -826,6 +826,12 @@ describe("pasting images and code", () => {
         ).toBe("Hi :zulip: there");
     });
 
+    it("keeps an emoji next to a single piece of text", () => {
+        const emoji = '<img class="emoji" alt=":+1:" src="/static/1f44d.png">';
+        expect(convert(`<p>hello ${emoji}</p>`)).toBe("hello :+1:");
+        expect(convert(`<p>${emoji}</p>`)).toBe(":+1:");
+    });
+
     it("pastes an image whose link is not text as the image", () => {
         expect(
             convert(
