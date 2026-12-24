@@ -12,7 +12,6 @@ import {Spinner} from "../controls/spinner.tsx";
 import {ToastRegion} from "../controls/toast.tsx";
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {info_overlay} from "../help/info_overlay_state.ts";
-import {asked_to_log_in} from "../login/login_prompt.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {open_next_feed_at_shown_message} from "../message_feed/opening_place.ts";
 import {narrow_place} from "../narrow_place.ts";
@@ -103,17 +102,11 @@ export function AppHotkeys(props: {
             switch (key) {
                 case "N":
                 case "Shift+N":
-                    if (asked_to_log_in(state)) {
-                        return true;
-                    }
                     go_to_next_unread_topic(state, props.narrow, {
                         only_followed_topics: key === "Shift+N",
                     });
                     return true;
                 case "P":
-                    if (asked_to_log_in(state)) {
-                        return true;
-                    }
                     go_to_next_unread_direct_message(state, props.narrow);
                     return true;
                 case "S": {
