@@ -12,15 +12,28 @@ export function format_time_text(time: Date, twenty_four_hour_time: boolean): st
     return intl.formatDate(time, format_options(twenty_four_hour_time));
 }
 
+// Languages write different spaces, such as in Spanish "a. m.", which
+// people don't type.
+function without_spaces(text: string): string {
+    return text.replaceAll(/\s/g, "").toLowerCase();
+}
+
+function time_parts(hour: number): Intl.DateTimeFormatPart[] {
+    return intl.formatDateToParts(new Date(2026, 0, 1, hour), format_options(false));
+}
+
 // What the language calls the half of the day that the hour is in,
 // such as "PM".
 function day_period(hour: number): string {
-    return (
-        intl
-            .formatDateToParts(new Date(2026, 0, 1, hour), format_options(false))
-            .find((part) => part.type === "dayPeriod")
-            ?.value.toLowerCase() ?? ""
-    );
+    return without_spaces(time_parts(hour).find((part) => part.type === "dayPeriod")?.value ?? "");
+}
+
+// What the language writes right after the minutes, such as "ч." for
+// "o'clock" in Bulgarian.
+function after_minutes(): string {
+    const parts = time_parts(9);
+    const next = parts[parts.findIndex((part) => part.type === "minute") + 1];
+    return next?.type === "literal" ? without_spaces(next.value) : "";
 }
 
 // The hour and minute that a text such as "2", "230", "2:30", "14:30"
@@ -30,7 +43,7 @@ export function parse_time_text(
     text: string,
     twenty_four_hour_time: boolean,
 ): {hours: number; minutes: number} | undefined {
-    let digits = text.trim().toLowerCase();
+    let digits = without_spaces(text);
     let half: "am" | "pm" | undefined;
     for (const [name, period] of [
         [day_period(9), "am"],
@@ -44,9 +57,13 @@ export function parse_time_text(
     ] as const) {
         if (name !== "" && (digits.startsWith(name) || digits.endsWith(name))) {
             half = period;
-            digits = digits.replace(name, "").trim();
+            digits = digits.replace(name, "");
             break;
         }
+    }
+    const suffix = after_minutes();
+    if (suffix !== "" && digits.endsWith(suffix)) {
+        digits = digits.slice(0, -suffix.length);
     }
     const match = /^(\d{1,2})(?:[:.]?(\d{2}))?$/.exec(digits);
     if (match === null) {
