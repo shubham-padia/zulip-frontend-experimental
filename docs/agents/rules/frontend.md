@@ -94,6 +94,7 @@ a shared place once a second part of the app needs it.
 | A button that turns a filter on or off                   | `FilterChip` in `src/controls/filter_chip.tsx`                                   |
 | The names in such a list, with the match in bold         | `MatchedText` in `src/typeahead/matched_text.tsx`                                |
 | A button that copies text                                | `CopyButton` in `src/controls/copy_button.tsx`; `create_copied_state` for others |
+| A key, a link or an address to copy                      | `CopyField` in `src/controls/copy_field.tsx`                                     |
 | A link to an article in the help center                  | `HelpLink` in `src/controls/help_link.tsx`                                       |
 | A form field and its label                               | the classes in `src/controls/field.css`                                          |
 | A dialog with a form, or to confirm an action            | `FormDialog` in `src/layout/dialog.tsx`                                          |

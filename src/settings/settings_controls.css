@@ -355,28 +355,6 @@
     line-height: 1.4286;
 }
 
-/* A key or an address to copy, with its button at the end. */
-.settings-copy-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    box-sizing: border-box;
-    min-height: calc(var(--scaled-px) * 40);
-    margin-block-end: 10px;
-    padding-block: 6px;
-    padding-inline: 12px 6px;
-    background-color: var(--color-background-quiet-hover);
-    border-radius: var(--border-radius-button);
-
-    & > .settings-copy-value {
-        flex: 1;
-        min-width: 0;
-        overflow-wrap: anywhere;
-        font-family: var(--font-family-mono);
-        user-select: all;
-    }
-}
-
 .settings-banner-with-buttons {
     display: flex;
     flex-wrap: wrap;

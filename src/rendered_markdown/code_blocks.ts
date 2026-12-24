@@ -95,7 +95,7 @@ function block_playgrounds(
 }
 
 // Gives each code block whose language has a playground a button to
-// view the code there, after its copy button, and takes the button
+// view the code there, before its copy button, and takes the button
 // away from the others, so that the buttons follow the
 // organization's playgrounds.
 export function update_playground_buttons(
@@ -126,7 +126,7 @@ export function update_playground_buttons(
         button.setAttribute("aria-label", label);
         button.dataset["tooltip"] = label;
         button.append(external_link_icon());
-        block.querySelector(".code-block-header")?.append(button);
+        block.querySelector(".copy-code-button")?.before(button);
         block.classList.add("codehilite-with-playground");
     }
 }

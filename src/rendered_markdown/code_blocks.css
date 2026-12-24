@@ -24,7 +24,7 @@
         align-items: center;
         gap: 2px;
         height: calc(var(--scaled-px) * 34);
-        padding-inline: 14px 3px;
+        padding-inline-start: 14px;
         font-size: calc(var(--scaled-px) * 12);
         font-weight: 500;
         color: var(--color-text-faint);
@@ -44,24 +44,23 @@
         }
     }
 
-    /* Without a language there is only the button, at the end of the
-       first line. */
+    /* Without a language there is only the button, at the end of all
+       lines. */
     &:not([data-code-language], .codehilite-with-playground) {
         position: relative;
 
         .code-block-header {
             position: absolute;
-            inset-block-start: calc(var(--scaled-px) * 6);
-            inset-inline-end: 3px;
+            inset-block: 0;
+            inset-inline-end: 0;
             height: auto;
             padding: 0;
-            background-color: var(--color-markdown-pre-background);
+            background: none;
             border: 0;
-            border-radius: var(--border-radius-button);
         }
 
         & pre {
-            padding-inline-end: calc(var(--scaled-px) * 36);
+            padding-inline-end: calc(var(--scaled-px) * 58);
         }
     }
 
@@ -76,13 +75,33 @@
         background-color: var(--color-background-quiet-hover);
     }
 
+    /* Joined to the block, as the button of a field to copy. */
     .copy-code-button {
+        width: calc(var(--scaled-px) * 46);
+        height: 100%;
+        color: var(--color-text-default);
+        background-color: var(--color-background-copy);
+        border-radius: 0;
+
+        &:hover {
+            background-color: var(--color-background-copy-hover);
+        }
+
+        &:active {
+            background-color: var(--color-background-copy-pressed);
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+
         .zulip-icon-check {
             display: none;
         }
 
         &.copy-code-button-copied {
-            color: var(--color-accent-text);
+            color: var(--color-text-copied-quiet);
+            background-color: var(--color-background-copied-quiet);
 
             .zulip-icon-copy {
                 display: none;

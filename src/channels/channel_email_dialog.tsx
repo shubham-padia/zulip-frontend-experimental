@@ -9,8 +9,8 @@ import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "so
 
 import {get_channel_email_address} from "../api/channels.ts";
 import {error_text} from "../api/error_text.ts";
+import {CopyField} from "../controls/copy_field.tsx";
 import {$t} from "../i18n.ts";
-import {SettingsCopyButton} from "../settings/controls/settings_copy_button.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {
     SettingsBanner,
@@ -187,30 +187,23 @@ export function ChannelEmailDialog(props: {
                 <p class="channel-email-heading">
                     {$t({defaultMessage: "Channel email address:"})}
                 </p>
-                <div class="settings-copy-row">
-                    <Show
-                        when={shown_address()}
-                        fallback={
-                            <span class="channel-email-placeholder">
-                                {$t({
-                                    defaultMessage:
-                                        "Generate the email address for the chosen sender.",
-                                })}
-                            </span>
-                        }
-                    >
-                        {(text) => (
-                            <>
-                                <code class="settings-copy-value">{text()}</code>
-                                <SettingsCopyButton
-                                    label={$t({defaultMessage: "Copy email address"})}
-                                    text={text}
-                                    on_error={set_failure}
-                                />
-                            </>
-                        )}
-                    </Show>
-                </div>
+                <Show
+                    when={shown_address()}
+                    fallback={
+                        <p class="channel-email-placeholder">
+                            {$t({
+                                defaultMessage: "Generate the email address for the chosen sender.",
+                            })}
+                        </p>
+                    }
+                >
+                    {(text) => (
+                        <CopyField
+                            text={text()}
+                            label={$t({defaultMessage: "Copy email address"})}
+                        />
+                    )}
+                </Show>
                 <Show when={failure()}>
                     {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
                 </Show>

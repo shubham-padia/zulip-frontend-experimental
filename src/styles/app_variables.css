@@ -355,6 +355,31 @@
         hsl(224deg 50% 28%),
         hsl(222deg 46% 45%)
     );
+    /* The button that ends a field or a block of code to copy. */
+    --color-background-copy: light-dark(
+        hsl(218deg 31% 93%),
+        hsl(221deg 22% 26%)
+    );
+    --color-background-copy-hover: light-dark(
+        hsl(217deg 30% 88%),
+        hsl(221deg 21% 32%)
+    );
+    --color-background-copy-pressed: light-dark(
+        hsl(217deg 28% 82%),
+        hsl(220deg 21% 40%)
+    );
+    --color-background-copied-button: light-dark(
+        hsl(142deg 72% 29%),
+        hsl(144deg 53% 34%)
+    );
+    --color-background-copied-quiet: light-dark(
+        hsl(140deg 50% 93%),
+        hsl(151deg 36% 17%)
+    );
+    --color-text-copied-quiet: light-dark(
+        hsl(145deg 73% 26%),
+        hsl(143deg 61% 65%)
+    );
     --box-shadow-card:
         0 0 0 1px var(--color-line),
         0 1px 2px light-dark(hsl(223deg 40% 12% / 5%), transparent);

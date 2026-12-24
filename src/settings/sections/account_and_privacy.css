@@ -134,6 +134,10 @@
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
+
+    .copy-field + & {
+        margin-block-start: 10px;
+    }
 }
 
 .account-download-zuliprc {
