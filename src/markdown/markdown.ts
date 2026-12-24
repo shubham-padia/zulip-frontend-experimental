@@ -311,10 +311,12 @@ marked.InlineLexer.rules.zulip["strong"] = /^\*\*([\S\s]+?)\*\*(?!\*)/;
 // Make sure <del> syntax matches the backend processor.
 marked.InlineLexer.rules.zulip["del"] = /^(?!<~)~~([^~]+)~~(?!~)/;
 
-// Disable _emphasis_ (keeping *emphasis*). Text inside ** must start
-// and end with a word character to prevent misparsing things like
-// "char **x = (char **)y".
-marked.InlineLexer.rules.zulip["em"] = /^\*(?!\s+)((?:\*\*|[\S\s])+?)(\S)\*(?!\*)/;
+// Disable _emphasis_ (keeping *emphasis*). As the backend's
+// EMPHASIS_RE: the only stars inside are those of whole **strong**
+// parts, which the backend renders first. The second group is the last
+// character or part, as marked joins the two.
+marked.InlineLexer.rules.zulip["em"] =
+    /^\*(?!\s)((?:\*\*[^\n*]+\*\*|[^\n*^])*)(\*\*[^\n*]+\*\*|[^\s*^])\*/;
 
 // The backend has no backslash escapes, so the backslash stays. It
 // only keeps a backtick from starting code.
