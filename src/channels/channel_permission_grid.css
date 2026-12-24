@@ -28,9 +28,16 @@
     }
 }
 
+/* Its words start, and its arrow ends, where the cards do. */
 .channel-person-check-button {
-    width: calc(var(--scaled-px) * 220);
-    max-width: 100%;
+    width: auto;
+    max-width: calc(100% + 18px);
+    margin-inline: -9px;
+
+    /* What was found follows the arrow. */
+    &:not(:last-child) {
+        margin-inline-end: 0;
+    }
 }
 
 .channel-person-check-result {
@@ -288,6 +295,9 @@
         width: auto;
         /* As wide as its current role, where browsers can. */
         field-sizing: content;
+        /* Below a name, its words start where the name does. */
+        max-width: calc(100% + 9px);
+        margin-inline-start: -9px;
     }
 }
 
