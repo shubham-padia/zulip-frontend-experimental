@@ -3,7 +3,8 @@
 
 import type {GroupsState} from "./permissions.ts";
 import {user_has_permission_for_group_setting} from "./permissions.ts";
-import type {AppState, Channel, ChannelInfo, Realm} from "./types.ts";
+import type {Realm} from "./realm.ts";
+import type {AppState, Channel, ChannelInfo} from "./types.ts";
 
 function channel_topics_policy(
     channel: ChannelInfo,

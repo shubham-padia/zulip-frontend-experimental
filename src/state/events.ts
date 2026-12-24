@@ -54,6 +54,7 @@ import {
 import type {MessagePlace} from "./narrow_filter.ts";
 import {narrow_from_key, place_matches_narrow} from "./narrow_filter.ts";
 import {update_presences} from "./presence.ts";
+import {parse_realm_setting} from "./realm.ts";
 import type {AppState, Channel} from "./types.ts";
 import {apply_typing} from "./typing.ts";
 import type {UnreadPlace} from "./unread.ts";
@@ -863,183 +864,18 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     }
 }
 
-// The realm settings that come in either kind of realm event, by
-// their name in the event, without the "realm_" prefix.
-function apply_realm_setting(draft: AppState, property: string, value: unknown): void {
-    const group_setting = group_setting_value_schema.safeParse(value);
-    const language = z.string().safeParse(value);
-    const enabled = z.boolean().safeParse(value);
-    const limit_seconds = z.nullable(z.number()).safeParse(value);
-    const history_policy = z.enum(["all", "moves", "none"]).safeParse(value);
-    const days = z.number().safeParse(value);
-    switch (property) {
-        case "waiting_period_threshold":
-            if (days.success) {
-                draft.realm.realm_waiting_period_threshold = days.data;
-            }
-            break;
-        case "message_edit_history_visibility_policy":
-            if (history_policy.success) {
-                draft.realm.realm_message_edit_history_visibility_policy = history_policy.data;
-            }
-            break;
-        case "allow_message_editing":
-            if (enabled.success) {
-                draft.realm.realm_allow_message_editing = enabled.data;
-            }
-            break;
-        case "message_content_edit_limit_seconds":
-        case "message_content_delete_limit_seconds":
-        case "move_messages_within_stream_limit_seconds":
-        case "move_messages_between_streams_limit_seconds":
-            if (limit_seconds.success) {
-                draft.realm[`realm_${property}`] = limit_seconds.data;
-            }
-            break;
-        case "can_delete_any_message_group":
-        case "can_delete_own_message_group":
-        case "can_move_messages_between_channels_group":
-        case "can_move_messages_between_topics_group":
-        case "can_resolve_topics_group":
-        case "can_create_groups":
-        case "can_invite_users_group":
-        case "create_multiuse_invite_group":
-        case "can_access_all_users_group":
-            if (group_setting.success) {
-                draft.realm[`realm_${property}`] = group_setting.data;
-            }
-            break;
-        case "welcome_message_custom_text":
-            if (language.success) {
-                draft.realm.realm_welcome_message_custom_text = language.data;
-            }
-            break;
-        case "default_code_block_language":
-            if (language.success) {
-                draft.realm.realm_default_code_block_language = language.data;
-            }
-            break;
-        case "can_mention_many_users_group":
-        case "can_add_subscribers_group":
-            if (group_setting.success) {
-                draft.realm[`realm_${property}`] = group_setting.data;
-            }
-            break;
-        case "enable_guest_user_dm_warning":
-            if (enabled.success) {
-                draft.realm.realm_enable_guest_user_dm_warning = enabled.data;
-            }
-            break;
-        case "direct_message_permission_group":
-            if (group_setting.success) {
-                draft.realm.realm_direct_message_permission_group = group_setting.data;
-            }
-            break;
-        case "direct_message_initiator_group":
-            if (group_setting.success) {
-                draft.realm.realm_direct_message_initiator_group = group_setting.data;
-            }
-            break;
-        case "can_create_public_channel_group":
-            if (group_setting.success) {
-                draft.realm.realm_can_create_public_channel_group = group_setting.data;
-            }
-            break;
-        case "can_create_private_channel_group":
-            if (group_setting.success) {
-                draft.realm.realm_can_create_private_channel_group = group_setting.data;
-            }
-            break;
-        case "can_create_web_public_channel_group":
-            if (group_setting.success) {
-                draft.realm.realm_can_create_web_public_channel_group = group_setting.data;
-            }
-            break;
-        case "can_manage_all_groups":
-            if (group_setting.success) {
-                draft.realm.realm_can_manage_all_groups = group_setting.data;
-            }
-            break;
-        case "enable_spectator_access":
-            if (enabled.success) {
-                draft.realm.realm_enable_spectator_access = enabled.data;
-            }
-            break;
-        case "enable_read_receipts":
-            if (enabled.success) {
-                draft.realm.realm_enable_read_receipts = enabled.data;
-            }
-            break;
-        case "name": {
-            const name = z.string().safeParse(value);
-            if (name.success) {
-                draft.realm.realm_name = name.data;
-            }
-            break;
-        }
-        case "enable_guest_user_indicator":
-            if (enabled.success) {
-                draft.realm.realm_enable_guest_user_indicator = enabled.data;
-            }
-            break;
-        case "presence_disabled":
-            if (enabled.success) {
-                draft.realm.realm_presence_disabled = enabled.data;
-            }
-            break;
-        case "topics_policy": {
-            const topics_policy = z
-                .enum(["allow_empty_topic", "disable_empty_topic"])
-                .safeParse(value);
-            if (topics_policy.success) {
-                draft.realm.realm_topics_policy = topics_policy.data;
-            }
-            break;
-        }
-        // Before feature level 453, giphy_rating.
-        case "gif_rating_policy":
-        case "giphy_rating": {
-            const rating = z.number().safeParse(value);
-            if (rating.success) {
-                draft.realm.realm_gif_rating_policy = rating.data;
-            }
-            break;
-        }
-    }
-}
-
 function apply_realm(draft: AppState, event: EventOf<"realm">): void {
-    if (event.op === "update") {
-        apply_realm_setting(draft, event.property, event.value);
-        return;
-    }
-    // The session ends on it; see session.ts.
-    if (event.op === "deactivated") {
-        return;
-    }
-    if (event.property === "default") {
-        for (const [property, value] of Object.entries(event.data)) {
-            apply_realm_setting(draft, property, value);
-        }
-    }
-    const icon_url = z.string().safeParse(event.data["icon_url"]);
-    if (icon_url.success) {
-        draft.realm.realm_icon_url = icon_url.data;
-    }
-    // Converting a demo organization to a permanent one clears its
-    // deletion date.
-    if ("demo_organization_scheduled_deletion_date" in event.data) {
-        const deletion_date = z
-            .nullable(z.number())
-            .safeParse(event.data["demo_organization_scheduled_deletion_date"]);
-        if (deletion_date.success) {
-            draft.realm.demo_organization_scheduled_deletion_date = deletion_date.data ?? undefined;
-        }
-    }
-    // From feature level 306.
-    const max_file_upload_size_mib = z.number().safeParse(event.data["max_file_upload_size_mib"]);
-    if (max_file_upload_size_mib.success) {
-        draft.realm.max_file_upload_size_mib = max_file_upload_size_mib.data;
+    switch (event.op) {
+        case "update":
+            Object.assign(draft.realm, parse_realm_setting(event.property, event.value));
+            return;
+        case "update_dict":
+            for (const [property, value] of Object.entries(event.data)) {
+                Object.assign(draft.realm, parse_realm_setting(property, value));
+            }
+            return;
+        case "deactivated":
+        // The session ends on it; see session.ts.
     }
 }
 

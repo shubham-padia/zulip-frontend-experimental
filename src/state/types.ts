@@ -7,7 +7,6 @@ import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
 import type {Invitation} from "../api/invites.ts";
 import type {DetachedUpload, MessageHistoryEntry, MessageLocation} from "../api/messages.ts";
 import type {NavigationView} from "../api/navigation_views.ts";
-import type {RegisterResponse} from "../api/register.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {PageParams} from "../api/server_page.ts";
 import type {TypingRecipient} from "../api/typing.ts";
@@ -17,6 +16,7 @@ import type {UserStatusUpdate} from "../api/users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
 
+import type {Realm} from "./realm.ts";
 import type {UserSettings} from "./user_settings.ts";
 
 export type User = {
@@ -364,136 +364,6 @@ export type NarrowMessages = {
 export type SearchMatch = {
     match_content: string;
     match_subject: string;
-};
-
-export type Realm = {
-    realm_name: string;
-    realm_icon_url: string;
-    // The organization's URL, such as "https://chat.zulip.org".
-    realm_url: string;
-    // The URL patterns of the external account sites, by subtype,
-    // such as "https://github.com/%(username)s" for "github". An
-    // empty pattern links nowhere.
-    realm_default_external_accounts: Record<string, string>;
-    zulip_feature_level: number;
-    // Limits in Unicode code points.
-    max_message_length: number;
-    max_topic_length: number;
-    // The largest file the user may upload, in MiB; 0 when uploads
-    // are off.
-    max_file_upload_size_mib: number;
-    // How often to repeat a "start" typing notification, and how
-    // long after the last keystroke to send "stop".
-    server_typing_started_wait_period_milliseconds: number;
-    server_typing_stopped_wait_period_milliseconds: number;
-    // How long another user shows as typing after their last "start"
-    // notification, unless a "stop" comes first.
-    server_typing_started_expiry_period_milliseconds: number;
-    // Whether channel messages may go to the empty "general chat"
-    // topic. Servers before feature level 392 send the deprecated
-    // realm_mandatory_topics boolean instead, where true means
-    // "disable_empty_topic".
-    realm_topics_policy: "allow_empty_topic" | "disable_empty_topic";
-    // How to show the empty topic, such as "general chat". Topics
-    // in the state are "" for it.
-    realm_empty_topic_display_name: string;
-    // What each group setting of the organization, of a channel and of
-    // a group may be set to, by the setting's name.
-    server_supported_permission_settings: RegisterResponse["server_supported_permission_settings"];
-    // Whether to mark guests with "(guest)" after their names.
-    realm_enable_guest_user_indicator: boolean;
-    // How many days after joining members become full members; with
-    // 0, the two are the same.
-    realm_waiting_period_threshold: number;
-    // Whether to warn the user when they compose a direct message to
-    // a guest.
-    realm_enable_guest_user_dm_warning: boolean;
-    // Whether the organization turned off presence, and with it the
-    // user list.
-    realm_presence_disabled: boolean;
-    // When a demo organization will be deleted, in seconds since the
-    // epoch; undefined for other organizations.
-    demo_organization_scheduled_deletion_date: number | undefined;
-    // Whether the server is old enough that the web app nags the user
-    // to upgrade it.
-    server_needs_upgrade: boolean;
-    // How often to report the user's presence and fetch others'.
-    server_presence_ping_interval_seconds: number;
-    // How long since a user's last report they show as offline.
-    server_presence_offline_threshold_seconds: number;
-    // A JSON file with the names of the Unicode emoji the server
-    // knows; see emoji_data.ts.
-    server_emoji_data_url: string;
-    // The language of a code block that names none, or "" for none.
-    realm_default_code_block_language: string;
-    // Who may use wildcard mentions in large channels and topics.
-    realm_can_mention_many_users_group: GroupSettingValue;
-    // Who may subscribe other users to the channels they can access,
-    // in addition to whom each channel's settings allow.
-    realm_can_add_subscribers_group: GroupSettingValue;
-    // Who may send direct messages, and who may start a direct
-    // message conversation; see dm_permission.ts.
-    realm_direct_message_permission_group: GroupSettingValue;
-    realm_direct_message_initiator_group: GroupSettingValue;
-    // Who may create channels of each kind. Web-public channels also
-    // need server_web_public_streams_enabled and
-    // realm_enable_spectator_access.
-    realm_can_create_public_channel_group: GroupSettingValue;
-    realm_can_create_private_channel_group: GroupSettingValue;
-    realm_can_create_web_public_channel_group: GroupSettingValue;
-    // Who may invite new users by email, and who may create
-    // reusable invitation links.
-    realm_can_invite_users_group: GroupSettingValue;
-    realm_create_multiuse_invite_group: GroupSettingValue;
-    // Who may manage every user group.
-    realm_can_manage_all_groups: GroupSettingValue;
-    realm_enable_spectator_access: boolean;
-    server_web_public_streams_enabled: boolean;
-    // Limits in Unicode code points.
-    max_stream_name_length: number;
-    max_stream_description_length: number;
-    // The words the server's full-text search leaves out.
-    stop_words: string[];
-    // The longest reminder note; undefined before feature level 415,
-    // which added notes.
-    max_reminder_note_length: number | undefined;
-    // Who may edit, move and delete messages, and for how long after
-    // sending, in seconds; null means no limit. See
-    // message_permissions.ts.
-    realm_allow_message_editing: boolean;
-    realm_message_content_edit_limit_seconds: number | null;
-    realm_message_content_delete_limit_seconds: number | null;
-    realm_move_messages_within_stream_limit_seconds: number | null;
-    realm_move_messages_between_streams_limit_seconds: number | null;
-    realm_can_delete_any_message_group: GroupSettingValue;
-    realm_can_delete_own_message_group: GroupSettingValue;
-    realm_can_move_messages_between_channels_group: GroupSettingValue;
-    realm_can_move_messages_between_topics_group: GroupSettingValue;
-    // Who may resolve topics.
-    realm_can_resolve_topics_group: GroupSettingValue;
-    // Which edit history users may see: all of it, only moves, or
-    // none.
-    realm_message_edit_history_visibility_policy: MessageEditHistoryVisibilityPolicy;
-    // Whether users may see who has read a message.
-    realm_enable_read_receipts: boolean;
-    // Who may create user groups.
-    realm_can_create_groups: GroupSettingValue;
-    // Who may see every user; guests may not, unless it is
-    // role:everyone.
-    realm_can_access_all_users_group: GroupSettingValue;
-    // The Welcome Bot's message to new users, or "" for its default.
-    realm_welcome_message_custom_text: string;
-    // The channels new users join by default.
-    realm_default_streams: number[];
-    // The GIF provider the server has an API key for, in the web
-    // app's order of preference: Tenor, KLIPY, then GIPHY. The
-    // provider changes only with a server restart.
-    gif_provider: GifProvider | undefined;
-    // The highest rating of GIFs the organization allows, as an id of
-    // gif_rating_policy_options, whose keys are the ratings, such as
-    // "pg-13", and "disabled".
-    realm_gif_rating_policy: number;
-    gif_rating_policy_options: Record<string, number>;
 };
 
 export type MessageEditHistoryVisibilityPolicy = "all" | "moves" | "none";
