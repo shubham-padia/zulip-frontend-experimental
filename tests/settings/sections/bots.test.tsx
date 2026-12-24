@@ -180,7 +180,7 @@ describe("OrganizationBotsSection", () => {
         ).not.toBeNull();
     });
 
-    it("edits a bot's owner in the profile's Manage bot tab", async () => {
+    it("edits a bot's owner in the profile's form", async () => {
         const fetch_mock = stub_fetch_routes({
             "/json/bots/31": () => success_response({}),
         });
@@ -200,7 +200,7 @@ describe("OrganizationBotsSection", () => {
         // The profile opens over the settings, which keep their hash.
         expect(window.location.hash).toBe("#organization/bots");
         const dialog = document.querySelector("dialog.user-profile")!;
-        expect(dialog.querySelector(".line-tab[aria-selected='true']")!.textContent).toBe(
+        expect(dialog.querySelector(":scope .user-profile-manage-section h3")!.textContent).toBe(
             "Manage bot",
         );
         const owner = dialog.querySelector<HTMLButtonElement>(".settings-dropdown-button")!;

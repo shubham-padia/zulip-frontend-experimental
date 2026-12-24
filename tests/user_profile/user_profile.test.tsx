@@ -1,5 +1,5 @@
 import {flush} from "solid-js";
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
@@ -19,6 +19,15 @@ import {choose_dropdown_option} from "../fixtures/settings_dropdown.ts";
 import {stub_dialogs} from "../fixtures/settings_section.ts";
 
 let rendered: RenderedApp | undefined;
+
+// jsdom does not lay out, so it has no scrollIntoView.
+const scrolled_into_view: string[] = [];
+beforeEach(() => {
+    scrolled_into_view.length = 0;
+    Element.prototype.scrollIntoView = function scroll_into_view(this: Element) {
+        scrolled_into_view.push(this.className);
+    };
+});
 
 afterEach(async () => {
     vi.unstubAllGlobals();
@@ -158,12 +167,16 @@ function dialog(): HTMLDialogElement | null {
     return document.querySelector<HTMLDialogElement>("dialog.user-profile");
 }
 
-function text_of(selector: string): string | undefined {
-    return dialog()?.querySelector(selector)?.textContent ?? undefined;
+function part(name: "channels" | "groups"): HTMLElement {
+    return document.querySelector<HTMLElement>(`dialog.user-profile .user-profile-${name}`)!;
 }
 
-function click(selector: string): void {
-    const element = dialog()?.querySelector<HTMLElement>(selector);
+function text_of(selector: string, root: HTMLElement | null = dialog()): string | undefined {
+    return root?.querySelector(selector)?.textContent ?? undefined;
+}
+
+function click(selector: string, root: HTMLElement | null = dialog()): void {
+    const element = root?.querySelector<HTMLElement>(selector);
     if (element === null || element === undefined) {
         throw new Error(`No ${selector}`);
     }
@@ -171,13 +184,11 @@ function click(selector: string): void {
     flush();
 }
 
-function tab(name: string): void {
-    click(`.line-tab[data-tab='${name}']`);
-}
-
-function tab_labels(): string[] {
-    return [...(dialog()?.querySelectorAll(".line-tab") ?? [])].map(
-        (element) => element.textContent,
+function action(label: string): HTMLButtonElement | null {
+    return (
+        dialog()?.querySelector<HTMLButtonElement>(
+            `:scope .user-profile-action[aria-label='${CSS.escape(label)}']`,
+        ) ?? null
     );
 }
 
@@ -188,7 +199,6 @@ describe("UserProfileOverlay", () => {
         expect(text_of(".user-profile-name")).toBe("King Hamlet");
         expect(text_of(".user-profile-role-badge")).toBe("Moderator");
         expect(text_of(".user-profile-last-seen")).toBe("Not active in the last year");
-        expect(tab_labels()).toEqual(["Profile", "Channels", "User groups"]);
         click(".user-profile-close");
         await next_task();
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
@@ -198,8 +208,7 @@ describe("UserProfileOverlay", () => {
 
     it("leads the current user from their own profile to their settings", async () => {
         await render_profile("#user/11");
-        expect(tab_labels()).toEqual(["Profile", "Channels", "User groups"]);
-        click('[aria-label="Edit profile"]');
+        click('.user-profile-buttons a[href="#settings/profile"]');
         await next_task();
         flush();
         expect(window.location.hash).toBe("#settings/profile");
@@ -210,11 +219,12 @@ describe("UserProfileOverlay", () => {
         await render_profile("#user/8");
         expect(text_of(".user-profile-email dd")).toBe("hamlet@zulip.com");
         expect(text_of(".user-profile-user-id dd")).toBe("8");
-        expect(text_of(".user-profile-role dd")).toBe("Moderator");
         expect(text_of(".user-profile-date-joined dd")).toBe("Jan 31, 2026");
         expect(text_of(".user-profile-local-time dt")).toBe("Local time");
         const fields = [...(dialog()?.querySelectorAll(".user-profile-custom-field") ?? [])];
         expect(fields.map((field) => field.querySelector("dt")?.textContent)).toEqual([
+            // The left has what the user card shows, and long texts
+            // come before the other details.
             "Phone",
             "Biography",
             "Website",
@@ -258,7 +268,7 @@ describe("UserProfileOverlay", () => {
         flush();
         expect(text_of(".user-card-name")).toBe("Iago");
         // Iago owns the bot, so may manage it.
-        expect(tab_labels()).toContain("Manage bot");
+        expect(action("Manage bot")).not.toBeNull();
     });
 
     it("tells when there is no such user", async () => {
@@ -273,48 +283,91 @@ describe("UserProfileOverlay", () => {
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
     });
 
-    it("moves between tabs with the arrow keys", async () => {
-        await render_profile("#user/8");
-        const tabs = dialog()!.querySelector(".line-tabs")!;
-        tabs.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowRight", bubbles: true}));
-        flush();
-        expect(dialog()?.querySelector(".user-profile-panel")?.getAttribute("data-tab")).toBe(
-            "channels",
-        );
-        tabs.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", bubbles: true}));
-        flush();
-        tabs.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", bubbles: true}));
-        flush();
-        expect(dialog()?.querySelector(".user-profile-panel")?.getAttribute("data-tab")).toBe(
-            "groups",
-        );
-    });
-
-    it("opens at a tab from show_user_profile", async () => {
-        const app = await render_profile("#feed");
+    it("opens the form to manage from show_user_profile", async () => {
+        const app = await render_profile("#feed", {state: profile_state({admin: true})});
         app.update(() => {
-            show_user_profile(8, "groups");
+            show_user_profile(8, "manage");
         });
         await next_task();
         flush();
         expect(window.location.hash).toBe("#user/8");
-        expect(dialog()?.querySelector(".user-profile-panel")?.getAttribute("data-tab")).toBe(
-            "groups",
+        expect(text_of(".user-profile-manage-section h3")).toBe("Manage user");
+        click(".user-profile-action[aria-pressed]");
+        expect(dialog()?.querySelector(".user-profile-manage-section")).toBeNull();
+        expect(text_of(".user-profile-user-id dd")).toBe("8");
+        expect(document.activeElement).toBe(action("Manage user"));
+    });
+
+    it("shows the first of many details until asked for all", async () => {
+        const state = profile_state();
+        state.custom_profile_fields = Array.from({length: 9}, (_, index) =>
+            make_custom_profile_field({
+                id: index + 1,
+                type: 1,
+                order: index,
+                name: `Field ${index}`,
+            }),
         );
+        state.users[8]!.profile_data = Object.fromEntries(
+            state.custom_profile_fields.map((field) => [
+                field.id,
+                {value: "x", rendered_value: "<p>x</p>"},
+            ]),
+        );
+        await render_profile("#user/8", {state});
+        expect(dialog()?.querySelectorAll(".user-profile-custom-field")).toHaveLength(5);
+        expect(text_of(".user-profile-user-id")).toBeUndefined();
+        click(".user-profile-show-all");
+        expect(dialog()?.querySelectorAll(".user-profile-custom-field")).toHaveLength(9);
+        expect(text_of(".user-profile-user-id dd")).toBe("8");
     });
 });
 
-describe("Channels tab", () => {
+describe("Profile buttons", () => {
+    it("asks before muting the user, and unmutes without asking", async () => {
+        const app = await render_profile("#user/8");
+        action("Mute this user")!.click();
+        flush();
+        expect(app.actions.calls).not.toContainEqual(["set_user_muted", 8, true]);
+        click(".popover-confirm-buttons .action-button:last-child");
+        await next_task();
+        expect(app.actions.calls).toContainEqual(["set_user_muted", 8, true]);
+        app.update((draft) => {
+            draft.muted_users[8] = 1;
+        });
+        action("Unmute this user")!.click();
+        await next_task();
+        expect(app.actions.calls).toContainEqual(["set_user_muted", 8, false]);
+    });
+
+    it("leads to the messages that the user sent", async () => {
+        await render_profile("#user/8");
+        const links = [
+            ...dialog()!.querySelectorAll<HTMLAnchorElement>(":scope .user-profile-buttons a"),
+        ];
+        expect(links.map((link) => link.getAttribute("href"))).toEqual([
+            "#narrow/sender/8-King-Hamlet",
+        ]);
+    });
+
+    it("offers no message to a deactivated user, but their old ones", async () => {
+        const state = profile_state();
+        state.users[8]!.is_active = false;
+        await render_profile("#user/8", {state});
+        expect(text_of(".user-profile-buttons")).toBe("View direct messagesView messages sent");
+    });
+});
+
+describe("Channels", () => {
     it("fetches another user's channels and keeps them live", async () => {
         const app = await render_profile("#user/8");
-        tab("channels");
         expect(app.actions.calls).toContainEqual(["load_user_subscriptions", 8]);
-        expect(text_of(".loading-indicator")).toBe("Loading…");
+        expect(text_of(".loading-indicator", part("channels"))).toBe("Loading…");
         app.update((draft) => {
             draft.user_subscriptions[8] = {status: "loaded", subscribed: {9: true, 20: true}};
         });
         const names = (): string[] =>
-            [...(dialog()?.querySelectorAll(".user-profile-row-name") ?? [])].map(
+            [...(part("channels").querySelectorAll(".user-profile-row-name") ?? [])].map(
                 (element) => element.textContent,
             );
         expect(names()).toEqual(["Denmark", "Scotland"]);
@@ -323,17 +376,43 @@ describe("Channels tab", () => {
         });
         expect(names()).toEqual(["Denmark"]);
         // A member may not unsubscribe others, nor subscribe them.
-        expect(dialog()?.querySelector(".user-profile-row-remove")).toBeNull();
-        expect(dialog()?.querySelector(".user-profile-add")).toBeNull();
-        const filter = dialog()!.querySelector<HTMLInputElement>(".filter-field-input")!;
-        filter.value = "zzz";
-        filter.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        expect(text_of(".user-profile-list-empty")).toBe("No matching channels.");
+        expect(part("channels").querySelector(".user-profile-row-remove")).toBeNull();
+        expect(part("channels").querySelector(".user-profile-add")).toBeNull();
+        expect(part("channels").querySelector(".filter-field-input")).toBeNull();
         app.update((draft) => {
             draft.user_subscriptions[8]!.status = "failed";
         });
-        expect(text_of(".user-profile-list-empty")).toBe("Failed to load subscribed channels.");
+        expect(text_of(".user-profile-list-empty", part("channels"))).toBe(
+            "Failed to load subscribed channels.",
+        );
+    });
+
+    it("filters a long list, and shows its first channels", async () => {
+        const state = make_app_state();
+        const subscribed: Record<number, true> = {};
+        for (let id = 101; id <= 120; id += 1) {
+            state.channels[id] = make_channel({stream_id: id, name: `channel ${id}`});
+            subscribed[id] = true;
+        }
+        state.user_subscriptions[8] = {status: "loaded", subscribed};
+        await render_profile("#user/8", {state});
+        const row_count = (): number =>
+            part("channels").querySelectorAll(".user-profile-row").length;
+        expect(text_of(".user-profile-count", part("channels"))).toBe("20");
+        expect(row_count()).toBe(12);
+        const filter = part("channels").querySelector<HTMLInputElement>(".filter-field-input")!;
+        const type = (text: string): void => {
+            filter.value = text;
+            filter.dispatchEvent(new Event("input", {bubbles: true}));
+            flush();
+        };
+        type("120");
+        expect(row_count()).toBe(1);
+        type("zzz");
+        expect(text_of(".user-profile-list-empty", part("channels"))).toBe("No matching channels.");
+        type("");
+        click(".user-profile-show-all", part("channels"));
+        expect(row_count()).toBe(20);
     });
 
     it("lists archived channels", async () => {
@@ -345,8 +424,7 @@ describe("Channels tab", () => {
         });
         state.user_subscriptions[8] = {status: "loaded", subscribed: {9: true, 21: true}};
         await render_profile("#user/8", {state});
-        tab("channels");
-        const names = [...(dialog()?.querySelectorAll(".user-profile-row-name") ?? [])];
+        const names = [...(part("channels").querySelectorAll(".user-profile-row-name") ?? [])];
         expect(names.map((name) => name.textContent)).toEqual(["archive", "Denmark"]);
     });
 
@@ -360,8 +438,7 @@ describe("Channels tab", () => {
         };
         state.user_subscriptions[8] = {status: "loaded", subscribed: {9: true}};
         await render_profile("#user/8", {state});
-        tab("channels");
-        expect(dialog()?.querySelector(".user-profile-row-remove")).not.toBeNull();
+        expect(part("channels").querySelector(".user-profile-row-remove")).not.toBeNull();
     });
 
     it("lets administrators add others to a private channel they are in", async () => {
@@ -369,8 +446,9 @@ describe("Channels tab", () => {
         state.channels[9]!.invite_only = true;
         state.user_subscriptions[8] = {status: "loaded", subscribed: {}};
         await render_profile("#user/8", {state});
-        tab("channels");
-        const select = dialog()!.querySelector<HTMLSelectElement>(".user-profile-add-select")!;
+        const select = part("channels").querySelector<HTMLSelectElement>(
+            ".user-profile-add-select",
+        )!;
         expect([...select.options].map((option) => option.textContent)).toContain("Denmark");
     });
 
@@ -378,11 +456,12 @@ describe("Channels tab", () => {
         const state = profile_state({admin: true});
         state.user_subscriptions[8] = {status: "loaded", subscribed: {9: true}};
         const app = await render_profile("#user/8", {state});
-        tab("channels");
-        click(".user-profile-row-remove");
+        click(".user-profile-row-remove", part("channels"));
         await next_task();
         expect(app.actions.calls).toContainEqual(["unsubscribe_user", 9, 8]);
-        const select = dialog()!.querySelector<HTMLSelectElement>(".user-profile-add-select")!;
+        const select = part("channels").querySelector<HTMLSelectElement>(
+            ".user-profile-add-select",
+        )!;
         expect([...select.options].map((option) => option.textContent)).toEqual([
             // Administrators get no access to private channels.
             "Select a channel",
@@ -392,11 +471,11 @@ describe("Channels tab", () => {
         select.value = "20";
         select.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
-        click(".user-profile-add .action-button-primary");
+        click(".user-profile-add .action-button-primary", part("channels"));
         await next_task();
         flush();
         expect(app.actions.calls).toContainEqual(["subscribe_user", 20, 8]);
-        expect(text_of(".user-profile-notice")).toBe("Subscribed successfully!");
+        expect(text_of(".user-profile-notice", part("channels"))).toBe("Subscribed successfully!");
     });
 
     it("shows the current user's own channels, and errors", async () => {
@@ -408,13 +487,12 @@ describe("Channels tab", () => {
                 },
             },
         });
-        tab("channels");
         expect(app.actions.calls).not.toContainEqual(["load_user_subscriptions", 11]);
-        expect(dialog()?.querySelectorAll(".user-profile-row")).toHaveLength(2);
-        click(".user-profile-row-remove");
+        expect(part("channels").querySelectorAll(".user-profile-row")).toHaveLength(2);
+        click(".user-profile-row-remove", part("channels"));
         await next_task();
         flush();
-        expect(text_of(".user-profile-notice-error")).toBe("Not allowed");
+        expect(text_of(".user-profile-notice-error", part("channels"))).toBe("Not allowed");
     });
 });
 
@@ -430,13 +508,12 @@ describe("unsubscribing from a private channel", () => {
         const state = profile_state();
         state.channels = {9: {...state.channels[9]!, invite_only: true}};
         const app = await render_profile("#user/11", {state});
-        tab("channels");
         expect(
             dialog()
                 ?.querySelector(".user-profile-row-remove-wrapper")
                 ?.getAttribute("data-tooltip"),
         ).toBe("Use channel settings to unsubscribe from private channels.");
-        click(".user-profile-row-remove");
+        click(".user-profile-row-remove", part("channels"));
         await next_task();
         flush();
         expect(window.location.hash).toBe("#channels/9/Denmark/general");
@@ -449,22 +526,20 @@ describe("unsubscribing from a private channel", () => {
         state.channels[9] = {...state.channels[9]!, invite_only: true, subscriber_count: 1};
         state.user_subscriptions[8] = {status: "loaded", subscribed: {9: true}};
         await render_profile("#user/8", {state});
-        tab("channels");
-        click(".user-profile-row-remove");
+        click(".user-profile-row-remove", part("channels"));
         await next_task();
         expect(window.location.hash).toBe("#channels/9/Denmark/general");
     });
 });
 
-describe("User groups tab", () => {
+describe("User groups", () => {
     it("names system groups that a group membership comes from", async () => {
         const state = profile_state({admin: true});
         state.realm.realm_can_manage_all_groups = 11;
         state.user_groups[31]!.direct_subgroup_ids = [14];
         await render_profile("#user/8", {state});
-        tab("groups");
         expect(
-            dialog()!
+            part("groups")
                 .querySelectorAll(".user-profile-row")[1]!
                 .querySelector(".user-profile-row-remove-wrapper")
                 ?.getAttribute("data-tooltip"),
@@ -475,8 +550,7 @@ describe("User groups tab", () => {
         const state = profile_state({admin: true});
         state.realm.realm_can_manage_all_groups = 11;
         const app = await render_profile("#user/8", {state});
-        tab("groups");
-        const rows = [...dialog()!.querySelectorAll(".user-profile-row")];
+        const rows = [...part("groups").querySelectorAll(".user-profile-row")];
         expect(rows.map((row) => row.textContent)).toEqual(["hamletcharacters", "leadership"]);
         const indirect = rows[1]!.querySelector<HTMLButtonElement>(".user-profile-row-remove")!;
         expect(indirect.disabled).toBe(true);
@@ -490,7 +564,7 @@ describe("User groups tab", () => {
         rows[0]!.querySelector<HTMLButtonElement>(".user-profile-row-remove")!.click();
         await next_task();
         expect(app.actions.calls).toContainEqual(["set_user_group_member", 30, 8, false]);
-        const select = dialog()!.querySelector<HTMLSelectElement>(".user-profile-add-select")!;
+        const select = part("groups").querySelector<HTMLSelectElement>(".user-profile-add-select")!;
         expect([...select.options].map((option) => option.textContent)).toEqual([
             "Select a group",
             "leadership",
@@ -499,7 +573,7 @@ describe("User groups tab", () => {
         select.value = "32";
         select.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
-        click(".user-profile-add .action-button-primary");
+        click(".user-profile-add .action-button-primary", part("groups"));
         await next_task();
         flush();
         expect(app.actions.calls).toContainEqual(["set_user_group_member", 32, 8, true]);
@@ -518,14 +592,15 @@ describe("User groups tab", () => {
 
     it("lets members add others only where the group allows", async () => {
         await render_profile("#user/8");
-        tab("groups");
-        expect(dialog()?.querySelector(".user-profile-row-remove")).toBeNull();
-        const select = dialog()!.querySelector<HTMLSelectElement>(".user-profile-add-select")!;
+        expect(part("groups").querySelector(".user-profile-row-remove")).toBeNull();
+        const select = part("groups").querySelector<HTMLSelectElement>(".user-profile-add-select")!;
         expect([...select.options].map((option) => option.textContent)).toEqual([
             "Select a group",
             "support",
         ]);
-        expect(text_of(".user-profile-add-heading")).toBe("Add King Hamlet to groups");
+        expect(text_of(".user-profile-add-button", part("groups"))).toBe(
+            "Add King Hamlet to groups",
+        );
     });
 });
 
@@ -540,17 +615,15 @@ async function confirm(): Promise<void> {
     flush();
 }
 
-describe("Manage tab", () => {
+describe("Managing a user", () => {
     it("is only for administrators and bot owners", async () => {
         await render_profile("#user/8");
-        expect(tab_labels()).not.toContain("Manage user");
-        expect(dialog()?.querySelector("[data-tooltip='Manage user']")).toBeNull();
+        expect(action("Manage user")).toBeNull();
     });
 
     it("saves the name and role, and deactivates", async () => {
         const app = await render_profile("#user/8", {state: profile_state({admin: true})});
-        expect(tab_labels()).toContain("Manage user");
-        click(".user-profile-header-actions button[data-tooltip='Manage user']");
+        click(".user-profile-action[aria-label='Manage user']");
         const save = (): HTMLButtonElement =>
             dialog()!.querySelector<HTMLButtonElement>("button[type='submit']")!;
         expect(save().disabled).toBe(true);
@@ -589,7 +662,7 @@ describe("Manage tab", () => {
             "/json/users/8/reactivate": () => success_response({}),
         });
         const app = await render_profile("#user/8", {state: profile_state({admin: true})});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         click(".user-profile-deactivate");
         expect(confirmation()!.textContent).toContain("Deactivate King Hamlet?");
         await confirm();
@@ -625,7 +698,7 @@ describe("Manage tab", () => {
             make_custom_profile_field({id: 4, type: 6, order: 3, name: "Mentor"}),
         ];
         const app = await render_profile("#user/8", {state});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         const field = (name: string): HTMLElement =>
             [...dialog()!.querySelectorAll<HTMLElement>(".profile-field-input")].find(
                 (element) => element.querySelector("label")?.textContent === name,
@@ -658,7 +731,7 @@ describe("Manage tab", () => {
         const state = profile_state({admin: true});
         state.users[8]!.role = 100;
         await render_profile("#user/8", {state});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         expect(dialog()!.querySelector<HTMLSelectElement>(".settings-select")!.disabled).toBe(true);
         expect(dialog()?.querySelector(".user-profile-deactivate")).toBeNull();
     });
@@ -667,8 +740,8 @@ describe("Manage tab", () => {
         const state = profile_state({admin: true});
         state.users[11]!.role = 100;
         await render_profile("#user/11", {state});
-        expect(tab_labels()).toContain("Edit profile");
-        tab("manage");
+        expect(action("Edit profile")).not.toBeNull();
+        click(".user-profile-action[aria-label='Edit profile']");
         expect(dialog()!.querySelector<HTMLSelectElement>(".settings-select")!.disabled).toBe(true);
         expect(text_of(".user-profile-manage-hint")).toBe(
             "Because you are the only organization owner, you cannot change your role.",
@@ -677,7 +750,7 @@ describe("Manage tab", () => {
         expect(dialog()?.querySelector(".user-profile-deactivate")).toBeNull();
     });
 
-    it("shows a failed save", async () => {
+    it("shows a failed save, and brings it into view", async () => {
         await render_profile("#user/8", {
             state: profile_state({admin: true}),
             actions: {
@@ -691,7 +764,7 @@ describe("Manage tab", () => {
                 },
             },
         });
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         const name = dialog()!.querySelector<HTMLInputElement>(
             ":scope .user-profile-manage input",
         )!;
@@ -702,10 +775,11 @@ describe("Manage tab", () => {
         await next_task();
         flush();
         expect(text_of(".user-profile-notice-error")).toBe("Failed: Name too long");
+        expect(scrolled_into_view).toEqual(["user-profile-notice user-profile-notice-error"]);
     });
 });
 
-describe("Manage bot tab", () => {
+describe("Managing a bot", () => {
     // Iago (11) owns the Welcome Bot (30) and the outgoing webhook (31).
     function bot_state(admin: boolean): AppState {
         const state = profile_state({admin});
@@ -761,7 +835,7 @@ describe("Manage bot tab", () => {
         stub_popover_api();
         const fetch_mock = stub_fetch_routes({"/json/bots/30": () => success_response({})});
         await render_profile("#user/30", {state: bot_state(true)});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         expect(save().disabled).toBe(true);
         expect(input_by_label("Bot email (a-z, 0-9, and dashes only)").value).toBe("welcome");
         expect(input_by_label("Bot type").value).toBe("Generic bot");
@@ -791,7 +865,7 @@ describe("Manage bot tab", () => {
             "/json/users/31/reactivate": () => success_response({}),
         });
         const app = await render_profile("#user/31", {state: bot_state(true)});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         click(".user-profile-deactivate");
         expect(confirmation()!.textContent).toContain(
             "A deactivated bot cannot send messages, access data, or take any other action.",
@@ -816,7 +890,7 @@ describe("Manage bot tab", () => {
     it("rejects an invalid email", async () => {
         const fetch_mock = stub_fetch_routes({});
         await render_profile("#user/30", {state: bot_state(true)});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         type_into(input_by_label("Bot email (a-z, 0-9, and dashes only)"), "a b");
         save().click();
         await next_task();
@@ -830,7 +904,7 @@ describe("Manage bot tab", () => {
     it("saves an outgoing webhook's service and avatar", async () => {
         const fetch_mock = stub_fetch_routes({"/json/bots/31": () => success_response({})});
         await render_profile("#user/31", {state: bot_state(false)});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         // Only administrators change the owner.
         expect(
             dialog()!.querySelector<HTMLButtonElement>(".settings-dropdown-button")!.disabled,
@@ -882,7 +956,7 @@ describe("Manage bot tab", () => {
             ],
         };
         await render_profile("#user/32", {state});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         const key = input_by_label("key");
         expect(key.value).toBe("abc");
         type_into(key, "xyz");
@@ -897,7 +971,7 @@ describe("Manage bot tab", () => {
             "/json/bots/30/api_key": () => success_response({api_key: "secret"}),
         });
         await render_profile("#user/30", {state: bot_state(false)});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         click("button[aria-label='Download zuliprc']");
         expect(dialog()!.querySelector("button[aria-label='Copy zuliprc']")).not.toBeNull();
         const api_key = [...dialog()!.querySelectorAll("button")].find(
@@ -919,7 +993,7 @@ describe("Manage bot tab", () => {
             "/json/bots/31/api_key": () => success_response({api_key: "hook-key"}),
         });
         await render_profile("#user/31", {state});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         [...dialog()!.querySelectorAll("button")]
             .find((button) => button.textContent === "Generate URL for an integration")!
             .click();
@@ -932,7 +1006,7 @@ describe("Manage bot tab", () => {
         const state = bot_state(true);
         state.users[30] = {...state.users[30]!, bot_owner_id: 8};
         await render_profile("#user/30", {state});
-        tab("manage");
+        click(".user-profile-action[aria-label^='Manage']");
         expect(dialog()!.querySelector("button[aria-label='Download zuliprc']")).toBeNull();
     });
 });

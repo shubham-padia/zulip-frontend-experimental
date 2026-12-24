@@ -284,14 +284,14 @@ describe("PersonalBotsSection", () => {
         );
     });
 
-    it("opens the Manage bot tab of the bot's profile", () => {
+    it("opens the form to manage the bot in its profile", () => {
         const {container} = render_section();
         manage(container, "Alpha hook");
         expect(window.location.hash).toBe("#settings/bots");
         expect(profile().querySelector(".user-profile-name")?.textContent ?? "").toContain(
             "Alpha hook",
         );
-        expect(profile().querySelector(".line-tab[aria-selected='true']")!.textContent).toBe(
+        expect(profile().querySelector(":scope .user-profile-manage-section h3")!.textContent).toBe(
             "Manage bot",
         );
     });
