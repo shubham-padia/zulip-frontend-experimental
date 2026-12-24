@@ -271,7 +271,10 @@
 
         .zulip-icon-chevron-right {
             color: var(--color-text-muted);
-            transform: scaleX(var(--inline-direction));
+
+            &:dir(rtl) {
+                transform: scaleX(-1);
+            }
         }
     }
 
