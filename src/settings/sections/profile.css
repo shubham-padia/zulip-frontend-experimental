@@ -28,7 +28,7 @@
     display: block;
 }
 
-.profile-custom-field .settings-textarea {
+.profile-custom-field .text-area {
     height: calc(var(--scaled-px) * 90);
     min-height: 3.5em;
 }

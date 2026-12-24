@@ -9,6 +9,7 @@ import {createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {UserError} from "../../api/error_text.ts";
+import {TextArea} from "../../controls/text_area.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
@@ -19,7 +20,6 @@ import {channels_by_name, set_channel_folder} from "../api/channels.ts";
 import {DialogTextField} from "../controls/dialog_text_field.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SaveStatusIndicator, error_message} from "../save_status.tsx";
-import {SettingsTextarea} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 
 import {FolderChannels, create_channel_moves} from "./folder_channels.tsx";
@@ -62,7 +62,7 @@ export function FolderFields(props: {
             <label class="org-list-dialog-label" for={`${id}-description`}>
                 {$t({defaultMessage: "Description"})}
             </label>
-            <SettingsTextarea
+            <TextArea
                 id={`${id}-description`}
                 class="org-list-dialog-input"
                 value={props.description}

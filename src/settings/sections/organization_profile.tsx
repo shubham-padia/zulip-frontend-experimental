@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import * as z from "zod/mini";
 
 import {ButtonLink} from "../../controls/button.tsx";
+import {TextArea} from "../../controls/text_area.tsx";
 import {$t} from "../../i18n.ts";
 import {ExternalLinkIcon} from "../../icons.tsx";
 import {RealmIcon} from "../../layout/realm_icon.tsx";
@@ -30,7 +31,6 @@ import {
     SettingsSelect,
     SettingsSubsection,
     SettingsTextInput,
-    SettingsTextarea,
 } from "../settings_controls.tsx";
 import {UpgradeBanner} from "../upgrade_banner.tsx";
 
@@ -125,7 +125,7 @@ function ProfileSettings(): JSX.Element {
                 label={$t({defaultMessage: "Organization description"})}
                 for_id="id_realm_description"
             >
-                <SettingsTextarea
+                <TextArea
                     id="id_realm_description"
                     class={[
                         "realm-description-input",

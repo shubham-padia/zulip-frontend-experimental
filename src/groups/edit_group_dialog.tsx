@@ -4,14 +4,11 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createUniqueId} from "solid-js";
 
+import {TextArea} from "../controls/text_area.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {SettingsDialog, focus_text_end} from "../settings/controls/settings_dialog.tsx";
-import {
-    SettingsField,
-    SettingsTextInput,
-    SettingsTextarea,
-} from "../settings/settings_controls.tsx";
+import {SettingsField, SettingsTextInput} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {get_display_group_name} from "../state/user_groups.ts";
@@ -73,7 +70,7 @@ export function EditGroupDialog(props: {
                     label={$t({defaultMessage: "User group description"})}
                     for_id={description_id}
                 >
-                    <SettingsTextarea
+                    <TextArea
                         id={description_id}
                         value={description()}
                         on_input={set_description}

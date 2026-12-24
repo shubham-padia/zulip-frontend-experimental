@@ -4,6 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createUniqueId} from "solid-js";
 
+import {TextArea} from "../controls/text_area.tsx";
 import {$t} from "../i18n.ts";
 import {channel_folders_feature_level} from "../settings/api/channel_folders.ts";
 import {SettingsCheckbox, SettingsField, SettingsSelect} from "../settings/settings_controls.tsx";
@@ -82,20 +83,20 @@ export function NewChannelDescriptionField(props: {
             <label class="create-channel-label" for={id}>
                 {$t({defaultMessage: "Channel description"})}
             </label>
-            <textarea
+            <TextArea
                 ref={(element) => {
                     props.ref(element);
                 }}
                 id={id}
-                class="field-input create-channel-description"
+                class="create-channel-description"
                 rows={2}
                 maxlength={state.realm.max_stream_description_length}
                 value={props.settings.description()}
-                onInput={(event) => {
-                    props.settings.set_description(event.currentTarget.value);
+                on_input={(value) => {
+                    props.settings.set_description(value);
                 }}
                 // A description is one line, as when editing it.
-                onKeyDown={(event) => {
+                on_keydown={(event) => {
                     if (event.key === "Enter") {
                         event.preventDefault();
                     }
