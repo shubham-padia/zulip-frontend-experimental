@@ -5,7 +5,8 @@
 
 import * as z from "zod/mini";
 
-import type {GifProvider, Realm} from "../state/types.ts";
+import type {Realm} from "../state/realm.ts";
+import type {GifProvider} from "../state/types.ts";
 
 export type GifRating = "g" | "pg" | "pg-13" | "r";
 

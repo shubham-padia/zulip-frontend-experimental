@@ -3,7 +3,7 @@
 
 import type {GroupPermissionSettingConfig} from "../api/register.ts";
 
-import type {Realm} from "./types.ts";
+import type {Realm} from "./realm.ts";
 
 export type GroupSettingType = "realm" | "stream" | "group";
 

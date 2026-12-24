@@ -1,5 +1,5 @@
 import {$t} from "./i18n.ts";
-import type {Realm} from "./state/types.ts";
+import type {Realm} from "./state/realm.ts";
 
 type TopicNameRealm = Pick<Realm, "realm_empty_topic_display_name">;
 

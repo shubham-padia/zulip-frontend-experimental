@@ -9,7 +9,8 @@ import {
     topic_to_send,
     validate_compose,
 } from "../../src/compose/compose_validate.ts";
-import type {AppState, Realm} from "../../src/state/types.ts";
+import type {Realm} from "../../src/state/realm.ts";
+import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group, system_group_ids} from "../fixtures/example_group.ts";
