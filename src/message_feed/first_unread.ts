@@ -20,6 +20,7 @@ type UnreadState = Pick<
     AppState,
     | "channels"
     | "unsubscribed_channels"
+    | "archived_channels"
     | "current_user_id"
     | "user_topics"
     | "messages"
