@@ -91,7 +91,7 @@ describe("create_edit_typing_status", () => {
 });
 
 describe("message_edit_typing_notifications_enabled", () => {
-    it("follows the setting for the message's kind, on servers that have it", () => {
+    it("follows the setting for the message's kind", () => {
         const state = make_app_state();
         expect(message_edit_typing_notifications_enabled({type: "stream"}, state)).toBe(true);
         expect(message_edit_typing_notifications_enabled({type: "private"}, state)).toBe(true);
@@ -100,9 +100,6 @@ describe("message_edit_typing_notifications_enabled", () => {
         expect(message_edit_typing_notifications_enabled({type: "private"}, state)).toBe(true);
         state.user_settings.send_private_typing_notifications = false;
         expect(message_edit_typing_notifications_enabled({type: "private"}, state)).toBe(false);
-        state.user_settings.send_stream_typing_notifications = true;
-        state.realm.zulip_feature_level = 350;
-        expect(message_edit_typing_notifications_enabled({type: "stream"}, state)).toBe(false);
     });
 });
 

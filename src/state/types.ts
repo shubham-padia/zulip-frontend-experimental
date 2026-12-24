@@ -469,13 +469,10 @@ export type Realm = {
     realm_can_delete_own_message_group: GroupSettingValue;
     realm_can_move_messages_between_channels_group: GroupSettingValue;
     realm_can_move_messages_between_topics_group: GroupSettingValue;
-    // Who may resolve topics; undefined before feature level 367,
-    // where moving messages between topics allowed it.
-    realm_can_resolve_topics_group: GroupSettingValue | undefined;
+    // Who may resolve topics.
+    realm_can_resolve_topics_group: GroupSettingValue;
     // Which edit history users may see: all of it, only moves, or
-    // none. Servers before feature level 358 send the deprecated
-    // realm_allow_edit_history boolean instead, where true means
-    // "all".
+    // none.
     realm_message_edit_history_visibility_policy: MessageEditHistoryVisibilityPolicy;
     // Whether users may see who has read a message.
     realm_enable_read_receipts: boolean;

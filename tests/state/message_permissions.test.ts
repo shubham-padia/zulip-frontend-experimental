@@ -348,15 +348,6 @@ describe("can_resolve_topics", () => {
         channel.can_resolve_topics_group = {direct_members: [8], direct_subgroups: []};
         expect(can_resolve_topics(as_user(state, 8), channel)).toBe(true);
     });
-
-    it("follows moving messages between topics before feature level 367", () => {
-        const state = make_state();
-        state.realm.realm_can_resolve_topics_group = undefined;
-        state.realm.realm_can_move_messages_between_topics_group = 11;
-        const channel = state.channels[9]!;
-        expect(can_resolve_topics(as_user(state, 8), channel)).toBe(false);
-        expect(can_resolve_topics(as_user(state, 11), channel)).toBe(true);
-    });
 });
 
 describe("topic permissions", () => {

@@ -859,15 +859,6 @@ function apply_realm_setting(draft: AppState, property: string, value: unknown):
                 draft.realm.realm_message_edit_history_visibility_policy = history_policy.data;
             }
             break;
-        // Servers from feature level 358 send the policy, and may
-        // still send this inexact boolean beside it.
-        case "allow_edit_history":
-            if (enabled.success && draft.realm.zulip_feature_level < 358) {
-                draft.realm.realm_message_edit_history_visibility_policy = enabled.data
-                    ? "all"
-                    : "none";
-            }
-            break;
         case "allow_message_editing":
             if (enabled.success) {
                 draft.realm.realm_allow_message_editing = enabled.data;

@@ -504,8 +504,7 @@ export const register_response_schema = z.object({
         group: group_permission_setting_configs_schema,
     }),
     realm_waiting_period_threshold: z.number(),
-    // From feature level 348.
-    realm_enable_guest_user_dm_warning: z.optional(z.boolean()),
+    realm_enable_guest_user_dm_warning: z.boolean(),
     realm_presence_disabled: z.boolean(),
     // Only for demo organizations, as a UNIX timestamp.
     demo_organization_scheduled_deletion_date: z.optional(z.number()),
@@ -560,13 +559,8 @@ export const register_response_schema = z.object({
     giphy_rating_options: z.optional(gif_rating_options_schema),
     realm_can_move_messages_between_channels_group: group_setting_value_schema,
     realm_can_move_messages_between_topics_group: group_setting_value_schema,
-    // From feature level 367; before, whoever could move messages
-    // between topics could resolve topics.
-    realm_can_resolve_topics_group: z.optional(group_setting_value_schema),
-    // From feature level 358; before, the deprecated
-    // realm_allow_edit_history.
-    realm_message_edit_history_visibility_policy: z.optional(z.enum(["all", "moves", "none"])),
-    realm_allow_edit_history: z.optional(z.boolean()),
+    realm_can_resolve_topics_group: group_setting_value_schema,
+    realm_message_edit_history_visibility_policy: z.enum(["all", "moves", "none"]),
     realm_enable_read_receipts: z.boolean(),
     // Who may create user groups.
     realm_can_create_groups: group_setting_value_schema,
