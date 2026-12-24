@@ -91,6 +91,11 @@ export function GroupPermissionFields(props: {
                                 class="settings-pill-field"
                                 id={id()}
                                 for_permission
+                                permission_group={
+                                    props.group_id === undefined
+                                        ? undefined
+                                        : state.user_groups[props.group_id]
+                                }
                                 selection={get_group_setting_members(props.values[setting], state)}
                                 on_change={(selection: MemberSelection) => {
                                     props.on_change(

@@ -54,6 +54,9 @@ export function GroupMemberInput(props: {
     // Whether the pills are who has a permission, for which Zulip
     // suggests roles first.
     for_permission?: boolean;
+    // The group whose permission it is, to suggest its members before
+    // other people.
+    permission_group?: UserGroup | undefined;
     // Whether "#" offers channels, to add their subscribers.
     allow_channels?: boolean;
     // Whether a group can be replaced by its members, to add those
@@ -95,7 +98,7 @@ export function GroupMemberInput(props: {
                       ),
             compare:
                 props.for_permission === true
-                    ? compare_permission_holders
+                    ? (a, b) => compare_permission_holders(a, b, props.permission_group)
                     : (a, b) => compare_added_members(a, b, false),
         });
     }
