@@ -23,7 +23,7 @@ import {
 } from "./profile_list_parts.tsx";
 import {groups_to_join, user_group_rows} from "./user_profile_data.ts";
 
-export function UserGroupsTab(props: {user: User}): JSX.Element {
+export function UserGroupsSection(props: {user: User}): JSX.Element {
     const {state, actions} = use_app();
     const user = (): User => props.user;
     const [filter, set_filter] = createSignal("");
