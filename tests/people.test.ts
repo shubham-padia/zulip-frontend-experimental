@@ -118,6 +118,20 @@ describe("build_people_matcher", () => {
         expect(matches("zöe")).toEqual([]);
     });
 
+    it("matches words with and without diacritics as Zulip does", () => {
+        const noah = make_user({user_id: 40, full_name: "Nöôáàh Ëmerson"});
+        const plain_noah = make_user({user_id: 41, full_name: "Nooaah Emerson"});
+        const search = (text: string): number[] => {
+            const matcher = build_people_matcher(text);
+            return [noah, plain_noah].filter((user) => matcher(user)).map((user) => user.user_id);
+        };
+        expect(search("noOa")).toEqual([40, 41]);
+        expect(search("ëm")).toEqual([40]);
+        expect(search("nooa em")).toEqual([40, 41]);
+        expect(search("nöôáàh Ëme")).toEqual([40]);
+        expect(search("noOa, nobody")).toEqual([40, 41]);
+    });
+
     it("matches the visible email and the user id", () => {
         expect(matches("othello@")).toEqual([12]);
         expect(matches("user12")).toEqual([]);
