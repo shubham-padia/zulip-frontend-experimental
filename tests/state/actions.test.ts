@@ -19,6 +19,7 @@ import {get_topic_visibility_policy} from "../../src/state/user_topics.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
 import {request_url} from "../fixtures/fetch.ts";
 import type {FetchMock} from "../fixtures/server_payloads.ts";
@@ -3060,7 +3061,7 @@ describe("message edits, moves and deletes", () => {
         }
         state.starred_message_ids = {31: true};
         state.starred_message_count = 1;
-        state.user_topics = {9: {lunch: "followed"}};
+        state.user_topics = make_user_topics({9: {lunch: "followed"}});
         add_unread(state, 31, {stream_id: 9, topic: "lunch"});
         set_unread_mention(state, 31, true);
         return state;
@@ -3168,7 +3169,7 @@ describe("message edits, moves and deletes", () => {
         expect(state.narrows["channel:9"]?.message_ids).toEqual([30, 31]);
         expect(state.topics[9]?.map(({topic}) => topic)).toEqual(["✔ lunch", "dinner"]);
         expect(state.unread_topic_counts[9]).toEqual({"✔ lunch": 1});
-        expect(state.user_topics[9]).toEqual({"✔ lunch": "followed"});
+        expect(state.user_topics[9]).toEqual(make_user_topics({9: {"✔ lunch": "followed"}})[9]);
         await resolving;
         expect(on_moved).toHaveBeenCalledTimes(1);
         expect(fetch_mock).toHaveBeenCalledTimes(1);

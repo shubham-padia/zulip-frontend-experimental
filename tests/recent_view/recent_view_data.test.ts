@@ -22,6 +22,7 @@ import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 // The current user is Iago (11).
 function make_state(fields: Partial<AppState> = {}): AppState {
@@ -204,7 +205,7 @@ describe("conversation_passes_filters", () => {
 
     it("filters topics by visibility", () => {
         expect(shown({topics: "unmuted_topics"})).toEqual(["9:dinner", "dm:12", "9:lunch"]);
-        const state = make_state({user_topics: {9: {dinner: "followed"}}});
+        const state = make_state({user_topics: make_user_topics({9: {dinner: "followed"}})});
         expect(shown({topics: "followed_topics"}, state)).toEqual(["9:dinner", "dm:12"]);
     });
 

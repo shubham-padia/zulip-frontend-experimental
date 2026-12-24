@@ -10,6 +10,7 @@ import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user} from "../fixtures/example_user.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 // Unread messages in Denmark (9, pinned), Verona (10), Rome (11,
 // muted) and Athens (12, pinned), and direct messages.
@@ -130,7 +131,7 @@ describe("get_inbox_data", () => {
     });
 
     it("shows only followed topics, and their folders", () => {
-        const state = make_state({user_topics: {10: {castle: "followed"}}});
+        const state = make_state({user_topics: make_user_topics({10: {castle: "followed"}})});
         const {folders} = get_inbox_data(state, "followed_topics", "");
         expect(folders.map((folder) => folder.id)).toEqual(["other"]);
         expect(folders[0]!.channels[0]!.topics[0]).toMatchObject({
@@ -140,7 +141,7 @@ describe("get_inbox_data", () => {
     });
 
     it("leaves out muted topics and unknown channels", () => {
-        const state = make_state({user_topics: {9: {lunch: "muted"}}});
+        const state = make_state({user_topics: make_user_topics({9: {lunch: "muted"}})});
         state.unread_channel_messages[10] = {stream_id: 99, topic: "gone"};
         const {folders} = get_inbox_data(state, "unmuted_topics", "");
         expect(folders[0]!.channels[1]!.topics.map((row) => row.topic)).toEqual(["dinner"]);
@@ -204,7 +205,10 @@ describe("get_channel_view_rows", () => {
         channel_id = 9,
     ): string[] {
         const state = make_state({
-            user_topics: {9: {lunch: "followed", castle: "muted"}, 11: {lunch: "unmuted"}},
+            user_topics: make_user_topics({
+                9: {lunch: "followed", castle: "muted"},
+                11: {lunch: "unmuted"},
+            }),
             realm: {...make_state().realm, realm_empty_topic_display_name: "general chat"},
         });
         return get_channel_view_rows(
@@ -217,7 +221,7 @@ describe("get_channel_view_rows", () => {
     }
 
     it("lists all topics, newest first, with their unread messages", () => {
-        const state = make_state({user_topics: {9: {lunch: "followed"}}});
+        const state = make_state({user_topics: make_user_topics({9: {lunch: "followed"}})});
         expect(get_channel_view_rows(state, state.channels[9]!, topics, "all_topics", "")).toEqual([
             {
                 key: "9:lunch",

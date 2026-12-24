@@ -12,6 +12,7 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 function make_state(): ReturnType<typeof make_app_state> {
     return make_app_state({
@@ -19,7 +20,10 @@ function make_state(): ReturnType<typeof make_app_state> {
             9: make_channel({stream_id: 9, name: "Denmark"}),
             10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
         },
-        user_topics: {9: {muted: "muted"}, 10: {unmuted: "unmuted", followed: "followed"}},
+        user_topics: make_user_topics({
+            9: {muted: "muted"},
+            10: {unmuted: "unmuted", followed: "followed"},
+        }),
         one_time_notices: {visibility_policy_banner: true},
     });
 }

@@ -17,16 +17,17 @@ import type {Message} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 const state = make_app_state({
     channels: {
         9: make_channel({stream_id: 9, name: "Denmark"}),
         10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
     },
-    user_topics: {
+    user_topics: make_user_topics({
         9: {dinner: "muted"},
         10: {plays: "unmuted", acts: "followed"},
-    },
+    }),
 });
 
 const narrows: Narrow[] = [
@@ -235,7 +236,7 @@ describe("filter narrows", () => {
         unsubscribed_channels: {
             11: make_channel_info({stream_id: 11, name: "Web", is_web_public: true}),
         },
-        user_topics: {9: {dinner: "muted", lunch: "followed"}},
+        user_topics: make_user_topics({9: {dinner: "muted", lunch: "followed"}}),
     });
     const lunch = make_channel_message({
         id: 1,

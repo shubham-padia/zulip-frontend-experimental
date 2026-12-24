@@ -313,6 +313,7 @@ export const server_user_topic_schema = z.object({
     last_updated: z.number(),
     visibility_policy: z.number(),
 });
+export type ServerUserTopic = z.infer<typeof server_user_topic_schema>;
 
 // A custom profile field of the organization. See
 // https://zulip.com/help/custom-profile-fields.

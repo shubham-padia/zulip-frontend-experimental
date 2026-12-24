@@ -10,6 +10,7 @@ import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 // Channels Denmark (9) and Verona (10), and pinned Zion (12), which
 // the sidebar shows first. Topics are newest first.
@@ -122,7 +123,7 @@ describe("get_next_topic", () => {
         const state = make_state();
         unread(state, 9, "dinner");
         unread(state, 10, "plays");
-        state.user_topics = {9: {dinner: "muted"}};
+        state.user_topics = make_user_topics({9: {dinner: "muted"}});
         expect(next(state, {kind: "combined_feed"})).toBe("10:plays");
         // In a muted topic, n goes on to its channel's other topics.
         unread(state, 9, "breakfast");
@@ -132,14 +133,17 @@ describe("get_next_topic", () => {
         state.user_topics = {};
         expect(next(state, {kind: "topic", channel_id: 9, topic: "breakfast"})).toBe("9:dinner");
         expect(next(state, {kind: "topic", channel_id: 9, topic: "dinner"})).toBe("9:breakfast");
-        state.user_topics = {9: {dinner: "muted", breakfast: "muted"}};
+        state.user_topics = make_user_topics({9: {dinner: "muted", breakfast: "muted"}});
         expect(next(state, {kind: "combined_feed"})).toBeUndefined();
         // Inside a topic of the muted channel, n still works.
         state.topics[10]!.push({topic: "acts", max_message_id: 1});
         unread(state, 10, "acts");
         expect(next(state, {kind: "topic", channel_id: 10, topic: "acts"})).toBe("10:plays");
         // An unmuted topic of a muted channel counts.
-        state.user_topics = {10: {plays: "unmuted"}, 9: {dinner: "muted", breakfast: "muted"}};
+        state.user_topics = make_user_topics({
+            10: {plays: "unmuted"},
+            9: {dinner: "muted", breakfast: "muted"},
+        });
         expect(next(state, {kind: "combined_feed"})).toBe("10:plays");
     });
 
@@ -149,7 +153,7 @@ describe("get_next_topic", () => {
         unread(state, 10, "plays");
         expect(next(state, undefined, new Set(), true)).toBeUndefined();
         state.channels[10]!.is_muted = true;
-        state.user_topics = {10: {plays: "followed"}};
+        state.user_topics = make_user_topics({10: {plays: "followed"}});
         expect(next(state, undefined, new Set(), true)).toBe("10:plays");
     });
 });
@@ -233,7 +237,7 @@ describe("has_next_unread_topic", () => {
         unread(state, 10, "plays");
         expect(has_next_unread_topic(state, {kind: "channel", channel_id: 10})).toBe(false);
         expect(has_next_unread_topic(state, {kind: "channel", channel_id: 9})).toBe(false);
-        state.user_topics = {10: {plays: "followed"}};
+        state.user_topics = make_user_topics({10: {plays: "followed"}});
         expect(has_next_unread_topic(state, {kind: "channel", channel_id: 9})).toBe(true);
         state.user_topics = {};
         unread(state, 9, "lunch");

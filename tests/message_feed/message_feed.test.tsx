@@ -13,6 +13,7 @@ import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {set_visibility} from "../fixtures/fake_intersection.ts";
 import {VIEWPORT_HEIGHT, install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
 import {make_feed_state, make_narrow_messages} from "../fixtures/feed_state.ts";
@@ -499,7 +500,7 @@ it("leaves out muted topics in a channel view, live, as Zulip", async () => {
         );
     expect(topics()).toEqual(["lunch", "dinner"]);
     app.update((state) => {
-        state.user_topics[9] = {lunch: "muted"};
+        state.user_topics = make_user_topics({9: {lunch: "muted"}});
     });
     await settle();
     expect(topics()).toEqual(["dinner"]);

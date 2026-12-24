@@ -5,6 +5,7 @@ import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 function filter(...terms: NarrowCanonicalTerm[]): Narrow {
     return {kind: "filter", terms};
@@ -52,7 +53,7 @@ describe("visible_message_ids", () => {
                 2: make_channel_message({id: 2, topic: "dinner"}),
                 3: make_direct_message({id: 3}),
             },
-            user_topics: {9: {lunch: "muted", dinner: "followed"}},
+            user_topics: make_user_topics({9: {lunch: "muted", dinner: "followed"}}),
         });
         expect(visible_message_ids({kind: "channel", channel_id: 9}, [1, 2, 3], state)).toEqual([
             2, 3,
@@ -69,7 +70,7 @@ describe("visible_message_ids", () => {
                 3: make_direct_message({id: 3, recipient_ids: [8, 11, 12]}),
             },
             muted_user_ids: {8: true},
-            user_topics: {9: {lunch: "muted"}},
+            user_topics: make_user_topics({9: {lunch: "muted"}}),
         });
         // Message 99 is not loaded, so stays.
         expect(visible_message_ids({kind: "combined_feed"}, [1, 2, 3, 99], state)).toEqual([3, 99]);

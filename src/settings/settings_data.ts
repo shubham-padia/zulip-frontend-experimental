@@ -12,7 +12,7 @@
 import * as z from "zod/mini";
 
 import {ROLE_ADMINISTRATOR, ROLE_GUEST, ROLE_MODERATOR, ROLE_OWNER} from "../user_roles.ts";
-import {is_record, lower_same} from "../util.ts";
+import {is_record} from "../util.ts";
 
 import {apply_realm_bot_event} from "./realm_bot_events.ts";
 
@@ -71,7 +71,6 @@ function is_settings_field(key: string): boolean {
             "upgrade_text_for_wide_organization_logo",
             "user_id",
             "user_settings",
-            "user_topics",
             "zulip_feature_level",
             "zulip_merge_base",
             "zulip_plan_is_not_limited",
@@ -126,14 +125,6 @@ function record_of(data: SettingsData, key: string): Record<string, unknown> {
     data[key] = record;
     return record;
 }
-
-const user_topic_event_schema = z.object({
-    stream_id: z.number(),
-    topic_name: z.string(),
-    last_updated: z.number(),
-    visibility_policy: z.number(),
-});
-const user_topics_schema = z.array(z.looseObject({stream_id: z.number(), topic_name: z.string()}));
 
 const attachment_event_schema = z.object({
     op: z.enum(["add", "update", "remove"]),
@@ -273,24 +264,6 @@ export const settings_event_handlers: Record<
     },
     muted_users(data, event) {
         data["muted_users"] = event["muted_users"];
-    },
-    // A topic's new visibility policy; 0 removes it.
-    user_topic(data, event) {
-        const parsed = user_topic_event_schema.safeParse(event);
-        if (!parsed.success) {
-            return;
-        }
-        const {stream_id, topic_name, last_updated, visibility_policy} = parsed.data;
-        const existing = user_topics_schema.safeParse(data["user_topics"]);
-        const others = (existing.success ? existing.data : []).filter(
-            (user_topic) =>
-                user_topic.stream_id !== stream_id ||
-                !lower_same(user_topic.topic_name, topic_name),
-        );
-        data["user_topics"] =
-            visibility_policy === 0
-                ? others
-                : [...others, {stream_id, topic_name, last_updated, visibility_policy}];
     },
     attachment(data, event) {
         const parsed = attachment_event_schema.safeParse(event);

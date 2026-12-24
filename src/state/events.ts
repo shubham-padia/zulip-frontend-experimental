@@ -76,11 +76,7 @@ import {
     convert_stream_unreads_count_display_policy,
 } from "./user_settings.ts";
 import {set_user_status} from "./user_status.ts";
-import {
-    convert_visibility_policy,
-    is_topic_visible_in_home,
-    set_visibility_policy,
-} from "./user_topics.ts";
+import {convert_user_topic, is_topic_visible_in_home, set_user_topic} from "./user_topics.ts";
 
 export type EventEffects = {
     // Channels whose topic lists may be out of date, because the
@@ -1310,12 +1306,7 @@ function apply_user_topic(
 ): void {
     const {stream_id, topic_name} = event;
     const was_visible = is_topic_visible_in_home(draft, stream_id, topic_name);
-    set_visibility_policy(
-        draft,
-        stream_id,
-        topic_name,
-        convert_visibility_policy(event.visibility_policy),
-    );
+    set_user_topic(draft, stream_id, topic_name, convert_user_topic(event));
     const is_visible = is_topic_visible_in_home(draft, stream_id, topic_name);
     if (is_visible !== was_visible) {
         refresh_combined_feed(draft, stream_id, topic_name, is_visible, effects);

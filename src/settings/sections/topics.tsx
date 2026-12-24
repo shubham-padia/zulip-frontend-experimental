@@ -11,13 +11,14 @@ import "../../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {createMemo, createSignal, createUniqueId} from "solid-js";
-import * as z from "zod/mini";
 
+import type {ServerUserTopic} from "../../api/register.ts";
 import {update_user_topic} from "../../api/user_topics.ts";
 import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {find_channel} from "../../state/channel_info.ts";
+import {visibility_policy_number} from "../../state/user_topics.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
 import {TopicLabel} from "../../topic_label.tsx";
 import {get_final_topic_display_name} from "../../topics.ts";
@@ -25,20 +26,10 @@ import {LazyRows} from "../../views/lazy_rows.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
 import {SettingsFilterInput, SettingsSelect} from "../settings_controls.tsx";
-import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {format_settings_date} from "./settings_date.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
-
-const user_topics_schema = z.array(
-    z.object({
-        stream_id: z.number(),
-        topic_name: z.string(),
-        last_updated: z.number(),
-        visibility_policy: z.number(),
-    }),
-);
 
 type UserTopicRow = {
     key: string;
@@ -50,11 +41,9 @@ type UserTopicRow = {
     date_updated: number;
 };
 
-type UserTopic = z.infer<typeof user_topics_schema>[number];
-
 const POLICY_INHERIT = 0;
 
-function row_key(user_topic: UserTopic): string {
+function row_key(user_topic: ServerUserTopic): string {
     return `${user_topic.stream_id}:${user_topic.topic_name.toLowerCase()}`;
 }
 
@@ -78,15 +67,22 @@ export function TopicsSection(): JSX.Element {
     );
     const now = new Date();
 
-    const user_topics = createMemo(
-        () => read_setting(state.settings_data, "user_topics", user_topics_schema) ?? [],
+    const user_topics = createMemo((): ServerUserTopic[] =>
+        Object.entries(state.user_topics).flatMap(([channel_id, topics]) =>
+            Object.values(topics).map(({topic_name, last_updated, visibility_policy}) => ({
+                stream_id: Number(channel_id),
+                topic_name,
+                last_updated,
+                visibility_policy: visibility_policy_number(visibility_policy),
+            })),
+        ),
     );
     const policies = createMemo(
         () => new Map(user_topics().map((topic) => [row_key(topic), topic.visibility_policy])),
     );
     // The topics as they were when the list last filled. Only a topic
     // that it lacks, such as one from another tab, fills it again.
-    const listed_topics = createMemo((listed?: UserTopic[]): UserTopic[] => {
+    const listed_topics = createMemo((listed?: ServerUserTopic[]): ServerUserTopic[] => {
         const current = user_topics();
         const listed_keys = new Set(listed?.map((topic) => row_key(topic)));
         return listed !== undefined && current.every((topic) => listed_keys.has(row_key(topic)))

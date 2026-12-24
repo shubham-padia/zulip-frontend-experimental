@@ -10,7 +10,7 @@ import {refresh_narrows, topic_in_list} from "./messages.ts";
 import {narrow_key} from "./narrow_key.ts";
 import type {AppState, NarrowMessages, TopicSummary} from "./types.ts";
 import {set_unread_channel} from "./unread.ts";
-import {get_topic_visibility_policy, set_visibility_policy} from "./user_topics.ts";
+import {get_user_topic, set_user_topic} from "./user_topics.ts";
 
 function key_of(place: TopicPlace): string {
     return narrow_key({kind: "topic", channel_id: place.stream_id, topic: place.topic});
@@ -76,15 +76,21 @@ export function echo_move(draft: AppState, move: MessagesMoved): (draft: AppStat
     const old_narrow = narrow && copy_narrow(narrow);
     const channel_ids = [...new Set([from.stream_id, to.stream_id])];
     const old_topics = channel_ids.map((id) => ({id, topics: copy_topics(draft.topics[id])}));
-    const policy = get_topic_visibility_policy(draft, from.stream_id, from.topic);
+    const user_topic = get_user_topic(draft, from.stream_id, from.topic);
+    const old_user_topic = user_topic && {...user_topic};
 
     // The view of the topic under its new name has the same messages.
     if (narrow !== undefined && !narrow.failed) {
         draft.narrows[key_of(to)] = copy_narrow(narrow);
     }
     // The server moves the topic's visibility policy with it.
-    set_visibility_policy(draft, to.stream_id, to.topic, policy);
-    set_visibility_policy(draft, from.stream_id, from.topic, undefined);
+    set_user_topic(
+        draft,
+        to.stream_id,
+        to.topic,
+        old_user_topic && {...old_user_topic, topic_name: to.topic},
+    );
+    set_user_topic(draft, from.stream_id, from.topic, undefined);
     const event: UpdateMessageEvent = {
         id: -1,
         type: "update_message",
@@ -104,8 +110,8 @@ export function echo_move(draft: AppState, move: MessagesMoved): (draft: AppStat
     apply_move(draft, event, new_event_effects());
 
     return (current) => {
-        set_visibility_policy(current, from.stream_id, from.topic, policy);
-        set_visibility_policy(current, to.stream_id, to.topic, undefined);
+        set_user_topic(current, from.stream_id, from.topic, old_user_topic);
+        set_user_topic(current, to.stream_id, to.topic, undefined);
         for (const {id, topic, last_moved_timestamp} of loaded) {
             const message = current.messages[id];
             if (message?.type === "stream") {
