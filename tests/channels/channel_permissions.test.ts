@@ -15,10 +15,11 @@ import {
     has_metadata_access,
 } from "../../src/channels/channel_permissions.ts";
 import {can_administer_channel} from "../../src/state/permissions.ts";
-import type {AppState} from "../../src/state/types.ts";
+import type {AppState, Channel} from "../../src/state/types.ts";
+import {ROLE_ADMINISTRATOR, ROLE_GUEST, ROLE_MEMBER} from "../../src/user_roles.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group, system_group_ids} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
 // The current user, Iago (11), is a member: in group 14 but not in
@@ -289,5 +290,111 @@ describe("channel settings permissions", () => {
                 "realm_can_set_delete_message_policy_group",
             ),
         ).toBe(true);
+    });
+});
+
+// The table of access_cases in web/tests/stream_data.test.cjs in zulip/zulip.
+describe("access to channels, as in Zulip's tests", () => {
+    type AccessCase = {channel: Partial<Channel>; subscribed?: boolean; role?: number};
+    // A group of the current user.
+    const me_group = {direct_members: [11], direct_subgroups: []};
+    const web_public = {is_web_public: true};
+    const private_channel = {invite_only: true};
+    const protected_history = {invite_only: true, history_public_to_subscribers: false};
+    const nothing = {metadata: false, content: false, preview: false};
+    const everything = {metadata: true, content: true, preview: true};
+
+    it.each([
+        [
+            "a subscriber in a private channel with protected history",
+            {channel: protected_history, subscribed: true},
+            {metadata: true, content: true, preview: false},
+        ],
+        ["anyone in a web-public channel", {channel: web_public}, everything],
+        ["others in a private channel", {channel: protected_history}, nothing],
+        [
+            "an administrator in a private channel",
+            {channel: private_channel, role: ROLE_ADMINISTRATOR},
+            {metadata: true, content: false, preview: false},
+        ],
+        [
+            "a subscriber in a private channel",
+            {channel: private_channel, subscribed: true},
+            everything,
+        ],
+        [
+            "a subscribed guest in a public channel",
+            {channel: {}, subscribed: true, role: ROLE_GUEST},
+            everything,
+        ],
+        ["other guests in a public channel", {channel: {}, role: ROLE_GUEST}, nothing],
+        ["a guest in a web-public channel", {channel: web_public, role: ROLE_GUEST}, everything],
+        ["a member in a public channel", {channel: {}}, everything],
+        [
+            "a member in a public channel with protected history",
+            {channel: {history_public_to_subscribers: false}},
+            {metadata: true, content: true, preview: false},
+        ],
+        [
+            "someone who may add subscribers",
+            {channel: {...private_channel, can_add_subscribers_group: me_group}},
+            everything,
+        ],
+        [
+            "someone who may subscribe",
+            {channel: {...private_channel, can_subscribe_group: me_group}},
+            everything,
+        ],
+        [
+            "someone who may administer the channel",
+            {channel: {...private_channel, can_administer_channel_group: me_group}},
+            {metadata: true, content: false, preview: false},
+        ],
+        [
+            "a subscriber who may administer the channel",
+            {
+                channel: {...private_channel, can_administer_channel_group: me_group},
+                subscribed: true,
+            },
+            everything,
+        ],
+        [
+            "a guest who may administer the channel",
+            {
+                channel: {...private_channel, can_administer_channel_group: me_group},
+                role: ROLE_GUEST,
+            },
+            nothing,
+        ],
+        [
+            "a guest who may add subscribers",
+            {channel: {...private_channel, can_add_subscribers_group: me_group}, role: ROLE_GUEST},
+            nothing,
+        ],
+        [
+            "a guest who may subscribe",
+            {channel: {...private_channel, can_subscribe_group: me_group}, role: ROLE_GUEST},
+            nothing,
+        ],
+    ])("decides for %s", (_name, options: AccessCase, expected) => {
+        const nobody_id = system_group_ids.nobody;
+        const channel = make_channel({
+            stream_id: 777,
+            can_add_subscribers_group: nobody_id,
+            can_administer_channel_group: nobody_id,
+            can_subscribe_group: nobody_id,
+            history_public_to_subscribers: true,
+            ...options.channel,
+        });
+        const state = make_app_state({
+            users: {11: make_user({user_id: 11, role: options.role ?? ROLE_MEMBER})},
+            user_groups: make_system_group("nobody"),
+            [options.subscribed === true ? "channels" : "unsubscribed_channels"]: {777: channel},
+        });
+        expect({
+            metadata: has_metadata_access(state, channel),
+            content: has_content_access(state, channel),
+            preview: can_preview_channel(state, channel),
+        }).toEqual(expected);
     });
 });
