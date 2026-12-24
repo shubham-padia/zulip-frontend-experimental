@@ -44,6 +44,8 @@ body {
     :focus-visible {
         outline: var(--focus-ring-outline);
         outline-offset: var(--focus-ring-outline-offset);
+        /* A list that scrolls to the control shows its ring too. */
+        scroll-margin: 8px;
     }
 
     /* What is selected gets the focus as its list opens, and shows its
