@@ -12,13 +12,19 @@ import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {ShortcutKeys} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {plain_text_local_echo} from "../markdown/local_echo.ts";
+import {load_tex_renderer} from "../markdown/tex_renderer.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 
 import type {FormattingEffect, FormattingRow} from "./message_formatting_rows.ts";
-import {formatting_rows, mock_names, render_example} from "./message_formatting_rows.ts";
+import {
+    HIGHLIGHTED_CODE_EXAMPLE,
+    formatting_rows,
+    mock_names,
+    render_example,
+} from "./message_formatting_rows.ts";
 
 const TABLES_DOCS_URL =
     "https://github.com/adam-p/markdown-here/wiki/Markdown-Cheatsheet#wiki-tables";
@@ -35,31 +41,32 @@ function Example(props: {content: string}): JSX.Element {
     );
 }
 
-// The server's rendering of syntax only it renders, with the
-// Markdown itself as plain text until it arrives, or if it fails.
-function ServerExample(props: {markdown: string}): JSX.Element {
-    const {actions} = use_app();
+// A formula, with the Markdown itself as plain text until KaTeX has
+// loaded, or if it can't.
+function MathExample(props: {markdown: string}): JSX.Element {
     const [content, set_content] = createSignal(plain_text_local_echo(props.markdown).content);
     onSettled(() => {
         void (async () => {
             try {
-                set_content(await actions.render_message(props.markdown));
+                await load_tex_renderer();
             } catch {
-                // The plain text stays.
+                return;
             }
+            set_content(render_example(props.markdown));
         })();
     });
     return <Example content={content()} />;
 }
 
 // As Zulip's status_message_example.hbs, with the user's own name.
+// A spectator has none.
 function StatusExample(props: {markdown: string}): JSX.Element {
     const {state} = use_app();
     const status = props.markdown.slice("/me ".length);
     return (
         <p class="message-formatting-status">
             <span class="message-formatting-status-name">
-                {state.users[state.current_user_id]?.full_name}
+                {state.users[state.current_user_id]?.full_name ?? mock_names().user}
             </span>{" "}
             <span>{status}</span>
         </p>
@@ -174,8 +181,11 @@ function Output(props: {row: FormattingRow}): JSX.Element {
             <Match when={props.row.output === "markdown"}>
                 <Example content={render_example(props.row.markdown)} />
             </Match>
-            <Match when={props.row.output === "server"}>
-                <ServerExample markdown={props.row.markdown} />
+            <Match when={props.row.output === "highlighted_code"}>
+                <Example content={HIGHLIGHTED_CODE_EXAMPLE} />
+            </Match>
+            <Match when={props.row.output === "math"}>
+                <MathExample markdown={props.row.markdown} />
             </Match>
             <Match when={props.row.output === "status"}>
                 <StatusExample markdown={props.row.markdown} />
