@@ -1,24 +1,35 @@
+/* The filter of a list: a gray pill, which turns into an open field with
+   the focus. */
 @layer shared {
     .filter-field {
         display: flex;
         flex: 1;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
         min-width: 0;
         max-width: calc(var(--scaled-px) * 360);
         height: calc(var(--scaled-px) * 36);
         box-sizing: border-box;
         padding-block: 0;
-        padding-inline: 10px 6px;
+        padding-inline: 12px 8px;
         color: var(--color-text-muted);
-        background-color: var(--color-background-input);
-        border: 1px solid var(--color-line-strong);
-        border-radius: var(--border-radius-field);
-        transition: box-shadow 200ms;
+        background-color: var(--color-background-filter-field);
+        /* Shows where the system replaces the colors. */
+        border: 1px solid transparent;
+        border-radius: 99px;
+        cursor: text;
+        transition: background-color 150ms;
+
+        @media (hover: hover) {
+            &:hover {
+                background-color: var(--color-background-filter-field-hover);
+            }
+        }
 
         &:focus-within {
-            border-color: var(--color-border-input-focus);
-            box-shadow: var(--box-shadow-input-focus);
+            background-color: var(--color-background-input);
+            outline: 2px solid var(--color-border-input-focus);
+            outline-offset: -2px;
         }
     }
 

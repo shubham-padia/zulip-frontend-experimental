@@ -75,14 +75,14 @@ export function ZoomedTopicsHeader(props: {
             {/* Not a label, whose clicks would also press the pill's
                 button. A click on the field's padding focuses the text. */}
             <div
-                class="left-sidebar-filter left-sidebar-topic-filter"
+                class="filter-field left-sidebar-filter left-sidebar-topic-filter"
                 onClick={(event) => {
                     if (event.target === event.currentTarget) {
                         input?.focus();
                     }
                 }}
             >
-                <SearchIcon class="left-sidebar-filter-icon" />
+                <SearchIcon class="filter-field-icon" />
                 <Show when={props.state_filter}>
                     {(filter) => (
                         <span class="topic-filter-pill">

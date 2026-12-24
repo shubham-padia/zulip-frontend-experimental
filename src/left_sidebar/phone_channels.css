@@ -21,11 +21,6 @@
         padding-inline: 16px 10px;
     }
 
-    .left-sidebar-filter {
-        height: max(40px, var(--scaled-px) * 40);
-        border-radius: 10px;
-    }
-
     .left-sidebar-filter-input {
         font-size: calc(var(--scaled-px) * 15);
     }

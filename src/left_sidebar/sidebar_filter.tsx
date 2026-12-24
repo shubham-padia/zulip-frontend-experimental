@@ -27,8 +27,8 @@ export function SidebarFilter(props: {
 }): JSX.Element {
     let input: HTMLInputElement | undefined;
     return (
-        <label class="left-sidebar-filter">
-            <SearchIcon class="left-sidebar-filter-icon" />
+        <label class="filter-field left-sidebar-filter">
+            <SearchIcon class="filter-field-icon" />
             <input
                 ref={(element) => {
                     input = element;
