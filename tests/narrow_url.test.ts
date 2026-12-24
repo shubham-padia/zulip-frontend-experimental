@@ -473,12 +473,12 @@ describe("channel topic list hashes", () => {
         }
     });
 
-    it("gives no channel for one that cannot be found", () => {
+    it("gives an unknown channel for one that cannot be found", () => {
         expect(parse_channel_topic_list_hash("#topics/channel/404-secret", context)).toEqual({
-            channel_id: undefined,
+            channel_id: 404,
         });
         expect(parse_channel_topic_list_hash("#topics/channel/no-such-name", context)).toEqual({
-            channel_id: undefined,
+            channel_id: -1,
         });
     });
 

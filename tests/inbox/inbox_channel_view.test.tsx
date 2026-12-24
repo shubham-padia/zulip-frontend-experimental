@@ -46,7 +46,7 @@ function make_state(): AppState {
 }
 
 function render_view(
-    channel_id: number | undefined,
+    channel_id: number,
     options: {fetch_channel_topics?: () => Promise<void>; state?: AppState} = {},
 ): RenderedApp {
     rendered = render_with_app(() => <InboxChannelView channel_id={channel_id} />, {
@@ -219,7 +219,7 @@ describe("InboxChannelView", () => {
     });
 
     it("says when the channel cannot be found", () => {
-        for (const channel_id of [undefined, 404]) {
+        for (const channel_id of [-1, 404]) {
             const {container, dispose} = render_view(channel_id);
             expect(container.querySelector(".empty-state")?.textContent).toBe(
                 "This channel doesn't exist, or you are not allowed to view it.",

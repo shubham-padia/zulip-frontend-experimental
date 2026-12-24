@@ -402,13 +402,13 @@ export function parse_narrow_location(
 }
 
 // Parses a link to a channel's list of topics, "#topics/channel/42"
-// with a channel slug as in narrow links. As in the web app, a
-// channel that cannot be found gives a view that says so, so its id
-// is undefined. Returns undefined for any other hash.
+// with a channel slug as in narrow links. As there, a channel that
+// cannot be found gives a view that says so. Returns undefined for any
+// other hash.
 export function parse_channel_topic_list_hash(
     hash: string,
     context: NarrowUrlContext,
-): {channel_id: number | undefined} | undefined {
+): {channel_id: number} | undefined {
     const path = hash.startsWith("#") ? hash.slice(1) : hash;
     const parts = path.split("/");
     // As in narrow links, a trailing slash is ignored.
@@ -423,12 +423,7 @@ export function parse_channel_topic_list_hash(
             return undefined;
         }
         const channel_id = decode_channel(decode_hash_component(parts[2]!), context);
-        return {
-            channel_id:
-                channel_id !== undefined && context.channel_name(channel_id) !== undefined
-                    ? channel_id
-                    : undefined,
-        };
+        return {channel_id: channel_id ?? UNKNOWN_ID};
     } catch (error) {
         if (error instanceof URIError) {
             return undefined;

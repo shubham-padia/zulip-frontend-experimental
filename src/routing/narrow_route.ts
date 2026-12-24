@@ -29,7 +29,7 @@ export type NarrowRoute =
     | {kind: "recent"}
     // The Inbox view of one channel, its list of topics; the channel
     // is undefined if it cannot be found.
-    | {kind: "channel_topics"; channel_id: number | undefined}
+    | {kind: "channel_topics"; channel_id: number}
     // Zulip's drafts overlay, which this client shows as a view.
     | {kind: "drafts"}
     // Zulip's scheduled messages overlay, also shown as a view.
