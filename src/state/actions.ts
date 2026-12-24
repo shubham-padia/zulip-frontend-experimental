@@ -267,11 +267,7 @@ export function create_actions(context: ActionContext): DataActions {
         set_message_edit_typing_status(message_id, op) {
             void (async () => {
                 try {
-                    await set_message_edit_typing_status(
-                        account,
-                        {message_id, op, feature_level: state.realm.zulip_feature_level},
-                        signal,
-                    );
+                    await set_message_edit_typing_status(account, {message_id, op}, signal);
                 } catch {
                     // As above.
                 }

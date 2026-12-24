@@ -98,7 +98,6 @@ export function ChannelEmailDialog(props: {
     const [flags, set_flags] = createSignal<readonly EmailFlag[]>(["show-sender"]);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
 
-    const may_choose_sender = (): boolean => state.realm.zulip_feature_level >= 335;
     const sender_options = createMemo(() => [
         {value: "", label: $t({defaultMessage: "Email Gateway bot"})},
         ...get_current_user_and_their_bots_with_post_messages_permission(state, props.channel).map(
@@ -147,25 +146,23 @@ export function ChannelEmailDialog(props: {
             on_close={props.on_close}
         >
             <div class="channel-email-dialog">
-                <Show when={may_choose_sender()}>
-                    <SettingsField
-                        label={$t({
-                            defaultMessage:
-                                "Who should be the sender of the Zulip messages for this email address?",
-                        })}
-                        for_id={sender_id}
-                    >
-                        <SettingsSelect
-                            id={sender_id}
-                            value={sender()}
-                            options={sender_options()}
-                            on_change={(value) => {
-                                set_sender(value);
-                                set_address(undefined);
-                            }}
-                        />
-                    </SettingsField>
-                </Show>
+                <SettingsField
+                    label={$t({
+                        defaultMessage:
+                            "Who should be the sender of the Zulip messages for this email address?",
+                    })}
+                    for_id={sender_id}
+                >
+                    <SettingsSelect
+                        id={sender_id}
+                        value={sender()}
+                        options={sender_options()}
+                        on_change={(value) => {
+                            set_sender(value);
+                            set_address(undefined);
+                        }}
+                    />
+                </SettingsField>
                 <p class="channel-email-question">
                     {$t({
                         defaultMessage:

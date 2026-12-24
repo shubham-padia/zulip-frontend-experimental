@@ -376,15 +376,13 @@ export type MessageHistoryEntry = z.infer<typeof message_history_entry_schema>;
 export async function get_message_history(options: {
     account: Account;
     message_id: number;
-    // allow_empty_topic_name is from feature level 334.
-    allow_empty_topic_name: boolean;
     signal?: AbortSignal | undefined;
 }): Promise<MessageHistoryEntry[]> {
     const response = await api_request({
         account: options.account,
         method: "GET",
         path: `/messages/${options.message_id}/history`,
-        params: options.allow_empty_topic_name ? {allow_empty_topic_name: true} : {},
+        params: {allow_empty_topic_name: true},
         schema: z.object({message_history: z.array(message_history_entry_schema)}),
         ...(options.signal !== undefined && {signal: options.signal}),
     });
