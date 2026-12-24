@@ -133,6 +133,15 @@ describe("ChannelPicker", () => {
         chosen.app.dispose();
     });
 
+    it("closes when the user goes elsewhere", () => {
+        const setup_result = setup(9);
+        open(setup_result);
+        window.history.replaceState(null, "", "#recent");
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        expect(is_popover_open(setup_result.popover)).toBe(false);
+        setup_result.app.dispose();
+    });
+
     it("filters with the search box and picks with the keyboard", () => {
         const setup_result = setup(9);
         const {app, button, popover, picked} = setup_result;

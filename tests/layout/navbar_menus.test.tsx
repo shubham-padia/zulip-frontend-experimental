@@ -399,6 +399,17 @@ describe("GearMenu", () => {
         expect(focused_label()).toBe("API documentation");
     });
 
+    it("closes when the user goes elsewhere", () => {
+        rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />);
+        open_menu(rendered, "gear-menu");
+        flush();
+        const menu = rendered.container.querySelector(".gear-menu")!;
+        expect(is_popover_open(menu)).toBe(true);
+        window.history.replaceState(null, "", "#recent");
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        expect(is_popover_open(menu)).toBe(false);
+    });
+
     it("goes to the menu beside it with the left and right arrow keys", () => {
         rendered = render_with_app(() => (
             <>
