@@ -1,8 +1,10 @@
 import {type Locator, type Page, devices} from "@playwright/test";
 
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {CHANNEL, expect, open_topic, test, unique_name, unique_topic} from "./fixtures.ts";
 import {
     add_reaction,
+    archive_channel,
+    create_channel,
     get_channel_id,
     send_channel_message,
     send_direct_message,
@@ -473,4 +475,18 @@ test("the help overlay fills the screen, with its tabs in view", async ({page}) 
     const tabs = overlay.getByRole("tablist");
     expect(await tabs.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await expect(overlay.getByRole("tab", {name: "Search filters"})).toBeFocused();
+});
+
+test("the text at the start of a topic wraps a channel named with one long word", async ({
+    page,
+    me,
+}) => {
+    const name = unique_name("M".repeat(40));
+    const channel_id = await create_channel(me, name);
+    await send_channel_message(me, {channel: name, topic: "start"}, "First.");
+    await page.goto(`/#narrow/channel/${channel_id}/topic/start`);
+    const text = page.locator(".topic-start-text");
+    await expect(text).toContainText(name);
+    expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    await archive_channel(me, channel_id);
 });
