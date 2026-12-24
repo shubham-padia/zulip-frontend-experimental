@@ -65,8 +65,15 @@
        too little of the name would be left. */
     max-width: max(
         100% - var(--scaled-px) * 34 - 10px,
-        min(100%, var(--scaled-px) * 110)
+        min(100%, var(--scaled-px) * 150)
     );
+}
+
+/* The message box below also says who is a guest. */
+@media (width < 600px) {
+    .dm-recipient-field .person-label {
+        display: none;
+    }
 }
 
 /* Zulip's "Add recipient" button, at the field's right end. */
