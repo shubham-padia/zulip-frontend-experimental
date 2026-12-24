@@ -1347,6 +1347,31 @@ function NarrowFeed(props: {
         void load_newer_near_bottom(can_load_newer());
     }
 
+    // The line above the new messages moves once the user has read them
+    // and more come below the screen. What they read stays in place.
+    createEffect(
+        () => {
+            new_from_id();
+            return untrack(() => {
+                const message_id = selection.current_id();
+                const offset = message_id === undefined ? undefined : message_offset(message_id);
+                return {message_id, offset};
+            });
+        },
+        ({message_id, offset}, previous) => {
+            if (
+                previous !== undefined &&
+                message_id !== undefined &&
+                offset !== undefined &&
+                scrolled_to_start &&
+                !positioning &&
+                !at_bottom
+            ) {
+                scroll_to_message(message_id, offset, true);
+            }
+        },
+    );
+
     // The box takes its place from the feed, once it is laid out.
     createEffect(
         () => compose_controller(state).snapshot().open,

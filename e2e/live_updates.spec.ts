@@ -169,3 +169,42 @@ test("new messages scroll the feed only while the selected one stays on screen",
         feed.locator(`.message-row[data-message-id="${String(last)}"]`),
     ).not.toBeInViewport();
 });
+
+test("what the user reads stays in place when the line above new messages moves", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("new messages line");
+    const send = async (content: string): Promise<number> =>
+        send_channel_message(othello, {channel: CHANNEL, topic}, content);
+    await send("Read before.");
+    await mark_all_as_read(me);
+    for (let index = 1; index <= 16; index += 1) {
+        await send(`Unread ${index}.\n\nSecond line.`);
+    }
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    await expect(feed.getByText("Unread 1.", {exact: true})).toBeInViewport();
+    await page.keyboard.press("End");
+    await expect(feed.getByText("Unread 16.", {exact: true})).toBeInViewport();
+    await expect(async () => {
+        await page.keyboard.press("ArrowUp");
+        await expect(feed.getByText("Unread 1.", {exact: true})).toBeInViewport({timeout: 200});
+    }).toPass();
+
+    const reading = feed.locator(".message-row-selected");
+    await expect(reading).toBeInViewport({ratio: 1});
+    await page.waitForTimeout(500);
+    const before = (await reading.boundingBox())!;
+    const received = page.waitForResponse(
+        async (response) =>
+            response.url().includes("/json/events?") &&
+            (await response.text()).includes("Below the screen."),
+    );
+    await send("Below the screen.");
+    await received;
+    await page.waitForTimeout(500);
+    const after = (await reading.boundingBox())!;
+    expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+});
