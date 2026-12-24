@@ -197,21 +197,21 @@
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    column-gap: 5px;
+    column-gap: 6px;
     padding-inline-end: var(--message-add-reaction-room);
 }
 
 .message-add-reaction {
     display: inline-grid;
     place-items: center;
-    height: calc(var(--scaled-px) * 24);
-    margin: 5px 0 0;
+    height: calc(var(--scaled-px) * 28);
+    margin: 6px 0 0;
     margin-inline-end: calc(-1 * var(--message-add-reaction-room));
     padding: 0 8px;
     color: var(--color-text-muted);
     background-color: var(--color-message-reaction-background);
     border: 1px solid var(--color-message-reaction-border);
-    border-radius: 99px;
+    border-radius: var(--border-radius-message-reaction);
     cursor: pointer;
     opacity: 0;
     transition:

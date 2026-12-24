@@ -15,14 +15,14 @@
 .reactions-lead-emoji-item {
     display: grid;
     max-width: 100%;
-    font-size: calc(var(--scaled-px) * 23);
+    font-size: calc(var(--scaled-px) * 25);
     line-height: 1;
 
     + .reactions-lead-emoji-item {
         position: absolute;
         inset-block-end: 0;
         inset-inline-end: 0;
-        font-size: calc(var(--scaled-px) * 14);
+        font-size: calc(var(--scaled-px) * 15);
     }
 
     &:not(:only-child):first-child {
