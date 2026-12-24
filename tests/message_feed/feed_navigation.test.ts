@@ -244,6 +244,16 @@ describe("the arrow keys and j and k", () => {
         expect(feed.offset()).toBe(offset - PAGE);
     });
 
+    it("scroll to a short message that is more than a page away", () => {
+        // The first message ends at the bottom of the screen.
+        const heights = [VIEWPORT_HEIGHT - HEADER_HEIGHT, 50, 1000, 50];
+        const feed = make_feed({heights, selected_id: 1});
+        press("j");
+        expect(feed.selection.current_id()).toBe(2);
+        const visible_height = VIEWPORT_HEIGHT - HEADER_HEIGHT;
+        expect(feed.offset()).toBeCloseTo(visible_height - visible_height / 7);
+    });
+
     it("scroll to the end from the newest message", () => {
         const feed = make_feed({selected_id: 20});
         press("ArrowDown");
