@@ -1,4 +1,4 @@
-/* Reactions as full pills. */
+/* Reactions as pills. */
 
 /* The pills are laid out by the row, with the add reaction button
    after them. */
@@ -10,19 +10,19 @@
 .message-reaction {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     min-width: 0;
     max-width: 100%;
-    height: calc(var(--scaled-px) * 23);
-    margin: 5px 0 0;
-    padding: 0 8px;
+    height: calc(var(--scaled-px) * 28);
+    margin: 6px 0 0;
+    padding: 0 9px;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 12);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 500;
     color: var(--color-message-reaction-text);
     background-color: var(--color-message-reaction-background);
     border: 1px solid var(--color-message-reaction-border);
-    border-radius: 99px;
+    border-radius: var(--border-radius-message-reaction);
     cursor: pointer;
     transition:
         background-color 150ms,
@@ -79,15 +79,11 @@
             inset: -8px -3px;
         }
     }
-
-    .message-reaction {
-        font-size: calc(var(--scaled-px) * 13);
-    }
 }
 
 .message-reaction-emoji-image {
-    width: 1.3em;
-    height: 1.3em;
+    width: 1.2em;
+    height: 1.2em;
 }
 
 .message-reaction-emoji-name {
