@@ -102,7 +102,7 @@ function group_titles(): string[] {
 }
 
 function click_chip(name: string): void {
-    [...document.querySelectorAll<HTMLElement>(".search-filter-chip")]
+    [...document.querySelectorAll<HTMLElement>(".filter-chip")]
         .find((chip) => chip.textContent === name)!
         .click();
     flush();
@@ -527,7 +527,7 @@ describe("SearchWindow", () => {
         press(window, "/");
         await settle();
         expect(
-            [...document.querySelectorAll(".search-filter-chip")].map((chip) => chip.textContent),
+            [...document.querySelectorAll(".filter-chip")].map((chip) => chip.textContent),
         ).toEqual(["In a channel", "From a person", "With a link", "With a file"]);
     });
 

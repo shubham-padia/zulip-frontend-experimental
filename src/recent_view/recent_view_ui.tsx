@@ -14,10 +14,17 @@ import {create_clock} from "../clock.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
 import type {ButtonSize} from "../controls/button.tsx";
+import {FilterChip} from "../controls/filter_chip.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t} from "../i18n.ts";
-import {CheckIcon, CircleAlertIcon, SearchIcon, navigation_icons} from "../icons.tsx";
+import {
+    CircleAlertIcon,
+    MarkAsUnreadIcon,
+    MessageSquareTextIcon,
+    SearchIcon,
+    navigation_icons,
+} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {use_app} from "../state/app_context.ts";
@@ -86,28 +93,6 @@ const default_sort: ColumnSort = {
 };
 
 const kept_sort = create_kept_value(default_sort);
-
-// A button above the list that turns one filter on or off.
-function FilterChip(props: {
-    label: string;
-    is_on: boolean;
-    disabled: boolean;
-    on_toggle: () => void;
-}): JSX.Element {
-    return (
-        <button
-            type="button"
-            class="recent-filter-chip"
-            disabled={props.disabled}
-            data-nav-tool=""
-            aria-pressed={props.is_on ? "true" : "false"}
-            onClick={props.on_toggle}
-        >
-            <CheckIcon class="recent-filter-chip-check" />
-            {props.label}
-        </button>
-    );
-}
 
 export function RecentView(): JSX.Element {
     const {state, actions} = use_app();
@@ -335,26 +320,32 @@ export function RecentView(): JSX.Element {
                     aria-label={$t({defaultMessage: "Recent conversations filters"})}
                 >
                     <FilterChip
+                        data-nav-tool=""
+                        icon={navigation_icons.direct_message}
                         label={$t({defaultMessage: "Include DMs"})}
                         is_on={saved().include_dms}
                         disabled={state.is_spectator}
-                        on_toggle={() => {
+                        onClick={() => {
                             update_filters({include_dms: !saved().include_dms});
                         }}
                     />
                     <FilterChip
+                        data-nav-tool=""
+                        icon={MarkAsUnreadIcon}
                         label={$t({defaultMessage: "Unread"})}
                         is_on={saved().unread}
                         disabled={state.is_spectator}
-                        on_toggle={() => {
+                        onClick={() => {
                             update_filters({unread: !saved().unread});
                         }}
                     />
                     <FilterChip
+                        data-nav-tool=""
+                        icon={MessageSquareTextIcon}
                         label={$t({defaultMessage: "Participated"})}
                         is_on={saved().participated}
                         disabled={state.is_spectator}
-                        on_toggle={() => {
+                        onClick={() => {
                             update_filters({participated: !saved().participated});
                         }}
                     />
