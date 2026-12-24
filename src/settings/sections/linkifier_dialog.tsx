@@ -12,7 +12,8 @@ import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
-import type {Linkifier, LinkifierErrors, LinkifierFields} from "../api/linkifiers.ts";
+import type {Linkifier} from "../../state/types.ts";
+import type {LinkifierErrors, LinkifierFields} from "../api/linkifiers.ts";
 import {
     add_linkifier,
     linkifier_alternative_templates_feature_level,

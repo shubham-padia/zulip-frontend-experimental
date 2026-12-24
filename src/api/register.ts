@@ -380,6 +380,8 @@ export const realm_linkifier_schema = z.object({
     id: z.number(),
     pattern: z.string(),
     url_template: z.string(),
+    // From feature level 471: a text that the pattern matches.
+    example_input: z.optional(z.nullable(z.string())),
     // From feature level 471: the linkifier syntax for a URL that
     // the URL template expands to, for pasted URLs.
     reverse_template: z.optional(z.nullable(z.string())),

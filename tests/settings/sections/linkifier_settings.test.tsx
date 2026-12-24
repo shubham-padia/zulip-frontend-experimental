@@ -56,7 +56,7 @@ const linkifiers = [
 function linkifier_state(role = 200, zulip_feature_level = 527): ReturnType<typeof make_app_state> {
     const state = make_app_state({
         users: {11: make_user({user_id: 11, full_name: "Iago", role})},
-        settings_data: {realm_linkifiers: linkifiers},
+        realm_linkifiers: linkifiers,
     });
     state.realm.zulip_feature_level = zulip_feature_level;
     return state;
@@ -126,7 +126,7 @@ describe("LinkifierSettings", () => {
         const header = (): Element => rendered!.container.querySelector("th")!;
         expect(header().classList).toContain("linkifier-example-column");
         rendered.update((draft) => {
-            draft.settings_data["realm_linkifiers"] = [
+            draft.realm_linkifiers = [
                 {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://a.example/b/{id}"},
             ];
         });
@@ -138,7 +138,7 @@ describe("LinkifierSettings", () => {
     it("updates live from realm_linkifiers events", () => {
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
         rendered.update((draft) => {
-            draft.settings_data["realm_linkifiers"] = [];
+            draft.realm_linkifiers = [];
         });
         expect(rendered.container.textContent).toContain("No linkifiers configured.");
     });
@@ -148,10 +148,7 @@ describe("LinkifierSettings", () => {
         const handle = rendered.container.querySelector<HTMLElement>(".row-move-handle")!;
         handle.focus();
         rendered.update((draft) => {
-            const linkifiers = draft.settings_data["realm_linkifiers"];
-            if (Array.isArray(linkifiers)) {
-                draft.settings_data["realm_linkifiers"] = linkifiers.slice(0, 1);
-            }
+            draft.realm_linkifiers = draft.realm_linkifiers.slice(0, 1);
         });
         expect(rendered.container.querySelectorAll("tr[data-linkifier-id]")).toHaveLength(1);
         expect(document.activeElement).toBe(handle);
@@ -172,10 +169,7 @@ describe("LinkifierSettings", () => {
                 expect(fetch_mock).toHaveBeenCalled();
             });
             rendered.update((draft) => {
-                const linkifiers = draft.settings_data["realm_linkifiers"];
-                if (Array.isArray(linkifiers)) {
-                    draft.settings_data["realm_linkifiers"] = linkifiers.toReversed();
-                }
+                draft.realm_linkifiers = draft.realm_linkifiers.toReversed();
             });
             expect(document.activeElement).toBe(handle);
         }
@@ -203,7 +197,7 @@ describe("LinkifierSettings", () => {
 
     it("shows members no column for examples when no linkifier has one", () => {
         const state = linkifier_state(400);
-        state.settings_data["realm_linkifiers"] = [
+        state.realm_linkifiers = [
             {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://a.example/b/{id}"},
         ];
         rendered = render_with_app(() => <LinkifierSettings />, {state});

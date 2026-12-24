@@ -136,14 +136,12 @@ describe("apply_settings_events", () => {
         const data = build_settings_data({});
         apply_settings_events(data, [
             {id: 1, type: "alert_words", alert_words: ["a"]},
-            {id: 2, type: "realm_linkifiers", realm_linkifiers: [{id: 1}]},
             {id: 3, type: "realm_playgrounds", realm_playgrounds: [{id: 2}]},
             {id: 6, type: "muted_users", muted_users: [{id: 8, timestamp: 1}]},
         ]);
         expect(data).toEqual({
             muted_users: [{id: 8, timestamp: 1}],
             alert_words: ["a"],
-            realm_linkifiers: [{id: 1}],
             realm_playgrounds: [{id: 2}],
         });
     });
