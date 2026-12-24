@@ -8,6 +8,7 @@ import {For, createUniqueId} from "solid-js";
 import {$t} from "../../i18n.ts";
 
 import {theme_options} from "./theme_options.ts";
+import {ThemePicture} from "./theme_picture.tsx";
 
 export function ThemePicker(props: {
     value: number;
@@ -31,13 +32,7 @@ export function ThemePicker(props: {
                                 props.on_change(option.code);
                             }}
                         />
-                        <span
-                            class={["theme-picture", `theme-picture-${option.icon_name}`]}
-                            aria-hidden="true"
-                        >
-                            <span class="theme-picture-app theme-picture-light" />
-                            <span class="theme-picture-app theme-picture-dark" />
-                        </span>
+                        <ThemePicture theme={option} />
                         {option.label}
                     </label>
                 )}
