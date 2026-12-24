@@ -149,12 +149,7 @@ export function create_message_edit(
         },
 
         async get_message_history(message_id) {
-            return get_message_history({
-                account,
-                message_id,
-                allow_empty_topic_name: state.realm.zulip_feature_level >= 334,
-                signal,
-            });
+            return get_message_history({account, message_id, signal});
         },
 
         async delete_message(message_id) {

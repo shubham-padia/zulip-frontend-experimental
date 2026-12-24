@@ -352,8 +352,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             realm_enable_guest_user_indicator: response.realm_enable_guest_user_indicator,
             server_supported_permission_settings: response.server_supported_permission_settings,
             realm_waiting_period_threshold: response.realm_waiting_period_threshold,
-            realm_enable_guest_user_dm_warning:
-                response.realm_enable_guest_user_dm_warning ?? false,
+            realm_enable_guest_user_dm_warning: response.realm_enable_guest_user_dm_warning,
             realm_presence_disabled: response.realm_presence_disabled,
             demo_organization_scheduled_deletion_date:
                 response.demo_organization_scheduled_deletion_date,
@@ -397,8 +396,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.realm_can_move_messages_between_topics_group,
             realm_can_resolve_topics_group: response.realm_can_resolve_topics_group,
             realm_message_edit_history_visibility_policy:
-                response.realm_message_edit_history_visibility_policy ??
-                (response.realm_allow_edit_history === false ? "none" : "all"),
+                response.realm_message_edit_history_visibility_policy,
             realm_enable_read_receipts: response.realm_enable_read_receipts,
             realm_can_create_groups: response.realm_can_create_groups,
             realm_can_access_all_users_group: response.realm_can_access_all_users_group,

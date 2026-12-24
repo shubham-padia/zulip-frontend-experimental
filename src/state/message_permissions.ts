@@ -121,16 +121,11 @@ function user_can_move_messages_out_of_channel(
     );
 }
 
-// As stream_data.can_resolve_topics. Before feature level 367,
-// resolving a topic was moving its messages to another topic.
+// As stream_data.can_resolve_topics.
 export function can_resolve_topics(state: PermissionState, channel: ChannelInfo): boolean {
-    const realm_group = state.realm.realm_can_resolve_topics_group;
-    if (realm_group === undefined) {
-        return user_can_move_messages_within_channel(state, channel);
-    }
     return (
         user_has_permission_for_group_setting(
-            realm_group,
+            state.realm.realm_can_resolve_topics_group,
             "can_resolve_topics_group",
             "realm",
             state,

@@ -94,29 +94,6 @@ describe("build_initial_state", () => {
         );
     });
 
-    it("reads the edit history policy from realm_allow_edit_history on old servers", () => {
-        for (const allow of [true, false]) {
-            const state = build({
-                realm_message_edit_history_visibility_policy: undefined,
-                realm_allow_edit_history: allow,
-            });
-            expect(state.realm.realm_message_edit_history_visibility_policy).toBe(
-                allow ? "all" : "none",
-            );
-        }
-        expect(
-            build({realm_message_edit_history_visibility_policy: "moves"}).realm
-                .realm_message_edit_history_visibility_policy,
-        ).toBe("moves");
-    });
-
-    it("does not warn about guests in direct messages on old servers", () => {
-        expect(
-            build({realm_enable_guest_user_dm_warning: undefined}).realm
-                .realm_enable_guest_user_dm_warning,
-        ).toBe(false);
-    });
-
     it("takes the one-time notices to show", () => {
         expect(build().one_time_notices).toEqual({visibility_policy_banner: true});
         expect(build({onboarding_steps: undefined}).one_time_notices).toEqual({});
@@ -735,11 +712,6 @@ describe("build_initial_state", () => {
             can_delete_own_message_group: nobody,
             can_resolve_topics_group: nobody,
         });
-    });
-
-    it("leaves who may resolve topics unknown on servers before feature level 367", () => {
-        const state = build({realm_can_resolve_topics_group: undefined});
-        expect(state.realm.realm_can_resolve_topics_group).toBeUndefined();
     });
 
     it("keeps the channels the user is not subscribed to", () => {

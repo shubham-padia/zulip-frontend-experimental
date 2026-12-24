@@ -2622,24 +2622,6 @@ describe("realm events for edit history", () => {
         });
         expect(state.realm.realm_message_edit_history_visibility_policy).toBe("none");
     });
-
-    it("follows allow_edit_history only on servers without the policy", () => {
-        const state = make_app_state();
-        state.realm.realm_message_edit_history_visibility_policy = "moves";
-        state.realm.zulip_feature_level = 358;
-        apply(state, {type: "realm", op: "update", property: "allow_edit_history", value: true});
-        expect(state.realm.realm_message_edit_history_visibility_policy).toBe("moves");
-        state.realm.zulip_feature_level = 357;
-        apply(state, {type: "realm", op: "update", property: "allow_edit_history", value: false});
-        expect(state.realm.realm_message_edit_history_visibility_policy).toBe("none");
-        apply(state, {
-            type: "realm",
-            op: "update_dict",
-            property: "default",
-            data: {allow_edit_history: true},
-        });
-        expect(state.realm.realm_message_edit_history_visibility_policy).toBe("all");
-    });
 });
 
 describe("realm events for read receipts", () => {

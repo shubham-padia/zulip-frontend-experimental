@@ -36,9 +36,7 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
     const may_edit = (): boolean => can_administer_channel(state, props.channel);
     // As stream_ui_updates.update_channel_email_section: only users
     // who may post in the channel may get its address.
-    const may_email = (): boolean =>
-        state.realm.zulip_feature_level >= 226 &&
-        can_post_messages_in_channel(state, props.channel);
+    const may_email = (): boolean => can_post_messages_in_channel(state, props.channel);
     const [email_open, set_email_open] = createSignal(false);
     const has_folders_feature = (): boolean =>
         state.realm.zulip_feature_level >= channel_folders_feature_level;

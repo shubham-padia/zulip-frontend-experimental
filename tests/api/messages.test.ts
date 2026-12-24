@@ -446,23 +446,23 @@ describe("get_message_history", () => {
             success({message_history}),
             success({message_history: []}),
         ]);
-        expect(
-            await get_message_history({account, message_id: 30, allow_empty_topic_name: true}),
-        ).toEqual(
+        expect(await get_message_history({account, message_id: 30})).toEqual(
             message_history.map(
                 ({content: _content, prev_rendered_content: _prev, ...entry}) => entry,
             ),
         );
-        expect(
-            await get_message_history({account, message_id: 31, allow_empty_topic_name: false}),
-        ).toEqual([]);
+        expect(await get_message_history({account, message_id: 31})).toEqual([]);
         expect(requests_of(fetch_mock)).toEqual([
             {
                 method: "GET",
                 path: "/messages/30/history",
                 params: {allow_empty_topic_name: "true"},
             },
-            {method: "GET", path: "/messages/31/history", params: {}},
+            {
+                method: "GET",
+                path: "/messages/31/history",
+                params: {allow_empty_topic_name: "true"},
+            },
         ]);
     });
 });

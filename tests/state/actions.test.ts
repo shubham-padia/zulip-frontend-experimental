@@ -3002,24 +3002,19 @@ describe("message edits, moves and deletes", () => {
         const fetch_mock = stub_fetch_sequence([
             success({message: server_stream_message({id: 30})}),
             success({message_history: []}),
-            success({message_history: []}),
             success({has_thumbnail: true}),
         ]);
-        const {state, actions} = setup();
+        const {actions} = setup();
         expect(await actions.get_message_location(30)).toMatchObject({
             type: "stream",
             stream_id: 9,
             topic: "lunch",
         });
         expect(await actions.get_message_history(30)).toEqual([]);
-        // Older servers refuse the parameter.
-        state.realm.zulip_feature_level = 333;
-        await actions.get_message_history(30);
         expect(await actions.has_thumbnail("2/ab/cat.png")).toBe(true);
         expect(requests_of(fetch_mock)).toEqual([
             {method: "GET", path: "/messages/30", params: {allow_empty_topic_name: "true"}},
             {method: "GET", path: "/messages/30/history", params: {allow_empty_topic_name: "true"}},
-            {method: "GET", path: "/messages/30/history", params: {}},
             {method: "GET", path: "/thumbnail/status/2/ab/cat.png", params: {}},
         ]);
     });
@@ -3855,25 +3850,20 @@ describe("compose requests", () => {
         ]);
     });
 
-    it("sends message edit typing notifications to the feature level's endpoint", async () => {
+    it("sends message edit typing notifications, and ignores their failure", async () => {
         const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST"), success()]);
-        const {state, actions} = setup();
+        const {actions} = setup();
         actions.set_message_edit_typing_status(31, "start");
         await new Promise((resolve) => {
             setTimeout(resolve, 0);
         });
-        state.realm.zulip_feature_level = 360;
         actions.set_message_edit_typing_status(31, "stop");
         await new Promise((resolve) => {
             setTimeout(resolve, 0);
         });
         expect(requests_of(fetch_mock)).toEqual([
             {method: "POST", path: "/messages/31/typing", params: {op: "start"}},
-            {
-                method: "POST",
-                path: "/message_edit_typing",
-                params: {op: "stop", message_id: "31"},
-            },
+            {method: "POST", path: "/messages/31/typing", params: {op: "stop"}},
         ]);
     });
 

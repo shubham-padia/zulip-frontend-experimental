@@ -7,19 +7,14 @@
 
 import {onCleanup} from "solid-js";
 
-import {message_edit_typing_feature_level} from "../api/typing.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 
-// The user's typing notification setting for the message's kind, on a
-// server that has message edit typing notifications.
+// The user's typing notification setting for the message's kind.
 export function message_edit_typing_notifications_enabled(
     message: Pick<Message, "type">,
-    state: Pick<AppState, "realm" | "user_settings">,
+    state: Pick<AppState, "user_settings">,
 ): boolean {
-    if (state.realm.zulip_feature_level < message_edit_typing_feature_level) {
-        return false;
-    }
     return message.type === "stream"
         ? state.user_settings.send_stream_typing_notifications
         : state.user_settings.send_private_typing_notifications;
