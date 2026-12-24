@@ -7,6 +7,7 @@ import {
     create_channel,
     dev_login,
     get_channel_id,
+    remove_subscriber,
     send_channel_message,
     send_direct_message,
     upload_image,
@@ -478,10 +479,7 @@ test("the help overlay fills the screen, with its tabs in view", async ({page}) 
     await expect(overlay.getByRole("tab", {name: "Search filters"})).toBeFocused();
 });
 
-test("the text at the start of a topic wraps a channel named with one long word", async ({
-    page,
-    me,
-}) => {
+test("a feed wraps the name of a channel that is one long word", async ({page, me}) => {
     const name = unique_name("M".repeat(40));
     const channel_id = await create_channel(me, name);
     await send_channel_message(me, {channel: name, topic: "start"}, "First.");
@@ -489,6 +487,11 @@ test("the text at the start of a topic wraps a channel named with one long word"
     const text = page.locator(".topic-start-text");
     await expect(text).toContainText(name);
     expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+
+    await remove_subscriber(me, name, me);
+    const banner = page.locator(".trailing-bookend");
+    await expect(banner).toContainText(`Because you aren't subscribed to ${name}`);
+    expect(await banner.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
     await archive_channel(me, channel_id);
 });
 
