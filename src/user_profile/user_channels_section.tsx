@@ -1,10 +1,10 @@
-// The Channels tab of the user profile, as zulip/zulip's
+// The channels part of the user profile, as zulip/zulip's
 // user_profile.ts and channel_list_item.hbs (Apache-2.0): the user's
-// channels, with a filter, and the controls to change them that the
+// channels, with a filter of a long list, and the controls to change them that the
 // current user may use.
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
+import {For, Match, Show, Switch, createEffect, createMemo} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
@@ -14,6 +14,7 @@ import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
 import {create_pending_ids} from "../pending_ids.ts";
 import {CardButton} from "../popovers/card_button.tsx";
+import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo, User} from "../state/types.ts";
 
@@ -22,20 +23,20 @@ import {
     ListHeader,
     NoticeView,
     RemoveButton,
+    ShowAllButton,
     create_notice,
-    matches,
+    create_shown_rows,
 } from "./profile_list_parts.tsx";
 import {can_unsubscribe_user, channels_to_subscribe, user_channels} from "./user_profile_data.ts";
 
 export function UserChannelsSection(props: {user: User; on_close: () => void}): JSX.Element {
     const {state, actions} = use_app();
     const user = (): User => props.user;
-    const [filter, set_filter] = createSignal("");
     const {notice, show} = create_notice();
     const removals = create_pending_ids();
     const is_me = (): boolean => user().user_id === state.current_user_id;
 
-    // The channels of other users are fetched when the tab opens, and
+    // The channels of other users are fetched when the profile opens, and
     // again after a new register replaced them.
     createEffect(
         () =>
@@ -48,7 +49,7 @@ export function UserChannelsSection(props: {user: User; on_close: () => void}): 
                     try {
                         await actions.load_user_subscriptions(user_id);
                     } catch {
-                        // The tab shows the failure from the store.
+                        // The list shows the failure from the store.
                     }
                 })();
             }
@@ -56,12 +57,14 @@ export function UserChannelsSection(props: {user: User; on_close: () => void}): 
     );
 
     const channels = createMemo(() => user_channels(state, user().user_id));
-    const shown = createMemo((): ChannelInfo[] => {
+    const loaded = createMemo((): ChannelInfo[] => {
         const current = channels();
-        return current.status === "loaded"
-            ? current.channels.filter((channel) => matches(channel.name, filter()))
-            : [];
+        return current.status === "loaded" ? current.channels : [];
     });
+    const {filter, set_filter, has_filter, shown, hidden_count, show_all} = create_shown_rows(
+        loaded,
+        (channel) => channel.name,
+    );
     const to_subscribe = createMemo(() => channels_to_subscribe(state, user()));
 
     // As the web app, a removal that may leave the user, or everyone,
@@ -117,14 +120,15 @@ export function UserChannelsSection(props: {user: User; on_close: () => void}): 
     }
 
     return (
-        <div class="user-profile-list-tab">
+        <section class="user-profile-section user-profile-channels">
+            <ListHeader
+                title={$t({defaultMessage: "Channels"})}
+                count={channels().status === "loaded" ? loaded().length : undefined}
+                filter={has_filter() ? filter() : undefined}
+                on_filter={set_filter}
+            />
             <NoticeView notice={notice()} />
-            <section class="user-profile-list-section">
-                <ListHeader
-                    title={$t({defaultMessage: "Subscribed channels"})}
-                    filter={filter()}
-                    on_filter={set_filter}
-                />
+            <div class="user-profile-card">
                 <Switch>
                     <Match when={channels().status === "loading"}>
                         <LoadingIndicator />
@@ -169,8 +173,16 @@ export function UserChannelsSection(props: {user: User; on_close: () => void}): 
                                                     channel={channel}
                                                 />
                                             </span>
-                                            <span dir="auto" class="user-profile-row-name">
-                                                {channel.name}
+                                            <span class="user-profile-row-text">
+                                                <span dir="auto" class="user-profile-row-name">
+                                                    {channel.name}
+                                                </span>
+                                                <Show when={channel.rendered_description !== ""}>
+                                                    <RenderedText
+                                                        class="user-profile-row-description"
+                                                        html={channel.rendered_description}
+                                                    />
+                                                </Show>
                                             </span>
                                         </CardButton>
                                         <Show when={can_unsubscribe_user(state, user(), channel)}>
@@ -189,7 +201,10 @@ export function UserChannelsSection(props: {user: User; on_close: () => void}): 
                         </ul>
                     </Match>
                 </Switch>
-            </section>
+                <Show when={hidden_count() > 0}>
+                    <ShowAllButton count={hidden_count()} on_click={show_all} />
+                </Show>
+            </div>
             <Show when={to_subscribe().length > 0}>
                 <AddControl
                     heading={$t(
@@ -205,6 +220,6 @@ export function UserChannelsSection(props: {user: User; on_close: () => void}): 
                     on_add={subscribe}
                 />
             </Show>
-        </div>
+        </section>
     );
 }

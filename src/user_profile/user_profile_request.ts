@@ -9,7 +9,8 @@ import {parse_settings_hash} from "../settings/settings_sections.ts";
 
 import {user_profile_hash} from "./user_profile_route.ts";
 
-export type ProfileTab = "profile" | "channels" | "groups" | "manage";
+// "manage" shows the form to change the user in place of the details.
+export type ProfileTab = "profile" | "manage";
 
 export type ProfileRequest = {user_id: number; tab: ProfileTab};
 

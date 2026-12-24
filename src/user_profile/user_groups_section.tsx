@@ -1,13 +1,14 @@
-// The User groups tab of the user profile, as zulip/zulip's
+// The groups part of the user profile, as zulip/zulip's
 // user_profile.ts and user_group_list_item.hbs (Apache-2.0): the
-// user's groups, with a filter, and the controls to change them that
+// user's groups, with a filter of a long list, and the controls to change them that
 // the current user may use.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createMemo} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {$t} from "../i18n.ts";
+import {UserGroupIcon} from "../icons.tsx";
 import {create_pending_ids} from "../pending_ids.ts";
 import {CardButton} from "../popovers/card_button.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -18,20 +19,23 @@ import {
     ListHeader,
     NoticeView,
     RemoveButton,
+    ShowAllButton,
     create_notice,
-    matches,
+    create_shown_rows,
 } from "./profile_list_parts.tsx";
 import {groups_to_join, user_group_rows} from "./user_profile_data.ts";
 
 export function UserGroupsSection(props: {user: User}): JSX.Element {
     const {state, actions} = use_app();
     const user = (): User => props.user;
-    const [filter, set_filter] = createSignal("");
     const {notice, show} = create_notice();
     const removals = create_pending_ids();
     const is_me = (): boolean => user().user_id === state.current_user_id;
     const rows = createMemo(() => user_group_rows(state, user()));
-    const shown = createMemo(() => rows().filter((row) => matches(row.group.name, filter())));
+    const {filter, set_filter, has_filter, shown, hidden_count, show_all} = create_shown_rows(
+        rows,
+        (row) => row.group.name,
+    );
     const to_join = createMemo(() => groups_to_join(state, user()));
 
     async function remove(group_id: number): Promise<void> {
@@ -89,14 +93,15 @@ export function UserGroupsSection(props: {user: User}): JSX.Element {
     }
 
     return (
-        <div class="user-profile-list-tab">
+        <section class="user-profile-section user-profile-groups">
+            <ListHeader
+                title={$t({defaultMessage: "User groups"})}
+                count={rows().length}
+                filter={has_filter() ? filter() : undefined}
+                on_filter={set_filter}
+            />
             <NoticeView notice={notice()} />
-            <section class="user-profile-list-section">
-                <ListHeader
-                    title={$t({defaultMessage: "Group membership"})}
-                    filter={filter()}
-                    on_filter={set_filter}
-                />
+            <div class="user-profile-card">
                 <Show
                     when={shown().length > 0}
                     fallback={
@@ -118,8 +123,21 @@ export function UserGroupsSection(props: {user: User}): JSX.Element {
                                         class="user-profile-row-link"
                                         card={{kind: "user_group", group_id: row().group.id}}
                                     >
-                                        <span dir="auto" class="user-profile-row-name">
-                                            {row().group.name}
+                                        <span class="user-profile-row-icon">
+                                            <UserGroupIcon class="channel-sign" />
+                                        </span>
+                                        <span class="user-profile-row-text">
+                                            <span dir="auto" class="user-profile-row-name">
+                                                {row().group.name}
+                                            </span>
+                                            <Show when={row().group.description !== ""}>
+                                                <span
+                                                    dir="auto"
+                                                    class="user-profile-row-description"
+                                                >
+                                                    {row().group.description}
+                                                </span>
+                                            </Show>
                                         </span>
                                     </CardButton>
                                     <Show when={row().can_remove}>
@@ -145,7 +163,10 @@ export function UserGroupsSection(props: {user: User}): JSX.Element {
                         </For>
                     </ul>
                 </Show>
-            </section>
+                <Show when={hidden_count() > 0}>
+                    <ShowAllButton count={hidden_count()} on_click={show_all} />
+                </Show>
+            </div>
             <Show when={to_join().length > 0}>
                 <AddControl
                     heading={$t(
@@ -158,6 +179,6 @@ export function UserGroupsSection(props: {user: User}): JSX.Element {
                     on_add={add}
                 />
             </Show>
-        </div>
+        </section>
     );
 }

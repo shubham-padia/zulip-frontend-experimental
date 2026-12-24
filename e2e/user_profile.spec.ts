@@ -22,19 +22,27 @@ test("the profile opens from the user card and closes back to the view", async (
     await expect(profile).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`#user/${String(othello.user_id)}$`));
     await expect(profile.locator(".user-profile-name")).toHaveText(othello.full_name);
+    const channels = profile.getByRole("list", {name: "Channels"});
+    await expect(channels.getByRole("listitem").first()).toBeVisible();
+    const show_all = profile.getByRole("button", {name: /^Show \d+ more$/});
+    if (await show_all.first().isVisible()) {
+        await show_all.first().click();
+    }
     await expect(profile.locator(".user-profile-user-id .user-profile-field-value")).toHaveText(
         String(othello.user_id),
     );
 
-    await profile.getByRole("tab", {name: "Channels"}).click();
-    await expect(profile.getByRole("list", {name: "Subscribed channels"})).toContainText(CHANNEL);
-    // Like all fields, it shows its focus by its border and shadow, not
-    // by the base styles' ring as well.
-    const filter = profile.getByRole("textbox", {name: "Filter"});
-    await filter.press("a");
-    await expect(filter).toHaveCSS("outline-style", "none");
-    await profile.getByRole("tab", {name: "User groups"}).click();
-    await expect(profile.getByRole("tabpanel")).toBeVisible();
+    // Everything is on one page.
+    await expect(channels).toContainText(CHANNEL);
+    await expect(profile.getByRole("heading", {name: "User groups"})).toBeAttached();
+    // The part at the left never needs to scroll.
+    for (const height of [900, 600]) {
+        await page.setViewportSize({width: 1440, height});
+        const hidden_height = await profile
+            .locator(".user-profile-person")
+            .evaluate((element) => element.scrollHeight - element.clientHeight);
+        expect(hidden_height).toBe(0);
+    }
 
     await page.keyboard.press("Escape");
     await expect(profile).toBeHidden();
@@ -64,7 +72,7 @@ test("an administrator renames a user from the profile", async ({page, me}) => {
     try {
         await page.goto(`/#user/${String(user.user_id)}`);
         const profile = page.locator("dialog.user-profile");
-        await profile.getByRole("tab", {name: "Manage user"}).click();
+        await profile.getByRole("button", {name: "Manage user"}).click();
         const name = profile.getByRole("textbox", {name: "Name", exact: true});
         await name.fill(new_name);
         await profile.getByRole("button", {name: "Save changes"}).click();
