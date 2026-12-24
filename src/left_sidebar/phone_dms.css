@@ -106,14 +106,6 @@
     vertical-align: -0.15em;
 }
 
-.phone-dm-bot-icon {
-    display: inline-block;
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
-    color: var(--color-text-muted);
-    vertical-align: -2px;
-}
-
 .phone-dms-empty {
     margin: 0;
     padding: 24px 16px;

@@ -4,6 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal} from "solid-js";
 
+import {PersonLabel} from "../controls/person_label.tsx";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
@@ -180,7 +181,10 @@ export function BuddyRow(props: {
                     <span
                         class={[
                             "buddy-name",
-                            {"buddy-name-unsubscribed": props.is_unsubscribed_participant},
+                            {
+                                "buddy-name-unsubscribed": props.is_unsubscribed_participant,
+                                "deactivated-person-name": is_deactivated(),
+                            },
                         ]}
                     >
                         {user().full_name}
@@ -189,10 +193,7 @@ export function BuddyRow(props: {
                         {" "}
                         <span class="buddy-name-note">{$t({defaultMessage: "(you)"})}</span>
                     </Show>
-                    <Show when={user().is_guest && state.realm.realm_enable_guest_user_indicator}>
-                        {" "}
-                        <span class="buddy-name-note">{$t({defaultMessage: "(guest)"})}</span>
-                    </Show>
+                    <PersonLabel person={user()} />
                     <StatusEmoji
                         user_id={props.user_id}
                         row_tooltip={tooltip}

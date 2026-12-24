@@ -209,24 +209,6 @@
     }
 }
 
-.message-sender-guest-indicator {
-    font-weight: 400;
-    color: var(--color-text-muted);
-}
-
-/* As Zulip's zulip-icon-bot after a bot sender's name. */
-.message-sender-bot {
-    flex: none;
-    align-self: center;
-    display: flex;
-    color: var(--color-text-muted);
-}
-
-.message-sender-bot-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
-}
-
 /* A /me message's status follows the sender's name, in normal
    weight, as in Zulip: the two flow as one text, and the name is
    never cut short. */
@@ -241,11 +223,6 @@
     .message-sender-name {
         overflow: visible;
         white-space: normal;
-    }
-
-    .message-sender-bot {
-        display: inline-flex;
-        vertical-align: -2px;
     }
 }
 

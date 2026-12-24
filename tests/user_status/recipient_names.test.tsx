@@ -31,3 +31,22 @@ it("lists the other people with their status emoji", () => {
     expect(own?.textContent).toBe("Iago");
     app.dispose();
 });
+
+it("labels guests and bots, and strikes the names of deactivated users through", () => {
+    const app = render_with_app(() => <RecipientNames user_ids={[12, 8, 11]} />);
+    app.update((state) => {
+        state.users[8]!.is_guest = true;
+        state.users[12]!.is_bot = true;
+        state.users[12]!.is_active = false;
+    });
+    expect(app.container.textContent).toBe("King Hamlet Guest and Othello, the Moor of Venice Bot");
+    expect(app.container.querySelector(".deactivated-person-name")?.textContent).toBe(
+        "Othello, the Moor of Venice",
+    );
+    app.update((state) => {
+        state.muted_users[8] = 1;
+        state.muted_users[12] = 1;
+    });
+    expect(app.container.textContent).toBe("Muted user and Muted user (guest)");
+    app.dispose();
+});

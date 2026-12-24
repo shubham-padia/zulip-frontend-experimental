@@ -30,8 +30,8 @@
     }
 }
 
-/* In a list of bots, the mark after each name says nothing. */
-.settings-bots-table .person-cell .settings-user-pill-bot {
+/* In a list of bots, the label after each name says nothing. */
+.settings-bots-table .person-cell .person-label {
     display: none;
 }
 

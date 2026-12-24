@@ -147,7 +147,7 @@ describe("RightSidebar", () => {
             "Iago (you)Active now",
             "OthelloActive now",
             "King HamletIdle",
-            "Polonius (guest)Offline",
+            "Polonius GuestOffline",
         ]);
         const row = (user_id: number): HTMLAnchorElement =>
             container.querySelector(`.buddy-row[data-user-id="${CSS.escape(String(user_id))}"]`)!;
@@ -283,12 +283,12 @@ describe("RightSidebar", () => {
         others.click();
         flush();
         expect(document.querySelector(`[id="${CSS.escape(list_id)}"]`)?.textContent).toBe(
-            "OthelloActive nowPolonius (guest)Offline",
+            "OthelloActive nowPolonius GuestOffline",
         );
         container.querySelector<HTMLButtonElement>(".buddy-list-section-toggle")!.click();
         flush();
         expect(headers(container)).toEqual(["This channel (2) false", "Others (2) true"]);
-        expect(rows(container)).toEqual(["OthelloActive now", "Polonius (guest)Offline"]);
+        expect(rows(container)).toEqual(["OthelloActive now", "Polonius GuestOffline"]);
     });
 
     it("says in a tooltip how many users of which kind a section has", () => {
@@ -433,7 +433,7 @@ describe("RightSidebar", () => {
         const {container, filter, set_narrow} = render_sidebar({kind: "channel", channel_id: 9});
         type_filter(filter, "o, p");
         expect(headers(container)).toEqual(["This channel (2) true", "Others (2) true"]);
-        expect(rows(container)).toEqual(["OthelloActive now", "Polonius (guest)Offline"]);
+        expect(rows(container)).toEqual(["OthelloActive now", "Polonius GuestOffline"]);
         expect(container.querySelector(".buddy-list-empty")?.textContent).toBe(
             "No matching users.",
         );
@@ -738,7 +738,7 @@ describe("RightSidebar", () => {
             "Iago (you)Active now",
             "OthelloActive now",
             "King HamletIdle",
-            "Polonius (guest)Offline",
+            "Polonius GuestOffline",
         ]);
         const card_button = container.querySelector<HTMLButtonElement>(
             ':scope .buddy-list-item:has(.buddy-row[data-user-id="8"]) .sidebar-popover-trigger',
@@ -756,7 +756,7 @@ describe("RightSidebar", () => {
             "Iago (you)Active now",
             "OthelloActive now",
             "King HamletActive now",
-            "Polonius (guest)Offline",
+            "Polonius GuestOffline",
         ]);
 
         // The list sorts again once the card closes.
@@ -766,13 +766,13 @@ describe("RightSidebar", () => {
             "Iago (you)Active now",
             "King HamletActive now",
             "OthelloActive now",
-            "Polonius (guest)Offline",
+            "Polonius GuestOffline",
         ]);
 
         // A search still redraws the list with the card open.
         card_button.click();
         flush();
         type_filter(filter, "pol");
-        expect(rows(container)).toEqual(["Polonius (guest)Offline"]);
+        expect(rows(container)).toEqual(["Polonius GuestOffline"]);
     });
 });

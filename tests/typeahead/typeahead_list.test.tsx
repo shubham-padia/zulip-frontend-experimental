@@ -154,7 +154,7 @@ it("shows people, groups and wildcards", () => {
     app.dispose();
 });
 
-it("shows a guest's note and the email the user can see", () => {
+it("shows a guest's label and the email the user can see", () => {
     const user = make_user({
         user_id: 5,
         full_name: "Polonius",
@@ -163,7 +163,7 @@ it("shows a guest's note and the email the user can see", () => {
     });
     const app = render_with_app(() => <PersonTypeaheadItem item={{type: "user", user}} is_dm />);
     expect(app.container.querySelector(".typeahead-item-content")!.textContent).toBe(
-        "Polonius (guest)polonius@zulip.com",
+        "Polonius Guestpolonius@zulip.com",
     );
     app.dispose();
 });

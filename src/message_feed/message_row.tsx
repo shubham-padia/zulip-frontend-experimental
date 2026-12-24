@@ -1,8 +1,9 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal} from "solid-js";
 
+import {PersonLabel} from "../controls/person_label.tsx";
 import {$t} from "../i18n.ts";
-import {BotIcon, DeactivatedIcon, DismissIcon, RetryIcon} from "../icons.tsx";
+import {DeactivatedIcon, DismissIcon, RetryIcon} from "../icons.tsx";
 import {AddReactionButton} from "../message_actions/add_reaction_button.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {MessageControls} from "../message_actions/message_controls.tsx";
@@ -327,19 +328,6 @@ export function MessageRow(props: {
                         {is_hidden()
                             ? $t({defaultMessage: "Muted user"})
                             : (sender()?.full_name ?? props.message.sender_full_name)}
-                        {/* As Zulip's user_full_name.hbs, a guest's name
-                            is marked where the organization asks for it. */}
-                        <Show
-                            when={
-                                sender()?.is_guest === true &&
-                                state.realm.realm_enable_guest_user_indicator
-                            }
-                        >
-                            {"\u{A0}"}
-                            <i class="message-sender-guest-indicator">
-                                {$t({defaultMessage: "(guest)"})}
-                            </i>
-                        </Show>
                     </span>
                     <card_tooltip.Tooltip>
                         {() => (
@@ -351,17 +339,14 @@ export function MessageRow(props: {
                             </>
                         )}
                     </card_tooltip.Tooltip>
+                    <PersonLabel
+                        person={{
+                            is_guest: sender()?.is_guest === true,
+                            is_bot: sender()?.is_bot === true && !is_hidden(),
+                        }}
+                    />
                     <Show when={status_message() === undefined}>
                         <UserStatusEmoji user_id={props.message.sender_id} />
-                    </Show>
-                    <Show when={sender()?.is_bot === true && !is_hidden()}>
-                        <span
-                            class="message-sender-bot"
-                            role="img"
-                            aria-label={$t({defaultMessage: "Bot"})}
-                        >
-                            <BotIcon class="message-sender-bot-icon" />
-                        </span>
                     </Show>
                     <Show when={status_message()}>
                         {(content) => (

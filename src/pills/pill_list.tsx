@@ -11,9 +11,10 @@ import "./pill_list.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createUniqueId} from "solid-js";
 
+import {PersonLabel} from "../controls/person_label.tsx";
 import {$t} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
-import {BotIcon, CloseIcon, DeactivatedIcon} from "../icons.tsx";
+import {CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import type {CardTarget} from "../popovers/popover_state.ts";
 import {toggle_card} from "../popovers/popover_state.ts";
@@ -160,16 +161,9 @@ export function UserPillMarks(props: {user_id: number; show_status?: boolean}): 
         <Show when={state.users[props.user_id]}>
             {(user) => (
                 <>
-                    <Show when={user().is_guest && state.realm.realm_enable_guest_user_indicator}>
-                        <i class="pill-guest">{$t({defaultMessage: "(guest)"})}</i>
-                    </Show>
+                    <PersonLabel person={user()} />
                     <Show when={props.show_status === true}>
                         <UserStatusEmoji user_id={props.user_id} />
-                    </Show>
-                    <Show when={user().is_bot}>
-                        <span class="pill-bot" role="img" aria-label={$t({defaultMessage: "Bot"})}>
-                            <BotIcon class="pill-bot-icon" />
-                        </span>
                     </Show>
                 </>
             )}

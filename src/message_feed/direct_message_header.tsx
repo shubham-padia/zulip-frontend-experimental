@@ -3,9 +3,9 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
+import {PersonLabel} from "../controls/person_label.tsx";
 import {ConversationIcon} from "../conversation_icon.tsx";
 import {$t, $t_parts, intl} from "../i18n.ts";
-import {BotIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self, sorted_other_user_ids} from "../people.ts";
@@ -17,8 +17,7 @@ import {ConversationPicture} from "./conversation_people.tsx";
 import {direct_message_recipients} from "./direct_message_recipients.ts";
 
 // The other participants' names, as recipient_row.hbs's
-// z-user-names: a bot's name has a bot icon, and a guest's is marked
-// where the organization asks for it.
+// z-user-names, with a label after a bot's and a guest's.
 function DirectMessageRecipients(props: {recipient_ids: readonly number[]}): JSX.Element {
     const {state} = use_app();
     const recipients = createMemo(() => direct_message_recipients(props.recipient_ids, state));
@@ -27,19 +26,7 @@ function DirectMessageRecipients(props: {recipient_ids: readonly number[]}): JSX
             {(recipient, index) => (
                 <>
                     {recipient.name}
-                    <Show when={recipient.is_bot}>
-                        <span
-                            class="recipient-header-dm-bot"
-                            role="img"
-                            aria-label={$t({defaultMessage: "Bot"})}
-                        >
-                            <BotIcon class="recipient-header-dm-bot-icon" />
-                        </span>
-                    </Show>
-                    <Show when={recipient.is_guest}>
-                        {"\u{A0}"}
-                        <i class="recipient-header-dm-guest">{$t({defaultMessage: "(guest)"})}</i>
-                    </Show>
+                    <PersonLabel person={recipient} />
                     {index() < recipients().length - 1 ? ", " : ""}
                 </>
             )}

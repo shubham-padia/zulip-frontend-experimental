@@ -176,18 +176,6 @@
     user-select: text;
 }
 
-.user-card-guest-indicator {
-    font-weight: 400;
-    color: var(--color-text-muted);
-}
-
-.user-card-bot-icon {
-    flex: none;
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
-    color: var(--color-text-muted);
-}
-
 .user-card-role {
     font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);

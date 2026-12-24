@@ -272,7 +272,7 @@ describe("SearchBox", () => {
             },
             state,
         );
-        expect(pills(container)).toEqual(["dm-including:Polonius (guest)Othello"]);
+        expect(pills(container)).toEqual(["dm-including:Polonius GuestOthello"]);
         expect(
             container.querySelector(":scope .search-pill-deactivated-user .search-pill-value")!
                 .textContent,

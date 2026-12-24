@@ -4,10 +4,10 @@
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch} from "solid-js";
 
+import {PersonLabel} from "../controls/person_label.tsx";
 import {profile_field_types} from "../custom_profile_fields.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
-import {$t} from "../i18n.ts";
-import {BotIcon, UserGroupIcon} from "../icons.tsx";
+import {UserGroupIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, User} from "../state/types.ts";
 import {get_display_group_name} from "../state/user_groups.ts";
@@ -30,15 +30,12 @@ function user_pronouns(user: User, state: AppState): string | undefined {
 }
 
 // What follows a person's name where the user picks people: whether
-// they are a guest, and their status emoji.
+// they are a guest or a bot, and their status emoji.
 export function PersonNameMarks(props: {user: User}): JSX.Element {
     const {state} = use_app();
     return (
         <>
-            <Show when={props.user.is_guest && state.realm.realm_enable_guest_user_indicator}>
-                {" "}
-                <i>{$t({defaultMessage: "(guest)"})}</i>
-            </Show>
+            <PersonLabel person={props.user} />
             <Show when={get_status_emoji(state, props.user.user_id)}>
                 {(emoji) => (
                     <EmojiGlyph emoji={emoji()} class="typeahead-item-status-emoji" still />
@@ -73,15 +70,6 @@ export function PersonTypeaheadItem(props: {
                             <>
                                 <MatchedText text={user().full_name} />
                                 <PersonNameMarks user={user()} />
-                                <Show when={user().is_bot}>
-                                    <span
-                                        class="typeahead-item-bot"
-                                        role="img"
-                                        aria-label={$t({defaultMessage: "Bot"})}
-                                    >
-                                        <BotIcon class="typeahead-item-bot-icon" />
-                                    </span>
-                                </Show>
                             </>
                         }
                         pronouns={user_pronouns(user(), state)}

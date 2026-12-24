@@ -131,32 +131,33 @@ it("shows the sender's status emoji after the name, live, but not on a /me messa
 
 it("marks a guest sender where the organization asks for it, live", () => {
     const app = render_row(make_channel_message({id: 1}));
-    const name = (): string => app.container.querySelector(".message-sender-name")!.textContent;
-    expect(name()).toBe("King Hamlet");
+    const label = (): string | undefined =>
+        app.container.querySelector(":scope .message-sender .person-label")?.textContent;
+    expect(label()).toBeUndefined();
     app.update((draft) => {
         draft.users[8]!.is_guest = true;
     });
-    expect(name()).toBe("King Hamlet\u{A0}(guest)");
+    expect(label()).toBe("Guest");
     app.update((draft) => {
         draft.realm.realm_enable_guest_user_indicator = false;
     });
-    expect(name()).toBe("King Hamlet");
+    expect(label()).toBeUndefined();
     app.dispose();
 });
 
-it("shows a bot icon after a bot sender's name, but not for a muted one", () => {
+it("labels a bot sender, but not a muted one", () => {
     const app = render_row(make_channel_message({id: 1}));
-    expect(app.container.querySelector(".message-sender-bot")).toBeNull();
+    const label = (): string | undefined =>
+        app.container.querySelector(":scope .message-sender .person-label")?.textContent;
+    expect(label()).toBeUndefined();
     app.update((draft) => {
         draft.users[8]!.is_bot = true;
     });
-    const bot = app.container.querySelector(":scope .message-sender .message-sender-bot")!;
-    expect(bot.getAttribute("aria-label")).toBe("Bot");
-    expect(bot.querySelector("svg.zulip-icon-bot")).not.toBeNull();
+    expect(label()).toBe("Bot");
     app.update((draft) => {
         draft.muted_users[8] = 1_764_000_000;
     });
-    expect(app.container.querySelector(".message-sender-bot")).toBeNull();
+    expect(label()).toBeUndefined();
     app.dispose();
 });
 

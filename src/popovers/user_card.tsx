@@ -9,10 +9,11 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {PersonLabel} from "../controls/person_label.tsx";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
-import {BotIcon, MessageSquareIcon} from "../icons.tsx";
+import {MessageSquareIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
@@ -54,9 +55,12 @@ function UserCardWithoutProfile(
                 <div class="user-card-header-text">
                     <div class="user-card-name">
                         {name()}
-                        <Show when={props.deleted_user?.is_bot}>
-                            <BotIcon class="user-card-bot-icon" />
-                        </Show>
+                        <PersonLabel
+                            person={{
+                                is_guest: false,
+                                is_bot: props.deleted_user?.is_bot === true,
+                            }}
+                        />
                     </div>
                     <Show when={props.deleted_user}>
                         <div class="user-card-role">
@@ -148,25 +152,8 @@ export function UserCard(
                                 {(status) => <PresenceDot status={status()} />}
                             </Show>
                         </span>
-                        <div class="user-card-name">
-                            {shown_user().full_name}
-                            {/* As the web app, the avatar always marks
-                                    a guest, and the name only where the
-                                    organization asks for it. */}
-                            <Show
-                                when={
-                                    shown_user().is_guest &&
-                                    state.realm.realm_enable_guest_user_indicator
-                                }
-                            >
-                                <i class="user-card-guest-indicator">
-                                    {$t({defaultMessage: "(guest)"})}
-                                </i>
-                            </Show>
-                            <Show when={shown_user().is_bot}>
-                                <BotIcon class="user-card-bot-icon" />
-                            </Show>
-                        </div>
+                        {/* No label, as the next line says what they are. */}
+                        <div class="user-card-name">{shown_user().full_name}</div>
                     </div>
                     <UserCardDetails user={shown_user()} on_show_user={props.on_show_user} />
                     <UserCardActions user={shown_user()} message_id={props.message_id} />

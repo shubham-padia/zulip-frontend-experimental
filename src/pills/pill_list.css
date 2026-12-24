@@ -72,22 +72,6 @@
         color: var(--color-user-circle-deactivated);
     }
 
-    .pill-guest {
-        flex: none;
-        font-weight: 400;
-    }
-
-    .pill-bot {
-        display: inline-flex;
-        flex: none;
-    }
-
-    .pill-bot-icon {
-        width: calc(var(--scaled-px) * 14);
-        height: calc(var(--scaled-px) * 14);
-        color: var(--color-text-muted);
-    }
-
     .pill-channel-tile {
         --channel-tile-size: var(--pill-height);
 

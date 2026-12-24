@@ -104,7 +104,7 @@ describe("OrganizationBotsSection", () => {
         const container = rendered.container;
         const rows = [...container.querySelectorAll(":scope tbody tr")];
         expect(
-            rows.map((element) => element.querySelector(".settings-user-pill")!.textContent),
+            rows.map((element) => element.querySelector(".settings-user-pill-name")!.textContent),
         ).toEqual(["Commit Bot", "Hook Bot", "Notification Bot"]);
         const {email} = rendered.state.users[31]!;
         expect(row(container, "Hook Bot").querySelector(".person-email")!.textContent).toBe(email);

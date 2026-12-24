@@ -1,15 +1,16 @@
 // A user's avatar and name in a settings table, as zulip/zulip's
 // user_display_only_pill.hbs (Apache-2.0): "(you)" after the current
-// user, and marks after bots and deactivated users. It opens the
-// user's card.
+// user, a label after bots, and a mark after deactivated users. It
+// opens the user's card.
 
 import "./settings_user_pill.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
+import {PersonLabel} from "../../controls/person_label.tsx";
 import {$t} from "../../i18n.ts";
-import {BotIcon, DeactivatedIcon} from "../../icons.tsx";
+import {DeactivatedIcon} from "../../icons.tsx";
 import {CardButton} from "../../popovers/card_button.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {UserPicture} from "../../user_picture/user_picture.tsx";
@@ -25,7 +26,13 @@ export function SettingsUserPill(props: {
     return (
         <CardButton card={{kind: "user_card", user_id: props.user_id}} class="settings-user-pill">
             <UserPicture class="settings-user-pill-avatar" user_id={props.user_id} loading="lazy" />
-            <span dir="auto" class="settings-user-pill-name">
+            <span
+                dir="auto"
+                class={[
+                    "settings-user-pill-name",
+                    {"deactivated-person-name": user()?.is_active === false},
+                ]}
+            >
                 {user()?.full_name ?? $t({defaultMessage: "Unknown user"})}
             </span>
             <Show
@@ -33,15 +40,8 @@ export function SettingsUserPill(props: {
             >
                 <span class="settings-user-pill-you">{$t({defaultMessage: "(you)"})}</span>
             </Show>
-            <Show when={user()?.is_bot}>
-                <span
-                    class="settings-user-pill-bot"
-                    role="img"
-                    aria-label={$t({defaultMessage: "Bot"})}
-                >
-                    <BotIcon class="settings-user-pill-mark-icon" />
-                </span>
-            </Show>
+            {/* The tables of people have a column for their roles. */}
+            <PersonLabel person={{is_guest: false, is_bot: user()?.is_bot === true}} />
             <Show when={user()?.is_active === false}>
                 <span
                     class="settings-user-pill-deactivated"

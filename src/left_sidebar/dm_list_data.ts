@@ -3,7 +3,7 @@
 
 import type {EmojiDict} from "../emoji/emoji_data.ts";
 import {intl} from "../i18n.ts";
-import {all_others_muted} from "../muted_users.ts";
+import {all_others_muted, is_user_muted} from "../muted_users.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {
@@ -39,7 +39,9 @@ export type DmListItem = {
     // "(you)".
     is_current_user: boolean;
     is_group: boolean;
+    // Of the other participant, in a one-on-one conversation.
     is_bot: boolean;
+    is_guest: boolean;
     // The other participant's presence, in a one-on-one conversation.
     presence: PresenceStatus | "deactivated" | undefined;
     // The other participant's status emoji, in a one-on-one
@@ -150,18 +152,23 @@ export function get_dm_list(
         }
         const is_group = user_ids.length > 1;
         const user: User | undefined = is_group ? undefined : users[0];
+        const is_guest = user?.is_guest === true && !is_user_muted(state, user.user_id);
         items.push({
             key,
             user_ids,
             // As people.format_recipients for the sidebar, such as
-            // "Iago, King Hamlet".
-            name: intl.formatList(get_recipient_names(user_ids, state), {style: "narrow"}),
+            // "Iago, King Hamlet". One guest has a label instead of
+            // the "(guest)" of those names.
+            name: is_guest
+                ? user.full_name
+                : intl.formatList(get_recipient_names(user_ids, state), {style: "narrow"}),
             unread_count,
             has_unread_mention: mentioned.has(key),
             is_active,
             is_current_user: is_conversation_with_self(user_ids, state),
             is_group,
             is_bot: user?.is_bot ?? false,
+            is_guest,
             presence:
                 is_group || user === undefined
                     ? undefined

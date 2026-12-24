@@ -284,16 +284,11 @@ it("marks bots and guests among the other people, live", () => {
         draft.users[8]!.is_bot = true;
         draft.users[12]!.is_guest = true;
     });
-    expect(link().textContent).toBe(
-        "You and King Hamlet, Othello, the Moor of Venice\u{A0}(guest)",
-    );
-    const bot = link().querySelector(".recipient-header-dm-bot")!;
-    expect(bot.getAttribute("aria-label")).toBe("Bot");
-    expect(bot.previousSibling?.textContent).toBe("King Hamlet");
+    expect(link().textContent).toBe("You and King Hamlet Bot, Othello, the Moor of Venice Guest");
     app.update((draft) => {
         draft.realm.realm_enable_guest_user_indicator = false;
     });
-    expect(link().textContent).toBe("You and King Hamlet, Othello, the Moor of Venice");
+    expect(link().textContent).toBe("You and King Hamlet Bot, Othello, the Moor of Venice");
     app.dispose();
 });
 

@@ -8,11 +8,12 @@ import {Show, createEffect, createMemo} from "solid-js";
 
 import {create_today} from "../clock.ts";
 import {IconButtonLink} from "../controls/icon_button.tsx";
+import {PersonLabel} from "../controls/person_label.tsx";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {ConversationPictures} from "../conversation_pictures.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
-import {AllMessagesIcon, BotIcon} from "../icons.tsx";
+import {AllMessagesIcon} from "../icons.tsx";
 import {format_compact_time} from "../message_feed/time_format.ts";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -102,7 +103,15 @@ function PhoneDmRow(props: {item: DmListItem; today: Date; is_highlighted: boole
                 <span class="phone-dm-text">
                     <span class="phone-dm-line">
                         <span dir="auto" class="phone-dm-name">
-                            {props.item.name}
+                            <span
+                                class={{
+                                    "deactivated-person-name":
+                                        props.item.presence === "deactivated",
+                                }}
+                            >
+                                {props.item.name}
+                            </span>
+                            <PersonLabel person={props.item} />
                             <Show when={props.item.is_current_user}>
                                 {" "}
                                 <span class="phone-dm-you">{$t({defaultMessage: "(you)"})}</span>
@@ -118,10 +127,6 @@ function PhoneDmRow(props: {item: DmListItem; today: Date; is_highlighted: boole
                                         />
                                     </>
                                 )}
-                            </Show>
-                            <Show when={props.item.is_bot}>
-                                {" "}
-                                <BotIcon class="phone-dm-bot-icon" />
                             </Show>
                         </span>
                         <Show when={last_message()}>

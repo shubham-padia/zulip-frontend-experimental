@@ -1,0 +1,38 @@
+@layer shared {
+    .person-label {
+        --person-label-color: var(--color-text-muted);
+
+        display: inline-block;
+        flex: none;
+        padding-inline: 6px;
+        color: var(--person-label-color);
+        font-size: calc(var(--scaled-px) * 12);
+        font-style: normal;
+        font-weight: 500;
+        line-height: 1.5;
+        letter-spacing: normal;
+        white-space: nowrap;
+        background-color: color-mix(
+            in srgb,
+            var(--person-label-color) 13%,
+            transparent
+        );
+        border-radius: 6px;
+
+        /* A pill has a ground of its own. */
+        :is(.pill, .search-pill) & {
+            padding: 0;
+            background: none;
+        }
+    }
+
+    .person-label-guest {
+        --person-label-color: var(--color-accent-text);
+    }
+
+    /* The name of someone who left, in a list with others. */
+    .deactivated-person-name {
+        color: var(--color-text-muted);
+        text-decoration: line-through 1px;
+    }
+}

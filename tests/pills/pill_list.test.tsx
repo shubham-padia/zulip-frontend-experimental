@@ -46,10 +46,10 @@ it("marks guests, bots and deactivated people, and shows the status of recipient
         {state},
     );
     const find = (selector: string): Element | null => app.container.querySelector(selector);
-    expect(find("#guest")!.textContent).toBe("(guest)");
+    expect(find("#guest")!.textContent.trim()).toBe("Guest");
     expect(find("#guest .user-status-emoji")).toBeNull();
     expect(find("#recipient .user-status-emoji")).not.toBeNull();
-    expect(find('#bot [role="img"]')!.getAttribute("aria-label")).toBe("Bot");
+    expect(find("#bot")!.textContent.trim()).toBe("Bot");
     expect(find("#gone .pill-deactivated-icon")).not.toBeNull();
     expect(find("#gone")!.textContent).toBe("");
     expect(find("#unknown .pill-deactivated-icon")).toBeNull();

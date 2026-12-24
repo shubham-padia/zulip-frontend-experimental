@@ -93,7 +93,7 @@ test("the user card marks a guest, and fetches presence the client lacks", async
     await page.goto(`/#narrow/dm/${polonius.user_id}-${encodeURIComponent(polonius.full_name)}`);
     await page.locator(`.message-row[data-message-id="${note_id}"] .message-avatar`).click();
     const card = page.getByRole("dialog", {name: polonius.full_name});
-    await expect(card.locator(".user-card-name")).toContainText("(guest)");
+    await expect(card.locator(".user-card-role")).toHaveText("Guest");
     await expect(card.locator(".user-card-avatar-guest")).toBeVisible();
     await expect(card.locator(".user-card-last-seen")).toHaveText("Loading…");
     answer(undefined);

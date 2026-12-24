@@ -651,11 +651,20 @@ it("shows a section's title that is cut off in a tooltip", () => {
     }
 });
 
-it("marks bots in the direct message list", () => {
+it("labels bots and guests in the direct message list", () => {
     const state = make_state();
     state.users[8]!.is_bot = true;
-    const {container} = render_sidebar(undefined, state);
-    expect(container.querySelectorAll(":scope .dm-row .dm-bot-icon")).toHaveLength(1);
+    const {container, set_state} = render_sidebar(undefined, state);
+    const labels = (): string[] =>
+        [...container.querySelectorAll(":scope .dm-row .person-label")].map(
+            (label) => label.textContent,
+        );
+    expect(labels()).toEqual(["Bot"]);
+    set_state((draft) => {
+        draft.users[8]!.is_bot = false;
+        draft.users[8]!.is_guest = true;
+    });
+    expect(labels()).toEqual(["Guest"]);
 });
 
 it("shows the status emoji of direct message partners, live", () => {

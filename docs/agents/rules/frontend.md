@@ -90,6 +90,7 @@ a shared place once a second part of the app needs it.
 | Icon buttons that belong together                        | the class `icon-button-strip` in `src/controls/icon_button.css` around them      |
 | The picture of a person, or their initials               | `UserPicture` in `src/user_picture/user_picture.tsx`                             |
 | The pictures of the people in a direct message           | `ConversationPictures` in `src/conversation_pictures.tsx`                        |
+| The label of a guest or bot, beside the name             | `PersonLabel` in `src/controls/person_label.tsx`                                 |
 | A field that filters the list below it                   | `FilterField` in `src/controls/filter_field.tsx`                                 |
 | A button that turns a filter on or off                   | `FilterChip` in `src/controls/filter_chip.tsx`                                   |
 | The names in such a list, with the match in bold         | `MatchedText` in `src/typeahead/matched_text.tsx`                                |

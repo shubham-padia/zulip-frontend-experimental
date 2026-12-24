@@ -4,11 +4,11 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect} from "solid-js";
 
+import {PersonLabel} from "../controls/person_label.tsx";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {ConversationPictures} from "../conversation_pictures.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
-import {BotIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -72,7 +72,14 @@ export function DmRow(props: {item: DmListItem; is_highlighted?: boolean}): JSX.
             >
                 <DmIcon item={props.item} />
                 <span dir="auto" class="row-name dm-name">
-                    {props.item.name}
+                    <span
+                        class={{
+                            "deactivated-person-name": props.item.presence === "deactivated",
+                        }}
+                    >
+                        {props.item.name}
+                    </span>
+                    <PersonLabel person={props.item} />
                     <Show when={props.item.is_current_user}>
                         {" "}
                         <span class="dm-you">{$t({defaultMessage: "(you)"})}</span>
@@ -86,10 +93,6 @@ export function DmRow(props: {item: DmListItem; is_highlighted?: boolean}): JSX.
                                 </span>
                             </>
                         )}
-                    </Show>
-                    <Show when={props.item.is_bot}>
-                        {" "}
-                        <BotIcon class="dm-bot-icon" />
                     </Show>
                 </span>
                 <Show when={props.item.has_unread_mention}>

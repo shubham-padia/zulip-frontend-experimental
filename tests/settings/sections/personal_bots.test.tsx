@@ -160,7 +160,7 @@ function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: numbe
 }
 
 function bot_names(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(":scope .person-cell .settings-user-pill")].map(
+    return [...container.querySelectorAll(":scope .person-cell .settings-user-pill-name")].map(
         (name) => name.textContent,
     );
 }

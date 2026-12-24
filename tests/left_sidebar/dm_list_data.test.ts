@@ -34,6 +34,7 @@ it("lists conversations newest first, with their unread counts", () => {
             is_current_user: false,
             is_group: true,
             is_bot: false,
+            is_guest: false,
             presence: undefined,
             status_emoji: undefined,
         },
@@ -47,6 +48,7 @@ it("lists conversations newest first, with their unread counts", () => {
             is_current_user: true,
             is_group: false,
             is_bot: false,
+            is_guest: false,
             presence: "active",
             status_emoji: undefined,
         },
@@ -60,6 +62,7 @@ it("lists conversations newest first, with their unread counts", () => {
             is_current_user: false,
             is_group: false,
             is_bot: false,
+            is_guest: false,
             presence: "offline",
             status_emoji: undefined,
         },
@@ -131,6 +134,22 @@ it("marks bots and shows presence", () => {
         [true, "offline"],
         [false, "idle"],
     ]);
+});
+
+it("marks a guest once: in the name only where no label can stand", () => {
+    const state = make_state({recent_dm_conversations: {"20": 2, "20,21": 1}});
+    state.users[20]!.is_guest = true;
+    state.realm.realm_enable_guest_user_indicator = true;
+    const items = (active_key?: string): [string, boolean][] =>
+        get_dm_list(state, {...no_options, active_key}).items.map((item) => [
+            item.name,
+            item.is_guest,
+        ]);
+    const {full_name} = state.users[20]!;
+    expect(items()[0]).toEqual([full_name, true]);
+    expect(items()[1]).toEqual([expect.stringContaining(`${full_name} (guest)`), false]);
+    state.muted_users = {20: 1};
+    expect(items("20")[0]).toEqual(["Muted user (guest)", false]);
 });
 
 it("filters conversations by their participants' names", () => {

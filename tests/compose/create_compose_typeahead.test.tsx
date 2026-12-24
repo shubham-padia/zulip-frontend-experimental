@@ -171,7 +171,7 @@ describe("create_compose_typeahead", () => {
     it("suggests mentions and inserts the one picked with Enter", async () => {
         const {app, textarea, sent} = await setup();
         type(textarea, "hi @ham");
-        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
+        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot Bot"]);
         // The channel's subscribers rank people from the next lookup.
         expect(app.actions.calls).toContainEqual(["load_channel_subscribers", 9]);
         expect(textarea.hasAttribute("role")).toBe(false);
@@ -179,13 +179,12 @@ describe("create_compose_typeahead", () => {
         expect(textarea.getAttribute("aria-activedescendant")).toBe(
             app.container.querySelector('[role="option"]')!.id,
         );
-        expect(app.container.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Bot");
         press(textarea, "ArrowDown");
-        expect(selected(app)).toBe("Hamlet bot");
+        expect(selected(app)).toBe("Hamlet bot Bot");
         press(textarea, "ArrowDown");
         expect(selected(app)).toBe("King Hamlet");
         press(textarea, "ArrowUp");
-        expect(selected(app)).toBe("Hamlet bot");
+        expect(selected(app)).toBe("Hamlet bot Bot");
         press(textarea, "Enter");
         expect(textarea.value).toBe("hi @**Hamlet bot** ");
         expect(textarea.selectionStart).toBe(textarea.value.length);
@@ -216,7 +215,7 @@ describe("create_compose_typeahead", () => {
         type(textarea, "@_al");
         expect(options(app)).toEqual([]);
         type(textarea, "@_ham");
-        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
+        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot Bot"]);
         expect(app.container.querySelector(".typeahead-footer")!.textContent).toBe(
             "This silent mention won't trigger notifications.",
         );
@@ -297,7 +296,7 @@ describe("create_compose_typeahead", () => {
         expect(selected(app)).toBe("King Hamlet");
         second!.dispatchEvent(new MouseEvent("mousemove", {bubbles: true}));
         flush();
-        expect(selected(app)).toBe("Hamlet bot");
+        expect(selected(app)).toBe("Hamlet bot Bot");
         const [first] = app.container.querySelectorAll<HTMLElement>('[role="option"]');
         first!.dispatchEvent(new MouseEvent("mouseenter"));
         flush();
@@ -404,7 +403,7 @@ describe("create_compose_typeahead", () => {
         press(textarea, "ArrowLeft");
         vi.runAllTimers();
         flush();
-        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
+        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot Bot"]);
         app.dispose();
     });
 
@@ -428,7 +427,7 @@ describe("create_compose_typeahead", () => {
         textarea.setSelectionRange(4, 4);
         textarea.click();
         flush();
-        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot"]);
+        expect(options(app)).toEqual(["King Hamlet", "Hamlet bot Bot"]);
         textarea.setSelectionRange(9, 9);
         textarea.click();
         flush();

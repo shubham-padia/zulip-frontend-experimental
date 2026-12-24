@@ -32,7 +32,6 @@
     color: var(--color-text-muted);
 }
 
-.settings-user-pill-bot,
 .settings-user-pill-deactivated {
     display: inline-flex;
     flex-shrink: 0;

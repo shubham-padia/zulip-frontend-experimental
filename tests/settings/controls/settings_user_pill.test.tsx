@@ -30,7 +30,7 @@ it("opens the user's card, and marks bots and deactivated users", () => {
         {state: make_app_state()},
     );
     const {container} = app;
-    expect(container.querySelector("[aria-label='Bot']")).toBeNull();
+    expect(container.querySelector(".person-label")).toBeNull();
     expect(container.querySelector(".settings-user-pill-deactivated")).toBeNull();
     container.querySelector<HTMLElement>("button")!.click();
     flush();
@@ -40,6 +40,7 @@ it("opens the user's card, and marks bots and deactivated users", () => {
         draft.users[8]!.is_bot = true;
         draft.users[8]!.is_active = false;
     });
-    expect(container.querySelector("[aria-label='Bot']")).not.toBeNull();
+    expect(container.querySelector(".person-label")!.textContent).toBe("Bot");
+    expect(container.querySelector(".deactivated-person-name")!.textContent).toBe("King Hamlet");
     expect(container.querySelector(".settings-user-pill-deactivated")).not.toBeNull();
 });
