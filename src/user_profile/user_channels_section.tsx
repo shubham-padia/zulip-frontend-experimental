@@ -27,7 +27,7 @@ import {
 } from "./profile_list_parts.tsx";
 import {can_unsubscribe_user, channels_to_subscribe, user_channels} from "./user_profile_data.ts";
 
-export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.Element {
+export function UserChannelsSection(props: {user: User; on_close: () => void}): JSX.Element {
     const {state, actions} = use_app();
     const user = (): User => props.user;
     const [filter, set_filter] = createSignal("");
