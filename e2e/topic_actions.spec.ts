@@ -152,9 +152,8 @@ test("a long channel name shows whole beside a short topic, and shares its room 
         const topic_box = await header("Postmortem")
             .locator(".recipient-header-topic")
             .boundingBox();
-        // The icon has 48px to itself, in line with the senders' pictures.
-        const name_width = (channel_box?.width ?? 0) - 48;
-        expect(Math.abs(name_width - (topic_box?.width ?? 0))).toBeLessThan(2);
+        // The channel's half holds its icon too.
+        expect(Math.abs((channel_box?.width ?? 0) - (topic_box?.width ?? 0))).toBeLessThan(2);
     } finally {
         await archive_channel(me, channel_id);
     }
