@@ -218,7 +218,7 @@ export function get_group_setting_suggestions(
         query: cleaned,
         groups: matching_groups.map((group) => ({type: "user_group", group})),
         users: matching_users.map((user) => ({type: "user", user})),
-        compare: compare_permission_holders,
+        compare: (a, b) => compare_permission_holders(a, b),
     });
 }
 

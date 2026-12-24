@@ -15,8 +15,13 @@ export type MemberItem = UserItem | GroupItem;
 type CompareMembers = (a: MemberItem, b: MemberItem) => number;
 
 // For who has a permission: roles first, then groups, then people,
-// with bots last.
-export function compare_permission_holders(a: MemberItem, b: MemberItem): number {
+// with bots last. For a permission of a group, its own members come
+// before other people.
+export function compare_permission_holders(
+    a: MemberItem,
+    b: MemberItem,
+    target_group?: UserGroup,
+): number {
     if (a.type === "user_group" && b.type === "user_group") {
         if (a.group.is_system_group !== b.group.is_system_group) {
             return a.group.is_system_group ? -1 : 1;
@@ -28,6 +33,12 @@ export function compare_permission_holders(a: MemberItem, b: MemberItem): number
     }
     if (a.user.is_bot !== b.user.is_bot) {
         return a.user.is_bot ? 1 : -1;
+    }
+    if (target_group !== undefined) {
+        const a_is_member = target_group.members.includes(a.user.user_id);
+        if (a_is_member !== target_group.members.includes(b.user.user_id)) {
+            return a_is_member ? -1 : 1;
+        }
     }
     return strcmp(a.user.full_name, b.user.full_name);
 }
