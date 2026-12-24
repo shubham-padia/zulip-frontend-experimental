@@ -169,3 +169,24 @@ test("the code button offers languages for a new code block", async ({page, me})
     await textarea.press("Enter");
     await expect(textarea).toHaveValue(/^```python\n/);
 });
+
+for (const size of [{width: 1000, height: 420}]) {
+    test(`suggestions fit in a window of ${size.width} by ${size.height}`, async ({page, me}) => {
+        await open_new_topic(page, me, unique_topic("typeahead fits"));
+        await page.setViewportSize(size);
+
+        const topic = page.getByRole("combobox", {name: "Topic"});
+        await topic.fill("t");
+        const first_topic = page.getByRole("listbox", {name: "Topics"}).getByRole("option").first();
+        await expect(first_topic).toBeInViewport({ratio: 1});
+
+        const textarea = message_field(page);
+        await textarea.fill("");
+        await textarea.pressSequentially("@");
+        const first_person = page
+            .getByRole("listbox", {name: "Suggestions"})
+            .getByRole("option")
+            .first();
+        await expect(first_person).toBeInViewport({ratio: 1});
+    });
+}

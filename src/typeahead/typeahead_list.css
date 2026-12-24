@@ -24,6 +24,13 @@
     }
 }
 
+.typeahead-above,
+.typeahead-caret {
+    display: flex;
+    flex-direction: column;
+    max-height: var(--typeahead-room, 100vh);
+}
+
 .typeahead-above {
     bottom: calc(100% + 4px);
     transform-origin: bottom var(--inline-start-edge);
@@ -54,6 +61,7 @@
 }
 
 .typeahead-list {
+    min-height: 0;
     overflow-y: auto;
     max-height: min(var(--scaled-px) * 320, 45vh);
     overscroll-behavior: contain;
