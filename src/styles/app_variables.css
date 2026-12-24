@@ -418,17 +418,6 @@
         hsl(216deg 70% 47%),
         hsl(208deg 100% 66%)
     );
-    /* Mentions of the current user tint the whole message, in a color
-       that nothing else has. */
-    --color-background-direct-mention: light-dark(
-        hsl(45deg 100% 94%),
-        hsl(43deg 30% 17%)
-    );
-    --color-background-group-mention: var(--color-background-direct-mention);
-    --color-background-mention-hover: light-dark(
-        hsl(45deg 100% 89%),
-        hsl(43deg 30% 20%)
-    );
     --color-text-empty-list-message: var(--color-text-muted);
     /* Rows of Inbox and Recent conversations, under the pointer. */
     --color-background-view-row-hover: var(--color-background-message-hover);
