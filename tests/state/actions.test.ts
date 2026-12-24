@@ -482,6 +482,26 @@ describe("load_narrow with held messages", () => {
         expect(state.narrows["channel:9"]?.message_ids).toEqual([3, 5, 7]);
     });
 
+    it("opens at a held message at once, but asks the server for one it lacks", async () => {
+        const fetch_mock = stub_fetch_sequence([success({topics: []}), messages_reply([3, 5, 7])]);
+        const narrow: Narrow = {kind: "channel", channel_id: 9};
+        const {state, actions} = setup(held_state());
+        const loading = actions.load_narrow(narrow, 5);
+        expect(state.narrows["channel:9"]).toMatchObject({message_ids: [5, 7], loading: true});
+        await loading;
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([3, 5, 7]);
+        // It has the message now.
+        await actions.load_narrow(narrow, 5);
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
+
+        stub_fetch_sequence([success({topics: []}), messages_reply([3, 4, 5])]);
+        const other = setup(held_state());
+        const loading_older = other.actions.load_narrow(narrow, 4);
+        expect(other.state.narrows["channel:9"]).toMatchObject({message_ids: [], loading: true});
+        await loading_older;
+        expect(other.state.narrows["channel:9"]?.message_ids).toEqual([3, 4, 5, 7]);
+    });
+
     it("adds new messages to the held ones while loading", async () => {
         stub_fetch_sequence([success({topics: []}), messages_reply([5, 7, 8])]);
         const {state, actions} = setup(held_state());
