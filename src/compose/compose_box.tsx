@@ -782,34 +782,38 @@ export function ComposeBox(props: {
                     <div class="compose-toolbar">
                         {/* Send comes first, and shows last, so that Tab
                             and Enter send, as in Zulip. */}
-                        <ComposeSendButton
-                            ref={(element) => {
-                                send_button = element;
-                            }}
-                            enter_sends={state.user_settings.enter_sends}
-                            disabled_reason={errors.send_disabled_reason()}
-                        />
-                        <EnterSendsMenu
-                            enter_sends={state.user_settings.enter_sends}
-                            is_mac={is_mac}
-                            on_change={(enter_sends) => {
-                                void change_enter_sends(enter_sends);
-                            }}
-                            schedule={{
-                                twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
-                                schedule_for: scheduling.earlier_time(),
-                                // A mention of everyone in a large channel
-                                // is confirmed after choosing the time.
-                                can_schedule: () => errors.validated_recipient(true) !== undefined,
-                                on_schedule(choice) {
-                                    void scheduling.schedule(choice);
-                                },
-                            }}
-                            on_new_message={
-                                has_savable_content(content()) ? start_new_message : undefined
-                            }
-                            draft_count={has_room_for_drafts_link() ? undefined : draft_count()}
-                        />
+                        <div class="compose-send-group">
+                            <ComposeSendButton
+                                ref={(element) => {
+                                    send_button = element;
+                                }}
+                                enter_sends={state.user_settings.enter_sends}
+                                disabled_reason={errors.send_disabled_reason()}
+                            />
+                            <EnterSendsMenu
+                                enter_sends={state.user_settings.enter_sends}
+                                is_mac={is_mac}
+                                on_change={(enter_sends) => {
+                                    void change_enter_sends(enter_sends);
+                                }}
+                                schedule={{
+                                    twenty_four_hour_time:
+                                        state.user_settings.twenty_four_hour_time,
+                                    schedule_for: scheduling.earlier_time(),
+                                    // A mention of everyone in a large channel
+                                    // is confirmed after choosing the time.
+                                    can_schedule: () =>
+                                        errors.validated_recipient(true) !== undefined,
+                                    on_schedule(choice) {
+                                        void scheduling.schedule(choice);
+                                    },
+                                }}
+                                on_new_message={
+                                    has_savable_content(content()) ? start_new_message : undefined
+                                }
+                                draft_count={has_room_for_drafts_link() ? undefined : draft_count()}
+                            />
+                        </div>
                         <ComposeToolbar
                             // As in Zulip, invalid recipients also
                             // turn off the buttons that edit the text.

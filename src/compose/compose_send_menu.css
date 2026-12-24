@@ -26,8 +26,6 @@
 .compose-send-menu {
     position: relative;
     display: flex;
-    order: 4;
-    flex: none;
 }
 
 /* Joined to the Send button. */
