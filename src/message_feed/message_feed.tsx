@@ -1502,9 +1502,11 @@ function NarrowFeed(props: {
             set_at_bottom(false);
         }
         // Not scrollToIndex, which would go on to follow what comes in
-        // the next moments, however much that is.
+        // the next moments, however much that is. Nor scrollBy, which
+        // does not hold the place when the list moves down again as it
+        // measures messages that came since.
         if (distance !== moved) {
-            list.scrollBy(distance - moved);
+            list.scrollTo(list.scrollOffset + distance - moved);
         }
     }
     // A row the user shows more or less of changes size where the
