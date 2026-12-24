@@ -6,50 +6,56 @@
 /* In a layer, so that a component's own class overrides these
    whatever the order the files load in. */
 @layer shared {
-    /* As Frosted's .dmto. */
+    /* Its picture fills its beginning. The button to remove it lies over
+       the end of the name while the pointer or the focus is on it, so that
+       no pill moves under the pointer. */
     .pill {
+        --color-pill-ground: light-dark(
+            hsl(220deg 38% 94%),
+            hsl(221deg 24% 26%)
+        );
+        --pill-height: calc(var(--scaled-px) * 28);
+
+        position: relative;
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 6px;
         box-sizing: border-box;
         min-width: 0;
         max-width: 100%;
-        height: calc(var(--scaled-px) * 24);
-        padding-block: 0;
-        padding-inline: 2px 4px;
-        /* Around a picture's own corners. */
-        border-radius: calc(var(--scaled-px) * 7);
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent) 10%,
-            transparent
-        );
+        height: var(--pill-height);
+        padding-inline: 9px 8px;
+        border-radius: 8px;
+        background-color: var(--color-pill-ground);
         color: var(--color-text-default);
-        font-weight: 600;
         cursor: default;
 
-        &:has(> .pill-icon) {
-            padding-inline-start: 6px;
+        &:has(> :is(.pill-image, .pill-icon, .pill-channel-tile)) {
+            padding-inline-start: 0;
         }
 
-        &:not(:has(> .pill-button)) {
-            padding-inline-end: 8px;
+        &:is(:hover, :focus-visible, :focus-within) {
+            --color-pill-ground: light-dark(
+                hsl(219deg 37% 90%),
+                hsl(221deg 24% 32%)
+            );
         }
 
         &:focus-visible {
-            background-color: color-mix(
-                in srgb,
-                var(--color-accent) 22%,
-                transparent
-            );
+            outline: var(--focus-ring-outline);
+            outline-offset: 1px;
+        }
+
+        @media (hover: none) {
+            --pill-height: max(34px, var(--scaled-px) * 34);
         }
     }
 
     .pill-image {
         flex: none;
-        width: calc(var(--scaled-px) * 20);
-        height: calc(var(--scaled-px) * 20);
-        border-radius: var(--border-radius-avatar-small);
+        width: var(--pill-height);
+        height: var(--pill-height);
+        border-radius: 8px;
         object-fit: cover;
     }
 
@@ -59,9 +65,8 @@
         align-self: end;
         width: calc(var(--scaled-px) * 10);
         height: calc(var(--scaled-px) * 10);
-        margin-block-end: 2px;
         /* Over the avatar, back past the gap between them. */
-        margin-inline-start: -13px;
+        margin-inline-start: -15px;
         border-radius: 50%;
         background: var(--color-background-sheet);
         color: var(--color-user-circle-deactivated);
@@ -84,18 +89,25 @@
     }
 
     .pill-channel-tile {
-        --channel-tile-size: calc(var(--scaled-px) * 20);
+        --channel-tile-size: var(--pill-height);
+
+        border-radius: 8px;
     }
 
     .pill-icon {
         flex: none;
-        width: calc(var(--scaled-px) * 15);
-        height: calc(var(--scaled-px) * 15);
-        color: var(--color-text-muted);
+        box-sizing: border-box;
+        width: var(--pill-height);
+        height: var(--pill-height);
+        padding: calc(var(--pill-height) * 0.23);
+        color: var(--color-text-default);
+        background-color: light-dark(hsl(217deg 27% 85%), hsl(219deg 17% 41%));
+        border-radius: 8px;
     }
 
     .pill-name {
         overflow: hidden;
+        line-height: 1.5;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -131,6 +143,26 @@
 
         &:active {
             background-color: var(--color-background-quiet-pressed);
+        }
+    }
+
+    .pill-remove {
+        &:hover {
+            color: var(--color-danger);
+        }
+
+        @media (hover: hover) {
+            .pill-name + & {
+                position: absolute;
+                inset-inline-end: 3px;
+                border-radius: 5px;
+                background-color: var(--color-pill-ground);
+                box-shadow: 0 0 3px 3px var(--color-pill-ground);
+
+                .pill:not(:hover, :focus-visible, :focus-within) > & {
+                    opacity: 0;
+                }
+            }
         }
     }
 

@@ -181,6 +181,9 @@ export function UserPillMarks(props: {user_id: number; show_status?: boolean}): 
 // that removes it.
 export function PillItem(props: {
     name: string;
+    // The beginning of the name that is enough to see, from
+    // first_names. The rest is in a tooltip.
+    first_name?: string | undefined;
     // The id of the name, for buttons in children.
     name_id?: string;
     // What copying the pill copies, if not its name.
@@ -200,6 +203,8 @@ export function PillItem(props: {
 }): JSX.Element {
     const own_name_id = createUniqueId();
     const name_id = (): string => props.name_id ?? own_name_id;
+    const shown_name = (): string => props.first_name ?? props.name;
+    const hidden_name = (): string => props.name.slice(shown_name().length);
     function toggle(event: Event & {currentTarget: HTMLElement}): void {
         const {target, currentTarget} = event;
         if (
@@ -218,6 +223,7 @@ export function PillItem(props: {
             class={["pill", props.class ?? "", {"pill-deactivated": props.deactivated === true}]}
             role="listitem"
             tabindex={props.disabled === true ? undefined : 0}
+            data-tooltip={hidden_name() === "" ? undefined : props.name}
             onClick={toggle}
             onKeyDown={(event) => {
                 if (event.key === "Enter" && props.card !== undefined) {
@@ -228,7 +234,10 @@ export function PillItem(props: {
         >
             {props.image}
             <span id={name_id()} dir="auto" class="pill-name">
-                {props.name}
+                {shown_name()}
+                <Show when={hidden_name()}>
+                    {(rest) => <span class="visually-hidden">{rest()}</span>}
+                </Show>
             </span>
             {props.children}
             <Show when={props.disabled !== true}>

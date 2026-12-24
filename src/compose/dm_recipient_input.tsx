@@ -12,6 +12,7 @@ import {For, createMemo, createSignal, createUniqueId} from "solid-js";
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {SquarePlusIcon} from "../icons.tsx";
+import {first_names} from "../pills/first_names.ts";
 import {
     PillItem,
     PillList,
@@ -85,6 +86,8 @@ export function DmRecipientInput(props: {
     function user_name(user_id: number): string {
         return state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"});
     }
+
+    const shown_names = createMemo(() => first_names(props.user_ids.map((id) => user_name(id))));
 
     function choose(item: DmRecipientSuggestion): void {
         props.on_change(add_dm_recipient(props.user_ids, item, state));
@@ -167,9 +170,10 @@ export function DmRecipientInput(props: {
                 }}
             >
                 <For each={props.user_ids}>
-                    {(user_id) => (
+                    {(user_id, index) => (
                         <PillItem
                             name={user_name(user_id)}
+                            first_name={state.users[user_id] && shown_names()[index()]}
                             image={<UserPillImage user_id={user_id} />}
                             deactivated={state.users[user_id]?.is_active === false}
                             on_remove={() => {

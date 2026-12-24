@@ -32,6 +32,7 @@ function display_pill(member: GroupPill, state: AppState, allow_expand: boolean)
         return {
             key: `user:${user_id}`,
             name: user?.full_name ?? $t({defaultMessage: "Unknown user"}),
+            is_person: user !== undefined,
             deactivated: user?.is_active === false,
             data: {"data-user-id": String(user_id)},
             card,
