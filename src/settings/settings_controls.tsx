@@ -387,7 +387,7 @@ const button_variants = {
     brand: "primary",
     quiet: "secondary",
     neutral: "secondary",
-    danger: "danger-outline",
+    danger: "danger-quiet",
 } as const satisfies Record<string, ButtonVariant>;
 
 export function SettingsButton(props: {

@@ -39,8 +39,8 @@
     margin: 0;
     margin-inline-start: 1px;
     padding: 0;
-    color: var(--color-on-action);
-    background-color: var(--color-action);
+    color: var(--color-on-main-button);
+    background-color: var(--color-main-button);
     border: 0;
     border-start-end-radius: 8px;
     border-end-end-radius: 8px;
@@ -54,11 +54,11 @@
 
     &:hover,
     &[aria-expanded="true"] {
-        background-color: var(--color-action-hover);
+        background-color: var(--color-main-button-hover);
     }
 
     &:active {
-        background-color: var(--color-action-pressed);
+        background-color: var(--color-main-button-pressed);
     }
 
     /* As Send, while there is nothing to send. */

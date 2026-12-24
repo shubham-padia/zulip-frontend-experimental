@@ -73,7 +73,7 @@ function UploadQuotaBanner(props: {upload_space_used: number}): JSX.Element {
                             },
                         )}
                         <Show when={show_upgrade()}>
-                            <ButtonLink variant="tinted" href="/upgrade/">
+                            <ButtonLink variant="secondary" href="/upgrade/">
                                 {$t({defaultMessage: "Upgrade"})}
                             </ButtonLink>
                         </Show>

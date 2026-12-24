@@ -87,15 +87,15 @@
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 1px);
     font-weight: 600;
-    color: var(--color-on-action);
-    background-color: var(--color-action);
+    color: var(--color-on-main-button);
+    background-color: var(--color-main-button);
     border: 0;
     border-radius: var(--border-radius-button);
     cursor: pointer;
     transition: background-color 150ms;
 
     &:hover {
-        background-color: var(--color-action-hover);
+        background-color: var(--color-main-button-hover);
     }
 }
 

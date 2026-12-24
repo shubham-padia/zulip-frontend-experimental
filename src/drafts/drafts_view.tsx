@@ -344,7 +344,7 @@ export function DraftsView(props: {
                             {$t({defaultMessage: "Select all drafts"})}
                         </button>
                         <Button
-                            variant="danger-outline"
+                            variant="danger-quiet"
                             class="drafts-delete-selected-button"
                             disabled={selected_ids().length === 0}
                             data-tooltip={

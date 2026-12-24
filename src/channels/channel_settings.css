@@ -68,8 +68,8 @@
 .channel-settings-menu-button {
     display: grid;
     place-items: center;
-    width: calc(var(--scaled-px) * 34);
-    height: calc(var(--scaled-px) * 34);
+    width: calc(var(--scaled-px) * 36);
+    height: calc(var(--scaled-px) * 36);
     padding: 0;
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);

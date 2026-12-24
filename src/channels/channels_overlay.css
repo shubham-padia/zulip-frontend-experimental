@@ -214,6 +214,7 @@
    description, and touch screens show the web app's check mark. */
 .channels-overlay-subscribe.action-button-quiet {
     color: var(--color-text-muted);
+    text-decoration: none;
 
     &:hover:not(:disabled) {
         color: var(--color-text-default);

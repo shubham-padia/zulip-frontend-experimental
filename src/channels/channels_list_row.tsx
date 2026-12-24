@@ -137,7 +137,7 @@ export function ChannelRow(props: {
                 </span>
             </a>
             <Button
-                variant={props.is_subscribed ? "quiet" : "tinted"}
+                variant={props.is_subscribed ? "quiet" : "secondary"}
                 size="small"
                 class="channels-overlay-subscribe"
                 aria-label={

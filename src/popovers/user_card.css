@@ -110,8 +110,8 @@
     box-shadow: inset 0 0 0 1px var(--color-line-strong);
 
     &:first-child {
-        color: var(--color-on-action);
-        background-color: var(--color-action);
+        color: var(--color-on-main-button);
+        background-color: var(--color-main-button);
         box-shadow: none;
 
         .popover-menu-item-icon {
@@ -119,7 +119,7 @@
         }
 
         &:is(:hover, :focus-visible) {
-            background-color: var(--color-action-hover);
+            background-color: var(--color-main-button-hover);
         }
     }
 

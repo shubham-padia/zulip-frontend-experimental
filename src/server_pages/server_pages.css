@@ -564,18 +564,17 @@ body:is(
         font-size: inherit;
         font-weight: 600;
         line-height: var(--base-line-height-unitless);
-        color: var(--color-on-action);
-        background-color: var(--color-action);
+        color: var(--color-on-main-button);
+        background-color: var(--color-main-button);
         border: 1px solid transparent;
         border-radius: 12px;
-        box-shadow: var(--box-shadow-send-button);
         clip-path: none;
         transition:
             background-color 150ms,
             border-color 150ms;
 
         &:hover {
-            background-color: var(--color-action-hover);
+            background-color: var(--color-main-button-hover);
         }
 
         &:focus-visible {
@@ -1243,11 +1242,11 @@ body:is(
 
     .modal__container .dialog_submit_button {
         /* As Zulip's is. */
-        color: var(--color-on-action) !important;
-        background-color: var(--color-action);
+        color: var(--color-on-main-button) !important;
+        background-color: var(--color-main-button);
 
         &:hover {
-            background-color: var(--color-action-hover);
+            background-color: var(--color-main-button-hover);
         }
     }
 }

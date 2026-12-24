@@ -21,7 +21,7 @@
 
 .view-tools {
     /* As high as the search field, also on touch screens. */
-    --view-tool-height: calc(var(--scaled-px) * 34);
+    --view-tool-height: calc(var(--scaled-px) * 36);
 
     @media (hover: none) {
         --view-tool-height: max(44px, var(--scaled-px) * 44);
