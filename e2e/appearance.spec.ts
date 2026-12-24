@@ -134,13 +134,13 @@ async function use_font_size(page: Page, font_size_px: number): Promise<void> {
 }
 
 for (const [setting_px, time_px] of [
-    [12, 8.8],
-    [20, 15.2],
+    [12, 9.53333],
+    [20, 16.4667],
 ] as const) {
     test(`times keep their share of the text's size at ${setting_px}px`, async ({page}) => {
         await use_font_size(page, setting_px);
         await page.goto("/#feed");
-        await expect(page.locator(".message-feed .message-sender .message-time").first()).toHaveCSS(
+        await expect(page.locator(".message-feed .message-row > .message-time").first()).toHaveCSS(
             "font-size",
             `${time_px}px`,
         );

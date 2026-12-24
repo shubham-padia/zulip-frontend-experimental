@@ -365,8 +365,9 @@ it("shows a /me message as a status after the sender's name", () => {
     const app = render_row(message);
     const row = app.container.querySelector(".message-row")!;
     expect(row.classList.contains("message-row-status")).toBe(true);
-    expect(row.querySelector(".message-sender")!.textContent).toBe(
-        `King Hamletwaves${format_message_time(message.timestamp, false)}(edited)`,
+    expect(row.querySelector(".message-sender")!.textContent).toBe("King Hamletwaves(edited)");
+    expect(row.querySelector(":scope > .message-time")!.textContent).toBe(
+        format_message_time(message.timestamp, false),
     );
     expect(row.querySelector(".message-body")!.textContent).toBe("");
     app.dispose();
