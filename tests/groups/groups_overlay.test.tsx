@@ -826,8 +826,15 @@ describe("GroupsOverlay", () => {
                 ?.getAttribute("href"),
         ).toBe("#channels/11/core/permissions");
 
-        // Administrators are in the group of members.
+        // Administrators are in the group of members, which only says
+        // something to those who could take the permission away.
         await go_to("#groups/11/role.3Aadministrators/permissions");
+        expect(sections()[0]).toContain(
+            "Who can create any botYou are not allowed to remove this permission.",
+        );
+        rendered!.update((draft) => {
+            draft.users[11]!.role = 200;
+        });
         expect(sections()[0]).toContain(
             "Who can create any botThis group has this permission because it's a subgroup of Everyone except guests.",
         );
