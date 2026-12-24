@@ -1,6 +1,5 @@
 // The values that the sections of a channel's permissions show, saved or
-// not. The sections save on their own, but some settings depend on one
-// in another section.
+// not, for the settings that depend on them.
 
 import * as z from "zod/mini";
 
@@ -17,15 +16,15 @@ import {
 
 const privacy_schema = z.enum(["public", "private", "web_public"]);
 
-export function shown_privacy(channel: ChannelInfo, subscription: PendingChanges): ChannelPrivacy {
-    return subscription.value("privacy", () => channel_privacy(channel), privacy_schema);
+export function shown_privacy(channel: ChannelInfo, pending: PendingChanges): ChannelPrivacy {
+    return pending.value("privacy", () => channel_privacy(channel), privacy_schema);
 }
 
 // Whether subscribers can view messages sent before they joined.
-export function shown_history(channel: ChannelInfo, subscription: PendingChanges): boolean {
+export function shown_history(channel: ChannelInfo, pending: PendingChanges): boolean {
     return (
-        shown_privacy(channel, subscription) !== "private" ||
-        subscription.value(
+        shown_privacy(channel, pending) !== "private" ||
+        pending.value(
             "history_public_to_subscribers",
             () => channel.history_public_to_subscribers,
             z.boolean(),
@@ -34,14 +33,14 @@ export function shown_history(channel: ChannelInfo, subscription: PendingChanges
 }
 
 // As the web app, these follow both the saved value and an unsaved one.
-export function is_history_protected(channel: ChannelInfo, subscription: PendingChanges): boolean {
-    return !channel.history_public_to_subscribers || !shown_history(channel, subscription);
+export function is_history_protected(channel: ChannelInfo, pending: PendingChanges): boolean {
+    return !channel.history_public_to_subscribers || !shown_history(channel, pending);
 }
 
 export function are_topics_restricted(
     state: AppState,
     channel: ChannelInfo,
-    messaging: PendingChanges,
+    pending: PendingChanges,
 ): boolean {
     return (
         state.realm.zulip_feature_level >= channel_create_topic_feature_level &&
@@ -49,7 +48,7 @@ export function are_topics_restricted(
             everyone_can_create_topics(state, channel.can_create_topic_group) &&
             everyone_can_create_topics(
                 state,
-                messaging.value(
+                pending.value(
                     "can_create_topic_group",
                     () => channel.can_create_topic_group,
                     group_setting_value_schema,
