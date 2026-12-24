@@ -93,15 +93,11 @@
     }
 
     .channel-icon {
-        width: calc(var(--scaled-px) * 30);
-        height: calc(var(--scaled-px) * 30);
-        padding: calc(var(--scaled-px) * 7);
+        --channel-sign-size: calc(var(--scaled-px) * 30);
+
+        width: var(--channel-sign-size);
+        height: var(--channel-sign-size);
         margin-block: -4px;
-        border-radius: 9px;
-        background-color: light-dark(
-            color-mix(in srgb, var(--color-sidebar-channel) 13%, transparent),
-            color-mix(in srgb, var(--color-sidebar-channel) 24%, transparent)
-        );
     }
 
     .channel-muted-icon {

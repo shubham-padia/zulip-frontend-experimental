@@ -10,6 +10,7 @@ import * as z from "zod/mini";
 
 import type {SubscriptionPropertyChange} from "../../api/channels.ts";
 import {update_subscription_properties} from "../../api/channels.ts";
+import {vivid_channel_color} from "../../channel_color.ts";
 import {IconButton} from "../../controls/icon_button.tsx";
 import {$t} from "../../i18n.ts";
 import {ChannelIcon} from "../../icons.tsx";
@@ -130,11 +131,15 @@ export function ChannelNotificationRows(props: {
                                         <span class="notification-table-channel">
                                             <span
                                                 class="notification-table-channel-icon"
-                                                style={{color: channel.color}}
+                                                style={{
+                                                    "--color-channel": vivid_channel_color(
+                                                        channel.color,
+                                                    ),
+                                                }}
                                             >
                                                 <ChannelIcon
                                                     channel={channel}
-                                                    class="notification-table-channel-icon-svg"
+                                                    class="channel-sign"
                                                 />
                                             </span>
                                             <span class="notification-table-channel-name">

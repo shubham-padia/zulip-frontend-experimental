@@ -301,11 +301,6 @@
     color: var(--color-text-muted);
 }
 
-.user-profile-channel-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-}
-
 .user-profile-row-name {
     overflow: hidden;
     font-weight: 500;

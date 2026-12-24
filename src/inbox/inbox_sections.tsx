@@ -232,7 +232,7 @@ function ChannelGroup(props: {
                 channel_id={channel().stream_id}
                 title={channel().name}
                 archived={channel().is_archived}
-                icon={<ChannelIcon class="inbox-group-icon" channel={channel()} />}
+                icon={<ChannelIcon class="inbox-group-icon channel-sign" channel={channel()} />}
                 unread_count={props.item.unread_count}
                 has_unread_mention={props.item.has_unread_mention}
                 on_mark_as_read={() => {

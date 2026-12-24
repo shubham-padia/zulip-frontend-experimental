@@ -80,6 +80,7 @@
         padding: calc(var(--scaled-px) * 9);
         margin: 0;
         box-sizing: border-box;
+        color: var(--color-channel);
         background-color: var(--color-background-title-tile);
         border-radius: var(--border-radius-title-tile);
 

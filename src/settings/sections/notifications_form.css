@@ -104,17 +104,12 @@
 
 .notification-table-channel {
     display: flex;
-    gap: 0.4ch;
+    gap: 7px;
     align-items: center;
 }
 
 .notification-table-channel-icon {
     display: flex;
-}
-
-.notification-table-channel-icon-svg {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
 }
 
 .notification-table-channel-name {

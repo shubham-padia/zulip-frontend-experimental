@@ -129,7 +129,7 @@ describe("ChannelPicker", () => {
         const chosen = setup(9);
         expect(chosen.button.textContent).toBe("Denmark");
         expect(chosen.button.getAttribute("aria-label")).toBe("Channel: Denmark");
-        expect(chosen.button.style.getPropertyValue("--channel-picker-color")).toBe("#42c071");
+        expect(chosen.button.style.getPropertyValue("--color-channel")).toBe("#42c071");
         chosen.app.dispose();
     });
 

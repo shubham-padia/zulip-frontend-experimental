@@ -84,6 +84,7 @@ a shared place once a second part of the app needs it.
 | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | A button with text, or a link that looks like one        | `Button`, `ButtonLink` in `src/controls/button.tsx`                              |
 | The icon of a view, a channel or a direct message        | `navigation_icons`, `ChannelIcon` in `src/icons.tsx`                             |
+| A channel's icon beside its name, on a tile              | the class `channel-sign` in `src/icons.css`, with `--color-channel` around it    |
 | A button that is only an icon, to close, clear or delete | `IconButton`, `IconButtonLink` in `src/controls/icon_button.tsx`                 |
 | Icon buttons that belong together                        | the class `icon-button-strip` in `src/controls/icon_button.css` around them      |
 | The picture of a person, or their initials               | `UserPicture` in `src/user_picture/user_picture.tsx`                             |

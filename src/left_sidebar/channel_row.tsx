@@ -106,7 +106,7 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
                     );
                 }}
             >
-                <ChannelIcon class="channel-icon" channel={channel()} />
+                <ChannelIcon class="channel-icon channel-sign" channel={channel()} />
                 <span
                     dir="auto"
                     class="row-name"

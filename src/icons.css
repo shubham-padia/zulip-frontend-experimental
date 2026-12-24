@@ -16,12 +16,52 @@
     fill: var(--icon-sign);
 }
 
-/* A channel's color is chosen to stand out from white. */
-.channel-color-icon {
-    color: light-dark(
-        currentcolor,
-        color-mix(in oklab, currentcolor 78%, hsl(0deg 0% 100%))
-    );
+/* A channel's icon on a pale tile of the channel's color, which is
+   --color-channel around it. ChannelTile is the same on an element of its
+   own. */
+@layer shared {
+    /* A channel's color is chosen to stand out from white. */
+    .channel-color-icon {
+        color: light-dark(
+            currentcolor,
+            color-mix(in oklab, currentcolor 78%, hsl(0deg 0% 100%))
+        );
+    }
+
+    .channel-sign,
+    .channel-tile {
+        --color-channel-sign: var(--color-channel, var(--color-text-muted));
+        --color-icon-behind: var(--color-background-channel-sign);
+        --color-background-channel-sign: light-dark(
+            color-mix(
+                in srgb,
+                var(--color-channel-sign) 15%,
+                hsl(0deg 0% 100%)
+            ),
+            color-mix(
+                in srgb,
+                var(--color-channel-sign) 36%,
+                var(--color-behind-channel-sign)
+            )
+        );
+
+        color: light-dark(
+            color-mix(in srgb, var(--color-channel-sign) 72%, hsl(0deg 0% 0%)),
+            color-mix(in srgb, var(--color-channel-sign) 40%, hsl(0deg 0% 100%))
+        );
+        background-color: var(--color-background-channel-sign);
+        border-radius: 27%;
+    }
+
+    .channel-sign {
+        --channel-sign-size: calc(var(--scaled-px) * 20);
+
+        flex: none;
+        box-sizing: border-box;
+        width: var(--channel-sign-size);
+        height: var(--channel-sign-size);
+        padding: calc(var(--channel-sign-size) * 0.18);
+    }
 }
 
 /* Gray also where the text around it has a channel's color. */

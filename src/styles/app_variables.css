@@ -612,6 +612,8 @@
     --color-unread-count-muted: var(--color-text-muted);
     /* What shows through the signs on solid icons. */
     --color-icon-behind: var(--color-background-sheet);
+    /* What a channel's tile is mixed from in the dark theme. */
+    --color-behind-channel-sign: hsl(223deg 26% 16%);
 
     /* Hairlines. */
     --color-line: light-dark(hsl(225deg 19% 92%), hsl(222deg 18% 22%));
@@ -675,6 +677,7 @@
         var(--color-background-frame-top) 60%,
         var(--color-background-frame)
     );
+    --color-behind-channel-sign: hsl(224deg 50% 24%);
     --color-accent-text: hsl(208deg 100% 82%);
     --color-mention-text: hsl(44deg 100% 67%);
     --color-text-default: hsl(0deg 0% 100%);

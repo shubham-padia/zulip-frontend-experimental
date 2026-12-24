@@ -30,7 +30,10 @@ function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Elemen
     return (
         <>
             <span class="scheduled-message-channel">
-                <ChannelIcon class="scheduled-message-recipient-icon" channel={channel()} />
+                <ChannelIcon
+                    class="scheduled-message-channel-icon channel-sign"
+                    channel={channel()}
+                />
                 <span dir="auto" class="scheduled-message-channel-name">
                     {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
                 </span>

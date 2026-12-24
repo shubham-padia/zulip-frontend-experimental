@@ -6,9 +6,8 @@
 import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
 
-import {channel_icon_color} from "../channel_color.ts";
+import {ChannelTile} from "../channels/channel_tile.tsx";
 import {$t} from "../i18n.ts";
-import {ChannelIcon} from "../icons.tsx";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
 import {items_from_text} from "../pills/pill_text.ts";
@@ -30,10 +29,6 @@ export function InviteChannelPillInput(props: {
         return get_channel_info(state, channel_id);
     }
 
-    function color(channel_id: number): string | undefined {
-        return channel_icon_color(state.channels[channel_id]?.color);
-    }
-
     const pills = createMemo((): Pill[] =>
         props.channel_ids.flatMap((channel_id) => {
             const found = channel(channel_id);
@@ -45,14 +40,7 @@ export function InviteChannelPillInput(props: {
                       class: "invite-channel-pill",
                       data: {"data-stream-id": String(channel_id)},
                       card: {kind: "channel_card", channel_id},
-                      image: () => (
-                          <span
-                              class="invite-channel-pill-icon"
-                              style={{"--invite-channel-color": color(channel_id)}}
-                          >
-                              <ChannelIcon channel={found} class="pill-icon" />
-                          </span>
-                      ),
+                      image: () => <ChannelTile class="pill-channel-tile" channel={found} />,
                   };
         }),
     );

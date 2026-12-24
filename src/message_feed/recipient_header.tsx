@@ -193,13 +193,13 @@ function ChannelHeader(
                     <Show
                         when={channel()}
                         fallback={
-                            <navigation_icons.channel class="recipient-header-channel-icon" />
+                            <navigation_icons.channel class="recipient-header-channel-icon channel-sign" />
                         }
                     >
                         {(channel) => (
                             <Show when={props.is_title !== true}>
                                 <ChannelIcon
-                                    class="recipient-header-channel-icon"
+                                    class="recipient-header-channel-icon channel-sign"
                                     channel={channel()}
                                 />
                             </Show>

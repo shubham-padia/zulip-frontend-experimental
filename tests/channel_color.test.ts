@@ -2,7 +2,6 @@ import {expect, it} from "vitest";
 
 import {
     channel_color_palette,
-    channel_icon_color,
     channel_name_color,
     vivid_channel_color,
 } from "../src/channel_color.ts";
@@ -73,14 +72,15 @@ it("keeps a name's color that it cannot read", () => {
     expect(channel_name_color("hsl(0deg 0% 50%)", "light")).toBe("hsl(0deg 0% 50%)");
 });
 
-it("darkens channel icons to a contrast of 3:1 on the light sheet", () => {
+it("gives channel signs a contrast of 3:1 on their tile", () => {
+    // The shares of .channel-sign in icons.css.
     for (const color of channel_color_palette.flat()) {
-        const icon_color = channel_icon_color(color);
         const vivid = vivid_channel_color(color);
-        expect(icon_color).toBe(
-            `light-dark(color-mix(in srgb, ${vivid} 76%, hsl(0deg 0% 0%)), ${vivid})`,
-        );
-        expect(contrast(tint(vivid, 0.76, "#000000"), "#ffffff")).toBeGreaterThanOrEqual(3);
+        const light = contrast(tint(vivid, 0.72, "#000000"), tint(vivid, 0.15, "#ffffff"));
+        const dark = contrast(tint(vivid, 0.4, "#ffffff"), tint(vivid, 0.36, "#1e2433"));
+        const frame = contrast(tint(vivid, 0.4, "#ffffff"), tint(vivid, 0.36, "#1f2f5c"));
+        expect(light, `${color} in light`).toBeGreaterThanOrEqual(3);
+        expect(dark, `${color} in dark`).toBeGreaterThanOrEqual(3);
+        expect(frame, `${color} on the frame`).toBeGreaterThanOrEqual(3);
     }
-    expect(channel_icon_color(undefined)).toBeUndefined();
 });
