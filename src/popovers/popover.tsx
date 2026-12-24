@@ -3,10 +3,10 @@
 // the browser's top layer, placed by compute_popover_position, and
 // moves with its anchor when the window scrolls or resizes, until the
 // anchor is out of view; on a narrow screen, it is a sheet along the
-// bottom instead. It closes on Esc and on a press outside it, keeps Tab inside it, and
-// moves between its items with the arrow keys. Closing with the
-// keyboard, or by choosing an item, returns focus to the anchor,
-// unless the item moved it elsewhere.
+// bottom instead. It closes on Esc, on a press outside it and when the
+// URL changes, keeps Tab inside it, and moves between its items with
+// the arrow keys. Closing with the keyboard, or by choosing an item,
+// returns focus to the anchor, unless the item moved it elsewhere.
 
 import "./popover.css";
 
@@ -17,6 +17,7 @@ import {trap_tab} from "../focus_trap.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 import type {IconComponent} from "../icons.tsx";
 import {is_page_rtl} from "../layout/page_direction.ts";
+import {on_leave_view} from "../routing/on_leave_view.ts";
 
 import {menu_focus_key, move_menu_focus} from "./menu_keys.ts";
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
@@ -295,6 +296,12 @@ export function Popover(
                 element.hidePopover();
             }
         };
+    });
+
+    // As in Zulip's hashchange.ts, such as with the browser's back
+    // button, which may open the settings under it.
+    on_leave_view(() => {
+        props.on_close("outside");
     });
 
     // An anchor drawn again moves the popover to its new element.
