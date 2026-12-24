@@ -64,7 +64,10 @@ export function create_row_reorder<Id extends number | string>(options: {
         ids_text();
         return undefined;
     });
-    const [dragged, set_dragged] = createSignal<Id | undefined>(undefined);
+    const [dragged_id, set_dragged] = createSignal<Id | undefined>(undefined);
+    // The browser does not tell when the drag of a removed row ends,
+    // such as when someone else deleted what it shows.
+    const dragged = (): Id | undefined => options.ids().find((id) => id === dragged_id());
     const order = (): readonly Id[] => new_order() ?? options.ids();
 
     const keep_focus = create_moved_handle_focus(order);
@@ -92,7 +95,7 @@ export function create_row_reorder<Id extends number | string>(options: {
         },
         onDragEnd() {
             // A drop outside the list keeps the old order.
-            if (dragged() !== undefined) {
+            if (dragged_id() !== undefined) {
                 set_new_order(undefined);
                 set_dragged(undefined);
             }
