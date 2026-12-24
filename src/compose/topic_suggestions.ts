@@ -7,7 +7,8 @@
 
 import {is_user_muted} from "../muted_users.ts";
 import {user_ids_string_to_ids_array} from "../people.ts";
-import type {AppState, Realm, User} from "../state/types.ts";
+import type {Realm} from "../state/realm.ts";
+import type {AppState, User} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import type {Recency, UserItem} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, sort_recipients} from "../typeahead/people_ranking.ts";

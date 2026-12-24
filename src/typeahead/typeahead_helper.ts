@@ -3,7 +3,8 @@
 // and composebox_typeahead.ts (Apache-2.0).
 
 import {is_subscribed_channel} from "../state/channel_info.ts";
-import type {Channel, ChannelInfo, Realm} from "../state/types.ts";
+import type {Realm} from "../state/realm.ts";
+import type {Channel, ChannelInfo} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import {remove_diacritics, strcmp} from "../util.ts";
 

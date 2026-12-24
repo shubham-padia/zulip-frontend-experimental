@@ -218,7 +218,7 @@ export const group_permission_setting_config_schema = z.object({
 });
 export type GroupPermissionSettingConfig = z.infer<typeof group_permission_setting_config_schema>;
 
-const group_permission_setting_configs_schema = z.record(
+export const group_permission_setting_configs_schema = z.record(
     z.string(),
     group_permission_setting_config_schema,
 );
@@ -464,8 +464,6 @@ export const unread_msgs_schema = z.object({
     old_unreads_missing: z.boolean(),
 });
 
-const gif_rating_options_schema = z.record(z.string(), z.object({id: z.number()}));
-
 export const register_response_schema = z.object({
     // null for spectators, who get no events: an organization with
     // web-public channels answers a signed-out browser with what
@@ -476,100 +474,7 @@ export const register_response_schema = z.object({
     // From "realm".
     // When the server started, in seconds since the epoch.
     server_generation: z.number(),
-    realm_name: z.string(),
-    realm_icon_url: z.string(),
-    // From feature level 257, below the client's minimum.
-    realm_url: z.string(),
-    // The external account sites that custom profile fields may link
-    // to, by subtype, such as "github".
-    realm_default_external_accounts: z.optional(
-        z.record(z.string(), z.object({url_pattern: z.string()})),
-    ),
-    max_message_length: z.number(),
-    max_topic_length: z.number(),
-    max_file_upload_size_mib: z.number(),
-    // From feature level 204, below the client's minimum.
-    server_typing_started_wait_period_milliseconds: z.number(),
-    server_typing_stopped_wait_period_milliseconds: z.number(),
-    server_typing_started_expiry_period_milliseconds: z.number(),
-    // From feature level 392; before, the deprecated
-    // realm_mandatory_topics.
-    realm_topics_policy: z.optional(z.enum(["allow_empty_topic", "disable_empty_topic"])),
-    realm_mandatory_topics: z.optional(z.boolean()),
-    realm_empty_topic_display_name: z.string(),
-    realm_enable_guest_user_indicator: z.boolean(),
-    server_supported_permission_settings: z.object({
-        realm: group_permission_setting_configs_schema,
-        stream: group_permission_setting_configs_schema,
-        group: group_permission_setting_configs_schema,
-    }),
-    realm_waiting_period_threshold: z.number(),
-    realm_enable_guest_user_dm_warning: z.boolean(),
-    realm_presence_disabled: z.boolean(),
-    // Only for demo organizations, as a UNIX timestamp.
-    demo_organization_scheduled_deletion_date: z.optional(z.number()),
-    server_needs_upgrade: z.boolean(),
-    server_presence_ping_interval_seconds: z.number(),
-    server_presence_offline_threshold_seconds: z.number(),
-    server_emoji_data_url: z.string(),
-    realm_default_code_block_language: z.string(),
-    realm_can_mention_many_users_group: group_setting_value_schema,
-    realm_can_add_subscribers_group: group_setting_value_schema,
-    realm_direct_message_permission_group: group_setting_value_schema,
-    realm_direct_message_initiator_group: group_setting_value_schema,
-    // Who may create channels of each kind. Web-public channels also
-    // need the server and the organization to allow them.
-    realm_can_create_public_channel_group: group_setting_value_schema,
-    realm_can_create_private_channel_group: group_setting_value_schema,
-    realm_can_create_web_public_channel_group: group_setting_value_schema,
-    realm_can_invite_users_group: group_setting_value_schema,
-    realm_create_multiuse_invite_group: group_setting_value_schema,
-    // Who may manage every user group.
-    realm_can_manage_all_groups: group_setting_value_schema,
-    realm_enable_spectator_access: z.boolean(),
-    server_web_public_streams_enabled: z.boolean(),
-    // Limits in Unicode code points.
-    max_stream_name_length: z.number(),
-    max_stream_description_length: z.number(),
-    stop_words: z.optional(z.array(z.string())),
-    // From feature level 415, with reminder notes.
-    max_reminder_note_length: z.optional(z.number()),
-    // Who may edit, move and delete messages, and until when. A null
-    // limit means no limit.
-    realm_allow_message_editing: z.boolean(),
-    realm_message_content_edit_limit_seconds: z.nullable(z.number()),
-    realm_message_content_delete_limit_seconds: z.nullable(z.number()),
-    realm_move_messages_within_stream_limit_seconds: z.nullable(z.number()),
-    realm_move_messages_between_streams_limit_seconds: z.nullable(z.number()),
-    realm_can_delete_any_message_group: group_setting_value_schema,
-    realm_can_delete_own_message_group: group_setting_value_schema,
-    // From "giphy", "tenor" and "klipy"; empty or missing for a
-    // provider the server has no key for.
-    giphy_api_key: z.optional(z.string()),
-    tenor_api_key: z.optional(z.string()),
-    klipy_api_key: z.optional(z.string()),
-    // The highest rating of GIFs the organization allows, as an id of
-    // gif_rating_policy_options. Before feature level 453, these were
-    // realm_giphy_rating and gif_rating_options, and before 442,
-    // giphy_rating_options.
-    realm_gif_rating_policy: z.optional(z.number()),
-    realm_giphy_rating: z.optional(z.number()),
-    gif_rating_policy_options: z.optional(gif_rating_options_schema),
-    gif_rating_options: z.optional(gif_rating_options_schema),
-    giphy_rating_options: z.optional(gif_rating_options_schema),
-    realm_can_move_messages_between_channels_group: group_setting_value_schema,
-    realm_can_move_messages_between_topics_group: group_setting_value_schema,
-    realm_can_resolve_topics_group: group_setting_value_schema,
-    realm_message_edit_history_visibility_policy: z.enum(["all", "moves", "none"]),
-    realm_enable_read_receipts: z.boolean(),
-    // Who may create user groups.
-    realm_can_create_groups: group_setting_value_schema,
-    // Who may see every user.
-    realm_can_access_all_users_group: group_setting_value_schema,
-    // From feature level 416.
-    realm_welcome_message_custom_text: z.optional(z.string()),
-    // From "default_streams".
-    realm_default_streams: z.array(z.number()),
+    // The rest of it is in state/realm.ts.
     event_queue_longpoll_timeout_seconds: z.number(),
     // From "custom_profile_fields".
     custom_profile_fields: z.array(custom_profile_field_schema),

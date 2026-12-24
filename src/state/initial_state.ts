@@ -16,6 +16,7 @@ import {build_settings_data} from "../settings/settings_data.ts";
 import {name_key, sorted_ids} from "../util.ts";
 
 import {set_presences} from "./presence.ts";
+import {parse_realm} from "./realm.ts";
 import {load_page_params} from "./session_renewal.ts";
 import type {
     AppState,
@@ -23,7 +24,6 @@ import type {
     ChannelFolder,
     ChannelInfo,
     CustomProfileField,
-    GifProvider,
     GroupSettingValue,
     Reminder,
     ScheduledMessage,
@@ -227,20 +227,6 @@ export function convert_reminder(reminder: ServerReminder): Reminder {
 
 // As the web app's gif_picker_ui.get_gif_network: Tenor, then KLIPY,
 // then GIPHY, whichever the server has a key for first.
-function gif_provider(response: RegisterResponse): GifProvider | undefined {
-    const keys: [GifProvider["name"], string | undefined][] = [
-        ["tenor", response.tenor_api_key],
-        ["klipy", response.klipy_api_key],
-        ["giphy", response.giphy_api_key],
-    ];
-    for (const [name, api_key] of keys) {
-        if (api_key !== undefined && api_key !== "") {
-            return {name, api_key};
-        }
-    }
-    return undefined;
-}
-
 export function build_initial_state(response: RegisterResponse): AppState {
     const users: Record<number, User> = {};
     for (const user of response.realm_non_active_users) {
@@ -324,96 +310,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
     const state: AppState = {
         old_unreads_missing: unread_msgs.old_unreads_missing,
         settings_data: build_settings_data(response.raw),
-        realm: {
-            realm_name: response.realm_name,
-            realm_icon_url: response.realm_icon_url,
-            realm_url: response.realm_url,
-            realm_default_external_accounts: Object.fromEntries(
-                Object.entries(response.realm_default_external_accounts ?? {}).map(
-                    ([subtype, {url_pattern}]) => [subtype, url_pattern],
-                ),
-            ),
-            zulip_feature_level: response.zulip_feature_level,
-            max_message_length: response.max_message_length,
-            max_topic_length: response.max_topic_length,
-            max_file_upload_size_mib: response.max_file_upload_size_mib,
-            server_typing_started_wait_period_milliseconds:
-                response.server_typing_started_wait_period_milliseconds,
-            server_typing_stopped_wait_period_milliseconds:
-                response.server_typing_stopped_wait_period_milliseconds,
-            server_typing_started_expiry_period_milliseconds:
-                response.server_typing_started_expiry_period_milliseconds,
-            realm_topics_policy:
-                response.realm_topics_policy ??
-                (response.realm_mandatory_topics === true
-                    ? "disable_empty_topic"
-                    : "allow_empty_topic"),
-            realm_empty_topic_display_name: response.realm_empty_topic_display_name,
-            realm_enable_guest_user_indicator: response.realm_enable_guest_user_indicator,
-            server_supported_permission_settings: response.server_supported_permission_settings,
-            realm_waiting_period_threshold: response.realm_waiting_period_threshold,
-            realm_enable_guest_user_dm_warning: response.realm_enable_guest_user_dm_warning,
-            realm_presence_disabled: response.realm_presence_disabled,
-            demo_organization_scheduled_deletion_date:
-                response.demo_organization_scheduled_deletion_date,
-            server_needs_upgrade: response.server_needs_upgrade,
-            server_presence_ping_interval_seconds: response.server_presence_ping_interval_seconds,
-            server_presence_offline_threshold_seconds:
-                response.server_presence_offline_threshold_seconds,
-            server_emoji_data_url: response.server_emoji_data_url,
-            realm_default_code_block_language: response.realm_default_code_block_language,
-            realm_can_mention_many_users_group: response.realm_can_mention_many_users_group,
-            realm_can_add_subscribers_group: response.realm_can_add_subscribers_group,
-            realm_direct_message_permission_group: response.realm_direct_message_permission_group,
-            realm_direct_message_initiator_group: response.realm_direct_message_initiator_group,
-            realm_can_create_public_channel_group: response.realm_can_create_public_channel_group,
-            realm_can_create_private_channel_group: response.realm_can_create_private_channel_group,
-            realm_can_create_web_public_channel_group:
-                response.realm_can_create_web_public_channel_group,
-            realm_can_invite_users_group: response.realm_can_invite_users_group,
-            realm_create_multiuse_invite_group: response.realm_create_multiuse_invite_group,
-            realm_can_manage_all_groups: response.realm_can_manage_all_groups,
-            realm_enable_spectator_access: response.realm_enable_spectator_access,
-            server_web_public_streams_enabled: response.server_web_public_streams_enabled,
-            max_stream_name_length: response.max_stream_name_length,
-            max_stream_description_length: response.max_stream_description_length,
-            stop_words: response.stop_words ?? [],
-            max_reminder_note_length: response.max_reminder_note_length,
-            realm_allow_message_editing: response.realm_allow_message_editing,
-            realm_message_content_edit_limit_seconds:
-                response.realm_message_content_edit_limit_seconds,
-            realm_message_content_delete_limit_seconds:
-                response.realm_message_content_delete_limit_seconds,
-            realm_move_messages_within_stream_limit_seconds:
-                response.realm_move_messages_within_stream_limit_seconds,
-            realm_move_messages_between_streams_limit_seconds:
-                response.realm_move_messages_between_streams_limit_seconds,
-            realm_can_delete_any_message_group: response.realm_can_delete_any_message_group,
-            realm_can_delete_own_message_group: response.realm_can_delete_own_message_group,
-            realm_can_move_messages_between_channels_group:
-                response.realm_can_move_messages_between_channels_group,
-            realm_can_move_messages_between_topics_group:
-                response.realm_can_move_messages_between_topics_group,
-            realm_can_resolve_topics_group: response.realm_can_resolve_topics_group,
-            realm_message_edit_history_visibility_policy:
-                response.realm_message_edit_history_visibility_policy,
-            realm_enable_read_receipts: response.realm_enable_read_receipts,
-            realm_can_create_groups: response.realm_can_create_groups,
-            realm_can_access_all_users_group: response.realm_can_access_all_users_group,
-            realm_welcome_message_custom_text: response.realm_welcome_message_custom_text ?? "",
-            realm_default_streams: response.realm_default_streams,
-            gif_provider: gif_provider(response),
-            realm_gif_rating_policy:
-                response.realm_gif_rating_policy ?? response.realm_giphy_rating ?? 0,
-            gif_rating_policy_options: Object.fromEntries(
-                Object.entries(
-                    response.gif_rating_policy_options ??
-                        response.gif_rating_options ??
-                        response.giphy_rating_options ??
-                        {},
-                ).map(([rating, {id}]) => [rating, id]),
-            ),
-        },
+        realm: parse_realm(response.raw),
         current_user_id: response.user_id,
         is_spectator: response.queue_id === null,
         page_params: load_page_params(response.user_id) ?? default_page_params,

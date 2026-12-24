@@ -6,7 +6,8 @@ import {
     gif_request_url,
     parse_gif_page,
 } from "../../src/compose/gif_network.ts";
-import type {GifProvider, Realm} from "../../src/state/types.ts";
+import type {Realm} from "../../src/state/realm.ts";
+import type {GifProvider} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 
 const tenor: GifProvider = {name: "tenor", api_key: "tenor-key"};

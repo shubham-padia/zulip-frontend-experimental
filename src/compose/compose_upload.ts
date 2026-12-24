@@ -3,7 +3,7 @@
 // uploads, which becomes a Markdown link to the file.
 
 import {$t} from "../i18n.ts";
-import type {Realm} from "../state/types.ts";
+import type {Realm} from "../state/realm.ts";
 
 // The image types that the server makes thumbnails for, as Zulip's
 // THUMBNAIL_ACCEPT_IMAGE_TYPES in zerver/lib/thumbnail.py.

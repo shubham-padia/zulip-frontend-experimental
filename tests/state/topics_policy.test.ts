@@ -1,12 +1,13 @@
 import {describe, expect, it} from "vitest";
 
+import type {Realm} from "../../src/state/realm.ts";
 import {
     can_create_new_topics_in_channel,
     can_use_empty_topic,
     is_empty_topic_only_channel,
     is_topic_creation_blocked,
 } from "../../src/state/topics_policy.ts";
-import type {AppState, Realm} from "../../src/state/types.ts";
+import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 
