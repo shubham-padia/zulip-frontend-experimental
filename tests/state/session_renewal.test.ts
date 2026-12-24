@@ -76,6 +76,14 @@ describe("renew_session", () => {
         expect(fetch_mock).toHaveBeenCalledTimes(2);
     });
 
+    it("tells what the page said when another tab has just loaded it", async () => {
+        stub_home_page(() => new Response(app_page));
+        await renew();
+        on_page_params.mockClear();
+        await renew();
+        expect(on_page_params).toHaveBeenCalledExactlyOnceWith(default_page_params);
+    });
+
     it("renews again if the clock was ahead the last time", async () => {
         const fetch_mock = stub_home_page(() => new Response(app_page));
         await renew();
