@@ -7,22 +7,7 @@ import * as z from "zod/mini";
 
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {$t} from "../i18n.ts";
-import {
-    AtSignIcon,
-    BoldIcon,
-    BulletedListIcon,
-    CodeIcon,
-    FormattingHelpIcon,
-    FormattingIcon,
-    ItalicIcon,
-    LinkLineIcon,
-    MathIcon,
-    NumberedListIcon,
-    QuoteIcon,
-    SmileIcon,
-    SpoilerIcon,
-    StrikethroughIcon,
-} from "../icons.tsx";
+import {AtSignIcon, FormattingHelpIcon, FormattingIcon, SmileIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
@@ -31,80 +16,17 @@ import {ComposeAddMenu} from "./compose_add_menu.tsx";
 import type {FormatType} from "./compose_format.ts";
 import type {ComposeToolsOptions} from "./create_compose_tools.ts";
 import {create_compose_tools} from "./create_compose_tools.ts";
+import {FormattingButton} from "./formatting_button.tsx";
 import {ToolbarScroller} from "./toolbar_scroller.tsx";
 
 const SHOWS_FORMATTING_STORAGE_KEY = "compose_shows_formatting";
 
-type FormatButton = {
-    type: FormatType;
-    label: () => string;
-    icon: (props: {class: string}) => JSX.Element;
-    // The keyboard shortcut, in aria-keyshortcuts syntax with
-    // Control, which is Meta on a Mac keyboard.
-    shortcut?: string;
-};
-
 // In groups separated by dividers.
-const format_groups: FormatButton[][] = [
-    [
-        {
-            type: "bold",
-            label: () => $t({defaultMessage: "Bold"}),
-            icon: BoldIcon,
-            shortcut: "Control+B",
-        },
-        {
-            type: "italic",
-            label: () => $t({defaultMessage: "Italic"}),
-            icon: ItalicIcon,
-            shortcut: "Control+I",
-        },
-        {
-            type: "strikethrough",
-            label: () => $t({defaultMessage: "Strikethrough"}),
-            icon: StrikethroughIcon,
-        },
-    ],
-    [
-        {
-            type: "link",
-            label: () => $t({defaultMessage: "Link"}),
-            icon: LinkLineIcon,
-            shortcut: "Control+Shift+L",
-        },
-    ],
-    [
-        {
-            type: "numbered",
-            label: () => $t({defaultMessage: "Numbered list"}),
-            icon: NumberedListIcon,
-        },
-        {
-            type: "bulleted",
-            label: () => $t({defaultMessage: "Bulleted list"}),
-            icon: BulletedListIcon,
-        },
-        {type: "quote", label: () => $t({defaultMessage: "Quote"}), icon: QuoteIcon},
-        {type: "spoiler", label: () => $t({defaultMessage: "Spoiler"}), icon: SpoilerIcon},
-        {
-            type: "code",
-            label: () => $t({defaultMessage: "Code"}),
-            icon: CodeIcon,
-            shortcut: "Control+Shift+C",
-        },
-        {type: "latex", label: () => $t({defaultMessage: "Math (LaTeX)"}), icon: MathIcon},
-    ],
+const format_groups: FormatType[][] = [
+    ["bold", "italic", "strikethrough"],
+    ["link"],
+    ["numbered", "bulleted", "quote", "spoiler", "code", "latex"],
 ];
-
-function keyboard_shortcut(shortcut: string, is_mac: boolean): string {
-    return is_mac ? shortcut.replace("Control", "Meta") : shortcut;
-}
-
-// As the web app's tooltip_hotkey_hints, the keys of an
-// aria-keyshortcuts value, as "Ctrl Shift L".
-function tooltip_hotkey(shortcut: string): string {
-    return shortcut.replace("Control", "Ctrl").replaceAll("+", " ");
-}
 
 function enabled_buttons(toolbar: HTMLElement): HTMLButtonElement[] {
     return [
@@ -158,38 +80,13 @@ function FormattingButtons(props: {
                             <>
                                 <span class="compose-toolbar-divider" aria-hidden="true" />
                                 <For each={group}>
-                                    {(button) => (
-                                        <button
-                                            type="button"
-                                            class="compose-toolbar-button"
-                                            data-format-type={button.type}
-                                            aria-label={button.label()}
-                                            data-tooltip={button.label()}
-                                            data-tooltip-hotkey={
-                                                button.shortcut === undefined
-                                                    ? undefined
-                                                    : tooltip_hotkey(button.shortcut)
-                                            }
-                                            aria-keyshortcuts={
-                                                button.shortcut === undefined
-                                                    ? undefined
-                                                    : keyboard_shortcut(
-                                                          button.shortcut,
-                                                          props.is_mac,
-                                                      )
-                                            }
+                                    {(type) => (
+                                        <FormattingButton
+                                            type={type}
+                                            is_mac={props.is_mac}
                                             disabled={props.disabled}
-                                            // Keep the textarea's selection,
-                                            // which the format applies to.
-                                            onMouseDown={(event) => {
-                                                event.preventDefault();
-                                            }}
-                                            onClick={() => {
-                                                props.on_format(button.type);
-                                            }}
-                                        >
-                                            {button.icon({class: "compose-toolbar-icon"})}
-                                        </button>
+                                            on_format={props.on_format}
+                                        />
                                     )}
                                 </For>
                             </>
