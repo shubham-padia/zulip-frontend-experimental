@@ -9,6 +9,7 @@ import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -160,21 +161,7 @@ describe("a channel folder's menu", () => {
             this.open = false;
         });
         const state = make_app_state({
-            settings_data: {
-                channel_folders: [
-                    {
-                        id: 3,
-                        name: "Engineering",
-                        description: "",
-                        rendered_description: "",
-                        order: 0,
-                        is_archived: false,
-                        creator_id: null,
-                        date_created: 1,
-                    },
-                ],
-                streams: [],
-            },
+            channel_folders: {3: make_channel_folder({id: 3, name: "Engineering"})},
         });
         state.users[state.current_user_id] = make_user({
             user_id: state.current_user_id,
@@ -191,7 +178,7 @@ describe("a channel folder's menu", () => {
 
         // As the folder goes, so does the dialog.
         app.update((draft) => {
-            draft.settings_data["channel_folders"] = [];
+            draft.channel_folders = {};
         });
         flush();
         expect(document.querySelector("dialog.settings-dialog")).toBeNull();

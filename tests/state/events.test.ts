@@ -9,6 +9,7 @@ import type {AppState} from "../../src/state/types.ts";
 import {is_message_editing} from "../../src/state/typing.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {
@@ -1627,8 +1628,8 @@ describe("channel_folder events", () => {
             {type: "channel_folder", op: "reorder", order: [2, 1, 9]},
         );
         expect(state.channel_folders).toEqual({
-            1: {id: 1, name: "Front", order: 1, is_archived: false},
-            2: {id: 2, name: "B", order: 0, is_archived: true},
+            1: make_channel_folder({id: 1, name: "Front", order: 1}),
+            2: make_channel_folder({id: 2, name: "B", order: 0, is_archived: true}),
         });
     });
 });

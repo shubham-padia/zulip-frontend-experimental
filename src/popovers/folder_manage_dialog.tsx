@@ -8,10 +8,9 @@ import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {Show, createSignal, flush} from "solid-js";
 
-import type {ChannelFolderSettings} from "../settings/api/channel_folders.ts";
-import {read_channel_folders} from "../settings/api/channel_folders.ts";
 import {ManageFolderDialog} from "../settings/sections/channel_folder_dialogs.tsx";
 import {use_app} from "../state/app_context.ts";
+import type {ChannelFolder} from "../state/types.ts";
 
 const [managing_folder_id, set_managing_folder_id] = createSignal<number | undefined>(undefined);
 // Where focus goes back to when the dialog closes.
@@ -35,14 +34,10 @@ export function close_folder_manage(): void {
 
 export function FolderManageDialog(): JSX.Element {
     const {state} = use_app();
-    // The folder as the settings data has it now, so the dialog
-    // updates live, and closes if the folder goes.
-    const folder = (): ChannelFolderSettings | undefined => {
+    // The dialog closes if the folder goes.
+    const folder = (): ChannelFolder | undefined => {
         const folder_id = managing_folder_id();
-        if (folder_id === undefined) {
-            return undefined;
-        }
-        return read_channel_folders(state.settings_data)?.find((item) => item.id === folder_id);
+        return folder_id === undefined ? undefined : state.channel_folders[folder_id];
     };
     return (
         <Show when={folder()}>

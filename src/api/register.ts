@@ -437,6 +437,8 @@ export const user_group_schema = z.object({
 export const channel_folder_schema = z.object({
     id: z.number(),
     name: z.string(),
+    description: z.string(),
+    rendered_description: z.string(),
     // From feature level 414; before, folders came in id order.
     order: z.optional(z.number()),
     is_archived: z.boolean(),

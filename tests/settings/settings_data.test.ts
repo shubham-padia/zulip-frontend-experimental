@@ -146,48 +146,6 @@ describe("apply_settings_events", () => {
         });
     });
 
-    it("applies channel folder events", () => {
-        const data = build_settings_data({
-            channel_folders: [{id: 1, name: "Engineering", order: 0, is_archived: false}],
-        });
-        apply_settings_events(data, [
-            {
-                id: 1,
-                type: "channel_folder",
-                op: "add",
-                channel_folder: {id: 2, name: "Design", order: 1, is_archived: false},
-            },
-            {
-                id: 2,
-                type: "channel_folder",
-                op: "update",
-                channel_folder_id: 1,
-                data: {name: "Eng", description: "d", rendered_description: "<p>d</p>"},
-            },
-            {id: 3, type: "channel_folder", op: "update", channel_folder_id: 9, data: {}},
-            {id: 4, type: "channel_folder", op: "reorder", order: [2, 1]},
-            {id: 5, type: "channel_folder", op: "unknown"},
-        ]);
-        expect(data["channel_folders"]).toEqual([
-            {
-                id: 1,
-                name: "Eng",
-                order: 1,
-                is_archived: false,
-                description: "d",
-                rendered_description: "<p>d</p>",
-            },
-            {id: 2, name: "Design", order: 0, is_archived: false},
-        ]);
-    });
-
-    it("starts the list of channel folders with the first one", () => {
-        const data = build_settings_data({});
-        const channel_folder = {id: 1, name: "Design", order: 0, is_archived: false};
-        apply_settings_events(data, [{id: 1, type: "channel_folder", op: "add", channel_folder}]);
-        expect(data["channel_folders"]).toEqual([channel_folder]);
-    });
-
     it("applies user_topic events to the user's topics", () => {
         const data = build_settings_data({
             user_topics: [

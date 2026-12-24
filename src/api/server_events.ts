@@ -212,6 +212,8 @@ const channel_folder_event_schema = z.discriminatedUnion("op", [
         channel_folder_id: z.number(),
         data: z.object({
             name: z.optional(z.string()),
+            description: z.optional(z.string()),
+            rendered_description: z.optional(z.string()),
             is_archived: z.optional(z.boolean()),
         }),
     }),

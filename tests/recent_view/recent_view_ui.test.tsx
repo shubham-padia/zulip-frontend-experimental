@@ -11,6 +11,7 @@ import {add_unread} from "../../src/state/unread.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
@@ -493,7 +494,7 @@ describe("RecentView", () => {
                 9: make_channel({stream_id: 9, name: "Denmark", folder_id: 1}),
                 10: make_channel({stream_id: 10, name: "Verona"}),
             },
-            channel_folders: {1: {id: 1, name: "Plays", order: 0, is_archived: false}},
+            channel_folders: {1: make_channel_folder({id: 1, name: "Plays", order: 0})},
         });
         const {container} = render_recent(state);
         const button = (): HTMLElement => container.querySelector(".folder-filter-button")!;

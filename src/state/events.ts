@@ -781,12 +781,7 @@ function apply_channel_folder(draft: AppState, event: EventOf<"channel_folder">)
             if (folder === undefined) {
                 return;
             }
-            if (event.data.name !== undefined) {
-                folder.name = event.data.name;
-            }
-            if (event.data.is_archived !== undefined) {
-                folder.is_archived = event.data.is_archived;
-            }
+            Object.assign(folder, event.data);
             return;
         }
         case "reorder":

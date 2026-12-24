@@ -3,6 +3,7 @@ import * as z from "zod/mini";
 
 import {parse_register_response} from "../../src/api/register.ts";
 import {build_initial_state, web_home_view_code} from "../../src/state/initial_state.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {register_payload, server_subscription, server_user} from "../fixtures/server_payloads.ts";
 
 function build(fields: Record<string, unknown> = {}): ReturnType<typeof build_initial_state> {
@@ -831,8 +832,8 @@ describe("build_initial_state", () => {
             ],
         });
         expect(state.channel_folders).toEqual({
-            1: {id: 1, name: "Engineering", order: 2, is_archived: false},
-            2: {id: 2, name: "Old", order: 1, is_archived: true},
+            1: make_channel_folder({id: 1, name: "Engineering", order: 2}),
+            2: make_channel_folder({id: 2, name: "Old", order: 1, is_archived: true}),
         });
         expect(state.channels[9]?.folder_id).toBe(1);
         expect(state.channels[10]?.folder_id).toBeNull();
@@ -845,6 +846,7 @@ describe("build_initial_state", () => {
                     id: 3,
                     name: "A",
                     description: "",
+                    rendered_description: "",
                     creator_id: null,
                     date_created: null,
                     is_archived: false,
