@@ -40,7 +40,11 @@ import {
 } from "./channel_permissions.ts";
 import {ChannelPersonCheck} from "./channel_person_check.tsx";
 import {person_may} from "./channel_person_permissions.ts";
-import {AdministratorsTip, topics_need_history_reason} from "./channel_setting_fields.tsx";
+import {
+    AdministratorsTip,
+    everyone_can_subscribe_note,
+    topics_need_history_reason,
+} from "./channel_setting_fields.tsx";
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
 
 export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Element {
@@ -163,10 +167,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                 note={(name) =>
                     name === "can_subscribe_group" &&
                     shown_privacy(props.channel, pending) !== "private"
-                        ? $t({
-                              defaultMessage:
-                                  "everyone except guests can subscribe to any public channel",
-                          })
+                        ? everyone_can_subscribe_note()
                         : undefined
                 }
                 is_allowed={(name) =>

@@ -1,17 +1,20 @@
 // The Channels overlay's form to create a channel, at "#channels/new",
-// as the web app's stream_create.ts: the channel's settings, then its
-// subscribers. It opens the new channel once the server has created
-// it.
+// as the web app's stream_create.ts, but on one page: what the channel
+// is for, which chooses most of its settings, its name and subscribers,
+// and the settings themselves. It opens the new channel once the server
+// has created it.
 
 import "../controls/field.css";
+import "./create_channel.css";
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
+import {Show, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
 import {error_text} from "../api/error_text.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
-import {create_picker_texts} from "../settings/controls/picker_texts.ts";
+import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
+import {create_media_query} from "../layout/media_query.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {CreateFormFooter, create_subscribers_loading} from "../settings/create_form.tsx";
 import {channel_ids_of_pills} from "../settings/group_pills.ts";
@@ -20,17 +23,28 @@ import {get_sub} from "../state/find_by_name.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {ChannelNameField} from "./channel_name_field.tsx";
+import {ChannelPurposeChoice} from "./channel_purpose_choice.tsx";
 import {retention_days_error} from "./channel_setting_fields.tsx";
 import {retention_request_value} from "./channel_settings_data.ts";
 import {channels_settings_section_url} from "./channels_route.ts";
+import {CreateChannelAdvanced} from "./create_channel_advanced.tsx";
 import type {ChosenSubscribers} from "./create_channel_subscribers.tsx";
 import {CreateChannelSubscribers, chosen_subscriber_ids} from "./create_channel_subscribers.tsx";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
+import {NewChannelPreview} from "./new_channel_preview.tsx";
 import {create_new_channel_settings} from "./new_channel_settings.ts";
-import {NewChannelSettingsFields} from "./new_channel_settings_fields.tsx";
+import {
+    NewChannelAccessFields,
+    NewChannelDescriptionField,
+    NewChannelPlaceFields,
+} from "./new_channel_settings_fields.tsx";
 import {open_channel_once_created} from "./open_created_channel.ts";
 
-type Step = "settings" | "subscribers";
+// From this width, the preview fits beside the fields.
+const PREVIEW_MIN_WINDOW_WIDTH_PX = 900;
+// Up to this width, as on phones, the name comes first: the purposes
+// would leave no room for it above the keyboard.
+const PURPOSES_FIRST_MIN_WINDOW_WIDTH_PX = 640;
 
 // How many subscribers the web app asks to confirm.
 const large_subscriber_count = 50;
@@ -58,8 +72,13 @@ export function CreateChannelForm(props: {
         folder_id: () => props.folder_id,
     });
     const {name, privacy, permissions} = settings;
-    const texts = create_picker_texts();
-    const [step, set_step] = createSignal<Step>("settings");
+    const has_width = (width_px: number): (() => boolean) =>
+        create_media_query(() => min_width_query(width_px, user_font_size_px(state.settings_data)));
+    const has_preview = has_width(PREVIEW_MIN_WINDOW_WIDTH_PX);
+    const are_purposes_first = has_width(PURPOSES_FIRST_MIN_WINDOW_WIDTH_PX);
+    // Whether the subscribers' input has text that is not a pill yet,
+    // which shows that it is invalid.
+    const [has_subscriber_text, set_has_subscriber_text] = createSignal(false);
     // The creator to start with, as in the web app.
     const [subscribers, set_subscribers] = create_form_value<ChosenSubscribers>(() => ({
         pills: [{type: "user", user_id: state.current_user_id}],
@@ -91,17 +110,13 @@ export function CreateChannelForm(props: {
     const [renaming, set_renaming] = createSignal<ChannelInfo>();
 
     let name_input: HTMLInputElement | undefined;
-    // The name has focus at first, and on coming back to the
-    // settings, once they show. In an overlay that opens on this form,
-    // which takes no focus before that, its autofocus does it.
-    createEffect(
-        () => step(),
-        (current) => {
-            if (current === "settings") {
-                name_input?.focus();
-            }
-        },
-    );
+    let description_input: HTMLTextAreaElement | undefined;
+
+    // In an overlay that opens on this form, which takes no focus before
+    // that, the name's autofocus does it.
+    onSettled(() => {
+        name_input?.focus();
+    });
 
     open_channel_once_created({
         name: creating_name,
@@ -134,16 +149,7 @@ export function CreateChannelForm(props: {
 
     async function submit(): Promise<void> {
         set_request_error(undefined);
-        if (!check_settings()) {
-            set_step("settings");
-            return;
-        }
-        // The input that has text shows that it is invalid.
-        if (texts.any()) {
-            return;
-        }
-        if (step() === "settings") {
-            set_step("subscribers");
+        if (!check_settings() || has_subscriber_text()) {
             return;
         }
         const channel_ids = channel_ids_of_pills(subscribers().pills);
@@ -175,21 +181,34 @@ export function CreateChannelForm(props: {
             set_creating_name(undefined);
             if (is_refused_for_name(error, request.name)) {
                 set_hidden_channel_name(request.name);
-                set_step("settings");
+                name_input?.focus();
                 return;
             }
             set_request_error(error_text(error, $t({defaultMessage: "Error creating channel"})));
         }
     }
 
-    function submit_label(): string {
-        if (step() === "settings") {
-            return $t({defaultMessage: "Continue to add subscribers"});
-        }
-        return creating_name() === undefined
-            ? $t({defaultMessage: "Create"})
-            : $t({defaultMessage: "Creating channel…"});
-    }
+    const name_field = (): JSX.Element => (
+        <ChannelNameField
+            ref={(element) => {
+                name_input = element;
+            }}
+            name={name()}
+            is_missing={name_is_missing()}
+            conflicting_channel={conflicting_channel()}
+            is_hidden_channel={is_hidden_channel()}
+            on_input={(value) => {
+                settings.set_name(value);
+                set_show_empty_error(false);
+            }}
+            // As in the web app, Enter goes on, rather than creating a
+            // channel that has nothing but a name.
+            on_enter={() => {
+                description_input?.focus();
+            }}
+            on_rename={set_renaming}
+        />
+    );
 
     return (
         <>
@@ -201,56 +220,69 @@ export function CreateChannelForm(props: {
                     void submit();
                 }}
             >
-                <div class="create-channel-fields" hidden={step() !== "settings"}>
-                    <ChannelNameField
-                        ref={(element) => {
-                            name_input = element;
-                        }}
-                        name={name()}
-                        is_missing={name_is_missing()}
-                        conflicting_channel={conflicting_channel()}
-                        is_hidden_channel={is_hidden_channel()}
-                        on_input={(value) => {
-                            settings.set_name(value);
-                            set_show_empty_error(false);
-                        }}
-                        on_rename={set_renaming}
-                    />
-                    <NewChannelSettingsFields
-                        settings={settings}
-                        on_text_change={texts.on_text_change}
-                        on_permissions_change={() => {
-                            set_request_error(undefined);
-                        }}
-                    />
-                </div>
-                <Show when={step() === "subscribers"}>
-                    <div class="create-channel-fields">
-                        <CreateChannelSubscribers
-                            chosen={subscribers()}
-                            on_text_change={texts.on_text_change("subscribers")}
-                            on_submit={() => {
-                                void submit();
-                            }}
-                            disabled={is_busy()}
-                            on_change={(chosen) => {
-                                set_subscribers(chosen);
-                                set_request_error(undefined);
-                            }}
+                <div class="create-channel-page">
+                    <Show when={!are_purposes_first()}>{name_field()}</Show>
+                    <Show when={settings.purposes().length > 1}>
+                        <ChannelPurposeChoice
+                            purposes={settings.purposes()}
+                            value={settings.purpose()}
+                            on_change={settings.choose_purpose}
                         />
+                    </Show>
+                    <div class="create-channel-columns">
+                        <div class="create-channel-column">
+                            <NewChannelAccessFields settings={settings} />
+                            <Show when={are_purposes_first()}>{name_field()}</Show>
+                            <NewChannelDescriptionField
+                                ref={(element) => {
+                                    description_input = element;
+                                }}
+                                settings={settings}
+                            />
+                            <CreateChannelSubscribers
+                                chosen={subscribers()}
+                                on_text_change={set_has_subscriber_text}
+                                on_submit={() => {
+                                    void submit();
+                                }}
+                                disabled={is_busy()}
+                                on_change={(chosen) => {
+                                    set_subscribers(chosen);
+                                    set_request_error(undefined);
+                                }}
+                            />
+                            <NewChannelPlaceFields settings={settings} />
+                            <CreateChannelAdvanced
+                                settings={settings}
+                                on_change={() => {
+                                    set_request_error(undefined);
+                                }}
+                            />
+                        </div>
+                        <Show when={has_preview()}>
+                            <Show when={privacy()}>
+                                {(shown_privacy) => (
+                                    <NewChannelPreview
+                                        name={name()}
+                                        description={settings.description()}
+                                        privacy={shown_privacy()}
+                                        folder_id={settings.folder_id()}
+                                        subscriber_count={subscriber_ids().length}
+                                    />
+                                )}
+                            </Show>
+                        </Show>
                     </div>
-                </Show>
+                </div>
                 <CreateFormFooter
                     error={request_error()}
-                    on_back={
-                        step() === "subscribers"
-                            ? () => {
-                                  set_step("settings");
-                              }
-                            : undefined
-                    }
+                    on_back={undefined}
                     cancel_url={channels_settings_section_url("all")}
-                    submit_label={submit_label()}
+                    submit_label={
+                        creating_name() === undefined
+                            ? $t({defaultMessage: "Create channel"})
+                            : $t({defaultMessage: "Creating channel…"})
+                    }
                     is_busy={is_busy()}
                 />
             </form>

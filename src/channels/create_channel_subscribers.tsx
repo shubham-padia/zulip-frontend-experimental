@@ -1,12 +1,12 @@
-// The second step of creating a channel, choosing its subscribers,
-// as zulip/zulip's stream_create_subscribers.ts (Apache-2.0): an
-// input of users, groups and channels to add, with the creator to
-// start with, and the list of who will be subscribed. Removing a user
-// from the list crosses them out, whichever pills stand for them,
-// until they are added back.
+// The subscribers of a new channel, as zulip/zulip's
+// stream_create_subscribers.ts (Apache-2.0): an input of users, groups
+// and channels to add, with the creator to start with. Where a pill
+// stands for several users, the list of who will be subscribed is under
+// it. Removing a user from the list crosses them out, whichever pills
+// stand for them, until they are added back.
 
 import type {JSX} from "@solidjs/web";
-import {createEffect, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {MemberTable} from "../member_table/member_table.tsx";
@@ -37,6 +37,11 @@ export function chosen_subscriber_ids(
     );
 }
 
+// Whether a pill is a group or a channel.
+function stands_for_several(pills: readonly GroupPill[]): boolean {
+    return pills.some((pill) => pill.type !== "user");
+}
+
 export function CreateChannelSubscribers(props: {
     chosen: ChosenSubscribers;
     on_change: (chosen: ChosenSubscribers) => void;
@@ -50,10 +55,7 @@ export function CreateChannelSubscribers(props: {
     const {state, actions} = use_app();
     const input_id = createUniqueId();
     const [filter, set_filter] = createSignal("");
-    let root: HTMLDivElement | undefined;
-    onSettled(() => {
-        root?.querySelector<HTMLInputElement>(`#${CSS.escape(input_id)}`)?.focus();
-    });
+    const has_list = (): boolean => stands_for_several(props.chosen.pills);
     const user_ids = createMemo(() => user_ids_of_pills(props.chosen.pills, state).active);
     // A channel's subscribers join the list once fetched.
     createEffect(
@@ -64,15 +66,10 @@ export function CreateChannelSubscribers(props: {
     );
 
     return (
-        <div
-            ref={(element) => {
-                root = element;
-            }}
-            class="create-channel-subscribers"
-        >
+        <div class="create-channel-subscribers">
             <div class="create-channel-field">
                 <label class="create-channel-label" for={input_id}>
-                    {$t({defaultMessage: "Choose subscribers"})}
+                    {$t({defaultMessage: "Subscribers"})}
                 </label>
                 <MemberPillInput
                     class="settings-pill-field"
@@ -88,7 +85,11 @@ export function CreateChannelSubscribers(props: {
                         })
                     }
                     on_change={(pills) => {
-                        props.on_change({...props.chosen, pills});
+                        props.on_change({
+                            pills,
+                            // Without the list, each has a pill to remove.
+                            removed_ids: stands_for_several(pills) ? props.chosen.removed_ids : [],
+                        });
                     }}
                     on_text_change={props.on_text_change}
                     on_submit={props.on_submit}
@@ -101,38 +102,42 @@ export function CreateChannelSubscribers(props: {
                     })}
                 </p>
             </div>
-            <div class="create-channel-preview-header">
-                <h4 class="create-channel-label">{$t({defaultMessage: "Subscribers preview"})}</h4>
-                <SettingsFilterInput
-                    value={filter()}
-                    label={$t({defaultMessage: "Filter subscribers"})}
-                    on_input={set_filter}
+            <Show when={has_list()}>
+                <div class="create-channel-preview-header">
+                    <h4 class="create-channel-label">
+                        {$t({defaultMessage: "Subscribers preview"})}
+                    </h4>
+                    <SettingsFilterInput
+                        value={filter()}
+                        label={$t({defaultMessage: "Filter subscribers"})}
+                        on_input={set_filter}
+                    />
+                </div>
+                <MemberTable
+                    label={$t({defaultMessage: "Subscribers preview"})}
+                    user_ids={user_ids()}
+                    filter={filter()}
+                    empty_message={$t({defaultMessage: "This channel has no subscribers."})}
+                    no_match_message={$t({
+                        defaultMessage: "No channel subscribers match your current filter.",
+                    })}
+                    remove_label={$t({defaultMessage: "Remove"})}
+                    can_remove={() => !props.disabled}
+                    on_remove={(member) => {
+                        props.on_change({
+                            ...props.chosen,
+                            removed_ids: [...props.chosen.removed_ids, member.id],
+                        });
+                    }}
+                    is_removed={(member) => props.chosen.removed_ids.includes(member.id)}
+                    on_restore={(member) => {
+                        props.on_change({
+                            ...props.chosen,
+                            removed_ids: props.chosen.removed_ids.filter((id) => id !== member.id),
+                        });
+                    }}
                 />
-            </div>
-            <MemberTable
-                label={$t({defaultMessage: "Subscribers preview"})}
-                user_ids={user_ids()}
-                filter={filter()}
-                empty_message={$t({defaultMessage: "This channel has no subscribers."})}
-                no_match_message={$t({
-                    defaultMessage: "No channel subscribers match your current filter.",
-                })}
-                remove_label={$t({defaultMessage: "Remove"})}
-                can_remove={() => !props.disabled}
-                on_remove={(member) => {
-                    props.on_change({
-                        ...props.chosen,
-                        removed_ids: [...props.chosen.removed_ids, member.id],
-                    });
-                }}
-                is_removed={(member) => props.chosen.removed_ids.includes(member.id)}
-                on_restore={(member) => {
-                    props.on_change({
-                        ...props.chosen,
-                        removed_ids: props.chosen.removed_ids.filter((id) => id !== member.id),
-                    });
-                }}
-            />
+            </Show>
         </div>
     );
 }

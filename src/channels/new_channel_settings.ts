@@ -13,9 +13,16 @@ import type {AppState, ChannelInfo} from "../state/types.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
+import type {ChannelPurpose} from "./channel_purposes.ts";
+import {
+    available_purposes,
+    purpose_group_settings,
+    purpose_privacy,
+    purpose_with_privacy,
+} from "./channel_purposes.ts";
 import {retention_request_value} from "./channel_settings_data.ts";
-import type {NewChannelPermissions} from "./create_channel_permissions.tsx";
-import {default_channel_permissions} from "./create_channel_permissions.tsx";
+import type {NewChannelPermissions} from "./new_channel_permissions.ts";
+import {default_channel_permissions} from "./new_channel_permissions.ts";
 
 // Where the server announces new channels, as the web app's
 // get_new_stream_announcements_stream: "none" if the organization
@@ -33,7 +40,12 @@ function announcements_channel(state: AppState): ChannelInfo | "none" | "unknown
 export type NewChannelSettings = {
     name: Accessor<string>;
     set_name: (name: string) => void;
+    description: Accessor<string>;
     set_description: (description: string) => void;
+    // What the channel may be for, and is.
+    purposes: Accessor<ChannelPurpose[]>;
+    purpose: () => ChannelPurpose;
+    choose_purpose: (purpose: ChannelPurpose) => void;
     // The kinds of channel that the user may create.
     privacies: Accessor<ChannelPrivacy[]>;
     privacy: () => ChannelPrivacy | undefined;
@@ -78,6 +90,9 @@ export function create_new_channel_settings(options: {
         }
         return privacies().includes("public") ? "public" : privacies()[0];
     };
+    const purposes = createMemo(() => available_purposes(privacies()));
+    const [chosen_purpose, set_chosen_purpose] = createSignal<ChannelPurpose>();
+    const purpose = (): ChannelPurpose => purpose_with_privacy(chosen_purpose(), privacy());
     // As in the web app, only a private channel may hide its history
     // from new subscribers.
     const [history_public, set_history_public] = createSignal(true);
@@ -122,6 +137,22 @@ export function create_new_channel_settings(options: {
         }
     }
 
+    // Also sets what the purpose is about, but no other permission.
+    function choose_purpose(value: ChannelPurpose): void {
+        set_chosen_purpose(value);
+        choose_privacy(purpose_privacy(value));
+        change_permissions({
+            group_settings: {
+                ...permissions().group_settings,
+                ...purpose_group_settings(
+                    value,
+                    default_channel_permissions(state).group_settings,
+                    state,
+                ),
+            },
+        });
+    }
+
     function change_permissions(changes: Partial<NewChannelPermissions>): void {
         set_permissions({...permissions(), ...changes});
     }
@@ -154,7 +185,11 @@ export function create_new_channel_settings(options: {
     return {
         name,
         set_name,
+        description,
         set_description,
+        purposes,
+        purpose,
+        choose_purpose,
         privacies,
         privacy,
         choose_privacy,

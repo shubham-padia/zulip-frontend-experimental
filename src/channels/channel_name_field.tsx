@@ -18,6 +18,7 @@ export function ChannelNameField(props: {
     // Whether a channel that the user cannot see has the name.
     is_hidden_channel: boolean;
     on_input: (name: string) => void;
+    on_enter: () => void;
     // Renames the archived channel that has the name.
     on_rename: (channel: ChannelInfo) => void;
 }): JSX.Element {
@@ -46,6 +47,12 @@ export function ChannelNameField(props: {
                 aria-describedby={has_error() ? name_error_id : undefined}
                 onInput={(event) => {
                     props.on_input(event.currentTarget.value);
+                }}
+                onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.isComposing) {
+                        event.preventDefault();
+                        props.on_enter();
+                    }
                 }}
             />
             <Show when={has_error()}>

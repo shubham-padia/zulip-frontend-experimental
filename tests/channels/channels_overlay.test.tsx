@@ -13,8 +13,9 @@ import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
+import {stub_media_queries} from "../fixtures/media_query.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -502,6 +503,33 @@ describe("ChannelsOverlay", () => {
             flush();
         }
 
+        function choose_purpose(container: HTMLElement, purpose: string): void {
+            container
+                .querySelector<HTMLInputElement>(
+                    `input[type='radio'][value='${CSS.escape(purpose)}']`,
+                )!
+                .click();
+            flush();
+        }
+
+        function access_select(container: HTMLElement): HTMLSelectElement {
+            return container.querySelector<HTMLSelectElement>(
+                ":scope .create-channel-access select",
+            )!;
+        }
+
+        function choose_access(container: HTMLElement, privacy: string): void {
+            const select = access_select(container);
+            select.value = privacy;
+            select.dispatchEvent(new Event("change", {bubbles: true}));
+            flush();
+        }
+
+        function open_advanced(container: HTMLElement): void {
+            container.querySelector<HTMLButtonElement>(".create-channel-advanced-toggle")!.click();
+            flush();
+        }
+
         function add_subscriber(container: HTMLElement, name: string): void {
             const input = container.querySelector<HTMLInputElement>(".member-pill-input")!;
             type(input, name);
@@ -516,7 +544,6 @@ describe("ChannelsOverlay", () => {
             state.channel_subscribers[9] = {status: "loaded", subscribed: {8: true, 11: true}};
             const {container, actions} = await render_overlay("#channels/new", {state});
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
             const input = container.querySelector<HTMLInputElement>(".member-pill-input")!;
             input.focus();
             type(input, "#den");
@@ -559,54 +586,34 @@ describe("ChannelsOverlay", () => {
             expect(container.querySelector(".channels-overlay-title")?.textContent).toBe(
                 "Create channel",
             );
-            const [name, description] = inputs(container);
+            const name = container.querySelector<HTMLInputElement>("input.field-input")!;
+            const description = container.querySelector<HTMLTextAreaElement>("textarea")!;
             expect(document.activeElement).toBe(name);
-            expect(name!.maxLength).toBe(60);
-            const privacies = [
-                ...container.querySelectorAll<HTMLInputElement>("input[type='radio']"),
-            ];
-            expect(privacies.map((radio) => [radio.value, radio.checked])).toEqual([
-                ["public", true],
-                ["private", false],
-            ]);
+            expect(name.maxLength).toBe(60);
+            expect(description.maxLength).toBe(1024);
 
-            type(name!, " Elsinore ");
-            type(description!, "The castle");
-            privacies[1]!.click();
-            flush();
+            type(name, " Elsinore ");
+            // Enter goes on instead of creating the channel.
+            name.dispatchEvent(
+                new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+            );
+            expect(document.activeElement).toBe(description);
+            description.value = "The castle";
+            description.dispatchEvent(new Event("input", {bubbles: true}));
+            choose_access(container, "private");
             const button = container.querySelector<HTMLButtonElement>(
                 ":scope .create-channel-form .action-button-primary",
             )!;
-            expect(button.textContent).toBe("Continue to add subscribers");
-            submit(container);
+            expect(button.textContent).toBe("Create channel");
 
-            // The subscribers, starting with the creator.
-            expect(actions.calls).toEqual([]);
-            expect(button.textContent).toBe("Create");
-            expect(name!.closest("[hidden]")).not.toBeNull();
-            const subscribers = (): string[] =>
-                [...container.querySelectorAll(".member-table-name")].map((row) => row.textContent);
-            expect(subscribers()).toEqual(["Iago(you)"]);
-            expect(document.activeElement).toBe(container.querySelector(".member-pill-input"));
+            // The creator to start with.
+            const pills = (): string[] =>
+                [...container.querySelectorAll(".pill-name")].map((pill) => pill.textContent);
+            expect(pills()).toEqual(["Iago"]);
             add_subscriber(container, "Othello");
-            add_subscriber(container, "King Hamlet");
-            expect(subscribers()).toEqual([
-                "Iago(you)",
-                "King Hamlet",
-                "Othello, the Moor of Venice",
-            ]);
-            find_by_name(container, "Remove King Hamlet").click();
-            flush();
-            expect(subscribers()).toEqual(["Iago(you)", "Othello, the Moor of Venice"]);
-
-            // Going back keeps both steps' choices.
-            container.querySelector<HTMLButtonElement>(".create-channel-back")!.click();
-            flush();
-            expect(name!.closest("[hidden]")).toBeNull();
-            expect(name!.value).toBe(" Elsinore ");
-            expect(document.activeElement).toBe(name);
-            submit(container);
-            expect(subscribers()).toEqual(["Iago(you)", "Othello, the Moor of Venice"]);
+            expect(pills()).toEqual(["Iago", "Othello, the Moor of Venice"]);
+            // Each person has a pill, so there is no list of them.
+            expect(container.querySelector(".member-table-name")).toBeNull();
 
             // An Enter with nobody typed creates the channel.
             container
@@ -653,8 +660,7 @@ describe("ChannelsOverlay", () => {
             state.users[11] = {...state.users[11]!, role: 200};
             const {container, update} = await render_overlay("#channels/new", {state});
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
-            find_by_name(container, "Remove Iago(you)").click();
+            container.querySelector<HTMLButtonElement>(".pill-remove")!.click();
             flush();
             add_subscriber(container, "Othello");
             submit(container);
@@ -684,11 +690,9 @@ describe("ChannelsOverlay", () => {
             });
             const history = (): HTMLInputElement | null =>
                 container.querySelector<HTMLInputElement>("input[type='checkbox']");
-            const radios = [...container.querySelectorAll<HTMLInputElement>("input[type='radio']")];
             // A public channel's history is always public.
             expect(history()).toBeNull();
-            radios[1]!.click();
-            flush();
+            choose_access(container, "private");
             expect(history()?.checked).toBe(true);
             expect(history()?.closest(".settings-checkbox")?.textContent).toContain(
                 "Subscribers can view messages sent before they joined",
@@ -697,7 +701,6 @@ describe("ChannelsOverlay", () => {
             flush();
 
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
             submit(container);
             expect(actions.calls).toEqual([
                 [
@@ -715,7 +718,6 @@ describe("ChannelsOverlay", () => {
                 state: creator_state(),
             });
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
             const subscribers = container.querySelector<HTMLInputElement>(".member-pill-input")!;
             subscribers.focus();
             type(subscribers, "Oth");
@@ -753,32 +755,24 @@ describe("ChannelsOverlay", () => {
             };
             const {container} = await render_overlay("#channels/new", {state});
             container.querySelector<HTMLElement>(".create-channel-advanced-toggle")!.click();
-            const [public_radio, private_radio] = [
-                ...container.querySelectorAll<HTMLInputElement>("input[type='radio']"),
-            ];
-            private_radio!.click();
-            flush();
+            choose_access(container, "private");
             const history = (): HTMLInputElement =>
                 container.querySelector<HTMLInputElement>("input[type='checkbox']")!;
-            const topics = container.querySelector<HTMLInputElement>(
-                "#id_new_can_create_topic_group",
+            const topics = container.querySelector<HTMLSelectElement>(
+                'select[aria-label="Who can start new topics"]',
             )!;
             expect(history().disabled).toBe(false);
             history().click();
             flush();
             expect(topics.disabled).toBe(true);
             // A public channel's history is never protected.
-            public_radio!.click();
-            flush();
+            choose_access(container, "public");
             expect(topics.disabled).toBe(false);
-            private_radio!.click();
-            flush();
+            choose_access(container, "private");
             expect(history().checked).toBe(true);
 
-            topics
-                .closest(".group-setting-picker")!
-                .querySelector<HTMLElement>(".pill-remove")!
-                .click();
+            topics.value = "";
+            topics.dispatchEvent(new Event("change", {bubbles: true}));
             flush();
             expect(history().disabled).toBe(true);
         });
@@ -798,7 +792,6 @@ describe("ChannelsOverlay", () => {
 
             type(inputs(container)[0]!, "Elsinore");
             submit(container);
-            submit(container);
             expect(actions.calls).toEqual([
                 ["create_channel", expect.objectContaining({folder_id: 1})],
             ]);
@@ -808,6 +801,7 @@ describe("ChannelsOverlay", () => {
             const state = creator_state();
             state.realm.zulip_feature_level = 530;
             const {container, actions} = await render_overlay("#channels/new", {state});
+            open_advanced(container);
             const button = [
                 ...container.querySelectorAll<HTMLButtonElement>(
                     ":scope .create-channel-form .settings-dropdown-button",
@@ -817,7 +811,6 @@ describe("ChannelsOverlay", () => {
             choose_dropdown_option(button, "python");
 
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
             submit(container);
             expect(actions.calls).toEqual([
                 [
@@ -837,16 +830,12 @@ describe("ChannelsOverlay", () => {
                     ?.querySelector("input") ?? undefined;
             default_box()!.click();
             flush();
-            const radios = [...container.querySelectorAll<HTMLInputElement>("input[type='radio']")];
-            radios[1]!.click();
-            flush();
+            choose_access(container, "private");
             expect(default_box()!.disabled).toBe(true);
             expect(default_box()!.checked).toBe(false);
-            radios[0]!.click();
-            flush();
+            choose_access(container, "public");
 
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
             submit(container);
             expect(actions.calls).toEqual([
                 ["create_channel", expect.objectContaining({is_default_stream: true})],
@@ -870,10 +859,10 @@ describe("ChannelsOverlay", () => {
                         box.textContent.includes("Mobile push notifications enabled by default"),
                     )
                     ?.querySelector("input") ?? undefined;
+            open_advanced(container);
             push_box()!.click();
             flush();
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
             submit(container);
             expect(actions.calls).toEqual([
                 ["create_channel", expect.objectContaining({default_push_notifications: true})],
@@ -888,26 +877,23 @@ describe("ChannelsOverlay", () => {
             const state = creator_state();
             state.settings_data = {realm_new_stream_announcements_stream_id: 9};
             const {container, actions} = await render_overlay("#channels/new", {state});
+            // A private channel's first box is about its history.
             const announce = (): HTMLInputElement =>
-                container.querySelector<HTMLInputElement>("input[type='checkbox']")!;
+                [...container.querySelectorAll<HTMLInputElement>("input[type='checkbox']")].at(-1)!;
             expect(announce().closest(".settings-checkbox")?.textContent).toContain(
                 "Announce new channel in #Denmark",
             );
             expect(announce().checked).toBe(true);
-            const radios = [...container.querySelectorAll<HTMLInputElement>("input[type='radio']")];
             // A private channel is never announced.
-            radios[1]!.click();
-            flush();
+            choose_access(container, "private");
             expect(announce().checked).toBe(false);
             expect(announce().disabled).toBe(true);
-            radios[0]!.click();
-            flush();
+            choose_access(container, "public");
             expect(announce().checked).toBe(true);
             announce().click();
             flush();
 
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
             submit(container);
             expect(actions.calls).toEqual([
                 ["create_channel", expect.objectContaining({invite_only: false, announce: false})],
@@ -920,7 +906,6 @@ describe("ChannelsOverlay", () => {
             const {container, actions} = await render_overlay("#channels/new", {state});
             expect(container.querySelector("input[type='checkbox']")).toBeNull();
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
             submit(container);
             expect(actions.calls).toEqual([
                 ["create_channel", expect.objectContaining({announce: true})],
@@ -962,24 +947,22 @@ describe("ChannelsOverlay", () => {
                 ".create-channel-advanced-toggle",
             )!;
             expect(toggle.getAttribute("aria-expanded")).toBe("false");
-            expect(container.querySelector(".group-setting-picker")).toBeNull();
+            expect(container.querySelector(".channel-permission-field")).toBeNull();
             toggle.click();
             flush();
-            const labels = [...container.querySelectorAll("label[for^='id_new_']")].map(
-                (label) => label.textContent,
+            const permissions = [...container.querySelectorAll(".channel-permission-name")].map(
+                (name) => name.textContent,
             );
-            expect(labels).toEqual([
-                "Who can post to this channel",
-                "Allow posting to the “general chat” topic?",
-                "Who can administer this channel",
-            ]);
-            const posting = container.querySelector("#id_new_can_send_message_group")!;
-            const picker = posting.closest(".group-setting-picker")!;
-            picker.querySelector<HTMLButtonElement>(".pill-remove")!.click();
+            expect(permissions).toEqual(["Post messages", "Manage the channel"]);
+            const posting = container.querySelector<HTMLSelectElement>(
+                'select[aria-label="Who can post to this channel"]',
+            )!;
+            expect(posting.value).toBe("role:everyone");
+            posting.value = "";
+            posting.dispatchEvent(new Event("change", {bubbles: true}));
             flush();
 
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
             submit(container);
             expect(actions.calls).toEqual([
                 [
@@ -1028,12 +1011,6 @@ describe("ChannelsOverlay", () => {
                 };
                 return state;
             };
-            const expand = (container: HTMLElement): void => {
-                container
-                    .querySelector<HTMLButtonElement>(".create-channel-advanced-toggle")!
-                    .click();
-                flush();
-            };
             const choose = (select: HTMLSelectElement, value: string): void => {
                 select.value = value;
                 select.dispatchEvent(new Event("change", {bubbles: true}));
@@ -1041,14 +1018,14 @@ describe("ChannelsOverlay", () => {
             };
 
             const as_member = await render_overlay("#channels/new", {state: advanced_state(400)});
-            expand(as_member.container);
+            open_advanced(as_member.container);
             expect(as_member.container.querySelector("#id_new_message_retention_days")).toBeNull();
             as_member.container.remove();
 
             const {container, actions, update} = await render_overlay("#channels/new", {
                 state: advanced_state(100),
             });
-            expand(container);
+            open_advanced(container);
             const retention = container.querySelector<HTMLSelectElement>(
                 "#id_new_message_retention_days",
             )!;
@@ -1084,7 +1061,6 @@ describe("ChannelsOverlay", () => {
             );
             expect(container.querySelector("[role='alert']")).toBeNull();
             submit(container);
-            submit(container);
             expect(actions.calls).toEqual([
                 [
                     "create_channel",
@@ -1107,8 +1083,7 @@ describe("ChannelsOverlay", () => {
             }
             const {container, actions} = await render_overlay("#channels/new", {state});
             type(inputs(container)[0]!, "Elsinore");
-            submit(container);
-            container.querySelector<HTMLButtonElement>(".member-table-remove")!.click();
+            container.querySelector<HTMLButtonElement>(".pill-remove")!.click();
             flush();
             submit(container);
             const alert = (): string | undefined =>
@@ -1124,15 +1099,15 @@ describe("ChannelsOverlay", () => {
             await next_task();
             flush();
             expect(container.querySelectorAll(".member-table-row")).toHaveLength(50);
-            // Another pill that stands for a removed user does not
-            // bring them back.
+            find_by_name(container, "Remove Iago(you)").click();
+            flush();
+            expect(alert()).toBeUndefined();
             expect(container.querySelector(".member-table-row-removed")?.textContent).toContain(
                 "Iago",
             );
             find_by_name(container, "Add Iago(you)").click();
             flush();
             expect(container.querySelector(".member-table-row-removed")).toBeNull();
-            expect(alert()).toBeUndefined();
             submit(container);
             expect(actions.calls).toEqual([]);
             expect(container.querySelector(":scope .settings-dialog p")?.textContent).toBe(
@@ -1184,7 +1159,7 @@ describe("ChannelsOverlay", () => {
             state.archived_channels = {
                 13: make_channel_info({stream_id: 13, name: "Old plans", is_archived: true}),
             };
-            const {container, update} = await render_overlay("#channels/new", {state});
+            const {container, actions, update} = await render_overlay("#channels/new", {state});
             const fetch = stub_fetch_sequence([success({})]);
             const [name] = inputs(container);
             const error = (): Element | null => container.querySelector(".create-channel-error");
@@ -1216,11 +1191,68 @@ describe("ChannelsOverlay", () => {
             ]);
             expect(container.querySelector(".settings-dialog")).toBeNull();
             // The form to create the channel was not submitted.
-            expect(container.querySelector(".create-channel-subscribers")).toBeNull();
+            expect(actions.calls).toEqual([]);
             update((draft) => {
                 draft.archived_channels[13]!.name = "Older plans";
             });
             expect(error()).toBeNull();
+        });
+
+        it("chooses the settings by what the channel is for", async () => {
+            const state = creator_state();
+            Object.assign(
+                state.user_groups,
+                make_system_group("moderators"),
+                make_system_group("everyone"),
+            );
+            const {container, actions} = await render_overlay("#channels/new", {state});
+            const chosen_purpose = (): string | undefined =>
+                container.querySelector<HTMLInputElement>("input[type='radio']:checked")?.value;
+            expect(chosen_purpose()).toBe("team");
+            choose_purpose(container, "private_channel");
+            expect(access_select(container).value).toBe("private");
+            choose_access(container, "public");
+            expect(chosen_purpose()).toBe("team");
+            choose_purpose(container, "announcements");
+            // Announcements may be private too.
+            choose_access(container, "private");
+            expect(chosen_purpose()).toBe("announcements");
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            expect(actions.calls).toEqual([
+                [
+                    "create_channel",
+                    expect.objectContaining({
+                        invite_only: true,
+                        group_settings: {
+                            can_administer_channel_group: {
+                                direct_members: [11],
+                                direct_subgroups: [],
+                            },
+                            can_create_topic_group: 15,
+                            can_send_message_group: 12,
+                        },
+                    }),
+                ],
+            ]);
+        });
+
+        it("shows how the channel will look", async () => {
+            stub_media_queries(1400);
+            const state = creator_state();
+            const {container} = await render_overlay("#channels/new", {state});
+            const preview = (): HTMLElement =>
+                container.querySelector<HTMLElement>(".new-channel-preview")!;
+            const sidebar = (): (string | null)[] =>
+                [...preview().querySelectorAll(":scope .new-channel-preview-row")].map(
+                    (preview_row) => preview_row.textContent,
+                );
+            expect(sidebar()).toEqual(["Channel name", "Denmark"]);
+            type(container.querySelector<HTMLInputElement>("input.field-input")!, "Elsinore");
+            expect(sidebar()).toEqual(["Denmark", "Elsinore"]);
+            expect(preview().textContent).toContain("1 subscriber");
+            choose_access(container, "private");
+            expect(preview().textContent).toContain("Requires permission to view and join");
         });
 
         it("shows the server's error", async () => {
@@ -1239,7 +1271,6 @@ describe("ChannelsOverlay", () => {
             });
             type(inputs(container)[0]!, "Elsinore");
             submit(container);
-            submit(container);
             await next_task();
             flush();
             expect(container.querySelector("[role='alert']")?.textContent).toBe(
@@ -1248,10 +1279,10 @@ describe("ChannelsOverlay", () => {
             expect(
                 container.querySelector(":scope .create-channel-form .action-button-primary")
                     ?.textContent,
-            ).toBe("Create");
+            ).toBe("Create channel");
         });
 
-        it("goes back to the name when a channel the user cannot see has it", async () => {
+        it("goes to the name when a channel the user cannot see has it", async () => {
             const {container} = await render_overlay("#channels/new", {
                 state: creator_state(),
                 actions: {
@@ -1275,7 +1306,6 @@ describe("ChannelsOverlay", () => {
                 "A channel with this name already exists.",
             );
             expect(container.querySelector("[role='alert']")).toBeNull();
-            expect(container.querySelector(".create-channel-subscribers")).toBeNull();
             expect(document.activeElement).toBe(name);
             type(name, "Elsinore castle");
             expect(container.querySelector(".create-channel-error")).toBeNull();
@@ -1289,15 +1319,25 @@ describe("ChannelsOverlay", () => {
                 members: [11],
             });
             const {container, update} = await render_overlay("#channels/new", {state});
-            const values = (): string[] =>
+            const purposes = (): string[] =>
                 [...container.querySelectorAll<HTMLInputElement>("input[type='radio']")].map(
                     (radio) => radio.value,
                 );
+            const values = (): string[] =>
+                [...access_select(container).options].map((option) => option.value);
             expect(values()).toEqual(["public", "private", "web_public"]);
+            expect(purposes()).toEqual([
+                "team",
+                "announcements",
+                "questions",
+                "private_channel",
+                "web_public_channel",
+            ]);
             update((draft) => {
                 draft.realm.realm_enable_spectator_access = false;
             });
             expect(values()).toEqual(["public", "private"]);
+            expect(purposes()).not.toContain("web_public_channel");
         });
     });
 });
