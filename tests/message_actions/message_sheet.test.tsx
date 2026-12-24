@@ -190,7 +190,7 @@ describe("the message actions on a phone", () => {
     it("keeps the name and the text of a muted user to itself", async () => {
         const rendered = await render();
         rendered.update((draft) => {
-            draft.muted_user_ids[8] = true;
+            draft.muted_users[8] = 1_764_000_000;
         });
         const sheet = await open(rendered, 1);
         expect(sheet.querySelector(".message-actions-sheet-quote")!.textContent).toBe(

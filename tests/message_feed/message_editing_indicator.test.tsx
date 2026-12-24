@@ -39,13 +39,13 @@ describe("MessageEditingIndicator", () => {
 
         // A hidden message from a muted sender shows neither.
         app.update((draft) => {
-            draft.muted_user_ids = {8: true};
+            draft.muted_users = {8: 1_764_000_000};
         });
         expect(dots(1)).toBeNull();
         expect(notice(1)).toBeNull();
 
         app.update((draft) => {
-            draft.muted_user_ids = {};
+            draft.muted_users = {};
             draft.typing_user_ids = {};
         });
         expect(dots(1)).toBeNull();

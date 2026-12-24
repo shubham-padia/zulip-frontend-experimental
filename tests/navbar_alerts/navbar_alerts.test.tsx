@@ -322,7 +322,7 @@ describe("a warning about muted messages", () => {
 
     it("counts muted people, and stays away for 90 days", () => {
         const state = state_with_messages(0, 5000);
-        state.muted_user_ids[state.messages[1]!.sender_id] = true;
+        state.muted_users[state.messages[1]!.sender_id] = 1_764_000_000;
         expect(find_percent_muted(state, NOW, undefined)).toBe(100);
         expect(find_percent_muted(state, NOW, NOW - 90 * DAY_MS)).toBeUndefined();
         expect(find_percent_muted(state, NOW, NOW - 91 * DAY_MS)).toBe(100);

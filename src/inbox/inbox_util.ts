@@ -82,7 +82,7 @@ type InboxState = Pick<
     | "archived_channels"
     | "users"
     | "current_user_id"
-    | "muted_user_ids"
+    | "muted_users"
     | "user_topics"
     | "unread_channel_messages"
     | "unread_direct_messages"

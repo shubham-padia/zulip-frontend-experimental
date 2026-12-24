@@ -5,6 +5,7 @@
 // than 3 characters, up to 3 people to switch to a direct message
 // with.
 
+import {is_user_muted} from "../muted_users.ts";
 import {user_ids_string_to_ids_array} from "../people.ts";
 import type {AppState, Realm, User} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
@@ -77,7 +78,7 @@ export function get_person_suggestion_for_topic_typeahead(
             if (
                 user?.is_active === true &&
                 user_id !== state.current_user_id &&
-                state.muted_user_ids[user_id] !== true &&
+                !is_user_muted(state, user_id) &&
                 (can_message === undefined || can_message(user_id))
             ) {
                 users.push(user);

@@ -59,10 +59,10 @@ it("follows the rest of the state too", () => {
     const combined = with_plain_users(state);
     expect(with_plain_users(state)).toBe(combined);
     set_state((draft) => {
-        draft.muted_user_ids[8] = true;
+        draft.muted_users[8] = 1_764_000_000;
         draft.users[13] = make_user({user_id: 13, full_name: "Aaron"});
     });
     flush();
-    expect(untrack(() => combined.muted_user_ids[8])).toBe(true);
+    expect(untrack(() => combined.muted_users[8])).toBe(1_764_000_000);
     expect(untrack(() => combined.users[13]?.full_name)).toBe("Aaron");
 });

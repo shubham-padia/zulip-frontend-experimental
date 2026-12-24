@@ -841,7 +841,7 @@ it("filters the zoomed conversations and opens one from the keyboard", () => {
     expect(highlighted()).toEqual(["User 22"]);
     // A conversation that leaves the list gives the cursor to the first.
     set_state((draft) => {
-        draft.muted_user_ids[22] = true;
+        draft.muted_users[22] = 1_764_000_000;
     });
     expect(highlighted()).toEqual(["User 20"]);
     dm_filter_key(input, "ArrowDown");

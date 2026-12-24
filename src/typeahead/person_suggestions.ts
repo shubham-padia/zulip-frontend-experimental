@@ -33,7 +33,7 @@ export type SuggestionState = Pick<
     | "user_groups"
     | "messages"
     | "current_user_id"
-    | "muted_user_ids"
+    | "muted_users"
     | "realm"
     | "channel_subscribers"
     | "channels"
@@ -384,7 +384,7 @@ export function get_person_suggestions(
     }
 
     const excluded = new Set([
-        ...Object.keys(state.muted_user_ids).map(Number),
+        ...Object.keys(state.muted_users).map(Number),
         ...(options.exclude_user_ids ?? []),
     ]);
     const check_dm_permission =

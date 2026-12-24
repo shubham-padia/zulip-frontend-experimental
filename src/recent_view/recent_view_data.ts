@@ -6,6 +6,7 @@ import {createMemo} from "solid-js";
 
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
+import {is_user_muted} from "../muted_users.ts";
 import {
     build_people_matcher,
     get_display_full_name,
@@ -248,7 +249,7 @@ type FilterState = Pick<
     | "users"
     | "current_user_id"
     | "user_topics"
-    | "muted_user_ids"
+    | "muted_users"
     | "unread_topic_counts"
     | "unread_direct_message_counts"
     | "realm"
@@ -276,7 +277,7 @@ export function conversation_passes_filters(
             return false;
         }
         // A conversation only with muted users is hidden.
-        if (conversation.user_ids.every((user_id) => state.muted_user_ids[user_id] === true)) {
+        if (conversation.user_ids.every((user_id) => is_user_muted(state, user_id))) {
             return false;
         }
         if (filters.search.trim() === "") {
@@ -386,7 +387,7 @@ export function avatars_of(sender_ids: readonly number[]): {
 const max_other_names = 10;
 export function other_senders_tooltip(
     other_ids: readonly number[],
-    state: Pick<AppState, "users" | "muted_user_ids" | "realm">,
+    state: Pick<AppState, "users" | "muted_users" | "realm">,
 ): string {
     const lines = other_ids
         .slice(0, max_other_names)

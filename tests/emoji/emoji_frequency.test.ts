@@ -56,7 +56,7 @@ describe("get_frequently_used_emojis", () => {
                 10: make_channel({stream_id: 10, is_muted: true}),
             },
             user_topics: make_user_topics({9: {muted: "muted"}}),
-            muted_user_ids: {8: true},
+            muted_users: {8: 1_764_000_000},
             messages: {
                 1: make_channel_message({id: 1, stream_id: 10, reactions: mine}),
                 2: make_channel_message({id: 2, stream_id: 9, topic: "Muted", reactions: mine}),

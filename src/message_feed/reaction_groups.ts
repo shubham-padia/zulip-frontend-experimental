@@ -13,7 +13,7 @@ export type ReactionGroup = Omit<Reaction, "user_id"> & {
 
 type ReactionState = Pick<
     AppState,
-    "users" | "current_user_id" | "muted_user_ids" | "realm" | "user_settings"
+    "users" | "current_user_id" | "muted_users" | "realm" | "user_settings"
 >;
 
 // Groups in the order their emoji were first used. A user counts

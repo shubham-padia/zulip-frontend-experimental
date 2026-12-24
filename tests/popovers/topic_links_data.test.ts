@@ -70,7 +70,7 @@ describe("topic_links_from", () => {
     it("leaves out muted users' messages, and channels the user cannot see", () => {
         const state = make_state();
         state.messages[5]!.sender_id = 50;
-        state.muted_user_ids = {50: true};
+        state.muted_users = {50: 1_764_000_000};
         expect(topic_links_from(state, 9, "lunch")).toEqual([
             {channel_id: 10, topic: "plans", message_id: undefined, kind: "topic"},
         ]);

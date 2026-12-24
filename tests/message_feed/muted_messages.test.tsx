@@ -42,7 +42,7 @@ function render_row(message: Message, include_sender = true): ReturnType<typeof 
     }
     return render_with_app(() => <Row />, {
         state: {
-            ...make_app_state({muted_user_ids: {8: true}}),
+            ...make_app_state({muted_users: {8: 1_764_000_000}}),
             messages: {[message.id]: message},
         },
     });
@@ -120,12 +120,12 @@ it("follows mutes from events, hiding revealed messages again", () => {
     expect(row().textContent).toContain("Secret");
 
     app.update((draft) => {
-        draft.muted_user_ids[12] = true;
+        draft.muted_users[12] = 1_764_000_000;
     });
     expect(row().textContent).not.toContain("Secret");
 
     app.update((draft) => {
-        Reflect.deleteProperty(draft.muted_user_ids, 8);
+        Reflect.deleteProperty(draft.muted_users, 8);
     });
     expect(row().classList.contains("message-row-muted-sender")).toBe(false);
     expect(row().textContent).toContain("Secret");
@@ -162,7 +162,7 @@ it("leaves direct messages with only muted users out of views of many conversati
     expect(ids()).toEqual(["1", "2", "3"]);
 
     app.update((draft) => {
-        draft.muted_user_ids[8] = true;
+        draft.muted_users[8] = 1_764_000_000;
     });
     expect(ids()).toEqual(["1", "3"]);
     app.dispose();
@@ -170,7 +170,7 @@ it("leaves direct messages with only muted users out of views of many conversati
     const dm: Narrow = {kind: "dm", user_ids: [8]};
     const dm_app = render_with_app(() => <MessageFeed narrow={dm} />, {
         state: make_feed_state(dm, [messages[1]!], {
-            state: make_app_state({muted_user_ids: {8: true}}),
+            state: make_app_state({muted_users: {8: 1_764_000_000}}),
         }),
     });
     await settle();

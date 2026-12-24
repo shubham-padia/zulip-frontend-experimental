@@ -44,7 +44,7 @@ export function excludes_muted_topics(narrow: Narrow): boolean {
 export function visible_message_ids(
     narrow: Narrow,
     message_ids: number[],
-    state: Pick<AppState, "messages" | "user_topics" | "current_user_id" | "muted_user_ids">,
+    state: Pick<AppState, "messages" | "user_topics" | "current_user_id" | "muted_users">,
 ): number[] {
     const topic_mutes = excludes_muted_topics(narrow);
     const user_mutes = narrow_excludes_muted_users(narrow);

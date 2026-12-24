@@ -906,7 +906,7 @@ describe("get_candidates, as in Zulip's tests", () => {
 
     it("leaves out muted people, but no groups or wildcards", () => {
         const state = make_zulip_state(101);
-        state.muted_user_ids[102] = true;
+        state.muted_users[102] = 1_764_000_000;
         expect(suggest("@corde", {fields: {state}})).toEqual([]);
         expect(suggest("@all", {fields: {state}})).toEqual(["all", "Call Center"]);
     });

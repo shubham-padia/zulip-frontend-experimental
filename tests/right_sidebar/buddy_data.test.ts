@@ -33,7 +33,7 @@ function make_state(fields: Partial<AppState> = {}): AppState {
             17: make_user({user_id: 17, full_name: "Muted"}),
         },
         presences: {8: idle, 12: active, 13: offline, 16: active, 99: active},
-        muted_user_ids: {17: true},
+        muted_users: {17: 1_764_000_000},
         channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true, 14: true}}},
         ...fields,
     });

@@ -184,7 +184,7 @@ it("marks conversations with unread mentions", () => {
 it("hides conversations whose participants are all muted, unless current", () => {
     const state = make_state({
         recent_dm_conversations: {"8": 4, "8,12": 3, "12": 2, "20": 1},
-        muted_user_ids: {8: true},
+        muted_users: {8: 1_764_000_000},
     });
     expect(get_dm_list(state, no_options).items.map((item) => item.key)).toEqual([
         "8,12",
@@ -221,7 +221,7 @@ it("shows the status emoji of the other person, as Zulip", () => {
 it("hides conversations with only muted users, unless current, and names muted users", () => {
     const state = make_state({
         recent_dm_conversations: {"8": 30, "8,12": 20, "20": 10},
-        muted_user_ids: {8: true},
+        muted_users: {8: 1_764_000_000},
     });
     expect(get_dm_list(state, no_options).items.map(({key, name}) => [key, name])).toEqual([
         ["8,12", "Muted user, Othello, the Moor of Venice"],

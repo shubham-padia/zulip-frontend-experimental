@@ -223,7 +223,7 @@ describe("conversation_passes_filters", () => {
     });
 
     it("hides conversations only with muted users", () => {
-        expect(shown({}, make_state({muted_user_ids: {12: true}}))).not.toContain("dm:12");
+        expect(shown({}, make_state({muted_users: {12: 1_764_000_000}}))).not.toContain("dm:12");
     });
 
     it("searches topics by words in any order, and people by name", () => {
@@ -357,7 +357,7 @@ describe("other_senders_tooltip", () => {
     );
 
     it("names the other senders, one per line", () => {
-        const state = make_app_state({users, muted_user_ids: {2: true}});
+        const state = make_app_state({users, muted_users: {2: 1_764_000_000}});
         expect(other_senders_tooltip([1, 2], state)).toBe("User 1\nMuted user");
     });
 

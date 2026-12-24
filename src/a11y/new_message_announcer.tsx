@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {createEffect, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -46,7 +47,7 @@ export function new_message_announcements(
             message !== undefined &&
             Number.isSafeInteger(message_id) &&
             message.sender_id !== state.current_user_id &&
-            state.muted_user_ids[message.sender_id] !== true
+            !is_user_muted(state, message.sender_id)
         ) {
             announced.push(message_announcement(message));
         }

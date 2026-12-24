@@ -193,6 +193,12 @@ export function convert_channel_folder(folder: ServerChannelFolder): ChannelFold
     };
 }
 
+export function convert_muted_users(
+    muted_users: RegisterResponse["muted_users"],
+): AppState["muted_users"] {
+    return Object.fromEntries(muted_users.map(({id, timestamp}) => [id, timestamp]));
+}
+
 export function convert_user(user: ServerUser, is_active: boolean): User {
     return {
         user_id: user.user_id,
@@ -612,7 +618,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         has_all_presences: false,
         user_status_texts: {},
         user_status_emoji: {},
-        muted_user_ids: Object.fromEntries(response.muted_users.map(({id}) => [id, true])),
+        muted_users: convert_muted_users(response.muted_users),
         one_time_notices: convert_one_time_notices(response.onboarding_steps ?? []),
         navigation_tour_video_url: response.navigation_tour_video_url ?? null,
         realm_emoji: response.realm_emoji,

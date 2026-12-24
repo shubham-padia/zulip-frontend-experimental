@@ -283,7 +283,7 @@ describe("InboxView", () => {
         const state = make_state();
         state.unread_message_ids = {...state.unread_message_ids, 6: true, 7: true};
         state.unread_direct_messages = {5: "8", 6: "8,11,12", 7: "11"};
-        state.muted_user_ids = {11: true};
+        state.muted_users = {11: 1_764_000_000};
         const {container} = render_inbox(state);
         const rows = container.querySelectorAll(":scope .inbox-dm-group .inbox-row");
         // Newest first.
