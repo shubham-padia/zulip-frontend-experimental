@@ -6,7 +6,7 @@
 // the conversation changes, as HTML and as plain text.
 
 import {EMOJI_IMAGE_SELECTOR, MENTION_SELECTOR} from "../compose/compose_paste.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 
@@ -36,7 +36,7 @@ export function copy_context(
         message: (message_id) => state.messages[message_id],
         recipient_text(message) {
             if (message.type === "stream") {
-                const channel_name = get_channel_info(state, message.stream_id)?.name ?? "";
+                const channel_name = find_channel(state, message.stream_id)?.name ?? "";
                 const topic = get_final_topic_display_name(message.topic, state.realm);
                 return `${channel_name} > ${topic}`;
             }

@@ -12,6 +12,7 @@ import {
 } from "../../src/message_feed/copy_messages.ts";
 import type {Message} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 // As zulip/zulip's web/tests/copy_messages.test.cjs and
@@ -630,7 +631,9 @@ describe("copy_context", () => {
             2: make_channel_message({id: 2, stream_id: 9, topic: ""}),
             3: make_channel_message({id: 3, stream_id: 404, topic: "lunch"}),
             4: make_direct_message({id: 4, recipient_ids: [8, 11]}),
+            5: make_channel_message({id: 5, stream_id: 12, topic: "lunch"}),
         },
+        archived_channels: {12: make_channel({stream_id: 12, name: "Rome", is_archived: true})},
     });
     const app_context = copy_context(state, (message_id) => `date of ${message_id}`);
 
@@ -641,6 +644,7 @@ describe("copy_context", () => {
         expect(recipient_text(2)).toBe("Denmark > general chat");
         expect(recipient_text(3)).toBe(" > lunch");
         expect(recipient_text(4)).toBe("You and King Hamlet");
+        expect(recipient_text(5)).toBe("Rome > lunch");
         expect(app_context.recipient_date(1)).toBe("date of 1");
     });
 });
