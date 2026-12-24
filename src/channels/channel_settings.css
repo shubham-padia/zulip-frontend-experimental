@@ -279,6 +279,8 @@
             justify-content: flex-end;
         }
     }
+    /* The words of the select start where those of the label above do. */
+    margin-inline-start: -9px;
 }
 
 .channel-settings-no-folders {

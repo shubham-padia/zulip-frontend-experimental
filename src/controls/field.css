@@ -70,8 +70,9 @@
         text-align: match-parent;
     }
 
-    /* A select, or a button that opens a list of its own. The arrow is drawn with gradients, as an image could not follow
-       the text's color. */
+    /* A select, or a button that opens a list of its own: the picked
+       words with an arrow after them, without a box. The arrow is drawn
+       with gradients, as an image could not follow the text's color. */
     :is(select, .field-select).field-input {
         --select-arrow-size: calc(var(--scaled-px) * 5);
         --select-arrow-start: linear-gradient(
@@ -87,24 +88,68 @@
             transparent 58%
         );
 
-        padding-inline-end: calc(var(--scaled-px) * 30);
+        width: auto;
+        max-width: 100%;
+        min-height: calc(var(--scaled-px) * 32);
+        padding-inline: 8px calc(var(--scaled-px) * 14 + 8px);
+        color: var(--color-accent-text);
+        font-weight: 500;
         text-overflow: ellipsis;
+        background-color: transparent;
+        border-color: transparent;
         appearance: none;
+        /* As wide as the picked words. Browsers without it take the
+           width of the longest option. */
+        field-sizing: content;
         background-image: var(--select-arrow-start), var(--select-arrow-end);
         background-repeat: no-repeat;
         background-position:
-            right calc(12px + var(--select-arrow-size) - 1px) center,
-            right 12px center;
+            right calc(8px + var(--select-arrow-size) - 1px) center,
+            right 8px center;
         background-size: var(--select-arrow-size) var(--select-arrow-size);
         cursor: pointer;
 
         &:dir(rtl) {
             background-position:
-                left 12px center,
-                left calc(12px + var(--select-arrow-size) - 1px) center;
+                left 8px center,
+                left calc(8px + var(--select-arrow-size) - 1px) center;
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                background-color: color-mix(
+                    in srgb,
+                    var(--color-accent) 11%,
+                    transparent
+                );
+            }
+        }
+
+        &:is(:active, [aria-expanded="true"]) {
+            background-color: color-mix(
+                in srgb,
+                var(--color-accent) 22%,
+                transparent
+            );
+        }
+
+        &:focus-visible {
+            border-color: transparent;
+            box-shadow: none;
+            outline: var(--focus-ring-outline);
+            outline-offset: 0;
+        }
+
+        /* The browser's list, whose options are not blue. */
+        & > option {
+            color: var(--color-text-default);
+            font-weight: 400;
         }
 
         &:disabled {
+            padding-inline-end: 8px;
+            color: var(--color-text-muted);
+            background-color: transparent;
             background-image: none;
             cursor: default;
         }
@@ -122,6 +167,14 @@
                 border-color: GrayText;
             }
         }
+    }
+
+    /* The words start where those of the label above do. */
+    label + select.field-input {
+        display: block;
+        align-self: start;
+        max-width: calc(100% + 9px);
+        margin-inline-start: -9px;
     }
 
     .field-checkbox {
@@ -252,7 +305,8 @@
 
     /* A finger needs more room than a pointer. */
     @media (hover: none) {
-        .field-input {
+        .field-input,
+        :is(select, .field-select).field-input {
             min-height: max(44px, var(--scaled-px) * 44);
         }
     }

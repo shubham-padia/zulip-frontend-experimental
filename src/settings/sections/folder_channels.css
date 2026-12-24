@@ -13,8 +13,10 @@
     line-height: 1.4286;
 }
 
+/* Its arrow ends where the rows below do. */
 .folder-channels-add.settings-dropdown {
-    width: calc(var(--scaled-px) * 170);
+    width: auto;
+    margin-inline-end: -9px;
 }
 
 .folder-channel-list {

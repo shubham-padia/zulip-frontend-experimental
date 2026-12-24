@@ -36,17 +36,13 @@
     min-width: calc(10em + 24px);
 }
 
-.settings-table .settings-user-topic-select {
-    width: calc(var(--base-font-size-px) * 11.1333);
-}
-
 .settings-table-cell-wrap.settings-user-topic-name {
     white-space: pre-wrap;
 }
 
 @container app (width < 62em) {
     .settings-table .settings-user-topic-select {
-        width: calc(var(--scaled-px) * 140);
+        max-width: calc(var(--scaled-px) * 140);
     }
 
     .settings-table-cell-wrap.settings-user-topic-channel {
@@ -81,10 +77,6 @@
             position: absolute;
             inset-inline-end: 16px;
         }
-    }
-
-    .settings-table .settings-user-topic-select {
-        width: calc(var(--scaled-px) * 128);
     }
 }
 

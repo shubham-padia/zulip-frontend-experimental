@@ -37,8 +37,7 @@
     min-width: 0;
 }
 
-.profile-field-form .settings-field > .settings-text-input,
-.profile-field-form .settings-field > .settings-select {
+.profile-field-form .settings-field > .settings-text-input {
     width: 100%;
 }
 
