@@ -128,6 +128,26 @@ export function TypeaheadOption(props: {
     );
 }
 
+// The gap between a list and its field.
+const FIELD_GAP = 4;
+
+// How far up a list can reach: to the window's top, or to the top of
+// what cuts it off, such as the sheet with the messages.
+export function get_top_edge(menu: HTMLElement): number {
+    let top = 0;
+    for (let parent = menu.parentElement; parent !== null; parent = parent.parentElement) {
+        if (getComputedStyle(parent).overflowY !== "visible") {
+            top = Math.max(top, parent.getBoundingClientRect().top);
+        }
+    }
+    return top;
+}
+
+// Keeps a list within the room there is for it.
+export function set_room(menu: HTMLElement, room: number): void {
+    menu.style.setProperty("--typeahead-room", `${room}px`);
+}
+
 // How many options are drawn before the user goes further. No list
 // shows more without scrolling.
 const FIRST_OPTIONS = 10;
@@ -143,8 +163,9 @@ export function TypeaheadList<T>(props: {
     option_label?: (item: T) => string | undefined;
     footer?: string | undefined;
     // Above the field, as the compose box's typeaheads open, under
-    // it, or in the flow of a popover that has its own frame.
-    placement?: "above" | "below" | "inline";
+    // it, in the flow of a popover that has its own frame, or where
+    // the caller puts it, at the text cursor.
+    placement?: "above" | "below" | "inline" | "caret";
     class?: string;
 }): JSX.Element {
     // As the web app's ListWidget, the list draws the rest once the user
@@ -166,9 +187,20 @@ export function TypeaheadList<T>(props: {
             scroll_to_option(props.id, index);
         },
     );
+    let menu: HTMLDivElement | undefined;
+    createEffect(items, () => {
+        if (menu?.isConnected === true && (props.placement ?? "above") === "above") {
+            set_room(menu, menu.getBoundingClientRect().bottom - get_top_edge(menu) - FIELD_GAP);
+        }
+    });
     return (
         <Show when={props.items.length > 0}>
-            <div class={["typeahead-menu", `typeahead-${props.placement ?? "above"}`, props.class]}>
+            <div
+                ref={(element) => {
+                    menu = element;
+                }}
+                class={["typeahead-menu", `typeahead-${props.placement ?? "above"}`, props.class]}
+            >
                 <div
                     id={props.id}
                     class="typeahead-list"

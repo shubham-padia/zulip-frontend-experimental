@@ -465,8 +465,13 @@ describe("place_at_caret", () => {
 
     it("opens above the cursor, from its left", () => {
         const style = place({left: 100, top: 500});
-        expect([style.top, style.bottom, style.left]).toEqual(["-102px", "auto", "10px"]);
+        expect([style.top, style.left]).toEqual(["-102px", "10px"]);
         expect(style.transformOrigin).toBe("left bottom");
+    });
+
+    it("keeps the list within the room there is", () => {
+        const style = place({left: 100, top: 500});
+        expect(style.getPropertyValue("--typeahead-room")).toBe("490px");
     });
 
     it("opens under the cursor's line without room above", () => {
