@@ -94,17 +94,20 @@ function assigned_permissions<Setting extends string>(
                 return [];
             }
             const permission = {setting, label, value};
-            if (
-                value !== group.id &&
-                !(typeof value === "object" && value.direct_subgroups.includes(group.id))
-            ) {
-                const supergroup = find_supergroup(state, value, group);
-                return supergroup === undefined
-                    ? []
-                    : {...permission, kept_because: {type: "inherited", supergroup}};
+            const is_direct =
+                value === group.id ||
+                (typeof value === "object" && value.direct_subgroups.includes(group.id));
+            const supergroup = is_direct ? undefined : find_supergroup(state, value, group);
+            if (!is_direct && supergroup === undefined) {
+                return [];
             }
+            // Which of its groups gives it does not matter to someone
+            // who may not change the setting.
             if (!can_edit) {
                 return {...permission, kept_because: {type: "not_allowed"}};
+            }
+            if (supergroup !== undefined) {
+                return {...permission, kept_because: {type: "inherited", supergroup}};
             }
             const is_sole_holder = typeof value_without_group(state, value, group) === "number";
             return {
