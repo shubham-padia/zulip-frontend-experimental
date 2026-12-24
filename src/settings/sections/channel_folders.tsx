@@ -14,12 +14,13 @@ import {$t} from "../../i18n.ts";
 import {FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
 import {RenderedContent} from "../../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {get_channel_folders} from "../../state/channel_folders.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
+import type {ChannelFolder} from "../../state/types.ts";
 import {strcmp} from "../../util.ts";
-import type {ChannelFolderSettings} from "../api/channel_folders.ts";
 import {
     channel_folder_order_feature_level,
-    read_channel_folders,
+    channel_folders_feature_level,
     reorder_channel_folders,
 } from "../api/channel_folders.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
@@ -35,7 +36,7 @@ import {
 } from "./channel_folder_dialogs.tsx";
 import {AdminOnlyBanner} from "./realm_section_shared.tsx";
 
-function FolderDescription(props: {folder: ChannelFolderSettings}): JSX.Element {
+function FolderDescription(props: {folder: ChannelFolder}): JSX.Element {
     return (
         <RenderedContent
             message={{
@@ -55,19 +56,16 @@ export function ChannelFoldersSection(): JSX.Element {
     const {state, account} = use_app();
     const [dialog, set_dialog] = createSignal<DialogState | undefined>(undefined);
     const order_status = create_save_status();
-    const all_folders = createMemo(() => read_channel_folders(state.settings_data));
-    const folders = createMemo(() => (all_folders() ?? []).filter((folder) => !folder.is_archived));
+    const folders = createMemo(() => get_channel_folders(state));
     const is_admin = (): boolean => is_organization_admin(state);
     const can_reorder = (): boolean =>
         is_admin() && state.realm.zulip_feature_level >= channel_folder_order_feature_level;
-    const folder_by_id = (folder_id: number): ChannelFolderSettings | undefined =>
-        all_folders()?.find((folder) => folder.id === folder_id);
 
     const reorder = create_row_reorder({
         ids: () => folders().map((folder) => folder.id),
         async on_reorder(ids) {
             // As the web app, archived folders go last, by name.
-            const archived = (all_folders() ?? [])
+            const archived = Object.values(state.channel_folders)
                 .filter((folder) => folder.is_archived)
                 .toSorted((a, b) => strcmp(a.name.toLowerCase(), b.name.toLowerCase()))
                 .map((folder) => folder.id);
@@ -87,7 +85,7 @@ export function ChannelFoldersSection(): JSX.Element {
     return (
         <div>
             <Show
-                when={all_folders() !== undefined}
+                when={state.realm.zulip_feature_level >= channel_folders_feature_level}
                 fallback={
                     <SettingsEmptyState>
                         {$t({defaultMessage: "This server does not support channel folders."})}
@@ -205,7 +203,7 @@ export function ChannelFoldersSection(): JSX.Element {
                     when={(() => {
                         const current = dialog();
                         return current?.kind === "manage"
-                            ? folder_by_id(current.folder_id)
+                            ? state.channel_folders[current.folder_id]
                             : undefined;
                     })()}
                 >

@@ -15,6 +15,7 @@ import {save} from "../../src/storage/local_storage.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {hover_tooltip} from "../fixtures/hover.ts";
 import {mark_keyboard_used} from "../fixtures/keyboard.ts";
@@ -1050,7 +1051,7 @@ it("remembers which sections are collapsed", () => {
 
 it("collapses a section left with only muted channels", () => {
     const state = make_state();
-    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channel_folders = {1: make_channel_folder({id: 1, name: "Engineering", order: 1})};
     state.channels[11]!.folder_id = 1;
     const {container, set_state} = render_sidebar(undefined, state);
     const expanded = (): string | null =>
@@ -1076,8 +1077,8 @@ it("collapses a section left with only muted channels", () => {
 it("keeps channels collapsed when the user stops showing folders", () => {
     const state = make_state();
     state.channel_folders = {
-        1: {id: 1, name: "Engineering", order: 1, is_archived: false},
-        2: {id: 2, name: "Design", order: 2, is_archived: false},
+        1: make_channel_folder({id: 1, name: "Engineering", order: 1}),
+        2: make_channel_folder({id: 2, name: "Design", order: 2}),
     };
     state.channels[11]!.folder_id = 1;
     const {container, set_state} = render_sidebar(undefined, state);
@@ -1810,7 +1811,7 @@ it("keeps the current conversation in collapsed direct messages", () => {
 
 it("groups channels into folders when the user shows them", () => {
     const state = make_state();
-    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channel_folders = {1: make_channel_folder({id: 1, name: "Engineering", order: 1})};
     state.channels[11]!.folder_id = 1;
     const {container, set_state} = render_sidebar(undefined, state);
     const titles = (): string[] =>
@@ -1830,7 +1831,7 @@ it("groups channels into folders when the user shows them", () => {
 
 it("expands and collapses all sections from its menu", () => {
     const state = make_state();
-    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channel_folders = {1: make_channel_folder({id: 1, name: "Engineering", order: 1})};
     state.channels[11]!.folder_id = 1;
     const {container} = render_sidebar(undefined, state);
     const button = container.querySelector<HTMLButtonElement>(
@@ -1857,7 +1858,7 @@ it("expands and collapses all sections from its menu", () => {
 
 it("has a menu for each channel folder", () => {
     const state = make_state();
-    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channel_folders = {1: make_channel_folder({id: 1, name: "Engineering", order: 1})};
     state.channels[11]!.folder_id = 1;
     const {container} = render_sidebar(undefined, state);
     const buttons = [
@@ -2073,7 +2074,7 @@ it("follows narrow and channel changes", () => {
 
 it("leads to the Channels overlay", () => {
     const state = make_state();
-    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channel_folders = {1: make_channel_folder({id: 1, name: "Engineering", order: 1})};
     state.channels[11]!.folder_id = 1;
     const {container, set_state} = render_sidebar({kind: "combined_feed"}, state);
     const button_headings = (): (string | undefined)[] =>

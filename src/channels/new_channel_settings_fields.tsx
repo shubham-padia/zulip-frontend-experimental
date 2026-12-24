@@ -4,12 +4,13 @@ import type {JSX} from "@solidjs/web";
 import {Show, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {channel_folders_feature_level} from "../settings/api/channel_folders.ts";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 
-import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
+import {ChannelFolderField} from "./channel_folder_field.tsx";
 import {ChannelPrivacyField} from "./channel_privacy_field.tsx";
 import {history_needs_topics_reason} from "./channel_setting_fields.tsx";
 import {

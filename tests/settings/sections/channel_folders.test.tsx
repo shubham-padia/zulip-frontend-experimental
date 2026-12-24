@@ -2,8 +2,10 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ChannelFoldersSection} from "../../../src/settings/sections/channel_folders.tsx";
+import type {ChannelFolder} from "../../../src/state/types.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../../fixtures/example_channel.ts";
+import {make_channel_folder} from "../../fixtures/example_channel_folder.ts";
 import {make_user} from "../../fixtures/example_user.ts";
 import {
     json_response,
@@ -40,35 +42,26 @@ async function settle(): Promise<void> {
     }
 }
 
-function folder(
-    id: number,
-    name: string,
-    order: number,
-    is_archived = false,
-): Record<string, unknown> {
-    return {
+function folder(id: number, name: string, order: number, is_archived = false): ChannelFolder {
+    return make_channel_folder({
         id,
         name,
         description: `About ${name}`,
         rendered_description: `<p>About <em>${name}</em></p>`,
         order,
         is_archived,
-        creator_id: 11,
-        date_created: 1,
-    };
+    });
 }
 
 function folder_state(role = 200): ReturnType<typeof make_app_state> {
     return make_app_state({
         users: {11: make_user({user_id: 11, role})},
-        settings_data: {
-            channel_folders: [
-                folder(1, "Engineering", 1),
-                folder(2, "Information", 0),
-                folder(3, "Zoo", 2, true),
-                folder(4, "Attic", 3, true),
-            ],
-            max_channel_folder_name_length: 60,
+        settings_data: {max_channel_folder_name_length: 60},
+        channel_folders: {
+            1: folder(1, "Engineering", 1),
+            2: folder(2, "Information", 0),
+            3: folder(3, "Zoo", 2, true),
+            4: folder(4, "Attic", 3, true),
         },
         channels: {
             10: make_channel({stream_id: 10, name: "devel", folder_id: 1}),
@@ -113,14 +106,14 @@ describe("ChannelFoldersSection", () => {
             "Information",
         );
         rendered.update((draft) => {
-            draft.settings_data["channel_folders"] = [];
+            draft.channel_folders = {};
         });
         expect(container.textContent).toContain("No channel folders configured.");
     });
 
     it("says so on a server without channel folders", () => {
         const state = folder_state();
-        state.settings_data = {};
+        state.realm.zulip_feature_level = 388;
         rendered = render_with_app(() => <ChannelFoldersSection />, {state});
         expect(rendered.container.textContent).toContain(
             "This server does not support channel folders.",

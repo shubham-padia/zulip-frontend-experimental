@@ -47,7 +47,6 @@ function is_settings_field(key: string): boolean {
             "avatar_url_medium",
             "can_create_streams",
             "can_invite_others_to_realm",
-            "channel_folders",
             "custom_profile_field_types",
             "delivery_email",
             "demo_organization_scheduled_deletion_date",
@@ -116,28 +115,6 @@ const own_user_copied_fields: readonly (
 )[] = ["full_name", "delivery_email", "avatar_source", "avatar_url", "avatar_url_medium"];
 
 const export_consent_event_schema = z.object({user_id: z.number(), consented: z.boolean()});
-
-// The records in data[key], an array of objects, to change in
-// place; a new array if missing or of another shape.
-function records_of(data: SettingsData, key: string): Record<string, unknown>[] {
-    const value: unknown = data[key];
-    if (Array.isArray(value) && value.every((item) => is_record(item))) {
-        return value;
-    }
-    const records: Record<string, unknown>[] = [];
-    data[key] = records;
-    return records;
-}
-
-const channel_folder_event_schema = z.discriminatedUnion("op", [
-    z.object({op: z.literal("add"), channel_folder: z.looseObject({id: z.number()})}),
-    z.object({
-        op: z.literal("update"),
-        channel_folder_id: z.number(),
-        data: z.record(z.string(), z.unknown()),
-    }),
-    z.object({op: z.literal("reorder"), order: z.array(z.number())}),
-]);
 
 // The record in data[key], to change in place; a new one if missing.
 function record_of(data: SettingsData, key: string): Record<string, unknown> {
@@ -268,34 +245,6 @@ export const settings_event_handlers: Record<
             data["is_admin"] = person.role <= ROLE_ADMINISTRATOR;
             data["is_moderator"] = person.role === ROLE_MODERATOR;
             data["is_guest"] = person.role === ROLE_GUEST;
-        }
-    },
-    channel_folder(data, event) {
-        const parsed = channel_folder_event_schema.safeParse(event);
-        if (!parsed.success) {
-            return;
-        }
-        const folders = records_of(data, "channel_folders");
-        const update = parsed.data;
-        switch (update.op) {
-            case "add":
-                folders.push(update.channel_folder);
-                break;
-            case "update": {
-                const folder = folders.find((item) => item["id"] === update.channel_folder_id);
-                if (folder !== undefined) {
-                    Object.assign(folder, update.data);
-                }
-                break;
-            }
-            case "reorder":
-                for (const folder of folders) {
-                    const index = update.order.findIndex((id) => id === folder["id"]);
-                    if (index !== -1) {
-                        folder["order"] = index;
-                    }
-                }
-                break;
         }
     },
     realm_bot: apply_realm_bot_event,

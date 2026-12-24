@@ -8,6 +8,7 @@ import {
 import type {AppState, Channel, ChannelFolder} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 
 function make_state(
     channels: Channel[],
@@ -73,9 +74,9 @@ it("sorts by name without regard to case", () => {
 });
 
 const folders: ChannelFolder[] = [
-    {id: 1, name: "Engineering", order: 2, is_archived: false},
-    {id: 2, name: "Information", order: 1, is_archived: false},
-    {id: 3, name: "Quiet", order: 0, is_archived: false},
+    make_channel_folder({id: 1, name: "Engineering", order: 2}),
+    make_channel_folder({id: 2, name: "Information", order: 1}),
+    make_channel_folder({id: 3, name: "Quiet", order: 0}),
 ];
 
 function folder_channels(): Channel[] {

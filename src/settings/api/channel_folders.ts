@@ -6,29 +6,12 @@ import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
 import {api_request} from "../../api/client.ts";
-import type {SettingsData} from "../settings_data.ts";
-import {read_setting} from "../settings_data.ts";
 
+// The feature level that added channel folders.
+export const channel_folders_feature_level = 389;
 // From feature level 414, folders have an order, which PATCH
 // /channel_folders changes; before, they came in id order.
 export const channel_folder_order_feature_level = 414;
-
-const channel_folder_schema = z.object({
-    id: z.number(),
-    name: z.string(),
-    description: z.string(),
-    rendered_description: z.string(),
-    order: z.optional(z.number()),
-    is_archived: z.boolean(),
-});
-export type ChannelFolderSettings = z.infer<typeof channel_folder_schema>;
-
-// Undefined for a server without channel folders, from before
-// feature level 389. Archived folders included; in display order.
-export function read_channel_folders(data: SettingsData): ChannelFolderSettings[] | undefined {
-    const folders = read_setting(data, "channel_folders", z.array(channel_folder_schema));
-    return folders?.toSorted((a, b) => (a.order ?? a.id) - (b.order ?? b.id) || a.id - b.id);
-}
 
 export async function create_channel_folder(
     account: Account,

@@ -13,8 +13,6 @@ import {Match, Show, Switch, createMemo, createSignal} from "solid-js";
 import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 import {FolderCogIcon, PreviewIcon, TrashIcon} from "../icons.tsx";
-import type {ChannelFolderSettings} from "../settings/api/channel_folders.ts";
-import {read_channel_folders} from "../settings/api/channel_folders.ts";
 import type {
     SettingsDropdownOption,
     SettingsDropdownOptionAction,
@@ -28,9 +26,7 @@ import {
 import {SettingsButton, SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
-
-// The feature level that added channel folders.
-export const channel_folders_feature_level = 389;
+import type {ChannelFolder} from "../state/types.ts";
 
 const NO_FOLDER = -1;
 
@@ -91,13 +87,9 @@ export function ChannelFolderField(props: {
             })),
     ]);
 
-    const managed_folder = (): ChannelFolderSettings | undefined => {
+    const managed_folder = (): ChannelFolder | undefined => {
         const current = dialog();
-        return current?.kind === "manage"
-            ? read_channel_folders(state.settings_data)?.find(
-                  (folder) => folder.id === current.folder_id,
-              )
-            : undefined;
+        return current?.kind === "manage" ? state.channel_folders[current.folder_id] : undefined;
     };
     const deleted_folder_id = (): number | undefined => {
         const current = dialog();

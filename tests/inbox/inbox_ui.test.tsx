@@ -16,6 +16,7 @@ import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
 import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {hover_tooltip} from "../fixtures/hover.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
@@ -121,7 +122,7 @@ describe("InboxView", () => {
 
     it("shows channel folders, folds them, and follows the setting live", () => {
         const state = make_state();
-        state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+        state.channel_folders = {1: make_channel_folder({id: 1, name: "Engineering", order: 1})};
         state.channels[9]!.folder_id = 1;
         const {container, update} = render_inbox(state);
         expect(texts(container, ".inbox-folder-name")).toEqual(["Pinned channels", "Engineering"]);
