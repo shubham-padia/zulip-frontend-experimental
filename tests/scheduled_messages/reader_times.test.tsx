@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ReaderTimes} from "../../src/scheduled_messages/reader_times.tsx";
 import {message_readers, reader_time} from "../../src/scheduled_messages/reader_times_data.ts";
+import {CustomTimeForm} from "../../src/scheduled_messages/schedule_options.tsx";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -104,6 +105,34 @@ describe("ReaderTimes", () => {
             ["Priya", "Late evening", "9:30 PM"],
             ["Maya", "11:00 AM"],
         ]);
+    });
+
+    it("follows the time in the form to choose one", () => {
+        rendered = render_with_app(
+            () => (
+                <CustomTimeForm
+                    now={new Date()}
+                    on_choose={vi.fn()}
+                    reader_times={(time) => (
+                        <ReaderTimes recipient={{kind: "dm", user_ids: [20]}} time={time()} />
+                    )}
+                    input_ref={vi.fn()}
+                />
+            ),
+            {state: make_state()},
+        );
+        const {container} = rendered;
+        const shown_time = (): string | undefined =>
+            container.querySelector("li")?.lastElementChild?.textContent.replace("\u{202F}", " ");
+        const input = container.querySelector("input")!;
+        const next_year = new Date().getFullYear() + 1;
+        input.value = `${next_year}-06-01T09:00`;
+        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        expect(shown_time()).toMatch(/2:30 PM$/);
+        container.querySelector<HTMLButtonElement>('[aria-label="Half an hour later"]')!.click();
+        flush();
+        expect(shown_time()).toMatch(/3:00 PM$/);
     });
 
     it("takes no room without readers", () => {

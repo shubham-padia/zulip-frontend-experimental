@@ -92,7 +92,7 @@ const STEP_MINUTES = 30;
 export function CustomTimeForm(props: {
     now: Date;
     on_choose: (choice: ScheduleChoice) => void;
-    reader_times: ((time: Date) => JSX.Element) | undefined;
+    reader_times: ((time: () => Date) => JSX.Element) | undefined;
     input_ref: (element: HTMLInputElement) => void;
 }): JSX.Element {
     const input_id = createUniqueId();
@@ -169,7 +169,7 @@ export function CustomTimeForm(props: {
                 </p>
             </Show>
             <Show when={choice()}>
-                {(chosen) => props.reader_times?.(new Date(chosen().timestamp * 1000))}
+                {(chosen) => props.reader_times?.(() => new Date(chosen().timestamp * 1000))}
             </Show>
             <Button
                 type="submit"
