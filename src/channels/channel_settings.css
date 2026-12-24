@@ -139,7 +139,7 @@
     /* Larger text can need more than a phone's width. */
     overflow-x: auto;
 
-    .segmented-tab {
+    .line-tab {
         flex: none;
         min-height: calc(var(--scaled-px) * 38);
         padding: 0;

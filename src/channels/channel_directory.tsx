@@ -11,7 +11,7 @@ import {FilterField} from "../controls/filter_field.tsx";
 import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, HashtagIcon, PlusIcon} from "../icons.tsx";
-import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
+import {TabLinks} from "../layout/tabs.tsx";
 import {ChoiceMenuButton} from "../popovers/choice_menu_button.tsx";
 import type {PopoverChoice} from "../popovers/popover_choices.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -146,7 +146,7 @@ function DirectoryTabs(props: {
         }),
     });
     return (
-        <SegmentedLinks<ChannelsTab>
+        <TabLinks<ChannelsTab>
             class="channel-directory-tabs"
             label={$t({defaultMessage: "Channel lists"})}
             value={props.tab}

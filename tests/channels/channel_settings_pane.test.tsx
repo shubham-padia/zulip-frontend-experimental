@@ -113,7 +113,7 @@ function pane(container: HTMLElement): HTMLElement {
 }
 
 function tab_labels(container: HTMLElement): {label: string; enabled: boolean}[] {
-    return [...pane(container).querySelectorAll(".segmented-tab")].map((tab) => ({
+    return [...pane(container).querySelectorAll(".line-tab")].map((tab) => ({
         label: tab.textContent,
         enabled: tab instanceof HTMLAnchorElement,
     }));
@@ -227,9 +227,7 @@ describe("ChannelSettingsPane", () => {
             {label: "General", enabled: true},
         ]);
         expect(
-            pane(container)
-                .querySelector(".segmented-tab[aria-current='page']")
-                ?.getAttribute("href"),
+            pane(container).querySelector(".line-tab[aria-current='page']")?.getAttribute("href"),
         ).toBe("#channels/9/Denmark/general");
     });
 
@@ -254,9 +252,9 @@ describe("ChannelSettingsPane", () => {
         });
         await go_to("#channels/11/Scotland/subscribers");
         expect(tab_labels(container)[1]).toEqual({label: "Subscribers", enabled: false});
-        expect(
-            pane(container).querySelector(".segmented-tab[aria-current='page']")?.textContent,
-        ).toBe("Overview");
+        expect(pane(container).querySelector(".line-tab[aria-current='page']")?.textContent).toBe(
+            "Overview",
+        );
     });
 
     it("says who is in the channel, who may do what and who created it", async () => {
@@ -301,9 +299,9 @@ describe("ChannelSettingsPane", () => {
         );
         all.click();
         await settle();
-        expect(
-            pane(container).querySelector(".segmented-tab[aria-current='page']")?.textContent,
-        ).toBe("Subscribers 2");
+        expect(pane(container).querySelector(".line-tab[aria-current='page']")?.textContent).toBe(
+            "Subscribers 2",
+        );
         remember_channel_settings_tab("personal");
     });
 

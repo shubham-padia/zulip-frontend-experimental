@@ -16,7 +16,7 @@ import {Spinner} from "../../controls/spinner.tsx";
 import {relative_time_string} from "../../dates.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
-import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
+import {Tabs} from "../../layout/tabs.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
@@ -158,7 +158,7 @@ export function DataExportsSection(): JSX.Element {
                 </Show>
             </SettingsSubsection>
             <SettingsSubsection plain>
-                <SegmentedTabs
+                <Tabs
                     class="settings-section-tabs"
                     label={$t({defaultMessage: "Data exports"})}
                     value={tab()}

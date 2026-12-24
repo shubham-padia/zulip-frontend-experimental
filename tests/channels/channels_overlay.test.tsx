@@ -191,7 +191,7 @@ describe("ChannelsOverlay", () => {
     it("shows each tab's channels, with links to their settings", async () => {
         const {container} = await render_overlay("#channels/all");
         expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
-        const current = container.querySelector(".segmented-tab[aria-current='page']");
+        const current = container.querySelector(".line-tab[aria-current='page']");
         expect(current?.textContent).toBe("All 3");
         expect(row(container, 11).querySelector("a")?.getAttribute("href")).toBe(
             "#channels/11/Scotland/personal",
@@ -213,7 +213,7 @@ describe("ChannelsOverlay", () => {
 
         await go_to("#channels/available");
         expect(rows(container)).toEqual(["Scotland"]);
-        expect(container.querySelector(".segmented-tab[aria-current='page']")?.textContent).toBe(
+        expect(container.querySelector(".line-tab[aria-current='page']")?.textContent).toBe(
             "Available 1",
         );
     });
@@ -462,7 +462,7 @@ describe("ChannelsOverlay", () => {
         const state = overlay_state();
         state.users[11] = make_user({user_id: 11, is_guest: true});
         const {container} = await render_overlay("#channels/subscribed", {state});
-        const disabled = [...container.querySelectorAll(".segmented-tab[aria-disabled]")];
+        const disabled = [...container.querySelectorAll(".line-tab[aria-disabled]")];
         expect(disabled.map((tab) => tab.textContent)).toEqual(["Available", "All"]);
         expect(disabled.some((tab) => tab.hasAttribute("href"))).toBe(false);
         // Other lists and channels lead to the user's own.

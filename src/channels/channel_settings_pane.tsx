@@ -17,7 +17,7 @@ import {error_text} from "../api/error_text.ts";
 import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ArchiveIcon, CheckIcon, EditIcon, MoreVerticalIcon, UnarchiveIcon} from "../icons.tsx";
-import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
+import {TabLinks} from "../layout/tabs.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {Popover, PopoverMenuItem} from "../popovers/popover.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
@@ -270,7 +270,7 @@ export function ChannelSettingsPane(props: {
             <Show when={unsubscribed_created_channel_id() === props.channel.stream_id}>
                 <ChannelCreatedBanner channel_name={props.channel.name} url={narrow_url()} />
             </Show>
-            <SegmentedLinks
+            <TabLinks
                 class="channel-settings-tabs"
                 label={$t({defaultMessage: "Channel settings"})}
                 value={tab()}
