@@ -315,6 +315,23 @@
     align-items: center;
 }
 
+/* On phones an example stands below the name of its choice. */
+@container app (width < 32em) {
+    .settings-radio-list-row:has(> .settings-radio-list-extra) {
+        flex-wrap: wrap;
+        padding-block: 8px;
+    }
+
+    .settings-radio-list-row > .settings-radio-list-label {
+        flex: 1 0 60%;
+    }
+
+    .settings-radio-list-row > .settings-radio-list-extra {
+        flex-basis: 100%;
+        margin-inline-start: 24px;
+    }
+}
+
 /* A tint of one color, as the banners above the compose box. */
 .settings-banner {
     --settings-banner-color: var(--color-settings-banner-info);
