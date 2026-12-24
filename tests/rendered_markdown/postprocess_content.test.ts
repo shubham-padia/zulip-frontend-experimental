@@ -377,6 +377,21 @@ describe("postprocess_content", () => {
         ]);
     });
 
+    it("highlights silent mentions of the current user too", () => {
+        const {root} = process(
+            '<p><span class="user-mention silent" data-user-id="11">Iago</span></p>',
+        );
+        expect(root.querySelector(".user-mention-me")!.textContent).toBe("Iago");
+    });
+
+    it("leaves mentions without a valid user or group alone", () => {
+        const {root} = process(
+            '<p><span class="user-mention">@nobody</span> <span class="user-group-mention" data-user-group-id="not-a-number">@bogus</span></p>',
+        );
+        expect(root.textContent).toBe("@nobody @bogus");
+        expect(root.querySelector(".user-mention-me")).toBeNull();
+    });
+
     it("finds the user of an old message's mention by email", () => {
         const {root} = process(
             '<p><span class="user-mention" data-user-email="hamlet@zulip.com">@Hamlet</span> <span class="user-mention" data-user-email="*">@all</span> <span class="user-mention" data-user-email="gone@zulip.com">@Gone</span></p>',
@@ -514,6 +529,16 @@ describe("postprocess_content", () => {
         const topic_link = root.querySelector("a.stream-topic")!;
         expect(topic_link.textContent).toBe("#Denmark > lunch <today>");
         expect(topic_link.querySelector(".alert-word")!.textContent).toBe("lunch");
+    });
+
+    it("highlights alert words in a message link's topic", () => {
+        const {root} = process(
+            '<p><a class="message-link" href="/#narrow/channel/9-old/topic/alert/near/123">#old &gt; alert @ 💬</a></p>',
+            {alert_words: ["alert"]},
+        );
+        const link = root.querySelector("a.message-link")!;
+        expect(link.textContent).toBe("#Denmark > alert @ 💬");
+        expect(link.querySelector(".alert-word")!.textContent).toBe("alert");
     });
 
     it("shows timestamps in local time", () => {
