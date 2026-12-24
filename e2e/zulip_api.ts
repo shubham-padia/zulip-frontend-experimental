@@ -116,14 +116,23 @@ export async function dev_login_cookies(email: string): Promise<SessionCookie[]>
     return cookies;
 }
 
-// Signs up a user, through the development-only endpoint that makes up
-// their name and email.
-export async function register_user(): Promise<ZulipUser> {
+// Through the development-only endpoint that makes up a name and an
+// email. Returns the session's cookies.
+async function sign_up(): Promise<string[]> {
     const response = await fetch(new URL("/devtools/register_user/", zulip_server_url), {
         method: "POST",
         redirect: "manual",
     });
-    const cookies = response.headers.getSetCookie().map((header) => header.split(";", 1)[0]);
+    return response.headers.getSetCookie().map((header) => header.split(";", 1)[0] ?? "");
+}
+
+export async function register_user(): Promise<ZulipUser> {
+    let cookies = await sign_up();
+    // Two sign-ups at the same moment get the same email, and the
+    // server then signs in only one of them.
+    for (let retries = 0; retries < 5 && cookies.length === 0; retries += 1) {
+        cookies = await sign_up();
+    }
     const own_user = await fetch(new URL("/json/users/me", zulip_server_url), {
         headers: {Cookie: cookies.join("; ")},
     });
