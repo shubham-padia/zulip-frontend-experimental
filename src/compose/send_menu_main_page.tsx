@@ -24,7 +24,7 @@ export type SendMenuSchedule = {
     can_schedule: () => boolean;
     on_schedule: (choice: ScheduleChoice) => void;
     // What time the given one is for the readers of the message.
-    reader_times?: (time: Date) => JSX.Element;
+    reader_times?: (time: () => Date) => JSX.Element;
 };
 
 export function modifier_enter(is_mac: boolean): string {

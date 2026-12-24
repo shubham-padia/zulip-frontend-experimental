@@ -809,7 +809,7 @@ export function ComposeBox(props: {
                                         void scheduling.schedule(choice);
                                     },
                                     reader_times: (time) => (
-                                        <ReaderTimes recipient={recipient()} time={time} />
+                                        <ReaderTimes recipient={recipient()} time={time()} />
                                     ),
                                 }}
                                 on_new_message={
