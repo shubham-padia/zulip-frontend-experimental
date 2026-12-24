@@ -1,7 +1,7 @@
 // A message's reactions, one group per emoji, as Zulip's
 // web/src/reactions.ts shows them.
 
-import {$t} from "../i18n.ts";
+import {$t, $t_parts, intl} from "../i18n.ts";
 import {get_display_full_name} from "../people.ts";
 import type {AppState, Reaction} from "../state/types.ts";
 
@@ -116,4 +116,55 @@ export function reaction_vote_list(
             ? $t({defaultMessage: "You"})
             : get_display_full_name(user_id, state),
     );
+}
+
+// The line that names who reacted to a message of the user's names all
+// of them, up to this many.
+const MAX_REACTORS_TO_NAME = 3;
+
+type ReactorsPart = {text: string; is_name: boolean};
+
+// Who reacted to a message of the user's, such as "Iago and King Hamlet
+// reacted to your message". The user's own reactions count only where
+// nobody else reacted.
+export function reactors_parts(
+    reactions: readonly Reaction[],
+    state: ReactionState,
+): ReactorsPart[] {
+    const user_ids = [...new Set(reactions.map((reaction) => reaction.user_id))].filter(
+        (user_id) => user_id !== state.current_user_id,
+    );
+    const names = user_ids.map((user_id) => get_display_full_name(user_id, state));
+    const bold = {
+        b: (chunks: (string | ReactorsPart)[]): ReactorsPart => ({
+            text: chunks.map((chunk) => (typeof chunk === "string" ? chunk : chunk.text)).join(""),
+            is_name: true,
+        }),
+    };
+    let parts: (string | ReactorsPart)[];
+    if (names.length === 0) {
+        parts = $t_parts<ReactorsPart>(
+            {defaultMessage: "<b>You</b> reacted to your message"},
+            bold,
+        );
+    } else if (names.length <= MAX_REACTORS_TO_NAME) {
+        parts = $t_parts<ReactorsPart>(
+            {defaultMessage: "<b>{names}</b> reacted to your message"},
+            {...bold, names: intl.formatList(names)},
+        );
+    } else {
+        const named = names.slice(0, MAX_REACTORS_TO_NAME - 1);
+        parts = $t_parts<ReactorsPart>(
+            {
+                defaultMessage:
+                    "<b>{names}</b> and {count, plural, one {# other} other {# others}} reacted to your message",
+            },
+            {
+                ...bold,
+                names: intl.formatList(named, {type: "unit"}),
+                count: names.length - named.length,
+            },
+        );
+    }
+    return parts.map((part) => (typeof part === "string" ? {text: part, is_name: false} : part));
 }

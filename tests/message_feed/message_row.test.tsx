@@ -10,7 +10,7 @@ import {
 import {format_message_time} from "../../src/message_feed/time_format.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import {use_app} from "../../src/state/app_context.ts";
-import type {Message} from "../../src/state/types.ts";
+import type {ChannelMessage, Message} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
@@ -370,4 +370,79 @@ it("shows a /me message as a status after the sender's name", () => {
     );
     expect(row.querySelector(".message-body")!.textContent).toBe("");
     app.dispose();
+});
+
+describe("reactions first", () => {
+    const thumbs_up = {
+        emoji_name: "+1",
+        emoji_code: "1f44d",
+        reaction_type: "unicode_emoji",
+        user_id: 8,
+    } as const;
+    const tada = {...thumbs_up, emoji_name: "tada", emoji_code: "1f389"} as const;
+
+    function render_reactions_first(
+        message: Partial<ChannelMessage>,
+        emojiset = "google",
+    ): ReturnType<typeof render_with_app> {
+        function Row(): JSX.Element {
+            const {state} = use_app();
+            return <MessageRow message={state.messages[1]!} include_sender reactions_first />;
+        }
+        const state = make_app_state();
+        return render_with_app(() => <Row />, {
+            state: {
+                ...state,
+                messages: {1: {...make_channel_message({id: 1, sender_id: 11}), ...message}},
+                user_settings: {...state.user_settings, emojiset},
+            },
+        });
+    }
+
+    it("shows the emoji and who reacted in place of the sender", () => {
+        const app = render_reactions_first({reactions: [thumbs_up]});
+        const row = app.container.querySelector(".message-row")!;
+        expect(row.querySelector(".message-avatar")).toBeNull();
+        expect(row.querySelector(".message-sender")!.textContent).toBe(
+            "King Hamlet reacted to your message",
+        );
+        const emoji = row.querySelectorAll(".reactions-lead-emoji-item");
+        expect([...emoji].map((element) => element.getAttribute("aria-label"))).toEqual([
+            "King Hamlet reacted with :+1:",
+        ]);
+        expect(row.querySelector(":scope > .message-time")).not.toBeNull();
+        expect(row.querySelector(".message-reaction")).toBeNull();
+        app.dispose();
+    });
+
+    it("keeps the pills of several emoji, and follows changes", () => {
+        const app = render_reactions_first({
+            reactions: [thumbs_up, tada, {...tada, emoji_name: "heart", emoji_code: "2764"}],
+        });
+        const count = (selector: string): number => app.container.querySelectorAll(selector).length;
+        expect(count(".reactions-lead-emoji-item")).toBe(2);
+        expect(count(".message-reaction")).toBe(3);
+        app.update((draft) => {
+            draft.messages[1]!.reactions = [];
+        });
+        expect(count(".reactions-lead-emoji-item")).toBe(0);
+        expect(count(".message-avatar")).toBe(1);
+        app.dispose();
+    });
+
+    it("leaves /me messages and emoji as text alone", () => {
+        const status = render_reactions_first({
+            reactions: [thumbs_up],
+            is_me_message: true,
+            content: "<p>/me waves</p>",
+        });
+        expect(status.container.querySelector(".message-row-status")).not.toBeNull();
+        expect(status.container.querySelector(".message-sender-name")).not.toBeNull();
+        status.dispose();
+
+        const as_text = render_reactions_first({reactions: [thumbs_up]}, "text");
+        expect(as_text.container.querySelector(".message-sender-name")).not.toBeNull();
+        expect(as_text.container.querySelector(".message-reaction")).not.toBeNull();
+        as_text.dispose();
+    });
 });

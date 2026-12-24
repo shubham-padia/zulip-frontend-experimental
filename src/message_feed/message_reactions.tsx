@@ -25,7 +25,7 @@ import "./message_reactions.css";
 // deactivated custom emoji keeps, or else the emoji's image in the
 // user's emoji set, as Zulip's sprite sheets. An image that fails to
 // load falls back to the name.
-function ReactionEmoji(props: {group: ReactionGroup}): JSX.Element {
+export function ReactionEmoji(props: {group: ReactionGroup}): JSX.Element {
     const {state} = use_app();
     const [failed_url, set_failed_url] = createSignal<string>();
     const as_text = (): boolean => state.user_settings.emojiset === "text";

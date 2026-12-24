@@ -141,6 +141,7 @@ const BOOKEND_ITEM = -2;
 function TrackedMessageRow(props: {
     message: Message;
     include_sender: boolean;
+    reactions_first: boolean;
     selected: boolean;
     read_tracker: ReadTracker;
     revealed_messages: RevealedMessages;
@@ -157,6 +158,7 @@ function TrackedMessageRow(props: {
         <MessageRow
             message={props.message}
             include_sender={props.include_sender}
+            reactions_first={props.reactions_first}
             selected={props.selected}
             match_content={props.search_match?.match_content}
             revealed_messages={props.revealed_messages}
@@ -318,6 +320,9 @@ function BlockView(props: {
                                             <TrackedMessageRow
                                                 message={message()}
                                                 include_sender={index() === 0 && !run().continued}
+                                                reactions_first={
+                                                    props.narrow.kind === "my_reactions"
+                                                }
                                                 selected={props.selected_id === message_id}
                                                 read_tracker={props.read_tracker}
                                                 revealed_messages={props.revealed_messages}

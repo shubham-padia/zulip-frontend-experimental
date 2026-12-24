@@ -30,6 +30,8 @@ import {MessageEditingIndicator} from "./message_editing_indicator.tsx";
 import {MessageReactions} from "./message_reactions.tsx";
 import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
+import {group_reactions} from "./reaction_groups.ts";
+import {ReactionsLeadEmoji, ReactionsLeadText} from "./reactions_lead.tsx";
 import {SlowSendSpinner} from "./slow_send_spinner.tsx";
 import {format_exact_time, format_message_time, format_short_message_time} from "./time_format.ts";
 
@@ -140,6 +142,9 @@ export function MessageRow(props: {
     // Whether this message starts a sender run, and so shows the
     // sender's avatar, name and the time.
     include_sender: boolean;
+    // Whether who reacted comes first, in place of the sender, who is
+    // the user in all messages of the Reactions view.
+    reactions_first?: boolean;
     // Whether this is the feed's selected message.
     selected?: boolean;
     // For a search, the content with the server's highlights of the
@@ -159,7 +164,21 @@ export function MessageRow(props: {
         () => sender_muted() && props.revealed_messages?.is_revealed(props.message.id) === true,
     );
     const is_hidden = createMemo(() => sender_muted() && !is_revealed());
-    const include_sender = (): boolean => props.include_sender || is_revealed();
+    // A /me message is a sentence that starts with the sender's name, and
+    // the names of emoji, for users who chose text, need the pills.
+    const reactions_first = createMemo(
+        () =>
+            props.reactions_first === true &&
+            props.message.reactions.length > 0 &&
+            !props.message.is_me_message &&
+            state.user_settings.emojiset !== "text",
+    );
+    const include_sender = (): boolean =>
+        !reactions_first() && (props.include_sender || is_revealed());
+    // The emoji of a single pill is shown already.
+    const shows_pills = createMemo(
+        () => !reactions_first() || group_reactions(props.message.reactions).length > 1,
+    );
     // As the web app's edited_notice.hbs, edited, moved or saving an
     // edit.
     const is_modified = createMemo(
@@ -220,7 +239,8 @@ export function MessageRow(props: {
             class={[
                 "message-row",
                 {
-                    "message-row-includes-sender": include_sender(),
+                    "message-row-includes-sender": include_sender() || reactions_first(),
+                    "message-row-reactions-first": reactions_first(),
                     "message-row-muted-sender": is_hidden(),
                     "message-row-selected": props.selected === true,
                     "message-row-local-echo": props.message.is_local_echo,
@@ -249,10 +269,22 @@ export function MessageRow(props: {
             <Show
                 when={include_sender()}
                 fallback={
-                    <span class="message-left-column">
-                        <MessageTime message={props.message} short />
-                        <Show when={has_edit_notice()}>{edit_notice()}</Show>
-                    </span>
+                    <Show
+                        when={reactions_first()}
+                        fallback={
+                            <span class="message-left-column">
+                                <MessageTime message={props.message} short />
+                                <Show when={has_edit_notice()}>{edit_notice()}</Show>
+                            </span>
+                        }
+                    >
+                        <ReactionsLeadEmoji message={props.message} />
+                        <span class="message-sender">
+                            <ReactionsLeadText message={props.message} />
+                            <Show when={has_edit_notice()}>{edit_notice()}</Show>
+                        </span>
+                        <MessageTime message={props.message} />
+                    </Show>
                 }
             >
                 <Show
@@ -423,13 +455,16 @@ export function MessageRow(props: {
                     )}
                 </Show>
                 <div class="message-reactions-row">
-                    <MessageReactions message={props.message} />
+                    <Show when={shows_pills()}>
+                        <MessageReactions message={props.message} />
+                    </Show>
                     {/* As in Zulip, a message with reactions offers
                         adding one after them, except in archived
                         channels. */}
                     <Show
                         when={
                             props.message.reactions.length > 0 &&
+                            shows_pills() &&
                             !props.message.is_local_echo &&
                             !is_in_archived_channel(state, props.message)
                                 ? message_actions
