@@ -4,7 +4,6 @@
    headings, and its toast for Undo. */
 
 :root {
-    --color-background-draft-card: var(--color-background-content-card);
     --color-border-draft-card-selected: light-dark(
         hsl(210deg 94% 42% / 45%),
         hsl(208deg 100% 66% / 45%)
@@ -26,17 +25,24 @@
     scrollbar-width: thin;
 }
 
-.drafts-list {
-    /* As wide as the cards of a feed. */
-    padding: 12px 12px 20px;
+/* At the end of the title's row where there is one, as in Inbox. */
+@container message-sheet (width >= 45.3333em) {
+    /* 680px at 15px/1em */
+    .drafts-view .view-tools {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: var(--message-row-padding-inline);
+        flex-flow: row-reverse nowrap;
+        height: var(--sheet-title-height);
+        margin: 0;
+    }
 
-    @media (width < 768px) {
-        padding-inline: 8px;
+    .sheet-title:has(+ .drafts-view) .narrow-title {
+        padding-inline-end: calc(var(--scaled-px) * 330);
     }
 }
 
 .drafts-select-all-button,
-.draft-select-button,
 .drafts-toast-close-button {
     padding: 0;
     font: inherit;
@@ -121,65 +127,16 @@
 }
 
 .draft-card {
-    margin-bottom: 10px;
-    overflow: hidden;
-    background-color: var(--color-background-draft-card);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-content-card);
-    box-shadow: var(--box-shadow-content-card);
-    transition: border-color 150ms;
+    cursor: pointer;
 
     &:focus-visible {
         outline: var(--focus-ring-outline);
         outline-offset: var(--focus-ring-outline-offset);
     }
 
-    &.draft-card-selected {
+    &.draft-card-selected > :is(.recipient-header, .recipient-block-messages) {
         border-color: var(--color-border-draft-card-selected);
     }
-}
-
-.draft-card-restore-area {
-    cursor: pointer;
-}
-
-/* The recipient header of the feed, but in place, without its line. */
-.recipient-header.draft-card-header {
-    position: static;
-
-    --recipient-header-icon-inline-start: 0;
-    --recipient-header-icon-margin-inline: 0 8px;
-
-    padding-inline: 16px;
-    min-height: 0;
-    padding-block: 10px 0;
-    background: none;
-    backdrop-filter: none;
-    border-top: 0;
-}
-
-.draft-card-time {
-    flex: none;
-    /* The last column, not the one for the buttons of a feed's header,
-       which gives its room to long names. */
-    grid-column: -2;
-    margin-inline-start: auto;
-    font-size: calc(var(--scaled-px) * 12);
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-text-muted);
-}
-
-.draft-card-unknown {
-    font-style: italic;
-}
-
-.draft-card-content {
-    padding: 2px 16px 12px;
-    font-size: var(--base-font-size-px);
-    line-height: var(--message-line-height-unitless);
-    color: var(--color-text-message-default);
-    overflow-wrap: anywhere;
 }
 
 .draft-card-plain-text {
@@ -187,40 +144,15 @@
     white-space: pre-wrap;
 }
 
-.draft-card-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 16px 12px;
-}
-
-/* Muted, so that it does not look like the action to take. */
-.draft-delete-button.action-button-quiet {
-    color: var(--color-text-muted);
-
-    &:hover {
-        color: var(--color-danger);
-        background-color: var(--color-background-quiet-hover);
-    }
-}
-
-.draft-select-button {
-    display: grid;
-    place-items: center;
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 28);
-    /* Its box lines up with the draft's text. */
-    margin-inline-start: calc(var(--scaled-px) * -7);
-    color: var(--color-text-muted);
-    border-radius: 7px;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
-    }
+/* It takes no room from the name until the Tab key reaches it. */
+.draft-restore-button:not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
 }
 
 .drafts-toast-close-button {
