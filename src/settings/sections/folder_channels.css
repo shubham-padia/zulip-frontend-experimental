@@ -1,0 +1,70 @@
+.folder-channels-header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-end: 6px;
+}
+
+.folder-channels-title {
+    margin: 0;
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 600;
+    line-height: 1.4286;
+}
+
+.folder-channels-add.settings-dropdown {
+    width: calc(var(--scaled-px) * 170);
+}
+
+.folder-channel-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.folder-channel {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    min-height: calc(var(--scaled-px) * 40);
+    /* The names line up with the fields above, and the row's highlight
+       is around them. */
+    margin-inline: -8px;
+    padding-inline: 8px 4px;
+    border-radius: var(--border-radius-row);
+
+    &:hover,
+    &:focus-within {
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &[draggable="true"] {
+        cursor: grab;
+    }
+
+    @media (hover: none) {
+        min-height: calc(var(--scaled-px) * 48);
+    }
+}
+
+.folder-channel-name {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+}
+
+.folder-channel-name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.folder-channels-note {
+    margin: 14px 0 4px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+}

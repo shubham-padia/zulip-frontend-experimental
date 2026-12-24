@@ -13,12 +13,14 @@ import {
     stub_fetch_routes,
     success_response,
 } from "../../fixtures/fetch.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
+    stub_popover_api();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -97,18 +99,60 @@ function type_into(input: HTMLInputElement | HTMLTextAreaElement, value: string)
     flush();
 }
 
+function choose_folder(container: HTMLElement, folder_id: number): void {
+    container
+        .querySelector<HTMLButtonElement>(
+            `:scope [data-channel-folder-id='${CSS.escape(String(folder_id))}'] .channel-folder-button`,
+        )!
+        .click();
+    flush();
+}
+
+function channel_names(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".folder-channel-name")].map(
+        (name) => name.textContent ?? "",
+    );
+}
+
+function drag(target: Element, type: "dragstart" | "dragover" | "drop" | "dragend"): Event {
+    const event = new Event(type, {bubbles: true, cancelable: true});
+    target.dispatchEvent(event);
+    flush();
+    return event;
+}
+
 describe("ChannelFoldersSection", () => {
-    it("lists the active folders in order, with rendered descriptions", () => {
+    it("lists the active folders in order, beside what is in the first", () => {
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
         const {container} = rendered;
         expect(folder_names(container)).toEqual(["Information", "Engineering"]);
-        expect(container.querySelector(":scope .channel-folder-description em")!.textContent).toBe(
-            "Information",
-        );
+        expect(
+            [...container.querySelectorAll(".channel-folder-count")].map(
+                (count) => count.textContent,
+            ),
+        ).toEqual(["1", "2"]);
+        expect(channel_names(container)).toEqual(["announce"]);
+        expect(container.textContent).toContain("In no folder: social");
+        choose_folder(container, 1);
+        expect(channel_names(container)).toEqual(["devel", "errors"]);
+        expect(container.querySelector("[aria-current]")!.textContent).toContain("Engineering");
+        // The first shows again when the chosen one goes.
         rendered.update((draft) => {
-            draft.channel_folders = {};
+            draft.channel_folders[1]!.is_archived = true;
         });
-        expect(container.textContent).toContain("No channel folders configured.");
+        expect(channel_names(container)).toEqual(["announce"]);
+    });
+
+    it("offers the first folder", () => {
+        const state = folder_state();
+        state.channel_folders = {};
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state});
+        expect(rendered.container.textContent).toContain("No channel folders configured.");
+        button_with_text(rendered.container, "Add a new channel folder").click();
+        flush();
+        expect(rendered.container.querySelector("dialog")!.textContent).toContain(
+            "Create channel folder",
+        );
     });
 
     it("says so on a server without channel folders", () => {
@@ -120,24 +164,22 @@ describe("ChannelFoldersSection", () => {
         );
     });
 
-    it("lets members only view a folder's details", () => {
+    it("lets members only look", () => {
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state(400)});
         const {container} = rendered;
         expect(container.querySelector(".settings-banner")?.textContent).toBe(
             "Only organization administrators can edit these settings.",
         );
-        expect(container.textContent).not.toContain("Add a new channel folder");
-        expect(container.querySelector(".row-move-handle")).toBeNull();
-        container.querySelector<HTMLButtonElement>("[aria-label='View details']")!.click();
-        flush();
-        const dialog = container.querySelector("dialog")!;
-        expect(dialog.textContent).toContain("Channel folder details");
-        expect(dialog.querySelector<HTMLInputElement>("input")!.disabled).toBe(true);
-        expect(dialog.querySelector("button[type=submit]")).toBeNull();
-        expect(dialog.textContent).toContain("announce");
+        expect(container.querySelector(":scope .channel-folder-description em")!.textContent).toBe(
+            "Information",
+        );
+        expect(channel_names(container)).toEqual(["announce"]);
         expect(
-            dialog.querySelector(":scope .channel-folder-channel .settings-icon-button"),
+            container.querySelector("input, textarea, [draggable], .row-move-handle"),
         ).toBeNull();
+        expect(container.querySelector(":scope .folder-channel .icon-button")).toBeNull();
+        expect(container.textContent).not.toContain("Create new folder");
+        expect(container.textContent).not.toContain("Delete folder");
     });
 
     it("creates a folder", async () => {
@@ -145,7 +187,7 @@ describe("ChannelFoldersSection", () => {
             "/json/channel_folders/create": () => success_response({channel_folder_id: 5}),
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
-        button_with_text(rendered.container, "Add a new channel folder").click();
+        button_with_text(rendered.container, "Create new folder").click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain("Create channel folder");
@@ -159,84 +201,141 @@ describe("ChannelFoldersSection", () => {
         expect(params.get("name")).toBe("Design");
         expect(params.get("description")).toBe("Mockups");
         expect(rendered.container.querySelector("dialog")).toBeNull();
+
+        // It is the chosen one as soon as the server's event brings it,
+        // and offers the channels that are in no folder.
+        const added = routes.mock.calls.length;
+        rendered.update((draft) => {
+            draft.channel_folders[5] = folder(5, "Design", 5);
+        });
+        expect(rendered.container.querySelector("[aria-current]")!.textContent).toContain("Design");
+        expect(rendered.container.textContent).toContain("Not in a folder yet");
+        expect(channel_names(rendered.container)).toEqual(["social"]);
+        expect(routes.mock.calls).toHaveLength(added);
     });
 
-    it("edits a folder and moves channels in and out of it", async () => {
+    it("saves a folder's name and description", async () => {
+        const routes = stub_fetch_routes({
+            "/json/channel_folders/2": () => success_response({}),
+        });
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
+        const {container} = rendered;
+        const name = container.querySelector<HTMLInputElement>(
+            ":scope .channel-folder-details input",
+        )!;
+        expect(button_with_text(container, "Save changes")).toBeUndefined();
+        type_into(name, " ");
+        expect(button_with_text(container, "Save changes").disabled).toBe(true);
+        type_into(name, " News ");
+        button_with_text(container, "Save changes").click();
+        await settle();
+        const params = params_of(routes.mock.calls[0]?.[1]);
+        expect(params.get("name")).toBe("News");
+        expect(params.get("description")).toBe("About Information");
+    });
+
+    it("moves channels in and out of a folder", async () => {
         let fail_add = true;
         const routes = stub_fetch_routes({
-            "/json/channel_folders/1": () => success_response({}),
             "/json/streams/10": () => success_response({}),
+            "/json/streams/11": () => success_response({}),
             "/json/streams/13": () =>
                 fail_add
                     ? json_response(400, {result: "error", msg: "Nope", code: "BAD_REQUEST"})
                     : success_response({}),
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
-        rendered.container
+        const {container} = rendered;
+        const last_folder_id = (): string | null =>
+            params_of(routes.mock.calls.at(-1)?.[1]).get("folder_id");
+        choose_folder(container, 1);
+
+        container
             .querySelector<HTMLButtonElement>(
-                ":scope tr[data-channel-folder-id='1'] .org-list-edit-button",
+                ":scope [data-stream-id='10'] [aria-label='Remove channel']",
             )!
             .click();
-        flush();
-        const dialog = rendered.container.querySelector("dialog")!;
-        expect(dialog.textContent).toContain("Manage channel folder");
-        const submit = dialog.querySelector<HTMLButtonElement>("button[type=submit]")!;
-        expect(submit.disabled).toBe(true);
-        const channel_names = (): string[] =>
-            [...dialog.querySelectorAll(".channel-folder-channel-name")].map(
-                (name) => name.textContent ?? "",
-            );
-        expect(channel_names()).toEqual(["devel", "errors"]);
-        type_into(dialog.querySelector<HTMLInputElement>(".settings-filter-input")!, "err");
-        expect(channel_names()).toEqual(["errors"]);
-        type_into(dialog.querySelector<HTMLInputElement>(".settings-filter-input")!, "zzz");
-        expect(dialog.textContent).toContain("No matching channels.");
-        type_into(dialog.querySelector<HTMLInputElement>(".settings-filter-input")!, "");
-
-        // Remove devel, which the server's event then confirms.
-        dialog
-            .querySelector<HTMLButtonElement>(":scope [data-stream-id='10'] .settings-icon-button")!
-            .click();
         await settle();
-        expect(params_of(routes.mock.calls[0]?.[1]).get("folder_id")).toBe("null");
-        expect(dialog.textContent).toContain("Channel removed!");
+        expect(last_folder_id()).toBe("null");
         rendered.update((draft) => {
             draft.channels[10]!.folder_id = null;
         });
-        expect(channel_names()).toEqual(["errors"]);
+        expect(channel_names(container)).toEqual(["errors"]);
+
+        container
+            .querySelector<HTMLButtonElement>(
+                ":scope [data-stream-id='11'] [aria-label='Move to another folder']",
+            )!
+            .click();
+        flush();
+        const items = [
+            ...document.querySelectorAll<HTMLElement>(".folder-channel-menu [role=menuitem]"),
+        ];
+        expect(items.map((item) => item.textContent)).toEqual(["Information"]);
+        items[0]!.click();
+        await settle();
+        expect(last_folder_id()).toBe("2");
 
         // Add social: the first try fails.
-        const select = dialog.querySelector<HTMLSelectElement>(".channel-folder-add-select")!;
-        expect([...select.options].map((option) => option.textContent)).toEqual([
-            "Select a channel",
-            "announce",
-            "devel",
-            "social",
-        ]);
-        const add = button_with_text(dialog, "Add");
-        expect(add.disabled).toBe(true);
-        select.value = "13";
-        select.dispatchEvent(new Event("change", {bubbles: true}));
-        flush();
-        add.click();
-        await settle();
-        expect(dialog.textContent).toContain("Failed adding channel to the folder: Nope");
+        const add_social = async (): Promise<void> => {
+            container
+                .querySelector<HTMLButtonElement>(":scope .folder-channels-add button")!
+                .click();
+            flush();
+            const options = [...document.querySelectorAll<HTMLElement>("[role=option]")];
+            expect(options.map((option) => option.textContent)).toEqual([
+                "announce",
+                "devel",
+                "social",
+            ]);
+            options[2]!.click();
+            await settle();
+        };
+        await add_social();
+        expect(container.textContent).toContain("Failed adding channel to the folder: Nope");
         fail_add = false;
-        add.click();
-        await settle();
-        expect(params_of(routes.mock.calls.at(-1)?.[1]).get("folder_id")).toBe("1");
-        expect(dialog.textContent).toContain("Channel added!");
-        expect(select.value).toBe("");
+        await add_social();
+        expect(last_folder_id()).toBe("1");
+        expect(container.textContent).not.toContain("Nope");
+    });
 
-        type_into(dialog.querySelector<HTMLInputElement>("input")!, "Eng");
-        expect(submit.disabled).toBe(false);
-        submit.click();
+    it("moves a channel that is dragged onto another folder", async () => {
+        const routes = stub_fetch_routes({"/json/streams/12": () => success_response({})});
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
+        const {container} = rendered;
+        const channel = container.querySelector("[data-stream-id='12']")!;
+        const own_folder = container.querySelector("[data-channel-folder-id='2']")!;
+        const other_folder = container.querySelector("[data-channel-folder-id='1']")!;
+        drag(channel, "dragstart");
+        expect(drag(own_folder, "dragover").defaultPrevented).toBe(false);
+        expect(drag(other_folder, "dragover").defaultPrevented).toBe(true);
+        expect(other_folder.classList).toContain("channel-folder-row-target");
+        drag(other_folder, "drop");
+        drag(channel, "dragend");
         await settle();
-        const update = routes.mock.calls.find(([url]) =>
-            request_url(url).endsWith("/channel_folders/1"),
-        );
-        expect(params_of(update?.[1]).get("name")).toBe("Eng");
-        expect(params_of(update?.[1]).get("description")).toBe("About Engineering");
+        expect(params_of(routes.mock.calls[0]?.[1]).get("folder_id")).toBe("1");
+        expect(routes.mock.calls).toHaveLength(1);
+        expect(container.querySelector(".channel-folder-row-target")).toBeNull();
+    });
+
+    it("filters the channels of a large folder", () => {
+        const state = folder_state();
+        for (let stream_id = 20; stream_id < 30; stream_id += 1) {
+            state.channels[stream_id] = make_channel({
+                stream_id,
+                name: `team ${stream_id}`,
+                folder_id: 2,
+            });
+        }
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state});
+        const {container} = rendered;
+        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
+        type_into(filter, "25");
+        expect(channel_names(container)).toEqual(["team 25"]);
+        type_into(filter, "zzz");
+        expect(container.textContent).toContain("No matching channels.");
+        choose_folder(container, 1);
+        expect(container.querySelector(".settings-filter-input")).toBeNull();
     });
 
     it("moves a folder's channels out, then archives it", async () => {
@@ -246,11 +345,8 @@ describe("ChannelFoldersSection", () => {
             "/json/channel_folders/1": () => success_response({}),
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
-        rendered.container
-            .querySelector<HTMLButtonElement>(
-                ":scope tr[data-channel-folder-id='1'] .settings-icon-button-danger",
-            )!
-            .click();
+        choose_folder(rendered.container, 1);
+        button_with_text(rendered.container, "Delete folder").click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain("Channels in this folder will become uncategorized.");
@@ -268,11 +364,8 @@ describe("ChannelFoldersSection", () => {
             "/json/streams/11": () => success_response({}),
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
-        rendered.container
-            .querySelector<HTMLButtonElement>(
-                ":scope tr[data-channel-folder-id='1'] .settings-icon-button-danger",
-            )!
-            .click();
+        choose_folder(rendered.container, 1);
+        button_with_text(rendered.container, "Delete folder").click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
