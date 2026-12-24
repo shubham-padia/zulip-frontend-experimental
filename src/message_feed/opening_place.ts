@@ -8,6 +8,7 @@ import {onCleanup} from "solid-js";
 import * as z from "zod/mini";
 
 import {scaled_px, user_font_size_px} from "../layout/information_density.ts";
+import {has_two_line_headers} from "../layout/media_query.ts";
 import {is_conversation_view} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {update_history_entry} from "../routing/history_entry.ts";
@@ -41,7 +42,7 @@ export function recipient_header_height_px(
     if (is_conversation_view(narrow)) {
         return 0;
     }
-    return 44 * scaled_px(user_font_size_px(state.settings_data));
+    return (has_two_line_headers() ? 54 : 44) * scaled_px(user_font_size_px(state.settings_data));
 }
 
 // As much of a message shows above the compose box when it keeps its

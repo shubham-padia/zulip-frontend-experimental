@@ -16,6 +16,7 @@ import {add_unread} from "../../src/state/unread.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_fake_actions} from "../fixtures/fake_actions.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
+import {stub_media_queries} from "../fixtures/media_query.ts";
 
 const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 const dinner: Narrow = {kind: "topic", channel_id: 9, topic: "dinner"};
@@ -31,6 +32,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     window.location.hash = "";
     window.history.replaceState(null, "");
     document.body.replaceChildren();
@@ -179,6 +181,8 @@ describe("open_next_feed_at_shown_message", () => {
         expect(recipient_header_height_px(state, lunch)).toBe(0);
         state.settings_data = {user_settings: {web_font_size_px: 20}};
         expect(recipient_header_height_px(state, feed)).toBeCloseTo(44 * (19 / 15));
+        stub_media_queries(400);
+        expect(recipient_header_height_px(state, feed)).toBeCloseTo(54 * (19 / 15));
     });
 
     it("reads the message, where the setting allows it", () => {
