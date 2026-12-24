@@ -129,6 +129,25 @@ test("the suggestions describe themselves and match names with spaces", async ({
     await expect(page.locator(".message-feed .message-row")).toHaveCount(1);
 });
 
+test("explains every filter in full on a phone", async ({page}) => {
+    await page.setViewportSize({width: 390, height: 750});
+    await page.goto("/#feed");
+    await page.getByRole("button", {name: "Search", exact: true}).click();
+    const descriptions = page.locator(".search-results .search-suggestion-description");
+    await expect(descriptions.filter({hasText: "Messages in a specific channel"})).toBeVisible();
+    // Those that go past the end of their row.
+    const cut = await descriptions.evaluateAll((elements) =>
+        elements
+            .filter(
+                (element) =>
+                    element.getBoundingClientRect().right >
+                    element.closest(".search-result")!.getBoundingClientRect().right - 12,
+            )
+            .map((element) => element.textContent),
+    );
+    expect(cut).toEqual([]);
+});
+
 test("turning a phone keeps what the user typed in the search", async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     await page.goto("/#inbox");
