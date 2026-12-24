@@ -23,6 +23,10 @@ const helpers: MarkdownHelpers = {
     get_realm_emoji_url: () => undefined,
 };
 
+function html(content: string): string | undefined {
+    return parse(content, helpers)?.content;
+}
+
 describe("parse", () => {
     it("flags a topic wildcard mention", () => {
         expect(parse("@**topic**", helpers)).toEqual({
@@ -32,11 +36,16 @@ describe("parse", () => {
     });
 
     it("ends code spans of only spaces where the backend does", () => {
-        const html = (content: string): string | undefined => parse(content, helpers)?.content;
         expect(html("` ` x y`")).toBe("<p><code> </code> x y`</p>");
         expect(html("a `  ` `x y`")).toBe("<p>a <code>  </code> <code>x y</code></p>");
         expect(html("``a`")).toBe("<p><code>`a</code></p>");
         expect(html("` a `")).toBe("<p><code> a </code></p>");
+    });
+
+    it("keeps backslashes, as the backend", () => {
+        expect(html(String.raw`¯\_(ツ)_/¯`)).toBe(String.raw`<p>¯\_(ツ)_/¯</p>`);
+        expect(html(String.raw`1\. \*no\*`)).toBe(String.raw`<p>1\. \<em>no\</em></p>`);
+        expect(html("\\`code\\`")).toBe("<p>\\`code\\`</p>");
     });
 
     it("renders a backtick before thousands of spaces in no time", () => {
