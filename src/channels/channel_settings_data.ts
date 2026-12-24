@@ -65,26 +65,6 @@ export function push_notifications_disabled(state: Pick<AppState, "settings_data
     );
 }
 
-const default_streams_schema = z.array(z.union([z.number(), z.object({stream_id: z.number()})]));
-
-// Whether new users are subscribed to the channel. Register sends
-// the default channels' ids, and default_streams events the channels.
-export function is_default_channel(
-    state: Pick<AppState, "settings_data">,
-    channel_id: number,
-): boolean {
-    const defaults = read_setting(
-        state.settings_data,
-        "realm_default_streams",
-        default_streams_schema,
-    );
-    return (
-        defaults?.some((item) =>
-            typeof item === "number" ? item === channel_id : item.stream_id === channel_id,
-        ) ?? false
-    );
-}
-
 // How the message retention setting shows a channel's value: the
 // organization's default, forever, or a number of days.
 export const retention_choice_schema = z.enum(["realm_default", "unlimited", "custom_period"]);

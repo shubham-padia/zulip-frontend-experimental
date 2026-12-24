@@ -35,7 +35,6 @@ import {CanSubscribeLabel, history_needs_topics_reason} from "./channel_setting_
 import {
     channel_privacy,
     channel_privacy_options,
-    is_default_channel,
     privacy_request_data,
 } from "./channel_settings_data.ts";
 
@@ -60,7 +59,8 @@ export function ChannelSubscriptionPermissions(props: {
         is_private() && props.are_topics_restricted;
     const history_disabled = (): boolean =>
         !may_edit_content() || !is_private() || history_needs_topics_permission();
-    const server_default = (): boolean => is_default_channel(state, props.channel.stream_id);
+    const server_default = (): boolean =>
+        state.realm.realm_default_streams.includes(props.channel.stream_id);
     const is_default = (): boolean =>
         !is_private() && props.pending.value("is_default_stream", server_default, z.boolean());
     const privacy_options = createMemo(() =>
