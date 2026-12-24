@@ -137,7 +137,7 @@ test("the selected message keeps its place when going to its channel, back, and 
         await expect(selected).toHaveAttribute("data-message-id", String(id));
     }
     const message_id = String(ids.at(-13));
-    const top = async (): Promise<number> => Math.round((await selected.boundingBox())!.y);
+    const top = async (): Promise<number> => Math.round((await selected.boundingBox())?.y ?? NaN);
     const topic_top = await top();
 
     await page.keyboard.press("s");
