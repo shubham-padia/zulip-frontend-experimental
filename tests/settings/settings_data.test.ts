@@ -282,6 +282,23 @@ describe("apply_settings_events", () => {
         expect(data).toEqual({zulip_version: "11.5", zulip_merge_base: "11.5"});
     });
 
+    it("keeps data exports, consents to them and changed invitations", () => {
+        const data = build_settings_data({});
+        const exports = [{id: 1, export_url: "/export.tar.gz"}];
+        apply_settings_events(data, [
+            {id: 1, type: "realm_export", exports},
+            {id: 2, type: "realm_export_consent", user_id: 8, consented: true},
+            {id: 3, type: "realm_export_consent", user_id: 9},
+            {id: 4, type: "invites_changed"},
+            {id: 5, type: "invites_changed"},
+        ]);
+        expect(data).toEqual({
+            realm_exports: exports,
+            export_consent_changes: {8: true},
+            invites_changed_count: 2,
+        });
+    });
+
     it("skips events it has no handler for", () => {
         const data = build_settings_data({realm_name: "Zulip"});
         apply_settings_events(data, [{id: 1, type: "heartbeat"}, {id: 2}]);
