@@ -339,7 +339,7 @@ export function SettingsTextarea(props: {
     );
 }
 
-// Options in a bordered list, one selected, such as the emoji theme
+// Options in a list, one selected, such as the emoji theme
 // picker. extra is drawn at a row's right.
 export function SettingsRadioList(props: {
     label: string;
@@ -353,12 +353,7 @@ export function SettingsRadioList(props: {
         <div class="settings-radio-list" role="radiogroup" aria-label={props.label}>
             <For each={props.options}>
                 {(option) => (
-                    <label
-                        class={[
-                            "settings-radio-list-row",
-                            {"settings-radio-list-row-selected": option.value === props.value},
-                        ]}
-                    >
+                    <label class="settings-radio-list-row">
                         <input
                             type="radio"
                             class="settings-radio-input"

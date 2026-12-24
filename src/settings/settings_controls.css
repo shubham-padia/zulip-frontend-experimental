@@ -198,32 +198,18 @@
     cursor: not-allowed;
 }
 
-/* The round counterpart of .field-checkbox. */
+/* As in Zulip, the browser's own button. */
 .settings-radio-input {
-    box-sizing: border-box;
     flex: none;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
+    width: calc(var(--scaled-px) * 13);
+    height: calc(var(--scaled-px) * 13);
     margin-block-end: 0;
     margin-inline: 0;
-    border: 1px solid var(--color-border-checkbox);
-    border-radius: 50%;
-    background-color: var(--color-background-input);
-    appearance: none;
+    accent-color: var(--color-accent);
     cursor: pointer;
-
-    &:checked {
-        border: calc(var(--scaled-px) * 5) solid var(--color-accent);
-        background-color: var(--color-on-accent);
-    }
 
     &:disabled {
         cursor: not-allowed;
-        opacity: 0.5;
-    }
-
-    &:hover:not(:disabled) {
-        border-color: var(--color-accent);
     }
 }
 
@@ -271,13 +257,11 @@
     line-height: 1.3846;
 }
 
+/* As Zulip's lists of choices: plain rows with a line between them, and
+   the name of the picked one in bold. */
 .settings-radio-list {
     width: calc(var(--scaled-px) * 400);
     max-width: 100%;
-    overflow: hidden;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-field);
-    background-color: var(--color-background-input);
 }
 
 .settings-radio-list-row {
@@ -287,27 +271,24 @@
     gap: 8px;
     align-items: center;
     min-height: calc(var(--scaled-px) * 40);
-    padding: 0 12px;
     font-size: calc(var(--scaled-px) * 14);
     cursor: pointer;
-}
 
-.settings-radio-list-row:hover {
-    background-color: var(--color-background-quiet-hover);
+    @media (hover: none) {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
 }
 
 .settings-radio-list-row + .settings-radio-list-row {
     border-top: 1px solid var(--color-line);
 }
 
-.settings-radio-list-row-selected,
-.settings-radio-list-row-selected:hover {
-    background-color: var(--color-background-quiet-selected);
-    font-weight: 500;
-}
-
 .settings-radio-list-label {
     flex: 1 1 auto;
+
+    :checked + & {
+        font-weight: 600;
+    }
 }
 
 .settings-radio-list-extra {
@@ -330,7 +311,7 @@
 
     .settings-radio-list-row > .settings-radio-list-extra {
         flex-basis: 100%;
-        margin-inline-start: 24px;
+        margin-inline-start: calc(var(--scaled-px) * 13 + 8px);
     }
 }
 
