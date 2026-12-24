@@ -19,6 +19,7 @@ import {
 import {get_final_topic_display_name, is_topic_name_considered_empty} from "../topics.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {WILDCARD_MENTION_THRESHOLD, get_subscriber_count} from "../typeahead/person_suggestions.ts";
+import {code_point_length} from "../util.ts";
 
 // The compose box's fields, named as compose_state's ComposeFocus.
 export type ComposeField = "channel" | "topic" | "dm" | "content";
@@ -57,12 +58,6 @@ export function content_to_send(content: string): string {
 
 export function topic_to_send(topic: string): string {
     return topic.trim();
-}
-
-// The server counts lengths in Unicode code points, not UTF-16
-// code units.
-function code_point_length(text: string): number {
-    return [...text].length;
 }
 
 type DmPermissionState = Pick<
