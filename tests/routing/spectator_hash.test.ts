@@ -38,8 +38,6 @@ describe("spectator_access", () => {
     it.each([
         "#narrow/channel/99-secret",
         "#narrow/channel/99-secret/topic/plans",
-        "#narrow/dm/8-King-Hamlet",
-        "#narrow/dm-including/8-King-Hamlet",
         "#topics/channel/99-secret",
     ])("knows that %s is not public", (hash) => {
         expect(spectator_access(hash, state)).toBe("private");
@@ -52,6 +50,10 @@ describe("spectator_access", () => {
         "#channels/subscribed",
         "#narrow/is/starred",
         "#narrow/in/home",
+        "#narrow/dm/8-King-Hamlet",
+        "#narrow/dm-including/8-King-Hamlet",
+        "#narrow/channel/99-secret/is/starred",
+        "#narrow/nonsense/x",
     ])("knows that %s takes an account", (hash) => {
         expect(spectator_access(hash, state)).toBe("account");
     });
@@ -93,7 +95,7 @@ describe("guard_spectator_hash", () => {
         expect(window.location.hash).toBe("#feed");
         expect(login_prompt()).toEqual({
             hash: "#narrow/dm/8-King-Hamlet",
-            is_private_conversation: true,
+            is_private_conversation: false,
         });
         close_login_prompt();
         await go_to("#recent");
@@ -102,6 +104,16 @@ describe("guard_spectator_hash", () => {
         expect(login_prompt()).toEqual({
             hash: "#settings/profile",
             is_private_conversation: false,
+        });
+    });
+
+    it("stays at a private channel, which logging in would open", async () => {
+        start_at("#feed");
+        await go_to("#narrow/channel/99-secret/topic/plans");
+        expect(window.location.hash).toBe("#narrow/channel/99-secret/topic/plans");
+        expect(login_prompt()).toEqual({
+            hash: "#narrow/channel/99-secret/topic/plans",
+            is_private_conversation: true,
         });
     });
 

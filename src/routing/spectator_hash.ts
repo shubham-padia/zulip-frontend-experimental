@@ -32,15 +32,12 @@ const public_hashes = new Set([
     "#narrow",
 ]);
 
-// "private" for a conversation that not everyone may read, and
-// "account" for what is somebody's own, such as their settings.
+// "private" for a channel that not everyone may read, and "account"
+// for what is somebody's own, such as their settings.
 export type SpectatorAccess = "public" | "private" | "account";
 
 function term_access(term: NarrowCanonicalTerm, state: AppState): SpectatorAccess {
     if (term.operator === "channel" && state.channels[term.operand] === undefined) {
-        return "private";
-    }
-    if (term.operator === "dm" || term.operator === "dm-including") {
         return "private";
     }
     return public_operators.has(term.operator) ||
@@ -62,16 +59,16 @@ export function spectator_access(hash: string, state: AppState): SpectatorAccess
             : "private";
     }
     const accesses = parse_narrow_terms(hash, context)?.map((term) => term_access(term, state));
-    if (accesses === undefined) {
-        // A link to a channel or user that the spectator cannot see
-        // does not parse.
-        return hash.startsWith("#narrow/") ? "private" : "account";
+    if (accesses === undefined || accesses.includes("account")) {
+        return "account";
     }
-    return accesses.find((access) => access !== "public") ?? "public";
+    return accesses.includes("private") ? "private" : "public";
 }
 
 // Keeps a spectator on what they may see: another URL opens the
-// dialog that asks them to log in, over the view that they were at.
+// dialog that asks them to log in, over the view that they were at. A
+// private channel keeps its URL, for when they log in later, over a
+// view that says why it is empty.
 // It must start before the views do, so that its listener is the
 // first to see a new URL, and theirs read the one it put back.
 export function guard_spectator_hash(state: AppState, signal: AbortSignal): void {
@@ -83,11 +80,15 @@ export function guard_spectator_hash(state: AppState, signal: AbortSignal): void
             public_hash = hash;
             return;
         }
-        window.history.replaceState(
-            window.history.state,
-            "",
-            public_hash === "" ? window.location.pathname + window.location.search : public_hash,
-        );
+        if (access === "account") {
+            window.history.replaceState(
+                window.history.state,
+                "",
+                public_hash === ""
+                    ? window.location.pathname + window.location.search
+                    : public_hash,
+            );
+        }
         open_login_prompt({hash, is_private_conversation: access === "private"});
     };
     guard();

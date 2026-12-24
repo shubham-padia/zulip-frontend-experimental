@@ -170,7 +170,18 @@ function default_banner(state: AppState): PickedBanner {
     };
 }
 
-function channel_missing_banner(): PickedBanner {
+function channel_missing_banner(state: AppState): PickedBanner {
+    if (state.is_spectator) {
+        return {
+            title: $t_parts(
+                {
+                    defaultMessage:
+                        "This is not a <z-link>publicly accessible</z-link> conversation.",
+                },
+                {"z-link": help_link("/help/public-access-option")},
+            ),
+        };
+    }
     return {
         title: [
             $t({defaultMessage: "This channel doesn't exist, or you are not allowed to view it."}),
@@ -251,7 +262,7 @@ function multi_term_banner(
     const [channel] = channels;
     if (channels.length === 1 && channel !== undefined) {
         if (find_channel(state, channel.operand) === undefined) {
-            return channel_missing_banner();
+            return channel_missing_banner(state);
         }
         if (terms.length === 2 && positive_terms(terms, "topic").length === 1) {
             return default_banner(ctx.state);
@@ -416,7 +427,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
                         };
                     }
                 }
-                return channel_missing_banner();
+                return channel_missing_banner(state);
             }
             if (ctx.has_hidden_messages) {
                 return muted_topics_banner();
