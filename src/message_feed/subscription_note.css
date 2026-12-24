@@ -6,17 +6,22 @@
     text-align: center;
 }
 
+/* The icon lies in the padding of the name, so that no line ends
+   between the two, while a very long name can go on to another one. */
 .subscription-note-channel {
+    position: relative;
+    padding-inline-start: 1.1em;
     font-weight: 600;
     color: var(--color-text-default);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .subscription-note-channel-icon {
+    position: absolute;
+    inset-block-start: 0.15em;
+    inset-inline-start: 0;
     width: 0.95em;
     height: 0.95em;
-    margin-inline-end: 0.15em;
-    vertical-align: -0.1em;
 }
 
 /* Between two messages of one conversation, as the date's divider. */
