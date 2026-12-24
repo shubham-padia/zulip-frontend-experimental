@@ -1,9 +1,13 @@
 import {flush} from "solid-js";
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {MessageFormattingHelp} from "../../src/help/message_formatting.tsx";
+import {load_tex_renderer} from "../../src/markdown/tex_renderer.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+vi.mock(import("../../src/markdown/tex_renderer.ts"), {spy: true});
 
 let rendered: RenderedApp | undefined;
 
@@ -12,11 +16,8 @@ afterEach(() => {
     rendered = undefined;
 });
 
-function render_help(render_message?: (content: string) => Promise<string>): RenderedApp {
-    rendered = render_with_app(
-        () => <MessageFormattingHelp />,
-        render_message === undefined ? {} : {actions: {render_message}},
-    );
+function render_help(): RenderedApp {
+    rendered = render_with_app(() => <MessageFormattingHelp />);
     return rendered;
 }
 
@@ -101,35 +102,35 @@ describe("MessageFormattingHelp", () => {
         );
     });
 
-    it("has the server render math and highlighted code", async () => {
-        const requested: string[] = [];
-        const app = render_help(async (content) => {
-            requested.push(content);
-            await Promise.resolve();
-            return `<p class="from-server">${content.length}</p>`;
-        });
-        const math = "```math\n\\int_{0}^{1} f(x) dx\n```";
-        // The Markdown shows until the server's rendering arrives.
-        expect(output(app, math).textContent).toContain("\\int_{0}^{1} f(x) dx");
+    it("renders math and highlighted code without the server", async () => {
+        const app = render_help();
+        expect(
+            output(app, '```python\ndef f():\n    print("Zulip")\n```').querySelector(".k")
+                ?.textContent,
+        ).toBe("def");
+        await load_tex_renderer();
         await settle();
-        expect(requested).toEqual([
-            '```python\ndef f():\n    print("Zulip")\n```',
-            "Some inline math $$ e^{i \\pi} + 1 = 0 $$",
-            math,
-        ]);
-        expect(output(app, math).querySelector(".from-server")?.textContent).toBe(
-            String(math.length),
-        );
+        const math = output(app, "```math\n\\int_{0}^{1} f(x) dx\n```");
+        expect(math.querySelector(".katex-display")).not.toBeNull();
+        const inline_math = output(app, "Some inline math $$ e^{i \\pi} + 1 = 0 $$");
+        expect(inline_math.querySelector(".katex")).not.toBeNull();
     });
 
-    it("keeps the Markdown if the server can't render it", async () => {
-        const app = render_help(async () => {
-            await Promise.resolve();
-            throw new Error("offline");
-        });
+    it("keeps the Markdown if KaTeX can't load", async () => {
+        vi.mocked(load_tex_renderer).mockRejectedValueOnce(new Error("offline"));
+        const app = render_help();
         await settle();
         const math = "```math\n\\int_{0}^{1} f(x) dx\n```";
         expect(output(app, math).textContent).toContain("\\int_{0}^{1} f(x) dx");
+    });
+
+    it("has a name for a spectator's status", () => {
+        rendered = render_with_app(() => <MessageFormattingHelp />, {
+            state: make_app_state({current_user_id: -1}),
+        });
+        expect(output(rendered, "/me is busy working").textContent).toBe(
+            "Joe Smith is busy working",
+        );
     });
 
     it("draws the examples the feed draws outside Markdown", () => {

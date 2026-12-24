@@ -44,7 +44,7 @@ describe("render_example", () => {
         expect(render_example(":cactus:")).toBe("<p>:cactus:</p>");
     });
 
-    it("leaves out math, which the server renders", () => {
+    it("leaves out math until KaTeX has loaded", () => {
         expect(render_example("$$ x $$")).toBe("");
     });
 });

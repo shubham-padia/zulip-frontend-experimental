@@ -55,3 +55,11 @@ test("a spectator's theme is kept, and the login page leads back", async ({page}
     await page.getByRole("button", {name: "View without an account"}).click();
     await expect(page.getByRole("navigation", {name: "Channels and topics"})).toBeVisible();
 });
+
+test("the help on message formatting asks nobody to log in", async ({page}) => {
+    await page.goto("/#message-formatting");
+    const help = page.getByRole("dialog");
+    // The last example that needs more than the Markdown code.
+    await expect(help.locator(".katex-display")).toBeVisible();
+    await expect(help).toHaveCount(1);
+});

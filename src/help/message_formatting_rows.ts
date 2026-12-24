@@ -7,10 +7,12 @@ import type {MarkdownHelpers} from "../markdown/markdown.ts";
 import {parse} from "../markdown/markdown.ts";
 
 // How a row's example output is drawn: rendered here with the mock
-// helpers below, rendered by the server for syntax only it has
-// (math and syntax highlighting), or drawn as a stand-in for what
-// the message feed draws outside the Markdown processor.
-export type FormattingOutput = "markdown" | "server" | "status" | "poll" | "todo";
+// helpers below, once KaTeX has loaded for math, or drawn as a
+// stand-in for what the message feed draws outside the Markdown
+// processor. Nothing asks the server, which renders no Markdown for a
+// spectator.
+export type FormattingOutput =
+    "markdown" | "highlighted_code" | "math" | "status" | "poll" | "todo";
 
 export type FormattingEffect = "channel" | "topic" | "user" | "silent_user" | "group" | "all";
 
@@ -25,6 +27,12 @@ export type FormattingRow = {
     // A note on what the syntax does, after the output.
     effect?: FormattingEffect;
 };
+
+// The server's HTML for the example of highlighted code, as only the
+// server highlights code.
+export const HIGHLIGHTED_CODE_EXAMPLE = `<div class="codehilite" data-code-language="Python"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Zulip"</span><span class="p">)</span>
+</code></pre></div>`;
 
 // The names the examples use, as Zulip's mock_sub and mock_topic.
 export function mock_names(): {user: string; group: string; channel: string; topic: string} {
@@ -102,18 +110,18 @@ export function formatting_rows(): FormattingRow[] {
         },
         {
             markdown: ["```python", "def f():", '    print("Zulip")', "```"].join("\n"),
-            output: "server",
+            output: "highlighted_code",
         },
         {
             markdown: $t(
                 {defaultMessage: "Some inline math {math}"},
                 {math: String.raw`$$ e^{i \pi} + 1 = 0 $$`},
             ),
-            output: "server",
+            output: "math",
         },
         {
             markdown: ["```math", String.raw`\int_{0}^{1} f(x) dx`, "```"].join("\n"),
-            output: "server",
+            output: "math",
         },
         {markdown: `/me ${$t({defaultMessage: "is busy working"})}`, output: "status"},
         {markdown: "<time:2023-05-28T13:30:00+05:30>", output: "markdown"},
