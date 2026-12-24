@@ -12,7 +12,7 @@ import {sorted_other_user_ids} from "../people.ts";
 import {is_resolved} from "../resolved_topic.ts";
 import {array_compare, lower_same} from "../util.ts";
 
-import {get_channel_info} from "./channel_info.ts";
+import {find_channel} from "./channel_info.ts";
 import type {AppState, Message} from "./types.ts";
 import {is_topic_followed, is_topic_visible_in_home} from "./user_topics.ts";
 
@@ -22,7 +22,7 @@ export type MessagePlace =
 
 type FilterState = Pick<
     AppState,
-    "channels" | "unsubscribed_channels" | "current_user_id" | "user_topics"
+    "channels" | "unsubscribed_channels" | "archived_channels" | "current_user_id" | "user_topics"
 >;
 
 export function narrow_terms(narrow: Narrow, current_user_id: number): NarrowTerm[] {
@@ -244,7 +244,7 @@ function term_matches(
             if (message.type !== "stream") {
                 return false;
             }
-            const channel = get_channel_info(state, message.stream_id);
+            const channel = find_channel(state, message.stream_id);
             switch (term.operand) {
                 case "web-public":
                     return channel?.is_web_public === true;

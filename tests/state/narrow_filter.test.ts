@@ -230,6 +230,8 @@ describe("filter narrows", () => {
         current_user_id: 11,
         channels: {
             9: make_channel({stream_id: 9, name: "Denmark"}),
+        },
+        archived_channels: {
             10: make_channel({stream_id: 10, name: "Verona", invite_only: true, is_archived: true}),
         },
         // The user's own messages to it still arrive.
