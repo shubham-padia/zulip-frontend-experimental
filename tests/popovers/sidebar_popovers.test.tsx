@@ -304,6 +304,41 @@ describe("ChannelPopover", () => {
         expect(popover(app)).toBeNull();
     });
 
+    it("moves between the colors as they lie on the screen", async () => {
+        const app = render_layer();
+        const element = open_channel(app);
+        click(item(element, "Change color"));
+        flush();
+        const swatches = [...element.querySelectorAll<HTMLElement>(".channel-color-tile")];
+        await vi.waitFor(() => {
+            expect(document.activeElement).toBe(swatches[0]);
+        });
+        const press = (key: string, init: KeyboardEventInit = {}): void => {
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...init}),
+            );
+        };
+        for (const [key, index] of [
+            ["ArrowRight", 1],
+            ["ArrowDown", 7],
+            ["j", 13],
+            ["ArrowLeft", 12],
+            ["ArrowUp", 6],
+            ["ArrowDown", 12],
+            ["ArrowDown", 18],
+        ] as const) {
+            press(key);
+            expect(document.activeElement).toBe(swatches[index]);
+        }
+        press("ArrowRight", {ctrlKey: true});
+        expect(document.activeElement).toBe(swatches[18]);
+        press("ArrowDown");
+        expect(document.activeElement).toBe(item(element, "Custom color"));
+        swatches[3]!.focus();
+        press("ArrowUp");
+        expect(document.activeElement).toBe(item(element, "Custom color"));
+    });
+
     it("sets a custom color with the browser's color picker", () => {
         const app = render_layer();
         const element = open_channel(app);
