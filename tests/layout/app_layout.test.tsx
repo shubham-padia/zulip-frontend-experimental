@@ -419,6 +419,21 @@ describe("AppLayout", () => {
         expect(container.querySelector(".phone-bar-name")!.textContent).toBe("Unknown channel");
     });
 
+    it("offers settings in a conversation's menu on phones, but not to a spectator", async () => {
+        const {container, update} = await render_at("#narrow/channel/9-Denmark");
+        const items = (): string[] => {
+            flush();
+            return [...container.querySelectorAll(":scope .phone-bar-menu .navbar-menu-item")].map(
+                (item) => item.textContent,
+            );
+        };
+        expect(items()).toEqual(["Channel actions", "Users", "Settings"]);
+        update((draft) => {
+            draft.is_spectator = true;
+        });
+        expect(items()).toEqual(["Channel actions"]);
+    });
+
     it("names the list of a phone's Channels tab, and what its button adds", async () => {
         const {container} = await render_at("#inbox");
         const title = (): string | null | undefined => {

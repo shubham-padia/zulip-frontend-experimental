@@ -213,6 +213,10 @@ export function PhoneBar(props: {
 }): JSX.Element {
     const {state, actions} = use_app();
     let title_button: HTMLButtonElement | undefined;
+    const channel_narrow = (): Extract<Narrow, {kind: "topic" | "channel"}> | undefined =>
+        props.narrow?.kind === "topic" || props.narrow?.kind === "channel"
+            ? props.narrow
+            : undefined;
     const shows_search = (): boolean =>
         props.title === undefined &&
         props.user_list?.open !== true &&
@@ -334,51 +338,50 @@ export function PhoneBar(props: {
                     </Show>
                 }
             >
-                <NavbarMenu
-                    label={$t({defaultMessage: "Actions"})}
-                    button_class="navbar-icon-button phone-bar-more-button"
-                    menu_class="phone-bar-menu"
-                    button={<MoreVerticalIcon class="app-icon" />}
-                >
-                    <Show
-                        when={
-                            (props.narrow?.kind === "topic" || props.narrow?.kind === "channel") &&
-                            props.narrow
-                        }
+                <Show when={!state.is_spectator || channel_narrow() !== undefined}>
+                    <NavbarMenu
+                        label={$t({defaultMessage: "Actions"})}
+                        button_class="navbar-icon-button phone-bar-more-button"
+                        menu_class="phone-bar-menu"
+                        button={<MoreVerticalIcon class="app-icon" />}
                     >
-                        {(narrow) => (
-                            <NavbarMenuButton
-                                icon={MoreVerticalIcon}
-                                label={
-                                    narrow().kind === "topic"
-                                        ? $t({defaultMessage: "Topic actions"})
-                                        : $t({defaultMessage: "Channel actions"})
-                                }
-                                on_click={() => {
-                                    if (title_button !== undefined) {
-                                        open_conversation_menu(narrow(), title_button);
+                        <Show when={channel_narrow()}>
+                            {(narrow) => (
+                                <NavbarMenuButton
+                                    icon={MoreVerticalIcon}
+                                    label={
+                                        narrow().kind === "topic"
+                                            ? $t({defaultMessage: "Topic actions"})
+                                            : $t({defaultMessage: "Channel actions"})
                                     }
-                                }}
+                                    on_click={() => {
+                                        if (title_button !== undefined) {
+                                            open_conversation_menu(narrow(), title_button);
+                                        }
+                                    }}
+                                />
+                            )}
+                        </Show>
+                        <Show when={props.user_list}>
+                            {(user_list) => (
+                                <NavbarMenuButton
+                                    icon={UsersIcon}
+                                    label={$t({defaultMessage: "Users"})}
+                                    on_click={() => {
+                                        user_list().on_toggle();
+                                    }}
+                                />
+                            )}
+                        </Show>
+                        <Show when={!state.is_spectator}>
+                            <NavbarMenuLink
+                                href="#settings"
+                                icon={GearIcon}
+                                label={$t({defaultMessage: "Settings"})}
                             />
-                        )}
-                    </Show>
-                    <Show when={props.user_list}>
-                        {(user_list) => (
-                            <NavbarMenuButton
-                                icon={UsersIcon}
-                                label={$t({defaultMessage: "Users"})}
-                                on_click={() => {
-                                    user_list().on_toggle();
-                                }}
-                            />
-                        )}
-                    </Show>
-                    <NavbarMenuLink
-                        href="#settings"
-                        icon={GearIcon}
-                        label={$t({defaultMessage: "Settings"})}
-                    />
-                </NavbarMenu>
+                        </Show>
+                    </NavbarMenu>
+                </Show>
             </Show>
         </header>
     );
