@@ -218,7 +218,9 @@ describe("create_saved_snippets_tool", () => {
         expect(dialog()?.open).toBe(true);
         expect(dialog()?.textContent).toContain("Create a new saved snippet");
         const title = document.querySelector<HTMLInputElement>(".saved-snippet-title")!;
-        const content = document.querySelector<HTMLTextAreaElement>(".saved-snippet-content")!;
+        const content = document.querySelector<HTMLTextAreaElement>(
+            ".saved-snippet-content textarea",
+        )!;
         expect(content.value).toBe("Draft message");
         expect(submit_button().disabled).toBe(true);
         type_into(title, "  Draft  ");

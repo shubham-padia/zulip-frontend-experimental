@@ -131,9 +131,10 @@ describe("OrganizationProfile", () => {
         const app = render(IAGO, {realm_description: ""});
         const description =
             app.container.querySelector<HTMLTextAreaElement>("#id_realm_description")!;
-        expect(description.classList.contains("realm-description-missing")).toBe(true);
+        const is_marked = (): boolean => description.closest(".realm-description-missing") !== null;
+        expect(is_marked()).toBe(true);
         type_into(description, "New description");
-        expect(description.classList.contains("realm-description-missing")).toBe(false);
+        expect(is_marked()).toBe(false);
         app.dispose();
         const {container} = render(HAMLET, {realm_description: ""});
         expect(container.querySelector(".realm-description-missing")).toBeNull();

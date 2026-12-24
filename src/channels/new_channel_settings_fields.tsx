@@ -4,7 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createUniqueId} from "solid-js";
 
-import {TextArea} from "../controls/text_area.tsx";
+import {TextArea, one_line_formats} from "../controls/text_area.tsx";
 import {$t} from "../i18n.ts";
 import {channel_folders_feature_level} from "../settings/api/channel_folders.ts";
 import {SettingsCheckbox, SettingsField, SettingsSelect} from "../settings/settings_controls.tsx";
@@ -88,7 +88,7 @@ export function NewChannelDescriptionField(props: {
                     props.ref(element);
                 }}
                 id={id}
-                class="create-channel-description"
+                formats={one_line_formats}
                 rows={2}
                 maxlength={state.realm.max_stream_description_length}
                 value={props.settings.description()}
