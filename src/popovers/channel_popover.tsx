@@ -100,7 +100,7 @@ export function ChannelPopover(
                         </Match>
                         <Match when={view() === "color"}>
                             <ChannelColorChoices
-                                channel_id={props.channel_id}
+                                channel={shown_channel()}
                                 color={subscription()?.color}
                             />
                         </Match>
