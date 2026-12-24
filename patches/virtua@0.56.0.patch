@@ -1,8 +1,35 @@
 diff --git a/lib/solid/index.jsx b/lib/solid/index.jsx
-index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..0eeb1a80c57a45a3baeb05dab7f9f9798f1ea240 100644
+index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..1446dc45def7722cb43ab95c4a6883f0c87925de 100644
 --- a/lib/solid/index.jsx
 +++ b/lib/solid/index.jsx
-@@ -1108,11 +1108,14 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
+@@ -63,7 +63,7 @@ var relayout = (store, layout, a, b) => {
+ 		store.$update(6, layout.$getItemOffset(anchorIndex) - anchorOffset);
+ 	}
+ };
+-var createVirtualStore = ({ $getRange: getRange, $findIndex: findIndex, $getItemOffset: getItemOffset, $getItemSize: getItemSize, $setItemSizes: setItemSizes, $getTotalSize: getTotalSize, $getLength: getLength, $setLength: setLength, $isEstimating: isEstimating }, ssrCount = 0) => {
++var createVirtualStore = ({ $getRange: getRange, $findIndex: findIndex, $isSizeEqual: isSizeEqual, $getItemOffset: getItemOffset, $getItemSize: getItemSize, $setItemSizes: setItemSizes, $getTotalSize: getTotalSize, $getLength: getLength, $setLength: setLength, $isEstimating: isEstimating }, ssrCount = 0) => {
+ 	let isSSR = !!ssrCount;
+ 	let stateVersion = 1;
+ 	let viewportSize = 0;
+@@ -113,6 +113,17 @@ var createVirtualStore = ({ $getRange: getRange, $findIndex: findIndex, $getItem
+ 		while (anchorIndex < length && shouldKeep(anchorIndex, start)) {
+ 			anchorIndex++;
+ 		}
++		if (_scrollDirection !== SCROLL_DOWN) {
++			// What is measured for the first time came in above what
++			// the user sees, which stays where it is.
++			let seenIndex = findIndex(start);
++			while (seenIndex < length && getItemOffset(seenIndex) < start + viewportSize) {
++				if (!isSizeEqual(seenIndex)) {
++					return max(anchorIndex, seenIndex);
++				}
++				seenIndex++;
++			}
++		}
+ 		return anchorIndex;
+ 	};
+ 	return {
+@@ -1108,11 +1119,14 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
  		scheduleScrollEnd();
  	};
  	const onWheel = ((e) => {
@@ -17,7 +44,7 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..0eeb1a80c57a45a3baeb05dab7f9f979
  		touching = true;
  		justTouchEnded = stillMomentumScrolling = false;
  	};
-@@ -1171,7 +1174,7 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
+@@ -1171,7 +1185,7 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
  			}
  			return shift;
  		},
@@ -26,7 +53,7 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..0eeb1a80c57a45a3baeb05dab7f9f979
  			if (cancelScroll) {
  				cancelScroll();
  			}
-@@ -1202,6 +1205,13 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
+@@ -1202,6 +1216,13 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
  				store.$update(8);
  				write(normalizeScrollOffset(getTargetOffset()), smooth);
  			};
@@ -40,7 +67,7 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..0eeb1a80c57a45a3baeb05dab7f9f979
  			if (smooth) {
  				store.$update(9, getTargetOffset());
  			}
-@@ -1279,7 +1289,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
+@@ -1279,7 +1300,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
  				resizeObserver._unobserve(el);
  			};
  		},
@@ -49,7 +76,7 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..0eeb1a80c57a45a3baeb05dab7f9f979
  			if (index != null) {
  				index = clamp(index, 0, layout.$getLength() - 1);
  				if (align === "nearest") {
-@@ -1295,7 +1305,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
+@@ -1295,7 +1316,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
  				}
  			}
  			if (await initialized[0]) {
@@ -58,7 +85,7 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..0eeb1a80c57a45a3baeb05dab7f9f979
  			}
  		},
  		$effect() {
-@@ -1606,7 +1616,7 @@ var Virtualizer = (props) => {
+@@ -1606,7 +1627,7 @@ var Virtualizer = (props) => {
  			getItemSize: layout.$getItemSize,
  			scrollToIndex: driver.$scroll,
  			scrollTo: (offset) => driver.$scroll(undefined, { offset }),

@@ -1,5 +1,6 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
+    get_channel_id,
     get_message_flags,
     mark_all_as_read,
     send_channel_message,
@@ -159,6 +160,75 @@ test("the selected message keeps its place when going to its channel, back, and 
     await page.reload();
     await expect(selected).toHaveAttribute("data-message-id", message_id);
     await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
+});
+
+test("going up to tall messages keeps the selected one on screen", async ({page, me}) => {
+    test.setTimeout(90_000);
+    const topic = unique_topic("tall above");
+    const lines = Array.from({length: 9}, (_, index) => `Line ${index + 1}`).join("\n\n");
+    // The list guesses the height of the tall ones until they are drawn.
+    const ids = await Array.fromAsync(
+        Array.from({length: 28}, (_, index) =>
+            index < 16 ? `Message ${index + 1}.\n\n${lines}` : `Message ${index + 1}.`,
+        ),
+        async (content) => send_channel_message(me, {channel: CHANNEL, topic}, content),
+    );
+    await mark_all_as_read(me);
+    await open_topic(page, me, topic);
+    const selected = page.locator(".message-feed .message-row-selected");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids.at(-1)));
+    const earlier_ids = ids.slice(4, -1).toReversed();
+    for (const id of earlier_ids) {
+        await page.keyboard.press("k");
+        await expect(selected).toHaveAttribute("data-message-id", String(id));
+        await expect(selected).toBeInViewport({ratio: 0.9});
+    }
+});
+
+test("messages drawn while scrolling up leave what is on screen in place", async ({page, me}) => {
+    test.setTimeout(90_000);
+    const topics = [unique_topic("tall one"), unique_topic("tall two")];
+    const lines = Array.from({length: 9}, (_, index) => `Line ${index + 1}`).join("\n\n");
+    // The list guesses the height of each until it is drawn.
+    const ids = await Array.fromAsync(Array.from({length: 24}).keys(), async (index) =>
+        send_channel_message(
+            me,
+            {channel: CHANNEL, topic: topics[index % 2]!},
+            index % 3 === 0 ? "Short." : lines,
+        ),
+    );
+    await mark_all_as_read(me);
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/near/${ids.at(-1)}`);
+    const list = page.locator(".message-feed-list");
+    await expect(list.locator(`[data-message-id="${ids.at(-1)}"]`)).toBeInViewport();
+    await list.hover();
+    const row_top = async (id: number): Promise<number> =>
+        list
+            .locator(`[data-message-id="${id}"]`)
+            .evaluate((element) => element.getBoundingClientRect().top);
+    // The first row that starts on screen.
+    const first_shown = async (): Promise<number> =>
+        list.evaluate((element) => {
+            const {top} = element.getBoundingClientRect();
+            const row = [...element.querySelectorAll<HTMLElement>(".message-row")].find(
+                (candidate) => candidate.getBoundingClientRect().top >= top,
+            );
+            return Number(row?.dataset["messageId"]);
+        });
+    for (let turn = 0; turn < 9; turn += 1) {
+        const id = await first_shown();
+        const before = await row_top(id);
+        await page.mouse.wheel(0, -450);
+        await expect.poll(async () => row_top(id)).not.toBe(before);
+        // The list draws and measures in the next frames.
+        await page.evaluate(async () => {
+            for (let frame = 0; frame < 5; frame += 1) {
+                await new Promise((resolve) => requestAnimationFrame(resolve));
+            }
+        });
+        expect(Math.round((await row_top(id)) - before)).toBe(450);
+    }
 });
 
 test("hiding a sidebar keeps the message being read in its place", async ({page, me, othello}) => {
