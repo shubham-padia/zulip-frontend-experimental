@@ -4,11 +4,14 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal, onSettled} from "solid-js";
 
-import {format_shortcut} from "../compose/compose_format.ts";
+import {format_shortcut, format_text} from "../compose/compose_format.ts";
 import type {FormatType} from "../compose/compose_format.ts";
-import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {
+    apply_selection,
+    has_mac_keyboard,
+    textarea_selection,
+} from "../compose/compose_textarea.ts";
 import {FormattingButton} from "../compose/formatting_button.tsx";
-import {create_textarea_tools} from "../compose/textarea_tools.ts";
 import {$t} from "../i18n.ts";
 
 import "./field.css";
@@ -57,10 +60,11 @@ export function TextArea(props: {
     // Some forms take the text only once it is done.
     const [length, set_length] = createSignal(() => props.value.length);
     const is_mac = has_mac_keyboard();
-    const tools = create_textarea_tools({
-        get_textarea: () => field,
-        offer_code_languages: () => undefined,
-    });
+    const format_selection = (type: FormatType): void => {
+        if (field !== undefined) {
+            apply_selection(field, format_text(textarea_selection(field), type));
+        }
+    };
     const formats = (): FormatType[] => (props.disabled === true ? [] : (props.formats ?? []));
     return (
         <div class={["text-area", props.class]}>
@@ -81,7 +85,7 @@ export function TextArea(props: {
                     const format = format_shortcut(event, is_mac);
                     if (format !== undefined && formats().includes(format)) {
                         event.preventDefault();
-                        tools.format(format);
+                        format_selection(format);
                         return;
                     }
                     props.on_keydown?.(event);
@@ -102,7 +106,7 @@ export function TextArea(props: {
                             <FormattingButton
                                 type={format}
                                 is_mac={is_mac}
-                                on_format={tools.format}
+                                on_format={format_selection}
                             />
                         )}
                     </For>
