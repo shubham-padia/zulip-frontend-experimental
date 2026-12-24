@@ -1,5 +1,7 @@
 // The tabs and the sorting above the list of the Channels overlay.
 
+import "../controls/sign_choices.css";
+
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
@@ -24,26 +26,26 @@ export function SortToggle(props: {
         {
             sort: "name",
             label: $t({defaultMessage: "Sort by name"}),
-            icon: <SortByNameIcon class="channels-overlay-sort-icon" />,
+            icon: <SortByNameIcon class="sign-choice-icon" />,
         },
         {
             sort: "subscribers",
             label: $t({defaultMessage: "Sort by number of subscribers"}),
-            icon: <UsersIcon class="channels-overlay-sort-icon" />,
+            icon: <UsersIcon class="sign-choice-icon" />,
         },
         {
             sort: "weekly_traffic",
             label: $t({defaultMessage: "Sort by estimated weekly traffic"}),
-            icon: <TrafficIcon class="channels-overlay-sort-icon" />,
+            icon: <TrafficIcon class="sign-choice-icon" />,
         },
     ];
     return (
-        <div class="channels-overlay-sort" role="group" aria-label={$t({defaultMessage: "Sort"})}>
+        <div class="sign-choices" role="group" aria-label={$t({defaultMessage: "Sort"})}>
             <For each={options()}>
                 {(option) => (
                     <button
                         type="button"
-                        class="channels-overlay-sort-button"
+                        class="sign-choice channels-overlay-sort-button"
                         aria-label={option.label}
                         data-tooltip={option.label}
                         aria-pressed={props.sort === option.sort ? "true" : "false"}

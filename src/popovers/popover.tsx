@@ -39,7 +39,8 @@ export type PopoverAnchor = HTMLElement | {element: HTMLElement; x: number; y: n
 // press put it.
 export type PopoverCloseReason = "escape" | "outside" | "item";
 
-const ITEM_SELECTOR = ".popover-menu-item:not([aria-disabled='true']), .popover-confirm button";
+const ITEM_SELECTOR =
+    ".popover-menu-item:not([aria-disabled='true']), .popover-menu-choice, .popover-confirm button";
 
 function anchor_rect(anchor: PopoverAnchor): Rect {
     if (anchor instanceof HTMLElement) {
@@ -329,7 +330,7 @@ export function Popover(
                 const item =
                     event.target instanceof Element
                         ? event.target.closest<HTMLElement>(
-                              ".popover-menu-item, .popover-confirm-accept",
+                              ".popover-menu-item, .popover-menu-choice, .popover-confirm-accept",
                           )
                         : null;
                 if (item !== null && item.dataset["keepOpen"] === undefined) {

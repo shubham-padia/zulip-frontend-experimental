@@ -59,7 +59,7 @@ function labels(element: HTMLElement): string[] {
 function item(element: HTMLElement, label: string): HTMLElement {
     const found = [
         ...element.querySelectorAll<HTMLElement>(
-            ":scope .popover-menu-item, :scope .popover-confirm button",
+            ":scope .popover-menu-item, :scope .popover-menu-choice, :scope .popover-confirm button",
         ),
     ].find(
         (candidate) =>

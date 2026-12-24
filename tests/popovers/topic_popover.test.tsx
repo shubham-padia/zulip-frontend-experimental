@@ -414,8 +414,8 @@ describe("TopicPopover actions", () => {
             "There are no messages in this topic.",
         );
         expect(popover()?.querySelectorAll(".topic-visibility-option")).toHaveLength(3);
-        // The current choice has its name beside its icon.
-        expect(popover()?.querySelector(".topic-visibility-state")?.textContent).toBe("Default");
+        const current = popover()?.querySelector(".topic-visibility-option[aria-checked=true]");
+        expect(current?.textContent).toBe("Default");
     });
 
     it("closes once the topic's messages are moved away", () => {
