@@ -609,7 +609,6 @@ describe("ChannelSettingsPane", () => {
     });
 
     it("changes personal settings and resets notifications", async () => {
-        const fetch_mock = stub_fetch_sequence([success()]);
         const state = admin_state();
         state.user_settings.enable_stream_desktop_notifications = true;
         state.user_settings.wildcard_mentions_notify = false;
@@ -633,15 +632,17 @@ describe("ChannelSettingsPane", () => {
 
         button_with_text(pane(container), "Reset to default notifications").click();
         await settle();
-        const [request] = requests_of(fetch_mock);
-        expect(request?.path).toBe("/users/me/subscriptions/properties");
-        expect(JSON.parse(request?.params["subscription_data"] ?? "")).toEqual([
-            {stream_id: 9, property: "is_muted", value: false},
-            {stream_id: 9, property: "desktop_notifications", value: true},
-            {stream_id: 9, property: "audible_notifications", value: false},
-            {stream_id: 9, property: "push_notifications", value: false},
-            {stream_id: 9, property: "email_notifications", value: false},
-            {stream_id: 9, property: "wildcard_mentions_notify", value: false},
+        expect(actions.calls.at(-1)).toEqual([
+            "set_subscription_properties",
+            9,
+            [
+                {property: "is_muted", value: false},
+                {property: "desktop_notifications", value: true},
+                {property: "audible_notifications", value: false},
+                {property: "push_notifications", value: false},
+                {property: "email_notifications", value: false},
+                {property: "wildcard_mentions_notify", value: false},
+            ],
         ]);
     });
 

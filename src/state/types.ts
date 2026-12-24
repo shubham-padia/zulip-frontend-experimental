@@ -801,6 +801,10 @@ export type AppActions = {
     // Change the current user's personal settings for a channel, and
     // mute or unmute a user, at once and on the server.
     set_subscription_property: (channel_id: number, change: SubscriptionProperty) => Promise<void>;
+    set_subscription_properties: (
+        channel_id: number,
+        changes: readonly SubscriptionProperty[],
+    ) => Promise<void>;
     set_user_muted: (user_id: number, muted: boolean) => Promise<void>;
     // Creates, edits or deletes one of the current user's saved
     // snippets. The store changes when the server's saved_snippets

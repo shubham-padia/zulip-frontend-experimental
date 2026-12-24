@@ -41,24 +41,6 @@ export type SubscriptionProperty =
           value: boolean;
       };
 
-export async function update_subscription_property(
-    account: Account,
-    channel_id: number,
-    change: SubscriptionProperty,
-    signal?: AbortSignal,
-): Promise<void> {
-    await api_request({
-        account,
-        method: "POST",
-        path: "/users/me/subscriptions/properties",
-        params: {
-            subscription_data: [{stream_id: channel_id, ...change}],
-        },
-        schema: z.object({}),
-        ...(signal !== undefined && {signal}),
-    });
-}
-
 // Subscribes the current user to a channel, by its name, as the API
 // takes it, or with principals, those users. See
 // https://zulip.com/api/subscribe.
@@ -200,6 +182,7 @@ export type SubscriptionPropertyChange = {stream_id: number} & SubscriptionPrope
 export async function update_subscription_properties(
     account: Account,
     changes: readonly SubscriptionPropertyChange[],
+    signal?: AbortSignal,
 ): Promise<void> {
     await api_request({
         account,
@@ -207,6 +190,7 @@ export async function update_subscription_properties(
         path: "/users/me/subscriptions/properties",
         params: {subscription_data: changes},
         schema: z.object({}),
+        ...(signal !== undefined && {signal}),
     });
 }
 

@@ -5,12 +5,13 @@
 
 import {untrack} from "solid-js";
 
+import type {SubscriptionProperty} from "../api/channels.ts";
 import {
     create_channel,
     get_channel_subscribers,
     subscribe_to_channel,
     unsubscribe_from_channel,
-    update_subscription_property,
+    update_subscription_properties,
 } from "../api/channels.ts";
 import type {ServerEvent} from "../api/server_events.ts";
 import {update_user_topic} from "../api/user_topics.ts";
@@ -39,6 +40,7 @@ export function create_channel_actions(
     | "unsubscribe_from_channel"
     | "create_channel"
     | "set_subscription_property"
+    | "set_subscription_properties"
     | "set_topic_visibility_policy"
 > {
     const {account, state, update, signal} = context;
@@ -117,6 +119,34 @@ export function create_channel_actions(
         subscriber_retries.delete(channel_id);
     }
 
+    async function set_subscription_properties(
+        channel_id: number,
+        changes: readonly SubscriptionProperty[],
+    ): Promise<void> {
+        const event_for = (
+            property: SubscriptionProperty["property"],
+            value: unknown,
+        ): ServerEvent => ({
+            id: -1,
+            type: "subscription",
+            op: "update",
+            stream_id: channel_id,
+            property,
+            value,
+        });
+        const channel = state.channels[channel_id];
+        await echo_events(
+            changes.map(({property, value}) => event_for(property, value)),
+            changes.map(({property}) => event_for(property, channel?.[property])),
+            async () =>
+                update_subscription_properties(
+                    account,
+                    changes.map((change) => ({stream_id: channel_id, ...change})),
+                    signal,
+                ),
+        );
+    }
+
     return {
         async set_topic_visibility_policy(channel_id, topic, policy) {
             const event_for = (visibility_policy: number): ServerEvent => ({
@@ -143,19 +173,10 @@ export function create_channel_actions(
         },
 
         async set_subscription_property(channel_id, change) {
-            const event_for = (value: unknown): ServerEvent => ({
-                id: -1,
-                type: "subscription",
-                op: "update",
-                stream_id: channel_id,
-                property: change.property,
-                value,
-            });
-            const previous = state.channels[channel_id]?.[change.property];
-            await echo_events([event_for(change.value)], [event_for(previous)], async () =>
-                update_subscription_property(account, channel_id, change, signal),
-            );
+            await set_subscription_properties(channel_id, [change]);
         },
+
+        set_subscription_properties,
 
         async load_channel_subscribers(channel_id) {
             try {
