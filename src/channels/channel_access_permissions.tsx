@@ -25,6 +25,7 @@ import {
     can_change_permissions_requiring_content_access,
     can_change_permissions_requiring_metadata_access,
 } from "./channel_permissions.ts";
+import {privacy_description, privacy_label} from "./channel_privacy_names.ts";
 import {history_needs_topics_reason} from "./channel_setting_fields.tsx";
 import {
     channel_privacy,
@@ -173,24 +174,4 @@ export function ChannelAccessPermissions(props: {
             />
         </SettingsSubsection>
     );
-}
-
-function privacy_label(privacy: ChannelPrivacy): string {
-    switch (privacy) {
-        case "web_public":
-            return $t({defaultMessage: "Web-public"});
-        case "public":
-            return $t({defaultMessage: "Public"});
-    }
-    return $t({defaultMessage: "Private"});
-}
-
-function privacy_description(privacy: ChannelPrivacy): string {
-    switch (privacy) {
-        case "web_public":
-            return $t({defaultMessage: "Anyone on the internet can view"});
-        case "public":
-            return $t({defaultMessage: "Everyone except guests can view and join"});
-    }
-    return $t({defaultMessage: "Requires permission to view and join"});
 }

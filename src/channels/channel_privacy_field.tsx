@@ -6,26 +6,7 @@ import {For} from "solid-js";
 import {$t} from "../i18n.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
-
-// The web app's names and descriptions for each kind of channel.
-function privacy_text(privacy: ChannelPrivacy): {label: string; description: string} {
-    if (privacy === "web_public") {
-        return {
-            label: $t({defaultMessage: "Web-public"}),
-            description: $t({defaultMessage: "Anyone on the internet can view"}),
-        };
-    }
-    if (privacy === "private") {
-        return {
-            label: $t({defaultMessage: "Private"}),
-            description: $t({defaultMessage: "Requires permission to view and join"}),
-        };
-    }
-    return {
-        label: $t({defaultMessage: "Public"}),
-        description: $t({defaultMessage: "Everyone except guests can view and join"}),
-    };
-}
+import {privacy_description, privacy_label} from "./channel_privacy_names.ts";
 
 export function ChannelPrivacyField(props: {
     // Those that the user may create.
@@ -52,11 +33,9 @@ export function ChannelPrivacyField(props: {
                             }}
                         />
                         <span class="create-channel-privacy-text">
-                            <span class="create-channel-privacy-name">
-                                {privacy_text(option).label}
-                            </span>
+                            <span class="create-channel-privacy-name">{privacy_label(option)}</span>
                             <span class="create-channel-privacy-description">
-                                {privacy_text(option).description}
+                                {privacy_description(option)}
                             </span>
                         </span>
                     </label>
