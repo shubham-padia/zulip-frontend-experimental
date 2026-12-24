@@ -30,7 +30,7 @@ import {GroupMemberInput} from "../groups/group_member_input.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
-import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
+import {Tabs} from "../layout/tabs.tsx";
 import {on_leave_view} from "../routing/on_leave_view.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {email_not_configured} from "../settings/sections/account_data.ts";
@@ -212,7 +212,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
             </Show>
             <div class="invite-fields">
                 <fieldset class="invite-fieldset" disabled={needs_email()}>
-                    <SegmentedTabs
+                    <Tabs
                         label={$t({defaultMessage: "How to invite"})}
                         value={tab()}
                         tabs={[

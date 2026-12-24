@@ -17,7 +17,7 @@ import {Button, ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CheckIcon, PlusIcon, UserGroupIcon} from "../icons.tsx";
 import {overlay_shows_both_panes} from "../layout/media_query.ts";
-import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
+import {TabLinks} from "../layout/tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {UpgradeBanner} from "../settings/upgrade_banner.tsx";
@@ -198,7 +198,7 @@ function GroupsTabs(props: {tab: GroupsTab}): JSX.Element {
         {tab: "roles", label: $t({defaultMessage: "Roles"})},
     ];
     return (
-        <SegmentedLinks
+        <TabLinks
             class="channels-overlay-tabs"
             label={$t({defaultMessage: "Group lists"})}
             value={props.tab}

@@ -15,7 +15,7 @@ import {Show, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {DownloadIcon} from "../../icons.tsx";
-import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
+import {Tabs} from "../../layout/tabs.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
@@ -172,7 +172,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                 </SettingsBanner>
             </Show>
             <div class="settings-bots-top-row">
-                <SegmentedTabs
+                <Tabs
                     class="settings-section-tabs"
                     label={$t({defaultMessage: "Bots"})}
                     value={tab()}

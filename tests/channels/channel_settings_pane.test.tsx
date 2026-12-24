@@ -110,7 +110,7 @@ function pane(container: HTMLElement): HTMLElement {
 }
 
 function tab_labels(container: HTMLElement): {label: string; enabled: boolean}[] {
-    return [...pane(container).querySelectorAll(".segmented-tab")].map((tab) => ({
+    return [...pane(container).querySelectorAll(".line-tab")].map((tab) => ({
         label: tab.textContent,
         enabled: tab instanceof HTMLAnchorElement,
     }));
@@ -213,9 +213,7 @@ describe("ChannelSettingsPane", () => {
             {label: "Permissions", enabled: true},
         ]);
         expect(
-            pane(container)
-                .querySelector(".segmented-tab[aria-current='page']")
-                ?.getAttribute("href"),
+            pane(container).querySelector(".line-tab[aria-current='page']")?.getAttribute("href"),
         ).toBe("#channels/9/Denmark/general");
         // The row is highlighted.
         expect(
@@ -229,9 +227,9 @@ describe("ChannelSettingsPane", () => {
         const {container, actions} = await render_pane("#channels/11/Scotland/personal");
         expect(tab_labels(container)[1]).toEqual({label: "Personal", enabled: false});
         // An unavailable tab shows General.
-        expect(
-            pane(container).querySelector(".segmented-tab[aria-current='page']")?.textContent,
-        ).toBe("General");
+        expect(pane(container).querySelector(".line-tab[aria-current='page']")?.textContent).toBe(
+            "General",
+        );
         button_with_text(pane(container), "Subscribe").click();
         await settle();
         expect(actions.calls).toContainEqual(["subscribe_to_channel", 11]);

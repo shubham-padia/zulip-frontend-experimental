@@ -22,7 +22,7 @@ import {min_width_query, user_font_size_px} from "../layout/information_density.
 import {create_media_query} from "../layout/media_query.ts";
 import {use_overlay_escape} from "../layout/overlay_escape.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
-import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
+import {TabLinks} from "../layout/tabs.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 
@@ -315,7 +315,7 @@ export function SettingsOverlay(props: {
                     <Show when={!is_narrow()}>
                         <p class="settings-nav-title">{$t({defaultMessage: "Settings"})}</p>
                     </Show>
-                    <SegmentedLinks<SettingsTab>
+                    <TabLinks<SettingsTab>
                         class="settings-tabs"
                         label={$t({defaultMessage: "Settings categories"})}
                         value={props.route.tab}

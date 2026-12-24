@@ -26,7 +26,7 @@ import {$t} from "../../i18n.ts";
 import {CheckIcon, PlusIcon, SendIcon, TrashIcon} from "../../icons.tsx";
 import {can_invite_users, can_invite_users_by_email} from "../../invite/invite_form.ts";
 import {open_invite_dialog} from "../../invite/invite_state.ts";
-import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
+import {Tabs} from "../../layout/tabs.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import {
@@ -673,7 +673,7 @@ export function UsersSection(): JSX.Element {
 
     return (
         <div class="users-section">
-            <SegmentedTabs
+            <Tabs
                 class="settings-section-tabs"
                 label={$t({defaultMessage: "Users"})}
                 value={tab()}

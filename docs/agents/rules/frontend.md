@@ -97,7 +97,7 @@ a shared place once a second part of the app needs it.
 | A menu or card beside a button                           | `Popover` in `src/popovers/popover.tsx`                                          |
 | A question that a menu asks                              | `PopoverConfirm` in `src/popovers/popover_confirm.tsx`                           |
 | A menu's choices, one of them checked                    | `PopoverChoices` in `src/popovers/popover_choices.tsx`                           |
-| Tabs, with or without URLs                               | `SegmentedTabs`, `SegmentedLinks` in `src/layout/`                               |
+| Tabs, with or without URLs                               | `Tabs`, `TabLinks` in `src/layout/`                                              |
 | A tooltip                                                | the `data-tooltip` attributes of `src/tooltips/tooltip_layer.tsx`, never `title` |
 | A tooltip with more than text and keys                   | `create_tooltip` in `src/tooltips/tooltip.tsx`                                   |
 | The keys of a menu that can't be a `Popover`             | `move_menu_focus` in `src/popovers/menu_keys.ts`                                 |

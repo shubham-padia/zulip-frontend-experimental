@@ -124,7 +124,7 @@ async function submit(container: HTMLElement): Promise<void> {
 }
 
 function tab(container: HTMLElement, label: string): HTMLButtonElement {
-    return [...container.querySelectorAll<HTMLButtonElement>(".segmented-tab")].find(
+    return [...container.querySelectorAll<HTMLButtonElement>(".line-tab")].find(
         (button) => button.textContent === label,
     )!;
 }

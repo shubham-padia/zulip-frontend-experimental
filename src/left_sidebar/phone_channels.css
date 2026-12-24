@@ -10,7 +10,7 @@
         margin: 8px 16px 10px;
     }
 
-    .phone-channels-tabs > .segmented-tab {
+    .phone-channels-tabs > .line-tab {
         flex: 1;
         min-height: max(36px, var(--scaled-px) * 36);
     }

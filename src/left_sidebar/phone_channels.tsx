@@ -9,7 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
+import {Tabs} from "../layout/tabs.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {shared_unread_counts} from "../state/unread_counts.ts";
@@ -31,7 +31,7 @@ export function PhoneChannels(props: {
     return (
         <div class="phone-channels">
             <Show when={!state.is_spectator}>
-                <SegmentedTabs
+                <Tabs
                     class="phone-channels-tabs"
                     label={$t({defaultMessage: "Channels and topics"})}
                     value={props.list}

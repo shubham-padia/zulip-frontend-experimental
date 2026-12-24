@@ -80,11 +80,11 @@
         padding-block: 8px;
         padding-inline: 12px 6px;
 
-        .segmented-tabs {
+        .line-tabs {
             flex: 1;
         }
 
-        .segmented-tab {
+        .line-tab {
             flex: 1 1 auto;
         }
     }

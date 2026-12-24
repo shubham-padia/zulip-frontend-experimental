@@ -291,7 +291,7 @@ describe("PersonalBotsSection", () => {
         expect(profile().querySelector(".user-profile-name")?.textContent ?? "").toContain(
             "Alpha hook",
         );
-        expect(profile().querySelector(".segmented-tab[aria-selected='true']")!.textContent).toBe(
+        expect(profile().querySelector(".line-tab[aria-selected='true']")!.textContent).toBe(
             "Manage bot",
         );
     });
