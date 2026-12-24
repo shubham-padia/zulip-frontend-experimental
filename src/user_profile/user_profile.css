@@ -571,7 +571,7 @@
 }
 
 .user-profile-main[data-tab="manage"] {
-    padding-bottom: 0;
+    padding-block-end: 0;
 }
 
 .user-profile-manage {
@@ -785,10 +785,23 @@
         overflow: visible;
     }
 
+    .user-profile-main[data-tab="manage"] {
+        padding-block-end: 0;
+    }
+
     /* The form comes right after the buttons. */
     .user-profile-columns:has(.user-profile-main[data-tab="manage"])
         :is(.user-profile-buttons, .user-profile-key-facts) {
         display: none;
+    }
+
+    /* The button to save stays in view while the page scrolls. */
+    .user-profile-manage-footer {
+        position: sticky;
+        bottom: 0;
+        margin-inline: -16px;
+        padding: 12px 16px;
+        background: var(--color-background-behind-cards);
     }
 
     .user-profile-buttons {
