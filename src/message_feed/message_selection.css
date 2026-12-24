@@ -1,22 +1,13 @@
 /* The selected message looks as if pointed at, and stands out more
-   while keys move the selection. A message that mentions the user keeps
-   its own tint, so a ring marks it. */
+   while keys move the selection. */
 .message-row.message-row-selected {
-    &:not(.message-row-direct-mention, .message-row-group-mention) {
-        background-color: var(--color-background-message-hover);
+    background-color: var(--color-background-message-hover);
 
-        .message-feed-selects-with-keys & {
-            background-color: color-mix(
-                in oklch,
-                var(--color-accent) 9%,
-                transparent
-            );
-        }
-    }
-
-    .message-feed-selects-with-keys
-        &:is(.message-row-direct-mention, .message-row-group-mention) {
-        box-shadow: inset 0 0 0 1px
-            color-mix(in oklch, var(--color-accent) 30%, transparent);
+    .message-feed-selects-with-keys & {
+        background-color: color-mix(
+            in oklch,
+            var(--color-accent) 9%,
+            transparent
+        );
     }
 }

@@ -117,11 +117,7 @@
 
     /* Don't highlight the selected message. */
     .message-row.message-row-selected {
-        box-shadow: none;
-
-        &:not(.message-row-direct-mention, .message-row-group-mention) {
-            background: none;
-        }
+        background: none;
     }
 
     /* Show condensed messages whole. */

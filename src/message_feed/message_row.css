@@ -43,30 +43,6 @@
         }
     }
 
-    /* Messages that mention the current user, as Zulip's
-       .direct_mention and .group_mention. */
-    &.message-row-direct-mention {
-        background-color: var(--color-background-direct-mention);
-    }
-
-    &.message-row-group-mention {
-        background-color: var(--color-background-group-mention);
-    }
-
-    /* Room for the color around the text: as much above the picture as
-       below the last line, whose letters end above its lower edge. */
-    &:is(
-            .message-row-direct-mention,
-            .message-row-group-mention
-        ).message-row-includes-sender.message-row-includes-sender {
-        --message-row-padding-top: 9px;
-        --message-row-padding-bottom: 7px;
-
-        &:not(:first-child) {
-            margin-block-start: 4px;
-        }
-    }
-
     /* The conversation's header would cover the controls any higher,
        and they would cover the word on a line for new messages. */
     &:is(
@@ -77,12 +53,6 @@
         .new-messages-line + *
     ) {
         --message-controls-raised-top: -2px;
-    }
-
-    @media (hover: hover) {
-        &:is(.message-row-direct-mention, .message-row-group-mention):hover {
-            background-color: var(--color-background-mention-hover);
-        }
     }
 
     /* Zulip's unread marker: an accent bar on the left edge, as
