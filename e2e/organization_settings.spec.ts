@@ -134,6 +134,17 @@ test("keeps a profile field named with one long word in its card", async ({page}
     await expect(row).toHaveCount(0);
 });
 
+test("shows the open page in the menu of a low window", async ({page}) => {
+    await page.setViewportSize({width: 1300, height: 420});
+    const settings = await open_section(page, "data-exports-admin");
+    const current = settings.locator(".settings-nav [aria-current='page']");
+    await expect(current).toHaveText("Data exports");
+    await expect(current).toBeInViewport({ratio: 1});
+    await page.goto("/#organization/organization-profile");
+    await expect(current).toHaveText("Organization profile");
+    await expect(current).toBeInViewport({ratio: 1});
+});
+
 test("adds a custom emoji and deactivates it", async ({page}) => {
     const settings = await open_section(page, "emoji-settings");
     const name = unique_name("e2e logo ");
