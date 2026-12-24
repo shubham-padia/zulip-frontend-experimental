@@ -330,6 +330,18 @@ describe("GroupsOverlay", () => {
         ]);
     });
 
+    it("suggests the group's members first for its permissions", async () => {
+        const state = admin_state();
+        // Of these two, only Imogen is a member.
+        state.users[11]!.full_name = "Iago";
+        state.users[12]!.full_name = "Imogen";
+        const {container} = await render_overlay("#groups/24/hamletcharacters/general", {state});
+        const field = container.querySelectorAll(".group-permission-field")[1]!;
+        type(field.querySelector<HTMLInputElement>(".member-pill-input")!, "i");
+        const options = [...field.querySelectorAll('[role="option"]')];
+        expect(options.slice(0, 2).map((option) => option.textContent)).toEqual(["Imogen", "Iago"]);
+    });
+
     it("drops unsaved permissions once someone else changes them", async () => {
         const {container, update} = await render_overlay("#groups/24/hamletcharacters/general", {
             state: admin_state(),
