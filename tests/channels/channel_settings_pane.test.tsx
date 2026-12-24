@@ -663,7 +663,8 @@ describe("ChannelSettingsPane", () => {
         open_menu(container);
         expect(menu_items()).not.toContain("Archive channel");
         open_menu(container);
-        choose_in_menu(container, ".channel-settings-unarchive-button");
+        // The menu's action is also at the end of the page.
+        button_with_text(pane(container), "Unarchive").click();
         flush();
         submit_dialog();
         await settle();

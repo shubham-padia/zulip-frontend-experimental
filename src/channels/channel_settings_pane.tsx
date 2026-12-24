@@ -309,6 +309,20 @@ export function ChannelSettingsPane(props: {
                                 on_edit={() => {
                                     set_dialog("edit_description");
                                 }}
+                                on_archive={
+                                    can_archive_channel(state, props.channel)
+                                        ? () => {
+                                              set_dialog("archive");
+                                          }
+                                        : undefined
+                                }
+                                on_unarchive={
+                                    can_unarchive()
+                                        ? () => {
+                                              set_dialog("unarchive");
+                                          }
+                                        : undefined
+                                }
                             />
                         </Match>
                         <Match when={tab() === "personal"}>
