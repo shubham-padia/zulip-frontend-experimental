@@ -174,10 +174,15 @@ export function DateTimePicker(props: {
         const time = chosen();
         if (time !== undefined) {
             const steps = time.getMinutes() / STEP_MINUTES;
-            const next = new Date(time);
-            next.setMinutes(
-                (direction === 1 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1) * STEP_MINUTES,
-            );
+            const minutes =
+                (direction === 1 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1) * STEP_MINUTES;
+            let next = new Date(time);
+            next.setMinutes(minutes);
+            if (direction === -1 && next > time) {
+                // The clocks skip the time before this one, and setMinutes
+                // goes past the gap instead of in front of it.
+                next = new Date(time.getTime() + (minutes - time.getMinutes()) * 60_000);
+            }
             set_day(add_days(next, 0));
             set_time_text(time_text_of(next));
         }
