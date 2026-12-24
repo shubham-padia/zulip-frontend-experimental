@@ -230,6 +230,7 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/tooltips/tooltip_layer.tsx",
     "src/types/eslint-plugin-promise.d.ts",
     "src/user_profile/manage_bot_fields.tsx",
+    "src/user_profile/profile_buttons.tsx",
     "src/user_profile/profile_list_parts.tsx",
     "src/user_profile/user_channels_section.tsx",
     "src/user_profile/user_groups_section.tsx",

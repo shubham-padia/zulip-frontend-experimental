@@ -14,13 +14,13 @@
 
 .user-profile {
     box-sizing: border-box;
-    width: min(var(--scaled-px) * 640, calc(100vw - 32px));
+    width: min(var(--scaled-px) * 960, calc(100vw - 32px));
     max-width: none;
-    height: min(var(--scaled-px) * 640, calc(100vh - 80px));
+    height: min(var(--scaled-px) * 740, calc(100vh - 64px));
     max-height: none;
     padding: 0;
     border: 1px solid var(--color-border-popover-menu);
-    border-radius: 8px;
+    border-radius: 14px;
     background: var(--color-background-dialog);
     box-shadow: var(--box-shadow-popover-menu);
     color: var(--color-text-default);
@@ -32,6 +32,7 @@
 }
 
 .user-profile-not-found {
+    width: min(var(--scaled-px) * 480, calc(100vw - 32px));
     height: fit-content;
 }
 
@@ -59,24 +60,50 @@
 .user-profile-close {
     position: absolute;
     top: 12px;
+    z-index: 1;
     inset-inline-end: 12px;
 }
 
-/* Header: the user card's, a size up. */
-.user-profile-identity {
+/* The person at the left, which never scrolls: it holds at most the
+   buttons and four facts, and gets tighter in a low window. */
+.user-profile-columns {
     display: flex;
-    align-items: center;
-    gap: 14px;
-    padding-block: 20px 14px;
-    padding-inline: 20px calc(var(--scaled-px) * 56);
+    flex: 1;
+    min-height: 0;
+    container: user-profile / size;
+}
+
+.user-profile-person {
+    box-sizing: border-box;
+    flex: none;
+    width: calc(var(--scaled-px) * 264);
+    padding: 24px 20px 16px;
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--color-line);
+}
+
+.user-profile-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 22px;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 22px 24px 28px;
+    overflow-y: auto;
+    background: var(--color-background-behind-cards);
+}
+
+.user-profile-identity {
+    display: grid;
+    gap: 12px;
 }
 
 .user-profile-avatar {
-    flex: none;
-    width: calc(var(--scaled-px) * 64);
-    height: calc(var(--scaled-px) * 64);
+    width: calc(var(--scaled-px) * 72);
+    height: calc(var(--scaled-px) * 72);
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: 14px;
 }
 
 .user-profile-avatar-guest {
@@ -99,7 +126,7 @@
 
 .user-profile-name {
     min-width: 0;
-    font-size: calc(var(--scaled-px) * 18);
+    font-size: calc(var(--scaled-px) * 19);
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.01em;
@@ -114,10 +141,6 @@
     color: var(--color-text-muted);
 }
 
-.user-profile-header-actions {
-    flex: none;
-}
-
 .user-profile-role-line {
     display: flex;
     flex-wrap: wrap;
@@ -128,8 +151,8 @@
 }
 
 .user-profile-role-badge {
-    padding: 1px 8px;
-    border-radius: 999px;
+    padding: 1px 7px;
+    border-radius: 6px;
     background: var(--color-background-chip);
     color: var(--color-text-default);
     font-size: calc(var(--scaled-px) * 13);
@@ -149,42 +172,128 @@
     overflow-wrap: anywhere;
 }
 
-.user-profile .line-tabs {
-    margin: 0 20px;
-}
-
-.user-profile-panel {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-/* Profile tab */
-.user-profile-fields {
+.user-profile-buttons {
     display: grid;
-    grid-template-columns: minmax(7em, max-content) minmax(0, 1fr);
-    gap: 10px 20px;
-    margin: 0;
-    padding: 16px 20px 20px;
+    gap: 8px;
+    margin-top: 16px;
 }
 
-.user-profile-field {
-    display: contents;
+.user-profile-button-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+}
+
+/* Four smaller buttons, each an icon above one word. */
+.user-profile-actions {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.user-profile-action {
+    display: grid;
+    flex: 1 1 auto;
+    place-items: center;
+    align-content: center;
+    gap: 3px;
+    min-width: 0;
+    height: calc(var(--scaled-px) * 52);
+    padding: 0 2px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--color-background-chip);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 12);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+
+    &[aria-pressed="true"] {
+        background: var(--color-background-quiet-selected);
+        color: var(--color-text-default);
+    }
+}
+
+.user-profile-action-icon {
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    color: var(--color-text-default);
+}
+
+.user-profile-action-text {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-profile-person .popover-confirm {
+    margin-top: 12px;
+}
+
+/* The facts */
+.user-profile-key-facts,
+.user-profile-about,
+.user-profile-details {
+    display: grid;
+    margin: 0;
+}
+
+.user-profile-key-facts {
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.user-profile-about {
+    gap: 14px;
+    padding-inline-end: calc(var(--scaled-px) * 32);
+}
+
+.user-profile-details {
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(min(100%, var(--scaled-px) * 170), 1fr)
+    );
+    gap: 14px 20px;
+    padding: 14px 16px;
+}
+
+/* Several users take two places. */
+.user-profile-details .user-profile-field:has(.user-chip + .user-chip) {
+    grid-column: span 2;
 }
 
 .user-profile-field-name {
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 14);
-    font-weight: 500;
-    line-height: var(--line-height-px);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.4;
     overflow-wrap: anywhere;
 }
 
 .user-profile-field-dd {
     min-width: 0;
     margin: 0;
+}
+
+/* A channel's description in its row. */
+.user-profile-row-description {
+    /* The ellipsis of this line does not reach into the paragraphs of
+       a channel's description. */
+    p {
+        display: inline;
+    }
+
+    /* The whole row opens the channel's card. */
+    a {
+        color: inherit;
+        text-decoration: none;
+        pointer-events: none;
+    }
 }
 
 .user-profile-field-value {
@@ -214,22 +323,29 @@
     gap: 4px;
 }
 
-/* Channels and User groups tabs */
-.user-profile-list-tab {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 14px;
-    min-height: 0;
-    padding: 14px 20px 18px;
+/* The parts beside the person */
+.user-profile-section {
+    display: grid;
+    gap: 8px;
 }
 
-.user-profile-list-section {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 8px;
-    min-height: 0;
+.user-profile-section-heading {
+    margin: 0;
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 600;
+}
+
+.user-profile-count {
+    margin-inline-start: 6px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 400;
+}
+
+.user-profile-card {
+    border: 1px solid var(--color-border-message-feed-card);
+    border-radius: 10px;
+    background: var(--color-background-sheet);
 }
 
 .user-profile-list-header {
@@ -240,35 +356,32 @@
     gap: 8px 12px;
 }
 
-.user-profile-list-heading,
-.user-profile-add-heading {
-    margin: 0;
-    font-size: calc(var(--scaled-px) * 14);
-    font-weight: 600;
+/* The first one leaves room for the button to close. */
+.user-profile-section:first-child .user-profile-list-header {
+    padding-inline-end: calc(var(--scaled-px) * 32);
 }
 
 .user-profile-filter {
-    flex: 0 1 calc(var(--scaled-px) * 220);
+    flex: 0 1 calc(var(--scaled-px) * 230);
 }
 
 .user-profile-list {
-    /* The list scrolls, so that the filter above and the control to
-       add below stay in view. */
-    flex: 1;
-    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(min(100%, var(--scaled-px) * 260), 1fr)
+    );
+    gap: 0 8px;
     margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    border-top: 1px solid var(--color-line);
+    padding: 4px;
     list-style: none;
 }
 
 .user-profile-row {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding-inline-end: 6px;
-    border-bottom: 1px solid var(--color-line);
+    min-width: 0;
     border-radius: var(--border-radius-row);
 
     &:hover {
@@ -277,20 +390,35 @@
 }
 
 .user-profile-row-link {
+    line-height: 1.4;
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     min-width: 0;
-    padding-block: 9px;
-    padding-inline: 10px 6px;
+    min-height: calc(var(--scaled-px) * 48);
+    padding: 4px 8px;
     border-radius: var(--border-radius-row);
     color: inherit;
+    text-align: start;
     text-decoration: none;
 
     &:focus-visible {
         outline-offset: -2px;
     }
+}
+
+.user-profile-row-text {
+    display: grid;
+    min-width: 0;
+}
+
+.user-profile-row-description {
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .user-profile-row-icon {
@@ -362,25 +490,25 @@
 
 .user-profile-list-empty {
     margin: 0;
-    padding: 24px 0;
+    padding: 14px 16px;
     color: var(--color-text-empty-list-message);
-    text-align: center;
 }
 
 .user-profile-list-error {
     color: var(--color-danger);
 }
 
-.user-profile-add {
-    display: flex;
-    flex-shrink: 0;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 14px;
-    border-top: 1px solid var(--color-line);
+.user-profile-show-all {
+    margin: 0 8px 8px;
 }
 
-.user-profile-add-row {
+.user-profile-add {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+}
+
+.user-profile-add-row:not([hidden]) {
     display: flex;
     gap: 8px;
 }
@@ -434,7 +562,19 @@
     }
 }
 
-/* Manage tab */
+/* The form to manage the user */
+.user-profile-manage-section {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+}
+
+.user-profile-main[data-tab="manage"] {
+    padding-bottom: 0;
+}
+
 .user-profile-manage {
     display: flex;
     flex: 1;
@@ -449,7 +589,7 @@
     min-height: 0;
     overflow-y: auto;
     gap: 16px;
-    padding: 16px 20px;
+    padding: 8px 0 16px;
 }
 
 /* Below the control. */
@@ -508,7 +648,7 @@
     justify-content: flex-end;
     align-items: center;
     gap: 8px;
-    padding: 12px 20px 16px;
+    padding: 12px 0 16px;
     border-top: 1px solid var(--color-line);
 }
 
@@ -546,19 +686,81 @@
     padding-top: 8px;
 }
 
-@container app (width < 32em) {
-    .user-profile {
+/* A low window */
+@container user-profile (height < 40em) {
+    .user-profile-person {
+        padding-block: 16px 8px;
+    }
+
+    .user-profile-identity {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .user-profile-avatar {
+        width: calc(var(--scaled-px) * 48);
+        height: calc(var(--scaled-px) * 48);
+        border-radius: 10px;
+    }
+
+    .user-profile-name {
+        font-size: calc(var(--scaled-px) * 16);
+    }
+
+    .user-profile-buttons {
+        gap: 6px;
+        margin-top: 12px;
+    }
+
+    .user-profile-key-facts {
+        gap: 5px;
+        margin-top: 12px;
+    }
+}
+
+/* On phones, one page in the same order. */
+@container app (width < 46em) {
+    .user-profile:not(.user-profile-not-found) {
         width: 100vw;
+        max-width: 100vw;
         height: 100dvh;
+        max-height: 100dvh;
+        border: 0;
         border-radius: 0;
     }
 
-    .user-profile-fields {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 2px;
+    .user-profile-columns {
+        display: block;
+        overflow-y: auto;
+        container: none;
+        background: var(--color-background-behind-cards);
     }
 
-    .user-profile-field-dd {
-        margin-bottom: 8px;
+    .user-profile-person {
+        width: auto;
+        padding: 24px 16px 0;
+        overflow: visible;
+        border: 0;
+    }
+
+    .user-profile-main {
+        padding: 22px 16px 28px;
+        overflow: visible;
+    }
+
+    /* The form comes right after the buttons. */
+    .user-profile-columns:has(.user-profile-main[data-tab="manage"])
+        :is(.user-profile-buttons, .user-profile-key-facts) {
+        display: none;
+    }
+
+    .user-profile-buttons {
+        grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+    }
+
+    .user-profile-action {
+        height: calc(var(--scaled-px) * 60);
+        border: 1px solid var(--color-border-message-feed-card);
+        background: var(--color-background-sheet);
     }
 }

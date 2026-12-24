@@ -1,8 +1,9 @@
 // The user profile, at "#user/{user_id}", as zulip/zulip's
-// user_profile.ts and user_profile_modal.hbs (Apache-2.0): a user's
-// details and custom profile fields, their channels and user groups,
-// and for administrators and bot owners, a tab to manage them. It
-// opens over the current view as an overlay, and closing it goes
+// user_profile.ts and user_profile_modal.hbs (Apache-2.0): the user at
+// the left, with the facts people look for most, and beside them,
+// one below the other, the other details, their channels and their
+// user groups. For administrators and bot owners, a form to manage
+// them takes the place of these. It opens over the current view as an overlay, and closing it goes
 // back to that view, as the web app's exit_overlay.
 
 import "../rendered_markdown/rendered_markdown.css";
@@ -17,18 +18,17 @@ import {
     createMemo,
     createSignal,
     createUniqueId,
+    flush,
     untrack,
 } from "solid-js";
 
 import {create_clock} from "../clock.ts";
 import {Button} from "../controls/button.tsx";
-import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {$t} from "../i18n.ts";
-import {BotIcon, CloseIcon, EditIcon, LinkIcon} from "../icons.tsx";
+import {BotIcon, CloseIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
-import {Tabs} from "../layout/tabs.tsx";
 import {user_last_seen_time_status} from "../popovers/user_card_data.ts";
 import {create_location_hash, view_hash_behind_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
@@ -38,10 +38,11 @@ import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import {LargeAvatar} from "./large_avatar.tsx";
+import {ProfileButtons} from "./profile_buttons.tsx";
 import {UserChannelsSection} from "./user_channels_section.tsx";
 import {UserGroupsSection} from "./user_groups_section.tsx";
 import {can_manage_profile, manage_tab_label, profile_role_text} from "./user_profile_data.ts";
-import {UserProfileFields} from "./user_profile_fields.tsx";
+import {ProfileAbout, ProfileDetails, ProfileKeyFacts} from "./user_profile_fields.tsx";
 import {UserProfileManage} from "./user_profile_manage.tsx";
 import type {ProfileRequest, ProfileTab} from "./user_profile_request.ts";
 import {
@@ -51,27 +52,17 @@ import {
     set_modal_request,
     set_requested_tab,
 } from "./user_profile_request.ts";
-import {parse_user_profile_hash, user_profile_hash} from "./user_profile_route.ts";
+import {parse_user_profile_hash} from "./user_profile_route.ts";
 
 // How often the local time and "Active ... ago" refresh.
 const CLOCK_INTERVAL_MS = 30_000;
 
-function ProfileHeader(props: {
-    user: User;
-    now: Date;
-    can_manage: boolean;
-    on_edit: () => void;
-}): JSX.Element {
+function ProfileHeader(props: {user: User; now: Date}): JSX.Element {
     const {state} = use_app();
     const user = (): User => props.user;
     const status = createMemo(() => presence_status(state, user().user_id));
     const status_text = (): string | undefined => state.user_status_texts[user().user_id];
     const has_status_emoji = (): boolean => get_status_emoji(state, user().user_id) !== undefined;
-    // The current user can always edit their own profile: without a
-    // tab to manage it, in their settings.
-    const can_edit = (): boolean => props.can_manage || user().user_id === state.current_user_id;
-    const profile_url = (): string =>
-        `${state.realm.realm_url}/${user_profile_hash(user().user_id)}`;
     return (
         <div class="user-profile-identity">
             <LargeAvatar
@@ -90,22 +81,6 @@ function ProfileHeader(props: {
                         <BotIcon class="user-profile-bot-icon" />
                     </Show>
                     <span class="user-profile-name">{user().full_name}</span>
-                    <span class="user-profile-header-actions icon-button-strip">
-                        <CopyButton
-                            text={profile_url()}
-                            label={$t({defaultMessage: "Copy link to profile"})}
-                            icon={LinkIcon}
-                        />
-                        <Show when={can_edit()}>
-                            <IconButton
-                                label={manage_tab_label(state, user())}
-                                icon={EditIcon}
-                                onClick={() => {
-                                    props.on_edit();
-                                }}
-                            />
-                        </Show>
-                    </span>
                 </div>
                 <div class="user-profile-role-line">
                     <span class="user-profile-role-badge">{profile_role_text(user())}</span>
@@ -146,20 +121,29 @@ function ProfileBody(props: {
     const user = (): User => props.user;
     const {now} = create_clock(CLOCK_INTERVAL_MS);
     const can_manage = createMemo(() => can_manage_profile(state, user()));
-    const tabs = createMemo((): {key: ProfileTab; label: string}[] => [
-        {key: "profile", label: $t({defaultMessage: "Profile"})},
-        {key: "channels", label: $t({defaultMessage: "Channels"})},
-        {key: "groups", label: $t({defaultMessage: "User groups"})},
-        ...(can_manage() ? [{key: "manage" as const, label: manage_tab_label(state, user())}] : []),
-    ]);
+    let columns_element: HTMLDivElement | undefined;
+    let main_element: HTMLDivElement | undefined;
     const [selected, set_selected] = createSignal<ProfileTab>(
-        // Untracked: the tab the profile opens on.
+        // Untracked: what the profile opens with.
         untrack(() => props.initial_tab),
     );
-    // The manage tab goes away if the current user loses the
-    // permission, such as when an administrator is demoted.
-    const tab = (): ProfileTab =>
-        tabs().some((item) => item.key === selected()) ? selected() : "profile";
+    // The form goes away if the current user loses the permission, such
+    // as when an administrator is demoted.
+    const managing = (): boolean => can_manage() && selected() === "manage";
+    const manage_label = createUniqueId();
+    function show(tab: ProfileTab): void {
+        set_selected(tab);
+        flush();
+        if (main_element !== undefined) {
+            main_element.scrollTop = 0;
+        }
+        // The keyboard goes on in the form, and from there back to the
+        // button that opened it.
+        (tab === "manage"
+            ? main_element?.querySelector<HTMLElement>("input:not([readonly], [disabled])")
+            : columns_element?.querySelector<HTMLElement>(".user-profile-action[aria-pressed]")
+        )?.focus();
+    }
     createEffect(
         () => {
             const request = requested_tab();
@@ -172,46 +156,58 @@ function ProfileBody(props: {
             }
         },
     );
-    const panel_id = createUniqueId();
     return (
-        <>
-            <ProfileHeader
-                user={user()}
-                now={now()}
-                can_manage={can_manage()}
-                on_edit={() => {
-                    if (can_manage()) {
-                        set_selected("manage");
-                        return;
-                    }
-                    props.on_close();
-                    window.location.hash = "#settings/profile";
-                }}
-            />
-            <Tabs
-                label={$t({defaultMessage: "Profile sections"})}
-                value={tab()}
-                tabs={tabs()}
-                panel_id={panel_id}
-                on_change={set_selected}
-            />
-            <div id={panel_id} class="user-profile-panel" role="tabpanel" data-tab={tab()}>
-                <Switch>
-                    <Match when={tab() === "profile"}>
-                        <UserProfileFields user={user()} now={now()} />
-                    </Match>
-                    <Match when={tab() === "channels"}>
-                        <UserChannelsSection user={user()} on_close={props.on_close} />
-                    </Match>
-                    <Match when={tab() === "groups"}>
-                        <UserGroupsSection user={user()} />
-                    </Match>
-                    <Match when={tab() === "manage"}>
-                        <UserProfileManage user={user()} on_cancel={props.on_close} />
-                    </Match>
-                </Switch>
+        <div
+            ref={(element) => {
+                columns_element = element;
+            }}
+            class="user-profile-columns"
+        >
+            <div class="user-profile-person">
+                <ProfileHeader user={user()} now={now()} />
+                <ProfileButtons
+                    user={user()}
+                    can_manage={can_manage()}
+                    managing={managing()}
+                    on_manage={() => {
+                        show(managing() ? "profile" : "manage");
+                    }}
+                    on_close={props.on_close}
+                />
+                <ProfileKeyFacts user={user()} now={now()} />
             </div>
-        </>
+            <div
+                ref={(element) => {
+                    main_element = element;
+                }}
+                class="user-profile-main"
+                data-tab={managing() ? "manage" : "profile"}
+            >
+                <Show
+                    when={managing()}
+                    fallback={
+                        <>
+                            <ProfileAbout user={user()} />
+                            <ProfileDetails user={user()} />
+                            <UserChannelsSection user={user()} on_close={props.on_close} />
+                            <UserGroupsSection user={user()} />
+                        </>
+                    }
+                >
+                    <section class="user-profile-manage-section" aria-labelledby={manage_label}>
+                        <h3 id={manage_label} class="user-profile-section-heading">
+                            {manage_tab_label(state, user())}
+                        </h3>
+                        <UserProfileManage
+                            user={user()}
+                            on_cancel={() => {
+                                show("profile");
+                            }}
+                        />
+                    </section>
+                </Show>
+            </div>
+        </div>
     );
 }
 
@@ -230,9 +226,11 @@ function UserProfileDialog(props: {
             class={["user-profile", {"user-profile-not-found": user() === undefined}]}
             labelled_by={title_id}
             on_open={(element) => {
-                element
-                    .querySelector<HTMLElement>(":scope .line-tab[aria-selected='true']")
-                    ?.focus();
+                (
+                    element.querySelector<HTMLElement>(
+                        ":scope .user-profile-buttons .action-button",
+                    ) ?? element.querySelector<HTMLElement>(".user-profile-close")
+                )?.focus();
             }}
             on_close={props.on_close}
         >
