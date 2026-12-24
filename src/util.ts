@@ -130,3 +130,9 @@ export function robust_url_decode(text: string): string {
         });
     }
 }
+
+// The server counts lengths in Unicode code points, not UTF-16
+// code units.
+export function code_point_length(text: string): number {
+    return [...text].length;
+}

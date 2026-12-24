@@ -3,6 +3,8 @@
 // characters left once fewer than 900 are, and a negative number
 // once the message is too long to send.
 
+import {code_point_length} from "../util.ts";
+
 import {content_to_send} from "./compose_validate.ts";
 
 export const approaching_limit_characters = 900;
@@ -16,8 +18,7 @@ export function message_length_status(
     content: string,
     max_message_length: number,
 ): MessageLengthStatus {
-    // The server counts Unicode code points.
-    const length = [...content_to_send(content)].length;
+    const length = code_point_length(content_to_send(content));
     const remaining_characters = max_message_length - length;
     if (remaining_characters < 0) {
         return {level: "over", remaining_characters};
