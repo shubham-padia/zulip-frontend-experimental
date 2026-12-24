@@ -1,0 +1,68 @@
+/* A row of a few choices, each a sign with its word below. The picked
+   one is tinted. The choices are menu items or buttons that are on. */
+@layer shared {
+    .sign-choices {
+        display: flex;
+        gap: 4px;
+    }
+
+    .sign-choice {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: 3px;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        min-width: 0;
+        height: auto;
+        padding: 6px 4px;
+        color: var(--color-text-muted);
+        background: none;
+        border: 0;
+        border-radius: 9px;
+        font: inherit;
+        font-size: calc(var(--scaled-px) * 13);
+        line-height: 1.3846;
+        cursor: pointer;
+        transition:
+            background-color 150ms,
+            color 150ms;
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--color-text-default);
+                background-color: var(--color-background-quiet-hover);
+            }
+        }
+
+        &:active {
+            background-color: var(--color-background-quiet-pressed);
+        }
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: -2px;
+        }
+
+        &:is([aria-checked="true"], [aria-pressed="true"]) {
+            color: var(--color-accent-text);
+            background-color: var(--color-background-quiet-selected);
+            font-weight: 600;
+        }
+    }
+
+    .sign-choice-icon {
+        flex: none;
+        width: calc(var(--scaled-px) * 19);
+        height: calc(var(--scaled-px) * 19);
+        color: inherit;
+    }
+
+    .sign-choice-word {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
