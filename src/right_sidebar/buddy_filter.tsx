@@ -22,8 +22,8 @@ export function BuddyFilter(props: {
 }): JSX.Element {
     const {state} = use_app();
     return (
-        <label class="user-filter">
-            <SearchIcon class="user-filter-icon" />
+        <label class="filter-field user-filter">
+            <SearchIcon class="filter-field-icon" />
             <input
                 ref={props.input_ref}
                 class="filter-field-input user-filter-input"

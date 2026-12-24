@@ -691,6 +691,14 @@
         hsl(221deg 20% 19%)
     );
     --color-border-field: transparent;
+    --color-background-filter-field: light-dark(
+        hsl(218deg 30% 93%),
+        hsl(221deg 22% 23%)
+    );
+    --color-background-filter-field-hover: light-dark(
+        hsl(218deg 29% 89%),
+        hsl(221deg 22% 28%)
+    );
     --color-background-input: light-dark(
         hsl(0deg 0% 100%),
         hsl(225deg 32% 11%)
@@ -730,6 +738,8 @@
     --color-background-quiet-selected: hsl(0deg 0% 100% / 17%);
     --color-background-field: hsl(0deg 0% 100% / 9%);
     --color-border-field: transparent;
+    --color-background-filter-field: hsl(0deg 0% 100% / 11%);
+    --color-background-filter-field-hover: hsl(0deg 0% 100% / 16%);
     --color-background-input: hsl(0deg 0% 0% / 25%);
     --color-background-keyboard-hint: hsl(0deg 0% 100% / 8%);
 
