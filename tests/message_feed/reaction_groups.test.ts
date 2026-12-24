@@ -4,6 +4,7 @@ import {
     group_reactions,
     reaction_title,
     reaction_vote_list,
+    reactors_parts,
     should_display_reactors,
 } from "../../src/message_feed/reaction_groups.ts";
 import type {ReactionGroup} from "../../src/message_feed/reaction_groups.ts";
@@ -91,5 +92,33 @@ describe("reaction_vote_list", () => {
         expect(reaction_vote_list(groups[0]!, false, state)).toEqual(["2"]);
         state.user_settings.display_emoji_reaction_users = false;
         expect(should_display_reactors([group([8])], state)).toBe(false);
+    });
+});
+
+describe("reactors_parts", () => {
+    function said(user_ids: number[]): string {
+        const reactions = user_ids.map((user_id) => ({...thumbs_up, user_id}));
+        return reactors_parts(reactions, make_state())
+            .map(({text, is_name}) => (is_name ? `*${text}*` : text))
+            .join("");
+    }
+
+    it("names up to three people, once each", () => {
+        expect(said([8])).toBe("*King Hamlet* reacted to your message");
+        expect(said([8, 12, 8])).toBe("*King Hamlet and Othello* reacted to your message");
+        expect(said([8, 12, 13])).toBe(
+            "*King Hamlet, Othello, and Cordelia* reacted to your message",
+        );
+    });
+
+    it("counts the rest of more people", () => {
+        expect(said([8, 12, 13, 14])).toBe(
+            "*King Hamlet, Othello* and 2 others reacted to your message",
+        );
+    });
+
+    it("leaves out the user, unless nobody else reacted", () => {
+        expect(said([11, 8])).toBe("*King Hamlet* reacted to your message");
+        expect(said([11])).toBe("*You* reacted to your message");
     });
 });

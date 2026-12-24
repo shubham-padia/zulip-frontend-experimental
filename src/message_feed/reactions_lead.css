@@ -1,0 +1,49 @@
+/* The first emoji fills the picture's place, and a second one lies
+   smaller over its lower corner. */
+.reactions-lead-emoji {
+    position: relative;
+    grid-area: left;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    margin-top: 2px;
+    user-select: none;
+}
+
+.reactions-lead-emoji-item {
+    display: grid;
+    max-width: 100%;
+    font-size: calc(var(--scaled-px) * 23);
+    line-height: 1;
+
+    + .reactions-lead-emoji-item {
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        font-size: calc(var(--scaled-px) * 14);
+    }
+
+    &:not(:only-child):first-child {
+        place-self: start;
+    }
+}
+
+.reactions-lead-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--color-text-muted);
+}
+
+.reactions-lead-name {
+    font-weight: 600;
+    color: var(--color-text-default);
+}
+
+/* What they reacted to, as a quote. */
+.message-row-reactions-first > .message-body > .message-length-clip {
+    margin-block: 4px 2px;
+    padding-inline-start: 12px;
+    border-inline-start: 3px solid var(--color-line-strong);
+}
