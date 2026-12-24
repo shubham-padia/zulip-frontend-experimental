@@ -77,7 +77,7 @@ import {
     convert_stream_unreads_count_display_policy,
 } from "./user_settings.ts";
 import {set_user_status} from "./user_status.ts";
-import {convert_visibility_policy, set_visibility_policy} from "./user_topics.ts";
+import {convert_user_topic, set_user_topic} from "./user_topics.ts";
 
 export type EventEffects = {
     // Channels whose topic lists may be out of date, because the
@@ -1332,12 +1332,7 @@ function apply_user_topic(
         stream_id,
         topic_name,
         () => {
-            set_visibility_policy(
-                draft,
-                stream_id,
-                topic_name,
-                convert_visibility_policy(event.visibility_policy),
-            );
+            set_user_topic(draft, stream_id, topic_name, convert_user_topic(event));
         },
         effects,
     );

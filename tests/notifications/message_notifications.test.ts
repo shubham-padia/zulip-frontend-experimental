@@ -15,6 +15,7 @@ import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 // Iago (11) is the current user; King Hamlet (8) sends.
 function state_with(
@@ -57,7 +58,7 @@ describe("message_is_notifiable", () => {
     });
 
     it("excludes muted topics, unless mentioned directly", () => {
-        const state = state_with({fields: {user_topics: {9: {lunch: "muted"}}}});
+        const state = state_with({fields: {user_topics: make_user_topics({9: {lunch: "muted"}})}});
         expect(message_is_notifiable(state, channel_message)).toBe(false);
         expect(message_is_notifiable(state, make_channel_message({id: 2, topic: "Lunch"}))).toBe(
             false,
@@ -102,9 +103,9 @@ describe("message_is_notifiable", () => {
 
         it("allows unmuted and followed topics", () => {
             const state = muted();
-            state.user_topics = {9: {lunch: "unmuted"}};
+            state.user_topics = make_user_topics({9: {lunch: "unmuted"}});
             expect(message_is_notifiable(state, channel_message)).toBe(true);
-            state.user_topics = {9: {lunch: "followed"}};
+            state.user_topics = make_user_topics({9: {lunch: "followed"}});
             expect(message_is_notifiable(state, channel_message)).toBe(true);
         });
 
@@ -186,7 +187,7 @@ for (const kind of kinds) {
         it("sends for followed topics if their setting is on", () => {
             const state = state_with({
                 settings: {[kind.enabled]: false},
-                fields: {user_topics: {9: {lunch: "followed"}}},
+                fields: {user_topics: make_user_topics({9: {lunch: "followed"}})},
             });
             expect(kind.should_send(state, channel_message)).toBe(true);
             state.user_settings[kind.followed] = false;
@@ -228,7 +229,7 @@ for (const kind of kinds) {
             it("follow the followed topic setting in followed topics", () => {
                 const state = state_with({
                     settings: {wildcard_mentions_notify: false, [kind.followed]: false},
-                    fields: {user_topics: {9: {lunch: "followed"}}},
+                    fields: {user_topics: make_user_topics({9: {lunch: "followed"}})},
                 });
                 expect(kind.should_send(state, wildcard)).toBe(true);
                 state.user_settings.enable_followed_topic_wildcard_mentions_notify = false;

@@ -12,6 +12,7 @@ import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {
     server_private_message,
     server_stream_message,
@@ -371,7 +372,7 @@ describe("update_message events", () => {
                 9: make_channel({stream_id: 9, name: "Denmark"}),
                 10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
             },
-            user_topics: {9: {muted: "muted"}, 10: {loud: "unmuted"}},
+            user_topics: make_user_topics({9: {muted: "muted"}, 10: {loud: "unmuted"}}),
         });
         apply(
             state,
@@ -1979,7 +1980,9 @@ describe("user_topic events", () => {
             {...event, topic_name: "dinner", visibility_policy: 3},
             {...event, topic_name: "lunch", visibility_policy: 2},
         );
-        expect(state.user_topics).toEqual({9: {lunch: "unmuted", dinner: "followed"}});
+        expect(state.user_topics).toEqual(
+            make_user_topics({9: {lunch: "unmuted", dinner: "followed"}}),
+        );
         apply(
             state,
             {...event, topic_name: "LUNCH", visibility_policy: 0},
@@ -1987,7 +1990,7 @@ describe("user_topic events", () => {
             {...event, topic_name: "tea", visibility_policy: 0},
             {...event, stream_id: 10, topic_name: "plays", visibility_policy: 0},
         );
-        expect(state.user_topics).toEqual({9: {dinner: "followed"}});
+        expect(state.user_topics).toEqual(make_user_topics({9: {dinner: "followed"}}));
         apply(state, {...event, topic_name: "dinner", visibility_policy: 0});
         expect(state.user_topics).toEqual({});
     });
@@ -2025,7 +2028,7 @@ describe("user_topic events", () => {
                 6: make_channel_message({id: 6, topic: "lunch"}),
                 7: make_channel_message({id: 7, topic: "dinner"}),
             },
-            user_topics: {9: {dinner: "followed"}},
+            user_topics: make_user_topics({9: {dinner: "followed"}}),
         });
         const followed = narrow_key({
             kind: "filter",
@@ -2051,7 +2054,7 @@ describe("user_topic events", () => {
                 7: make_channel_message({id: 7, topic: "dinner"}),
             },
             narrows: {combined_feed: loaded([5, 7])},
-            user_topics: {9: {lunch: "unmuted"}},
+            user_topics: make_user_topics({9: {lunch: "unmuted"}}),
         });
         apply(state, {
             type: "subscription",

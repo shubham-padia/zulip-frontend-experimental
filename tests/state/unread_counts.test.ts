@@ -24,9 +24,10 @@ import {
     tab_title_unread_prefix,
     topic_has_any_unread_mentions,
 } from "../../src/state/unread_counts.ts";
-import {get_topic_visibility_policy, set_visibility_policy} from "../../src/state/user_topics.ts";
+import {get_topic_visibility_policy, set_user_topic} from "../../src/state/user_topics.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 function unread(...message_ids: number[]): Record<number, true> {
     return Object.fromEntries(message_ids.map((message_id) => [message_id, true]));
@@ -121,7 +122,11 @@ it("counts topics named as what every object has", () => {
     }
     for (const state of [loaded, live]) {
         // A policy for another topic of the channel.
-        set_visibility_policy(state, 10, "plays", "followed");
+        set_user_topic(state, 10, "plays", {
+            topic_name: "plays",
+            last_updated: 1,
+            visibility_policy: "followed",
+        });
         const counts = get_counts(state);
         expect(num_unread_for_topic(counts, 9, "constructor")).toBe(2);
         expect(num_unread_for_topic(counts, 9, "__proto__")).toBe(1);
@@ -130,7 +135,11 @@ it("counts topics named as what every object has", () => {
         expect(combined_feed_unread_count(counts)).toBe(3);
         expect(get_topic_visibility_policy(state, 10, "constructor")).toBeUndefined();
 
-        set_visibility_policy(state, 10, "__proto__", "unmuted");
+        set_user_topic(state, 10, "__proto__", {
+            topic_name: "__proto__",
+            last_updated: 1,
+            visibility_policy: "unmuted",
+        });
         expect(get_topic_visibility_policy(state, 10, "__proto__")).toBe("unmuted");
         remove_unread(state, 1);
         remove_unread(state, 2);
@@ -155,10 +164,10 @@ it("counts in the Combined feed what the combined feed shows", () => {
             6: {stream_id: 10, topic: "scenes"},
             7: {stream_id: 9, topic: "tea"},
         },
-        user_topics: {
+        user_topics: make_user_topics({
             9: {dinner: "muted", tea: "followed"},
             10: {acts: "unmuted", scenes: "followed"},
-        },
+        }),
     });
     const counts = get_counts(state);
     // The direct message 8, lunch and tea in Denmark, and the unmuted
@@ -205,7 +214,11 @@ function display_state(): ReturnType<typeof make_app_state> {
             7: {stream_id: 5, topic: "quiet"},
         },
         unread_mention_ids: unread(7),
-        user_topics: {3: {loud: "unmuted"}, 4: {quiet: "muted"}, 5: {quiet: "muted"}},
+        user_topics: make_user_topics({
+            3: {loud: "unmuted"},
+            4: {quiet: "muted"},
+            5: {quiet: "muted"},
+        }),
     });
 }
 
@@ -280,7 +293,7 @@ describe("mentions", () => {
                 4: {stream_id: 99, topic: "elsewhere"},
             },
             unread_mention_ids: unread(1, 2, 3, 4, 5),
-            user_topics: {9: {tea: "followed"}},
+            user_topics: make_user_topics({9: {tea: "followed"}}),
         });
         const mentions = get_mention_counts(state);
         expect(mentions.count).toBe(5);
@@ -309,7 +322,7 @@ describe("calculate_notifiable_count", () => {
             7: {stream_id: 10, topic: "plays"},
         },
         unread_mention_ids: unread(1, 4, 5),
-        user_topics: {9: {tea: "followed"}},
+        user_topics: make_user_topics({9: {tea: "followed"}}),
     });
 
     it.each<[DesktopIconCountDisplay, number]>([

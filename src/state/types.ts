@@ -717,7 +717,7 @@ export type AppState = {
     navigation_tour_video_url: string | null;
     // The current user's visibility policy for topics that have one,
     // by channel id, then by topic in lower case.
-    user_topics: Record<number, Record<string, VisibilityPolicy>>;
+    user_topics: Record<number, Record<string, UserTopic>>;
     // The organization's custom emoji, by id, including deactivated
     // ones, which old messages and reactions may still use.
     realm_emoji: Record<string, RealmEmoji>;
@@ -763,6 +763,13 @@ export type RecentViewHistory = {
 // Whether the user muted, unmuted or followed a topic. Unmuting
 // shows a topic of a muted channel; following also unmutes.
 export type VisibilityPolicy = "muted" | "unmuted" | "followed";
+
+export type UserTopic = {
+    topic_name: string;
+    // As a UNIX timestamp.
+    last_updated: number;
+    visibility_policy: VisibilityPolicy;
+};
 
 export type UserSettings = {
     // Whether Enter sends a message, rather than Ctrl+Enter.

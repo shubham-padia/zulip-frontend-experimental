@@ -7,6 +7,7 @@ import {make_app_state} from "../fixtures/app_state.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 // Iago (11) is an administrator, Hamlet (8) a member.
 function make_state(current_user_id: number): AppState {
@@ -56,7 +57,7 @@ describe("topic_popover_data", () => {
     it("follows the topic's unread messages, resolved state and policy", () => {
         const state = make_state(11);
         state.unread_topic_counts = {9: {lunch: 2}};
-        state.user_topics = {9: {"✔ lunch": "followed"}};
+        state.user_topics = make_user_topics({9: {"✔ lunch": "followed"}});
         expect(topic_popover_data(state, 9, "✔ Lunch", undefined)).toMatchObject({
             visibility_policy: "followed",
             groups: [
@@ -80,7 +81,7 @@ describe("topic_popover_data", () => {
             "followed",
         ]);
         state.channels[9]!.is_muted = false;
-        state.user_topics = {9: {lunch: "unmuted"}};
+        state.user_topics = make_user_topics({9: {lunch: "unmuted"}});
         expect(topic_popover_data(state, 9, "lunch", undefined)?.visibility_options).toContain(
             "unmuted",
         );

@@ -8,6 +8,7 @@ import {add_unread, set_unread_mention} from "../../src/state/unread.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 const denmark: Narrow = {kind: "channel", channel_id: 9};
@@ -68,7 +69,7 @@ describe("first_unread_message_id", () => {
     it("skips muted topics in a channel, and muted ones in the combined feed", () => {
         const state = make_state();
         expect(first_unread_message_id(state, denmark)).toBe(20);
-        state.user_topics = {9: {dinner: "muted"}};
+        state.user_topics = make_user_topics({9: {dinner: "muted"}});
         expect(first_unread_message_id(state, denmark)).toBe(30);
         expect(first_unread_message_id(state, {kind: "combined_feed"})).toBe(10);
         // A muted topic's own view opens at its first unread message.
@@ -83,7 +84,7 @@ describe("first_unread_message_id", () => {
         state.unread_message_ids = {20: true, 25: true, 30: true, 40: true};
         state.channels[9] = make_channel({stream_id: 9, name: "Denmark", is_muted: true});
         expect(first_unread_message_id(state, {kind: "combined_feed"})).toBe(25);
-        state.user_topics = {9: {lunch: "unmuted"}};
+        state.user_topics = make_user_topics({9: {lunch: "unmuted"}});
         expect(first_unread_message_id(state, {kind: "combined_feed"})).toBe(25);
         state.channels[10] = make_channel({stream_id: 10, name: "Verona", is_muted: true});
         expect(first_unread_message_id(state, {kind: "combined_feed"})).toBe(30);

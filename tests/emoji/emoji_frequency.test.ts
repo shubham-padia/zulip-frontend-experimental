@@ -5,6 +5,7 @@ import type {Reaction} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 function reaction(
     emoji_code: string,
@@ -54,7 +55,7 @@ describe("get_frequently_used_emojis", () => {
                 9: make_channel({stream_id: 9}),
                 10: make_channel({stream_id: 10, is_muted: true}),
             },
-            user_topics: {9: {muted: "muted"}},
+            user_topics: make_user_topics({9: {muted: "muted"}}),
             muted_user_ids: {8: true},
             messages: {
                 1: make_channel_message({id: 1, stream_id: 10, reactions: mine}),

@@ -13,6 +13,7 @@ import {
 } from "../../src/views/views_util.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 
 afterEach(() => {
     localStorage.clear();
@@ -24,10 +25,10 @@ const state = make_app_state({
         9: make_channel({stream_id: 9, name: "Denmark"}),
         10: make_channel({stream_id: 10, name: "Verona", is_muted: true}),
     },
-    user_topics: {
+    user_topics: make_user_topics({
         9: {muted: "muted", followed: "followed", unmuted: "unmuted"},
         10: {followed: "followed", unmuted: "unmuted", muted: "muted"},
-    },
+    }),
 });
 
 describe("topics filters", () => {

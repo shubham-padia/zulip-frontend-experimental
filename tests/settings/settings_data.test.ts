@@ -17,7 +17,6 @@ describe("build_settings_data", () => {
                 server_name_changes_disabled: false,
                 alert_words: ["lunch"],
                 user_settings: {enter_sends: true},
-                user_topics: [],
                 muted_users: [],
                 unread_msgs: {},
                 realm_users: [{user_id: 1}],
@@ -30,7 +29,6 @@ describe("build_settings_data", () => {
             server_name_changes_disabled: false,
             alert_words: ["lunch"],
             user_settings: {enter_sends: true},
-            user_topics: [],
             muted_users: [],
         });
     });
@@ -144,33 +142,6 @@ describe("apply_settings_events", () => {
             alert_words: ["a"],
             realm_playgrounds: [{id: 2}],
         });
-    });
-
-    it("applies user_topic events to the user's topics", () => {
-        const data = build_settings_data({
-            user_topics: [
-                {stream_id: 1, topic_name: "Lunch", last_updated: 10, visibility_policy: 1},
-                {stream_id: 2, topic_name: "lunch", last_updated: 11, visibility_policy: 3},
-            ],
-        });
-        const event = {id: 1, type: "user_topic", last_updated: 20};
-        apply_settings_events(data, [
-            {...event, stream_id: 1, topic_name: "lunch", visibility_policy: 2},
-            {...event, stream_id: 2, topic_name: "LUNCH", visibility_policy: 0},
-            {...event, stream_id: 3, topic_name: "", visibility_policy: 3},
-            {...event, stream_id: 3},
-        ]);
-        expect(data["user_topics"]).toEqual([
-            {stream_id: 1, topic_name: "lunch", last_updated: 20, visibility_policy: 2},
-            {stream_id: 3, topic_name: "", last_updated: 20, visibility_policy: 3},
-        ]);
-        const empty = build_settings_data({});
-        apply_settings_events(empty, [
-            {...event, stream_id: 1, topic_name: "a", visibility_policy: 1},
-        ]);
-        expect(empty["user_topics"]).toEqual([
-            {stream_id: 1, topic_name: "a", last_updated: 20, visibility_policy: 1},
-        ]);
     });
 
     it("keeps what attachment events changed", () => {

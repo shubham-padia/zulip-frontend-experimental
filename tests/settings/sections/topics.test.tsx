@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, it} from "vitest";
 
 import {TopicsSection} from "../../../src/settings/sections/topics.tsx";
+import type {UserTopic} from "../../../src/state/types.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_channel_info} from "../../fixtures/example_channel.ts";
 import {stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
@@ -25,27 +26,28 @@ afterEach(() => {
 function render_section(): RenderedApp {
     rendered = render_with_app(() => <TopicsSection />, {
         state: make_app_state({
-            settings_data: {
-                user_topics: [
-                    {
-                        stream_id: 9,
+            user_topics: {
+                9: {
+                    lunch: {
                         topic_name: "Lunch",
                         last_updated: 1_600_000_000,
-                        visibility_policy: 1,
+                        visibility_policy: "muted",
                     },
-                    {
-                        stream_id: 10,
+                },
+                10: {
+                    "": {
                         topic_name: "",
                         last_updated: 1_700_040_000,
-                        visibility_policy: 3,
+                        visibility_policy: "followed",
                     },
-                    {
-                        stream_id: 77,
+                },
+                77: {
+                    secret: {
                         topic_name: "secret",
                         last_updated: 1_650_000_000,
-                        visibility_policy: 2,
+                        visibility_policy: "unmuted",
                     },
-                ],
+                },
             },
         }),
     });
@@ -58,11 +60,9 @@ describe("TopicsSection", () => {
             state: make_app_state({
                 unsubscribed_channels: {20: make_channel_info({stream_id: 20, name: "Rome"})},
                 archived_channels: {21: make_channel_info({stream_id: 21, name: "Old news"})},
-                settings_data: {
-                    user_topics: [
-                        {stream_id: 20, topic_name: "a", last_updated: 2, visibility_policy: 1},
-                        {stream_id: 21, topic_name: "b", last_updated: 1, visibility_policy: 1},
-                    ],
+                user_topics: {
+                    20: {a: {topic_name: "a", last_updated: 2, visibility_policy: "muted"}},
+                    21: {b: {topic_name: "b", last_updated: 1, visibility_policy: "muted"}},
                 },
             }),
         });
@@ -112,15 +112,14 @@ describe("TopicsSection", () => {
             visibility_policy: "0",
         });
 
-        const topic = (topic_name: string, last_updated: number): Record<string, unknown> => ({
-            stream_id: 9,
+        const topic = (topic_name: string, last_updated: number): UserTopic => ({
             topic_name,
             last_updated,
-            visibility_policy: 3,
+            visibility_policy: "followed",
         });
         // A changed topic keeps its row and place.
         update((draft) => {
-            draft.settings_data["user_topics"] = [topic("lunch", 1_800_000_000)];
+            draft.user_topics = {9: {lunch: topic("lunch", 1_800_000_000)}};
         });
         expect(cell_texts(container, 2)).toEqual(["general chat", "secret", "Lunch"]);
         expect(Array.from(container.querySelectorAll("select"), (select) => select.value)).toEqual([
@@ -130,17 +129,19 @@ describe("TopicsSection", () => {
         ]);
         // A topic that another tab configured fills the list again.
         update((draft) => {
-            draft.settings_data["user_topics"] = [
-                topic("lunch", 1_800_000_000),
-                topic("dinner", 1_800_000_001),
-            ];
+            draft.user_topics = {
+                9: {
+                    lunch: topic("lunch", 1_800_000_000),
+                    dinner: topic("dinner", 1_800_000_001),
+                },
+            };
         });
         expect(cell_texts(container, 2)).toEqual(["dinner", "lunch"]);
     });
 
     it("says when no topics are configured", () => {
         rendered = render_with_app(() => <TopicsSection />, {
-            state: make_app_state({settings_data: {user_topics: []}}),
+            state: make_app_state(),
         });
         expect(rendered.container.querySelector(".settings-empty-state")!.textContent).toBe(
             "You have not configured any topics yet.",

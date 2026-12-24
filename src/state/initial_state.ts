@@ -41,7 +41,7 @@ import {
     convert_stream_unreads_count_display_policy,
 } from "./user_settings.ts";
 import {set_user_status} from "./user_status.ts";
-import {convert_visibility_policy} from "./user_topics.ts";
+import {convert_user_topic} from "./user_topics.ts";
 
 // A group setting that no one has.
 const nobody: GroupSettingValue = {direct_members: [], direct_subgroups: []};
@@ -383,10 +383,11 @@ export function build_initial_state(response: RegisterResponse): AppState {
     }
 
     const user_topics: AppState["user_topics"] = {};
-    for (const user_topic of response.user_topics) {
-        const policy = convert_visibility_policy(user_topic.visibility_policy);
-        if (policy !== undefined) {
-            (user_topics[user_topic.stream_id] ??= {})[name_key(user_topic.topic_name)] = policy;
+    for (const server_user_topic of response.user_topics) {
+        const {stream_id, topic_name} = server_user_topic;
+        const user_topic = convert_user_topic(server_user_topic);
+        if (user_topic !== undefined) {
+            (user_topics[stream_id] ??= {})[name_key(topic_name)] = user_topic;
         }
     }
 

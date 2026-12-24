@@ -12,6 +12,7 @@ import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -494,7 +495,7 @@ describe("notices after sending", () => {
 
     it("offers to unmute a muted topic, until it is unmuted", async () => {
         const state = make_state();
-        state.user_topics = {9: {lunch: "muted"}};
+        state.user_topics = make_user_topics({9: {lunch: "muted"}});
         const app = mount(lunch, {
             state,
             actions: {
@@ -530,7 +531,7 @@ describe("notices after sending", () => {
             "unmuted",
         ]);
         app.update((draft) => {
-            draft.user_topics = {9: {lunch: "unmuted"}};
+            draft.user_topics = make_user_topics({9: {lunch: "unmuted"}});
         });
         expect(banners(app)).toEqual([]);
     });
