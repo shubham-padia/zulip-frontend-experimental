@@ -39,6 +39,14 @@ test("signing up by email", async ({page}) => {
         "background-color",
         "rgba(0, 0, 0, 0)",
     );
+    // The error about the terms stands by their checkbox.
+    await page.getByRole("button", {name: "Sign up"}).click();
+    const error = (await page.locator(".terms-of-service .error").boundingBox())!;
+    const terms = (await page.locator(".terms-of-service label").boundingBox())!;
+    const newsletter = (await page.locator(".marketing-emails label").boundingBox())!;
+    expect(error.y - (terms.y + terms.height)).toBeLessThan(
+        newsletter.y - (error.y + error.height),
+    );
     // The checkbox itself is hidden behind the one that is drawn.
     await page.getByText("I agree to the").click({position: {x: 5, y: 5}});
     await expect(page.locator("input[name='terms']")).toBeChecked();

@@ -785,12 +785,29 @@ body:is(
     .terms-of-service {
         width: 100%;
         margin: 0;
+
+        /* An error stands by its own checkbox, not by the next one. */
+        &:has(> .error) {
+            padding-bottom: 0.6em;
+
+            > .checkbox,
+            > .error {
+                margin-block: 0;
+            }
+        }
     }
 
     /* Lines after the first line up with the text. */
     .checkbox.marketing_emails_checkbox {
-        margin-inline-start: 25px;
-        text-indent: -25px;
+        display: flex;
+        gap: 4px;
+        margin-inline-start: 0;
+        text-indent: 0;
+
+        > .rendered-checkbox {
+            flex: none;
+            top: 3px;
+        }
     }
 
     .rendered-checkbox {
