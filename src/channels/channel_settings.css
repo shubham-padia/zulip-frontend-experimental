@@ -26,6 +26,12 @@
     padding-block: 28px 0;
     /* The close button is above the end of the first line. */
     padding-inline: var(--channel-settings-margin) 52px;
+
+    /* Below the way back, which stays when the rest scrolls. */
+    @container app (width < 53.333em) {
+        padding-block-start: 8px;
+        padding-inline-end: var(--channel-settings-margin);
+    }
 }
 
 .channel-settings-header > .channel-settings-tile {

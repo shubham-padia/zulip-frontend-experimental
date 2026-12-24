@@ -508,9 +508,11 @@
     }
 }
 
-/* Above the end of what the overlay shows there. */
+/* Above the end of what the overlay shows there, also of tabs that stay
+   at the top. */
 .channels-overlay-close {
     position: absolute;
+    z-index: 2;
     inset-block-start: 12px;
     inset-inline-end: 12px;
 }
@@ -577,7 +579,7 @@
 
         & .channels-overlay-settings-pane > .channels-overlay-back {
             align-self: flex-start;
-            margin-block: 12px -16px;
+            margin-block: 12px 4px;
             margin-inline-start: 12px;
         }
     }
