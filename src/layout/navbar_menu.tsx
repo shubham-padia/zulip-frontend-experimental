@@ -110,7 +110,7 @@ export function NavbarMenu(props: {
             return;
         }
         const rect = button.getBoundingClientRect();
-        menu.style.setProperty("top", `${rect.bottom + MENU_OFFSET_PX}px`);
+        menu.style.setProperty("--navbar-menu-top", `${rect.bottom + MENU_OFFSET_PX}px`);
         const window_width = document.documentElement.clientWidth;
         const [edge, distance] = is_page_rtl()
             ? ["left", rect.left]

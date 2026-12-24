@@ -255,7 +255,7 @@ describe("PersonalMenu", () => {
     it("opens under its button, at the button's right edge", () => {
         rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const menu = open_menu(rendered);
-        expect(menu.style.top).toBe("6px");
+        expect(menu.style.getPropertyValue("--navbar-menu-top")).toBe("6px");
         expect(menu.style.right).toBe("8px");
     });
 });
