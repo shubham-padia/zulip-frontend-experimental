@@ -108,9 +108,10 @@ function prefer_true(a: boolean, b: boolean): number {
     return Number(b) - Number(a);
 }
 
-// The channel the user is writing to first, then those they are
-// subscribed to in the left sidebar's order: pinned ones, then
-// recently active ones, then unmuted ones. Then by traffic and name.
+// The channel the user is writing to first, and archived ones last.
+// Otherwise those they are subscribed to first, in the left sidebar's
+// order: pinned ones, then recently active ones, then unmuted ones.
+// Then by traffic and name.
 export function compare_by_activity(
     channel_a: ChannelInfo | Channel,
     channel_b: ChannelInfo | Channel,
@@ -123,6 +124,7 @@ export function compare_by_activity(
             channel_a.stream_id === selected_stream_id,
             channel_b.stream_id === selected_stream_id,
         ) ||
+        prefer_true(!channel_a.is_archived, !channel_b.is_archived) ||
         prefer_true(a !== undefined, b !== undefined) ||
         prefer_true(a?.pin_to_top === true, b?.pin_to_top === true) ||
         prefer_true(a?.is_recently_active === true, b?.is_recently_active === true) ||
