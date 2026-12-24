@@ -12,6 +12,7 @@ import {find_by_name} from "../fixtures/accessible_name.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
@@ -758,8 +759,8 @@ describe("ChannelsOverlay", () => {
             stub_popover_api();
             const state = creator_state();
             state.channel_folders = {
-                1: {id: 1, name: "Countries", order: 1, is_archived: false},
-                2: {id: 2, name: "Plays", order: 2, is_archived: false},
+                1: make_channel_folder({id: 1, name: "Countries", order: 1}),
+                2: make_channel_folder({id: 2, name: "Plays", order: 2}),
             };
             const {container, actions} = await render_overlay("#channels/folders/2/new", {state});
             const button = container.querySelector<HTMLButtonElement>(
@@ -1277,10 +1278,10 @@ describe("the Channels overlay's folder filter", () => {
     it("filters by folder, and opens on the folder a menu asks for", async () => {
         const state = overlay_state();
         state.channel_folders = {
-            1: {id: 1, name: "Europe", order: 1, is_archived: false},
-            2: {id: 2, name: "Old", order: 2, is_archived: true},
+            1: make_channel_folder({id: 1, name: "Europe", order: 1}),
+            2: make_channel_folder({id: 2, name: "Old", order: 2, is_archived: true}),
             // No channel that the user can see is in it.
-            3: {id: 3, name: "Unused", order: 3, is_archived: false},
+            3: make_channel_folder({id: 3, name: "Unused", order: 3}),
         };
         state.unsubscribed_channels[11]!.folder_id = 1;
         request_folder_filter(1);
@@ -1325,8 +1326,8 @@ describe("the Channels overlay's folder filter", () => {
     it("lists the folders in the organization's order", async () => {
         const state = overlay_state();
         state.channel_folders = {
-            1: {id: 1, name: "Second", order: 2, is_archived: false},
-            2: {id: 2, name: "First", order: 1, is_archived: false},
+            1: make_channel_folder({id: 1, name: "Second", order: 2}),
+            2: make_channel_folder({id: 2, name: "First", order: 1}),
         };
         state.unsubscribed_channels[11]!.folder_id = 1;
         state.unsubscribed_channels[12]!.folder_id = 2;
@@ -1342,7 +1343,7 @@ describe("the Channels overlay's folder filter", () => {
 
     it("offers a folder whose only channel is archived", async () => {
         const state = overlay_state();
-        state.channel_folders = {1: {id: 1, name: "Past", order: 1, is_archived: false}};
+        state.channel_folders = {1: make_channel_folder({id: 1, name: "Past", order: 1})};
         state.archived_channels[30] = make_channel_info({
             stream_id: 30,
             name: "Venice",

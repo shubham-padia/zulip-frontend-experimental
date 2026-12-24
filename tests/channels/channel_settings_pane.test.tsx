@@ -7,6 +7,7 @@ import {find_by_name} from "../fixtures/accessible_name.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
@@ -239,8 +240,8 @@ describe("ChannelSettingsPane", () => {
     it("shows the description, creator and folder", async () => {
         const state = admin_state({
             channel_folders: {
-                1: {id: 1, name: "Countries", order: 2, is_archived: false},
-                2: {id: 2, name: "Archived", order: 1, is_archived: true},
+                1: make_channel_folder({id: 1, name: "Countries", order: 2}),
+                2: make_channel_folder({id: 2, name: "Archived", order: 1, is_archived: true}),
             },
         });
         const fetch_mock = stub_fetch_sequence([success()]);
@@ -271,7 +272,7 @@ describe("ChannelSettingsPane", () => {
 
     it("creates a folder and picks it for the channel", async () => {
         const state = admin_state({
-            channel_folders: {1: {id: 1, name: "Countries", order: 1, is_archived: false}},
+            channel_folders: {1: make_channel_folder({id: 1, name: "Countries", order: 1})},
         });
         const fetch_mock = stub_fetch_sequence([success({channel_folder_id: 7}), success()]);
         const {container} = await render_pane("#channels/9/Denmark/general", state);
@@ -356,22 +357,11 @@ describe("ChannelSettingsPane", () => {
 
     // Two folders, with Denmark in the first.
     function folders_state(): AppState {
-        const folder = (id: number, name: string): Record<string, unknown> => ({
-            id,
-            name,
-            description: "",
-            rendered_description: "",
-            order: id,
-            is_archived: false,
-            creator_id: 11,
-            date_created: 1,
-        });
         const state = admin_state({
             channel_folders: {
-                1: {id: 1, name: "Countries", order: 1, is_archived: false},
-                2: {id: 2, name: "Plays", order: 2, is_archived: false},
+                1: make_channel_folder({id: 1, name: "Countries", order: 1}),
+                2: make_channel_folder({id: 2, name: "Plays", order: 2}),
             },
-            settings_data: {channel_folders: [folder(1, "Countries"), folder(2, "Plays")]},
         });
         state.channels[9]!.folder_id = 1;
         return state;
@@ -433,7 +423,7 @@ describe("ChannelSettingsPane", () => {
 
     it("offers to create folders only to administrators", async () => {
         const state = admin_state({
-            channel_folders: {1: {id: 1, name: "Countries", order: 1, is_archived: false}},
+            channel_folders: {1: make_channel_folder({id: 1, name: "Countries", order: 1})},
         });
         state.current_user_id = 8;
         const {container} = await render_pane("#channels/9/Denmark/general", state);

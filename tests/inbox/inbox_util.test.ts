@@ -8,6 +8,7 @@ import {
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
 // Unread messages in Denmark (9, pinned), Verona (10), Rome (11,
@@ -90,8 +91,8 @@ describe("get_inbox_data", () => {
     it("groups channels by channel folder, unless the user hides them", () => {
         const state = make_state({
             channel_folders: {
-                1: {id: 1, name: "Engineering", order: 2, is_archived: false},
-                2: {id: 2, name: "Design", order: 1, is_archived: true},
+                1: make_channel_folder({id: 1, name: "Engineering", order: 2}),
+                2: make_channel_folder({id: 2, name: "Design", order: 1, is_archived: true}),
             },
         });
         state.channels[10]!.folder_id = 1;

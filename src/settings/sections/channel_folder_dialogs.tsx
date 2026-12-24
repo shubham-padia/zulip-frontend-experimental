@@ -16,7 +16,7 @@ import {CloseIcon} from "../../icons.tsx";
 import {CardButton} from "../../popovers/card_button.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
-import type {ChannelFolderSettings} from "../api/channel_folders.ts";
+import type {ChannelFolder} from "../../state/types.ts";
 import {create_channel_folder, update_channel_folder} from "../api/channel_folders.ts";
 import {channels_by_name, set_channel_folder} from "../api/channels.ts";
 import {DialogTextField} from "../controls/dialog_text_field.tsx";
@@ -117,7 +117,7 @@ export function CreateFolderDialog(props: {
 type FolderBanner = {kind: "success" | "failed"; message: string};
 
 export function ManageFolderDialog(props: {
-    folder: ChannelFolderSettings;
+    folder: ChannelFolder;
     on_close: () => void;
 }): JSX.Element {
     const {state, account} = use_app();

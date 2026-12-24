@@ -184,6 +184,8 @@ export type Channel = ChannelInfo &
 export type ChannelFolder = {
     id: number;
     name: string;
+    description: string;
+    rendered_description: string;
     // Folders are shown by ascending order.
     order: number;
     is_archived: boolean;

@@ -10,6 +10,7 @@ import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
+import {channel_folders_feature_level} from "../settings/api/channel_folders.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
@@ -21,7 +22,7 @@ import type {ChannelInfo} from "../state/types.ts";
 
 import {ChannelAdminOnlyTip} from "./channel_admin_only_tip.tsx";
 import {ChannelEmailDialog} from "./channel_email_dialog.tsx";
-import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
+import {ChannelFolderField} from "./channel_folder_field.tsx";
 import {
     channel_code_language_feature_level,
     channel_default_push_feature_level,

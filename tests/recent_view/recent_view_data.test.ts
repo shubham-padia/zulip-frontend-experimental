@@ -19,6 +19,7 @@ import {
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
@@ -384,10 +385,10 @@ describe("other_senders_tooltip", () => {
 
 describe("get_folder_filter_dropdown_options", () => {
     const folders = {
-        1: {id: 1, name: "Frontend", order: 2, is_archived: false},
-        2: {id: 2, name: "Backend", order: 1, is_archived: false},
-        3: {id: 3, name: "Old", order: 0, is_archived: true},
-        4: {id: 4, name: "Empty", order: 3, is_archived: false},
+        1: make_channel_folder({id: 1, name: "Frontend", order: 2}),
+        2: make_channel_folder({id: 2, name: "Backend", order: 1}),
+        3: make_channel_folder({id: 3, name: "Old", order: 0, is_archived: true}),
+        4: make_channel_folder({id: 4, name: "Empty", order: 3}),
     };
 
     it("lists any folder, uncategorized, then folders with channels, in order", () => {

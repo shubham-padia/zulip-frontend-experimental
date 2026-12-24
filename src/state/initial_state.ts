@@ -186,6 +186,8 @@ export function convert_channel_folder(folder: ServerChannelFolder): ChannelFold
     return {
         id: folder.id,
         name: folder.name,
+        description: folder.description,
+        rendered_description: folder.rendered_description,
         order: folder.order ?? folder.id,
         is_archived: folder.is_archived,
     };
