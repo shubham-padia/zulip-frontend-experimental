@@ -266,6 +266,7 @@
 }
 
 .channels-overlay-create-icon {
+    flex: none;
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
 }
