@@ -10,6 +10,8 @@
 }
 
 .message-feed-list {
+    font-family: var(--font-family-message);
+    font-feature-settings: normal;
     flex: 1 1 auto;
     min-height: 0;
     scrollbar-width: thin;

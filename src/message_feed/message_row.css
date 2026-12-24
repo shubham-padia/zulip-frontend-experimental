@@ -189,6 +189,7 @@
     align-items: baseline;
     gap: 8px;
     min-width: 0;
+    font-size: var(--font-size-message);
     line-height: var(--message-line-height-unitless);
 }
 
@@ -285,7 +286,7 @@
 .message-body {
     grid-area: body;
     min-width: 0;
-    font-size: var(--base-font-size-px);
+    font-size: var(--font-size-message);
     line-height: var(--message-line-height-unitless);
     color: var(--color-text-message-default);
     overflow-wrap: anywhere;

@@ -9,10 +9,8 @@ html {
 
 body {
     margin: 0;
-    font-family: "Inter Variable", sans-serif;
-    /* Inter's alternate digits and rounded quotes read more evenly
-       in dense UI. */
-    font-feature-settings: "cv11", "ss01";
+    font-family: var(--font-family-app);
+    font-feature-settings: var(--font-features-app);
     font-size: var(--base-font-size-px);
     line-height: var(--base-line-height-unitless);
     color: var(--color-text-default);

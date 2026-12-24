@@ -1,4 +1,6 @@
 import "@fontsource-variable/inter";
+import "@fontsource-variable/source-sans-3/wght.css";
+import "@fontsource-variable/source-sans-3/wght-italic.css";
 import "source-code-pro/source-code-pro.css";
 import "./styles/app_variables.css";
 import "./styles/base.css";

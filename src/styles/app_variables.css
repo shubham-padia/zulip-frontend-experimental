@@ -61,13 +61,23 @@
     --message-line-height-unitless: calc(
         var(--base-line-height-unitless) * 22 / 21
     );
-    --message-line-height-px: calc(
-        var(--base-font-size-px) * var(--message-line-height-unitless)
-    );
     /* 1px at the default font size. The sizes of text, icons,
        controls, pictures and rows are multiples of it, so that they
        grow and shrink together, as with Zulip's em. */
     --scaled-px: calc(var(--base-font-size-px) / 15);
+    --font-family-app: "Inter Variable", sans-serif;
+    /* Inter's alternate digits and rounded quotes read more evenly
+       in dense UI. */
+    --font-features-app: "cv11", "ss01";
+    /* Conversations are in the font of Zulip's web app, which reads
+       easier in long texts. Its letters are smaller than Inter's, so
+       they are a step larger. */
+    --font-family-message:
+        "Source Sans 3 Variable", "Inter Variable", sans-serif;
+    --font-size-message: calc(var(--scaled-px) * 16);
+    --message-line-height-px: calc(
+        var(--font-size-message) * var(--message-line-height-unitless)
+    );
     --font-family-mono:
         "Source Code Pro", ui-monospace, sfmono-regular, menlo, consolas,
         monospace;
