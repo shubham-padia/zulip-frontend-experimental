@@ -20,18 +20,19 @@ export type SettingsData = Record<string, unknown>;
 
 export type RawEvent = Record<string, unknown> & {type?: unknown};
 
-// The register fields the overlay keeps. Everything else in the
-// response is either typed in AppState or unused.
-// Large lists the rest of the client keeps, typed, in AppState.
-const typed_lists = new Set([
+// What AppState keeps typed, for the overlay too.
+const typed_fields = new Set([
     "realm_user_groups",
     "realm_emoji",
     "realm_users",
     "realm_non_active_users",
+    "realm_default_streams",
 ]);
 
+// The register fields the overlay keeps. Everything else in the
+// response is either typed in AppState or unused.
 function is_settings_field(key: string): boolean {
-    if (typed_lists.has(key)) {
+    if (typed_fields.has(key)) {
         return false;
     }
     return (
@@ -248,9 +249,6 @@ export const settings_event_handlers: Record<
     },
     realm_playgrounds(data, event) {
         data["realm_playgrounds"] = event["realm_playgrounds"];
-    },
-    default_streams(data, event) {
-        data["realm_default_streams"] = event["default_streams"];
     },
     realm_user(data, event) {
         const update = own_user_update_schema.safeParse(event["person"]);

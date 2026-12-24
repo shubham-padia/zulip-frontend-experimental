@@ -5,7 +5,6 @@ import {
     channel_announcement_roles,
     channel_privacy,
     channel_privacy_options,
-    is_default_channel,
     privacy_request_data,
     push_notifications_disabled,
     realm_message_retention_days,
@@ -78,19 +77,6 @@ describe("notifications", () => {
         expect(
             push_notifications_disabled(state_with({realm_push_notifications_enabled: true})),
         ).toBe(false);
-    });
-});
-
-describe("is_default_channel", () => {
-    it("reads register's ids and events' channels", () => {
-        expect(is_default_channel(state_with({realm_default_streams: [9, 10]}), 9)).toBe(true);
-        expect(is_default_channel(state_with({realm_default_streams: [{stream_id: 10}]}), 9)).toBe(
-            false,
-        );
-        expect(is_default_channel(state_with({realm_default_streams: [{stream_id: 9}]}), 9)).toBe(
-            true,
-        );
-        expect(is_default_channel(state_with({}), 9)).toBe(false);
     });
 });
 

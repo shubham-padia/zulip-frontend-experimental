@@ -15,12 +15,7 @@ import {$t} from "../../i18n.ts";
 import {CloseIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
-import {
-    add_default_channel,
-    channels_by_name,
-    read_default_channel_ids,
-    remove_default_channel,
-} from "../api/channels.ts";
+import {add_default_channel, channels_by_name, remove_default_channel} from "../api/channels.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
@@ -41,7 +36,7 @@ function AddDefaultChannelsDialog(props: {on_close: () => void}): JSX.Element {
     // As stream_data.get_default_stream_options: public, active
     // channels that are not default channels yet.
     const options = createMemo(() => {
-        const default_ids = new Set(read_default_channel_ids(state.settings_data));
+        const default_ids = new Set(state.realm.realm_default_streams);
         return channels_by_name(state).filter(
             (channel) =>
                 !default_ids.has(channel.stream_id) && !channel.invite_only && !channel.is_archived,
@@ -132,7 +127,7 @@ export function DefaultChannelsSettings(): JSX.Element {
     const is_admin = (): boolean => is_organization_admin(state);
 
     const default_channels = createMemo(() => {
-        const default_ids = new Set(read_default_channel_ids(state.settings_data));
+        const default_ids = new Set(state.realm.realm_default_streams);
         return channels_by_name(state).filter((channel) => default_ids.has(channel.stream_id));
     });
     const rows = createMemo(() => {

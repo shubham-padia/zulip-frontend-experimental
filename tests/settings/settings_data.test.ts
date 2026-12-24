@@ -138,7 +138,6 @@ describe("apply_settings_events", () => {
             {id: 1, type: "alert_words", alert_words: ["a"]},
             {id: 2, type: "realm_linkifiers", realm_linkifiers: [{id: 1}]},
             {id: 3, type: "realm_playgrounds", realm_playgrounds: [{id: 2}]},
-            {id: 4, type: "default_streams", default_streams: [{stream_id: 3}]},
             {id: 6, type: "muted_users", muted_users: [{id: 8, timestamp: 1}]},
         ]);
         expect(data).toEqual({
@@ -146,7 +145,6 @@ describe("apply_settings_events", () => {
             alert_words: ["a"],
             realm_linkifiers: [{id: 1}],
             realm_playgrounds: [{id: 2}],
-            realm_default_streams: [{stream_id: 3}],
         });
     });
 

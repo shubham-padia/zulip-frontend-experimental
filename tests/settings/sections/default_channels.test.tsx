@@ -49,9 +49,8 @@ async function settle(): Promise<void> {
 }
 
 function default_channel_state(role = 200): ReturnType<typeof make_app_state> {
-    return make_app_state({
+    const state = make_app_state({
         users: {11: make_user({user_id: 11, role})},
-        settings_data: {realm_default_streams: [1, 3]},
         channels: {
             1: make_channel({stream_id: 1, name: "Verona"}),
             2: make_channel({stream_id: 2, name: "core team", invite_only: true}),
@@ -66,6 +65,8 @@ function default_channel_state(role = 200): ReturnType<typeof make_app_state> {
             5: make_channel_info({stream_id: 5, name: "old", is_archived: true}),
         },
     });
+    state.realm.realm_default_streams = [1, 3];
+    return state;
 }
 
 function names(container: ParentNode): string[] {
@@ -101,7 +102,7 @@ describe("DefaultChannelsSettings", () => {
         flush();
         expect(container.textContent).toContain("No default channels match your current filter.");
         rendered.update((draft) => {
-            draft.settings_data["realm_default_streams"] = [];
+            draft.realm.realm_default_streams = [];
         });
         expect(container.textContent).toContain("There are no default channels.");
     });
