@@ -26,6 +26,7 @@ import {
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
+import {first_names} from "./first_names.ts";
 import {PillButton, PillItem, PillList, focus_last_pill} from "./pill_list.tsx";
 import {text_after_paste} from "./pill_text.ts";
 
@@ -33,6 +34,8 @@ export type Pill = {
     // Unique among the pills, such as "user:8".
     key: string;
     name: string;
+    // People are shown by their first names.
+    is_person?: boolean;
     // How many users a group has, after its name.
     count?: number;
     // Strikes the name through, as of a deactivated user.
@@ -92,6 +95,12 @@ export function PillInput<T>(props: {
         set_own_text(text);
         props.on_text_change?.(text);
     }
+    const shown_first_names = createMemo((): Map<string, string> => {
+        // What can't be changed is read, not edited.
+        const people = props.disabled === true ? [] : props.pills.filter((pill) => pill.is_person);
+        const names = first_names(people.map((pill) => pill.name));
+        return new Map(people.map((pill, index) => [pill.key, names[index]!]));
+    });
     const [invalid, set_invalid] = createSignal(false);
     const [shaking, set_shaking] = createSignal(false);
     const [open, set_open] = createSignal(false);
@@ -254,6 +263,7 @@ export function PillInput<T>(props: {
                             <PillItem
                                 name={pill().name}
                                 name_id={name_id}
+                                first_name={shown_first_names().get(pill().key)}
                                 text={pill().text}
                                 image={pill().image?.()}
                                 class={pill().class}

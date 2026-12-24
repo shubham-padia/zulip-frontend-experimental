@@ -8,7 +8,9 @@
     cursor: not-allowed;
 
     .pill {
-        gap: 3px;
+        --pill-height: calc(var(--scaled-px) * 20);
+
+        gap: 4px;
         padding: 0;
         background: none;
         color: inherit;
