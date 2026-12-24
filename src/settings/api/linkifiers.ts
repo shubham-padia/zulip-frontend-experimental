@@ -6,29 +6,12 @@ import * as z from "zod/mini";
 import type {Account} from "../../api/client.ts";
 import {ApiError, api_request} from "../../api/client.ts";
 import {expand_url_template} from "../../url_template.ts";
-import type {SettingsData} from "../settings_data.ts";
-import {read_setting} from "../settings_data.ts";
 
 // From feature level 471: an example the pattern matches, and the
 // template that turns a pasted URL back into linkifier text.
 export const linkifier_examples_feature_level = 471;
 // From feature level 478: more URL templates for that.
 export const linkifier_alternative_templates_feature_level = 478;
-
-const linkifier_schema = z.object({
-    id: z.number(),
-    pattern: z.string(),
-    url_template: z.string(),
-    example_input: z.optional(z.nullable(z.string())),
-    reverse_template: z.optional(z.nullable(z.string())),
-    alternative_url_templates: z.optional(z.array(z.string())),
-});
-export type Linkifier = z.infer<typeof linkifier_schema>;
-
-// In the order the server applies them.
-export function read_linkifiers(data: SettingsData): Linkifier[] {
-    return read_setting(data, "realm_linkifiers", z.array(linkifier_schema)) ?? [];
-}
 
 export type LinkifierFields = {
     pattern: string;

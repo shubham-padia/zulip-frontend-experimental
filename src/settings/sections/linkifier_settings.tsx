@@ -13,12 +13,11 @@ import {$t} from "../../i18n.ts";
 import {EditIcon, LinkIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
-import type {Linkifier} from "../api/linkifiers.ts";
+import type {Linkifier} from "../../state/types.ts";
 import {
     delete_linkifier,
     linkifier_examples_feature_level,
     linkify_example,
-    read_linkifiers,
     reorder_linkifiers,
 } from "../api/linkifiers.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -95,13 +94,12 @@ export function LinkifierSettings(): JSX.Element {
     const [dialog, set_dialog] = createSignal<DialogState | undefined>(undefined);
     const order_status = create_save_status();
     const [added, set_added] = createSignal(false);
-    const linkifiers = createMemo(() => read_linkifiers(state.settings_data));
     const is_admin = (): boolean => is_organization_admin(state);
     const has_examples = (): boolean =>
         state.realm.zulip_feature_level >= linkifier_examples_feature_level;
     // Linkifiers added before Zulip 11 have no example.
     const shows_examples = createMemo(() =>
-        linkifiers().some((linkifier) => (linkifier.example_input ?? "") !== ""),
+        state.realm_linkifiers.some((linkifier) => (linkifier.example_input ?? "") !== ""),
     );
     // Without examples, the column holds only the handles that move the
     // rows.
@@ -109,7 +107,7 @@ export function LinkifierSettings(): JSX.Element {
     const query = (): string => filter().trim().toLowerCase();
 
     const reorder = create_row_reorder({
-        ids: () => linkifiers().map((linkifier) => linkifier.id),
+        ids: () => state.realm_linkifiers.map((linkifier) => linkifier.id),
         async on_reorder(ids) {
             set_added(false);
             return order_status.run(async () => {
@@ -119,7 +117,7 @@ export function LinkifierSettings(): JSX.Element {
     });
 
     const rows = createMemo(() => {
-        const by_id = new Map(linkifiers().map((linkifier) => [linkifier.id, linkifier]));
+        const by_id = new Map(state.realm_linkifiers.map((linkifier) => [linkifier.id, linkifier]));
         return reorder
             .order()
             .flatMap((id) => {
@@ -220,7 +218,7 @@ export function LinkifierSettings(): JSX.Element {
                 columns={columns()}
                 has_rows={rows().length > 0}
                 empty_message={
-                    linkifiers().length > 0
+                    state.realm_linkifiers.length > 0
                         ? $t({defaultMessage: "No linkifiers match your current filter."})
                         : $t({defaultMessage: "No linkifiers configured."})
                 }
