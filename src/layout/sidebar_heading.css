@@ -18,9 +18,30 @@
     border: 0;
     border-radius: var(--border-radius-button);
     cursor: pointer;
+    position: relative;
+    isolation: isolate;
 
     &:hover {
         color: var(--color-text-default);
+    }
+
+    /* The button includes the room above the heading. This is its line
+       only, which wears the focus ring. */
+    &::before {
+        content: "";
+        position: absolute;
+        inset: var(--sidebar-heading-line-start) 0 0;
+        z-index: -1;
+        border-radius: inherit;
+    }
+
+    &:focus-visible {
+        outline: 0;
+
+        &::before {
+            outline: var(--focus-ring-outline);
+            outline-offset: -2px;
+        }
     }
 }
 
