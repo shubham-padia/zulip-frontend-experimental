@@ -23,7 +23,7 @@ import {
 
 import {FilterField} from "../controls/filter_field.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
-import {TextArea} from "../controls/text_area.tsx";
+import {TextArea, text_area_formats} from "../controls/text_area.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {EditLineIcon, MessageSquareTextIcon, PlusIcon, TrashIcon} from "../icons.tsx";
@@ -99,6 +99,7 @@ function SnippetForm(props: {
                 {$t({defaultMessage: "Content"})}
             </label>
             <TextArea
+                formats={text_area_formats}
                 id={content_id}
                 class="saved-snippet-content"
                 rows={4}

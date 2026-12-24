@@ -1,7 +1,90 @@
 /* In a layer, so that a component's own class overrides these. */
 @layer shared {
+    /* As the message box. */
     .text-area {
+        box-sizing: border-box;
+        width: 100%;
+        background-color: var(--color-background-input);
+        border: 1px solid var(--color-line-strong);
+        border-radius: 13px;
+        box-shadow: var(--box-shadow-control);
+        transition:
+            border-color 150ms,
+            box-shadow 150ms;
+
+        @media (hover: hover) {
+            &:hover:not(:has(.text-area-input:disabled)) {
+                border-color: var(--color-border-text-area-hover);
+            }
+        }
+
+        &&:has(.text-area-input:focus-visible) {
+            border-color: var(--color-border-text-area-focus);
+            box-shadow: 0 0 0 1px var(--color-border-text-area-focus);
+        }
+
+        /* It can be read as well as others, but not changed. */
+        &:has(.text-area-input:disabled) {
+            background-color: var(--color-background-quiet-hover);
+            border-color: transparent;
+            box-shadow: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+
+    .text-area-input {
+        box-sizing: border-box;
         display: block;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: 11px 14px;
+        font: inherit;
+        font-size: calc(var(--scaled-px) * 14);
         line-height: 1.4;
+        color: var(--color-text-default);
+        background: none;
+        border: 0;
+        border-radius: inherit;
+        outline: 0;
+        resize: vertical;
+
+        &::placeholder {
+            color: var(--color-text-muted);
+        }
+
+        &:disabled {
+            color: var(--color-text-muted);
+            opacity: 1;
+        }
+
+        &:not(:last-child) {
+            padding-block-end: 4px;
+        }
+    }
+
+    .text-area-foot {
+        --toolbar-button-size: calc(var(--scaled-px) * 30);
+
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 2px 12px 7px 9px;
+
+        @media (hover: none) {
+            --toolbar-button-size: calc(var(--scaled-px) * 44);
+
+            padding-block-end: 2px;
+        }
+    }
+
+    .text-area-length {
+        margin-inline-start: auto;
+        color: var(--color-text-muted);
+        font-size: calc(var(--scaled-px) * 13);
+        font-variant-numeric: tabular-nums;
     }
 }

@@ -36,7 +36,7 @@ async function open_remind_menu(app: Awaited<ReturnType<typeof render_feed>>): P
 }
 
 function note(): HTMLTextAreaElement | null {
-    return document.querySelector<HTMLTextAreaElement>(".remind-menu-note");
+    return document.querySelector<HTMLTextAreaElement>(".remind-menu-note textarea");
 }
 
 function option(key: string): HTMLButtonElement {
@@ -63,8 +63,12 @@ describe("Remind me about this", () => {
         const times = option("today_nine_am").closest("[role='menu']")!;
         expect(times.getAttribute("aria-label")).toBe("Schedule reminder");
         expect(times.contains(note())).toBe(false);
-        // Tab leads from the note to the times.
+        // Tab leads from the note over its buttons to the times.
         press("Tab", {}, note()!);
+        const buttons = [...menu()!.querySelectorAll<HTMLElement>(":scope .text-area-foot button")];
+        expect(document.activeElement).toBe(buttons[0]);
+        buttons.at(-1)!.focus();
+        press("Tab", {}, buttons.at(-1));
         expect(document.activeElement).toBe(option("today_nine_am"));
         note()!.focus();
         // The arrow keys move between the times, not in the note.

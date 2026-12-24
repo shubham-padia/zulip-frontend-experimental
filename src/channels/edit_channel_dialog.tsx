@@ -9,7 +9,7 @@ import {Show, createSignal} from "solid-js";
 import {update_channel} from "../api/channels.ts";
 import {ApiError} from "../api/client.ts";
 import {UserError} from "../api/error_text.ts";
-import {TextArea} from "../controls/text_area.tsx";
+import {TextArea, one_line_formats} from "../controls/text_area.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {SettingsDialog, focus_text_end} from "../settings/controls/settings_dialog.tsx";
@@ -150,6 +150,7 @@ function EditChannelForm(props: {
                 help_url="/help/change-the-channel-description"
             >
                 <TextArea
+                    formats={one_line_formats}
                     id="change_stream_description"
                     class="channel-settings-dialog-input"
                     rows={4}

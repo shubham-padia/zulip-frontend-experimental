@@ -180,7 +180,9 @@ function MessageMenu(props: {
         (kind) => {
             if (kind === "remind") {
                 // As the web app, the reminder's note comes first.
-                const note = content?.querySelector<HTMLElement>(":scope .remind-menu-note");
+                const note = content?.querySelector<HTMLElement>(
+                    ":scope .remind-menu-note textarea",
+                );
                 if (note !== null && note !== undefined) {
                     note.focus();
                     return;

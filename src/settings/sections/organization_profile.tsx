@@ -11,7 +11,7 @@ import type {JSX} from "@solidjs/web";
 import * as z from "zod/mini";
 
 import {ButtonLink} from "../../controls/button.tsx";
-import {TextArea} from "../../controls/text_area.tsx";
+import {TextArea, text_area_formats} from "../../controls/text_area.tsx";
 import {$t} from "../../i18n.ts";
 import {ExternalLinkIcon} from "../../icons.tsx";
 import {RealmIcon} from "../../layout/realm_icon.tsx";
@@ -126,6 +126,7 @@ function ProfileSettings(): JSX.Element {
                 for_id="id_realm_description"
             >
                 <TextArea
+                    formats={text_area_formats}
                     id="id_realm_description"
                     class={[
                         "realm-description-input",

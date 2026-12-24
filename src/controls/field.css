@@ -62,7 +62,8 @@
 
     /* A phone number, an address or English text keeps its own order on
        a right-to-left page, at the page's side. */
-    :where(input:not([type="date"]), textarea):where(.field-input) {
+    :where(input:not([type="date"])):where(.field-input),
+    :where(.text-area-input) {
         unicode-bidi: plaintext;
         /* Chrome and Safari know match-parent only by this name. */
         /* stylelint-disable-next-line declaration-property-value-no-unknown */
@@ -309,11 +310,6 @@
         :is(select, .field-select).field-input {
             min-height: max(44px, var(--scaled-px) * 44);
         }
-    }
-
-    textarea.field-input {
-        padding-block: 7px;
-        resize: vertical;
     }
 
     @media (prefers-reduced-motion: reduce) {
