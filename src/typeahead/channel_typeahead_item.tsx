@@ -8,6 +8,7 @@ import {ChannelIcon} from "../icons.tsx";
 import {is_subscribed_channel} from "../state/channel_info.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
 
+import {MatchedText} from "./matched_text.tsx";
 import {TypeaheadItem} from "./typeahead_list.tsx";
 
 export function ChannelTypeaheadItem(props: {
@@ -29,7 +30,7 @@ export function ChannelTypeaheadItem(props: {
                     <ChannelIcon channel={props.channel} class="channel-sign" />
                 </span>
             }
-            primary={props.channel.name}
+            primary={<MatchedText text={props.channel.name} />}
             secondary_html={
                 props.hide_description === true ? undefined : props.channel.rendered_description
             }

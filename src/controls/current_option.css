@@ -1,0 +1,15 @@
+/* The option that Enter takes, in a list with a field that keeps the
+   focus. What is in it reads as on the frame. */
+@layer shared {
+    .current-option {
+        --color-text-default: hsl(0deg 0% 100%);
+        --color-text-muted: hsl(0deg 0% 100% / 85%);
+        --color-accent-text: hsl(0deg 0% 100%);
+        --color-icon-behind: var(--color-background-current-option);
+        --color-background-quiet-hover: hsl(0deg 0% 100% / 14%);
+        --color-background-quiet-pressed: hsl(0deg 0% 100% / 22%);
+
+        color: var(--color-text-default);
+        background-color: var(--color-background-current-option);
+    }
+}

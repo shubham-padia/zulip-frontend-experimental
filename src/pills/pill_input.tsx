@@ -291,6 +291,7 @@ export function PillInput<T>(props: {
                 id={list_id}
                 label={props.suggestions_label}
                 items={suggestions()}
+                query={query()}
                 navigation={navigation}
                 on_select={choose}
                 placement={props.placement ?? "below"}

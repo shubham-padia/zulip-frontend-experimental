@@ -7,6 +7,7 @@
 // picks, and Esc closes the list only. Focus then returns to the
 // button. Typing on the button opens the list with what was typed.
 
+import "../../controls/current_option.css";
 import "../../controls/field.css";
 import "../../popovers/popover.css";
 import "./settings_dropdown.css";
@@ -29,6 +30,7 @@ import type {IconComponent} from "../../icons.tsx";
 import {ChannelIcon} from "../../icons.tsx";
 import {watch_back} from "../../popovers/sheet_gestures.ts";
 import type {ChannelInfo} from "../../state/types.ts";
+import {MatchedQuery, MatchedText} from "../../typeahead/matched_text.tsx";
 
 import {LIST_MAX_HEIGHT_PX, create_dropdown_placement} from "./settings_dropdown_placement.ts";
 import {SettingsIconButton} from "./settings_icon_button.tsx";
@@ -150,9 +152,12 @@ function OptionLabel<T extends number | string>(props: {
                 <DisabledOptionIcon class="settings-dropdown-icon" />
             </Show>
             <span dir="auto" class="settings-dropdown-name">
-                {props.in_list && props.option.is_setting_disabled === true
-                    ? $t({defaultMessage: "Disable"})
-                    : props.option.name}
+                <Show
+                    when={props.in_list && props.option.is_setting_disabled === true}
+                    fallback={<MatchedText text={props.option.name} />}
+                >
+                    {$t({defaultMessage: "Disable"})}
+                </Show>
             </span>
         </span>
     );
@@ -205,7 +210,7 @@ function DropdownOption<T extends number | string>(props: {
             class={[
                 "settings-dropdown-option",
                 {
-                    "settings-dropdown-option-active": props.is_active,
+                    "settings-dropdown-option-active current-option": props.is_active,
                 },
             ]}
             role="option"
@@ -519,24 +524,26 @@ export function SettingsDropdown<T extends number | string>(props: {
                         tabindex="-1"
                         aria-activedescendant={show_search() ? undefined : active_descendant()}
                     >
-                        <Show when={open()}>
-                            <For each={rendered()}>
-                                {(option, index) => (
-                                    <DropdownOption
-                                        id={option_id(index())}
-                                        option={option}
-                                        is_active={active() === index()}
-                                        is_selected={option.value === props.value}
-                                        on_choose={() => {
-                                            choose(option);
-                                        }}
-                                        on_close={() => {
-                                            close(true);
-                                        }}
-                                    />
-                                )}
-                            </For>
-                        </Show>
+                        <MatchedQuery value={query}>
+                            <Show when={open()}>
+                                <For each={rendered()}>
+                                    {(option, index) => (
+                                        <DropdownOption
+                                            id={option_id(index())}
+                                            option={option}
+                                            is_active={active() === index()}
+                                            is_selected={option.value === props.value}
+                                            on_choose={() => {
+                                                choose(option);
+                                            }}
+                                            on_close={() => {
+                                                close(true);
+                                            }}
+                                        />
+                                    )}
+                                </For>
+                            </Show>
+                        </MatchedQuery>
                     </ul>
                     <Show when={open() && filtered().length === 0}>
                         <p class="settings-dropdown-empty">

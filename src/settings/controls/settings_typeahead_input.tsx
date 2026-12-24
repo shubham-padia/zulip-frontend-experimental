@@ -7,6 +7,7 @@ import "./settings_typeahead_input.css";
 import type {JSX} from "@solidjs/web";
 import {createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {MatchedText} from "../../typeahead/matched_text.tsx";
 import {
     TypeaheadList,
     create_typeahead_navigation,
@@ -90,12 +91,15 @@ export function SettingsTypeaheadInput(props: {
                 id={list_id}
                 label={props.list_label}
                 items={suggestions()}
+                query={props.value}
                 navigation={navigation}
                 on_select={(_suggestion, index) => {
                     select(index);
                 }}
                 render_item={(suggestion) => (
-                    <span class="typeahead-item-content">{suggestion.label}</span>
+                    <span class="typeahead-item-content">
+                        <MatchedText text={suggestion.label} />
+                    </span>
                 )}
                 placement="below"
             />

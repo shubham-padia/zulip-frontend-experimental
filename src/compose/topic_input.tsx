@@ -21,6 +21,7 @@ import {
 } from "../state/topics_policy.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
+import {MatchedText} from "../typeahead/matched_text.tsx";
 import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {
@@ -241,6 +242,7 @@ export function TopicInput(props: {
                 id={list_id}
                 label={$t({defaultMessage: "Topics"})}
                 items={options()}
+                query={props.value}
                 placement={props.placement ?? "above"}
                 navigation={navigation}
                 on_select={choose}
@@ -250,7 +252,11 @@ export function TopicInput(props: {
                     ) : (
                         <TypeaheadItem
                             image={<CornerDownRightIcon class="typeahead-item-icon" />}
-                            primary={get_final_topic_display_name(option.topic, state.realm)}
+                            primary={
+                                <MatchedText
+                                    text={get_final_topic_display_name(option.topic, state.realm)}
+                                />
+                            }
                             primary_class={option.topic === "" ? "typeahead-empty-topic" : ""}
                         />
                     )

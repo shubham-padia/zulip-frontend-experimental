@@ -60,14 +60,14 @@
 }
 
 .settings-dropdown-search {
-    width: calc(100% - 12px);
-    margin: 6px 6px 0;
+    width: calc(100% - 8px);
+    margin: 4px 4px 0;
 }
 
 .settings-dropdown-viewport {
     box-sizing: border-box;
-    max-height: calc(var(--settings-dropdown-list-height, 210px) + 12px);
-    padding: 6px 0;
+    max-height: calc(var(--settings-dropdown-list-height, 210px) + 8px);
+    padding: 4px 0;
     overflow-y: auto;
 }
 
@@ -85,14 +85,20 @@
     position: relative;
     display: flex;
     align-items: center;
-    margin: 0 6px;
-    padding: 7px 10px;
-    border-radius: var(--border-radius-popover-menu-item);
+    box-sizing: border-box;
+    min-height: calc(var(--scaled-px) * 32);
+    margin: 0 4px;
+    padding: 4px 8px;
+    border-radius: 5px;
     line-height: 1.35;
     cursor: pointer;
+
+    @media (hover: none) {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
 }
 
-.settings-dropdown-option:hover {
+.settings-dropdown-option:hover:not(.settings-dropdown-option-active) {
     background-color: var(--color-background-quiet-hover);
 }
 
@@ -100,12 +106,6 @@
     /* Room for the check mark. */
     padding-inline-end: calc(var(--scaled-px) * 30);
     font-weight: 500;
-}
-
-/* Where the keyboard is, also while the focus is in the filter. */
-.settings-dropdown-option-active,
-.settings-dropdown-option-active:hover {
-    background-color: var(--color-background-quiet-pressed);
 }
 
 .settings-dropdown-option-content {

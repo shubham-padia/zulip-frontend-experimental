@@ -9,6 +9,7 @@ import {ClockIcon, CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import {ChannelTypeaheadItem} from "../typeahead/channel_typeahead_item.tsx";
+import {MatchedText} from "../typeahead/matched_text.tsx";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {TypeaheadItem} from "../typeahead/typeahead_list.tsx";
 
@@ -28,7 +29,7 @@ export function ComposeSuggestionItem(props: {
                 {(emoji) => (
                     <TypeaheadItem
                         image={<EmojiGlyph emoji={emoji().emoji} class="typeahead-item-emoji" />}
-                        primary={emoji().emoji_name.replaceAll("_", " ")}
+                        primary={<MatchedText text={emoji().emoji_name.replaceAll("_", " ")} />}
                     />
                 )}
             </Match>
@@ -46,7 +47,7 @@ export function ComposeSuggestionItem(props: {
                 {(channel) => <ChannelTypeaheadItem channel={channel()} />}
             </Match>
             <Match when={props.item.type === "syntax" ? props.item.language : undefined}>
-                {(language) => <TypeaheadItem primary={language()} />}
+                {(language) => <TypeaheadItem primary={<MatchedText text={language()} />} />}
             </Match>
             <Match when={props.item.type === "time_jump"}>
                 <TypeaheadItem
@@ -64,7 +65,11 @@ export function ComposeSuggestionItem(props: {
                     >
                         <TypeaheadItem
                             image={<CornerDownRightIcon class="typeahead-item-icon" />}
-                            primary={get_final_topic_display_name(topic().topic, state.realm)}
+                            primary={
+                                <MatchedText
+                                    text={get_final_topic_display_name(topic().topic, state.realm)}
+                                />
+                            }
                             primary_class={topic().topic === "" ? "typeahead-empty-topic" : ""}
                         />
                     </Show>
