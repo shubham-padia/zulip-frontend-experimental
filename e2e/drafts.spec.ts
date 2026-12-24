@@ -71,3 +71,18 @@ test("shows drafts from the user's other clients live", async ({page, me}) => {
     await delete_draft(me, draft_id);
     await expect(card).toHaveCount(0);
 });
+
+test("keeps a draft's time in its card beside a long topic", async ({page, me}) => {
+    const topic = unique_topic("long").padEnd(60, "M");
+    const stream_id = await get_channel_id(me, CHANNEL);
+    const draft_id = await create_channel_draft(me, {stream_id, topic}, "To a long topic");
+    // Narrow, with a mouse, whose headers give long names more room.
+    await page.setViewportSize({width: 700, height: 800});
+    await page.goto("/#drafts");
+    const card = page.locator(".draft-card", {hasText: topic});
+    const card_box = (await card.boundingBox())!;
+    const time_box = (await card.locator(".draft-card-time").boundingBox())!;
+    expect(time_box.width).toBeGreaterThan(20);
+    expect(time_box.x + time_box.width).toBeLessThan(card_box.x + card_box.width);
+    await delete_draft(me, draft_id);
+});

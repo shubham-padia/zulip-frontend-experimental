@@ -160,6 +160,9 @@
 
 .draft-card-time {
     flex: none;
+    /* The last column, not the one for the buttons of a feed's header,
+       which gives its room to long names. */
+    grid-column: -2;
     margin-inline-start: auto;
     font-size: calc(var(--scaled-px) * 12);
     font-weight: 400;
