@@ -343,10 +343,16 @@
     }
 }
 
-.compose-send-button {
+/* Send and its options, which stay together when the row breaks. */
+.compose-send-group {
     display: flex;
     order: 3;
     flex: none;
+    gap: 2px;
+}
+
+.compose-send-button {
+    display: flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
