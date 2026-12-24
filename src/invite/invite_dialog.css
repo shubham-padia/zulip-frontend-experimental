@@ -155,15 +155,11 @@
     padding-inline-start: 20px;
 }
 
-.invite-link-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
 .invite-link {
     flex: 1;
+    align-self: center;
     min-width: 0;
+    padding-inline: 10px;
     overflow: hidden;
     color: var(--color-accent-text);
     text-overflow: ellipsis;

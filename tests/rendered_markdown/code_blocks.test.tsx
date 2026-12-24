@@ -108,7 +108,7 @@ it("opens a code block in its language's playground", () => {
     flush();
     const button = playground_button(app.container)!;
     // After the copy button, as in Zulip.
-    expect(button.previousElementSibling!.classList.contains("copy-code-button")).toBe(true);
+    expect(button.nextElementSibling!.classList.contains("copy-code-button")).toBe(true);
     expect(button.getAttribute("aria-label")).toBe("View in Python tutor");
     expect(button.dataset["tooltip"]).toBe("View in Python tutor");
     expect(button.hasAttribute("aria-haspopup")).toBe(false);

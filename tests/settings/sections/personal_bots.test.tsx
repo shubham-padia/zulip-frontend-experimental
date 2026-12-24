@@ -333,7 +333,7 @@ describe("PersonalBotsSection", () => {
         manage(container, "Alpha hook");
         click(button(profile(), "API key"));
         await settle();
-        const input = dialog().querySelector<HTMLInputElement>(".settings-api-key-input")!;
+        const input = dialog().querySelector<HTMLInputElement>(".copy-field-value")!;
         expect(input.value).toBe("secret");
         // Only Close, without Cancel.
         expect(dialog().querySelectorAll(":scope .dialog-footer button")).toHaveLength(1);
@@ -341,7 +341,9 @@ describe("PersonalBotsSection", () => {
         click(dialog().querySelector<HTMLButtonElement>("button[aria-label='Copy API key']")!);
         await settle();
         expect(write_text).toHaveBeenCalledWith("secret");
-        expect(dialog().querySelector("button[aria-label='Copied!']")).not.toBeNull();
+        expect(dialog().querySelector(":scope .copy-field [role=status]")?.textContent).toBe(
+            "Copied!",
+        );
 
         click(
             dialog().querySelector<HTMLButtonElement>("button[aria-label='Generate new API key']")!,

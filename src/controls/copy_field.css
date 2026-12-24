@@ -1,0 +1,81 @@
+@layer shared {
+    .copy-field {
+        position: relative;
+        display: flex;
+        flex: 1;
+        box-sizing: border-box;
+        min-width: 0;
+        min-height: calc(var(--scaled-px) * 36);
+        font-size: calc(var(--scaled-px) * 14);
+        background-color: var(--color-background-input);
+        border: 1px solid var(--color-line-strong);
+        border-radius: 8px;
+
+        @media (hover: none) {
+            min-height: max(44px, var(--scaled-px) * 44);
+        }
+
+        /* The field around it has the frame. */
+        > .copy-field-value {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            background: none;
+            border-color: transparent;
+        }
+    }
+
+    .copy-field-text {
+        flex: 1;
+        align-self: center;
+        min-width: 0;
+        padding: 6px 10px;
+        font-family: var(--font-family-mono);
+        overflow-wrap: anywhere;
+        user-select: all;
+    }
+
+    .copy-field-button {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: calc(var(--scaled-px) * 46);
+        padding: 0;
+        color: var(--color-text-default);
+        background-color: var(--color-background-copy);
+        border: 0;
+        border-inline-start: 1px solid var(--color-line-strong);
+        border-start-end-radius: 7px;
+        border-end-end-radius: 7px;
+        cursor: pointer;
+        transition: background-color 150ms;
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: 1px;
+        }
+
+        &:disabled {
+            color: var(--color-text-muted);
+            cursor: default;
+        }
+
+        &:hover:not(:disabled) {
+            background-color: var(--color-background-copy-hover);
+        }
+
+        &:active:not(:disabled) {
+            background-color: var(--color-background-copy-pressed);
+        }
+    }
+
+    .copy-field-button.copy-field-button-copied:not(:disabled) {
+        color: hsl(0deg 0% 100%);
+        background-color: var(--color-background-copied-button);
+    }
+
+    .copy-field-icon {
+        width: calc(var(--scaled-px) * 16);
+        height: calc(var(--scaled-px) * 16);
+    }
+}

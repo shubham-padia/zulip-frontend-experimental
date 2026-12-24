@@ -7,10 +7,8 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect} from "solid-js";
 
 import type {InvitationFailure} from "../api/invites.ts";
-import {Button} from "../controls/button.tsx";
-import {create_copied_state} from "../controls/copied_state.ts";
+import {CopyField} from "../controls/copy_field.tsx";
 import {$t} from "../i18n.ts";
-import {CheckIcon} from "../icons.tsx";
 
 import {InviteFailureAdvice} from "./invite_advice.tsx";
 
@@ -25,7 +23,6 @@ type Failed = {
 export type InviteResult = Invited | CreatedLink | Failed;
 
 export function InviteResultBanner(props: {result: InviteResult}): JSX.Element {
-    const {copied, copy} = create_copied_state();
     const invited = (): Invited | undefined => {
         const current = props.result;
         return current.kind === "invited" ? current : undefined;
@@ -47,15 +44,6 @@ export function InviteResultBanner(props: {result: InviteResult}): JSX.Element {
             banner?.scrollIntoView?.({block: "nearest"});
         },
     );
-
-    async function copy_link(link: string): Promise<void> {
-        try {
-            await copy(link);
-        } catch {
-            // Without clipboard access, the link stays shown to copy
-            // by hand.
-        }
-    }
 
     return (
         <div
@@ -83,7 +71,7 @@ export function InviteResultBanner(props: {result: InviteResult}): JSX.Element {
             </Show>
             <Show when={created_link()}>
                 {(link) => (
-                    <div class="invite-link-row">
+                    <CopyField text={link().link} label={$t({defaultMessage: "Copy link"})}>
                         <a
                             class="invite-link"
                             href={link().link}
@@ -92,20 +80,7 @@ export function InviteResultBanner(props: {result: InviteResult}): JSX.Element {
                         >
                             {link().link}
                         </a>
-                        <Button
-                            variant="primary"
-                            onClick={() => {
-                                void copy_link(link().link);
-                            }}
-                        >
-                            <Show when={copied()}>
-                                <CheckIcon class="channels-overlay-create-icon" />
-                            </Show>
-                            {copied()
-                                ? $t({defaultMessage: "Copied!"})
-                                : $t({defaultMessage: "Copy link"})}
-                        </Button>
-                    </div>
+                    </CopyField>
                 )}
             </Show>
             <Show when={failed()}>

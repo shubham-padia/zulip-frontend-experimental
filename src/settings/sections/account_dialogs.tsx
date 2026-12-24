@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 
 import {ApiError} from "../../api/client.ts";
 import {ButtonLink} from "../../controls/button.tsx";
+import {CopyField} from "../../controls/copy_field.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {text_file_url} from "../../links.ts";
@@ -19,7 +20,6 @@ import {
     regenerate_api_key,
     update_user_settings,
 } from "../api/account.ts";
-import {SettingsCopyButton} from "../controls/settings_copy_button.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsPasswordInput} from "../controls/settings_password_input.tsx";
 import type {PasswordQuality, PasswordRules} from "../password_quality.ts";
@@ -410,13 +410,7 @@ export function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
             >
                 {(key) => (
                     <>
-                        <div class="settings-copy-row">
-                            <code class="settings-copy-value">{key()}</code>
-                            <SettingsCopyButton
-                                label={$t({defaultMessage: "Copy API key"})}
-                                text={key}
-                            />
-                        </div>
+                        <CopyField text={key()} label={$t({defaultMessage: "Copy API key"})} />
                         <p class="account-dialog-small">
                             {$t({
                                 defaultMessage:

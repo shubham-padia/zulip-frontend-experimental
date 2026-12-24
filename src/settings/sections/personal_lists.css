@@ -221,11 +221,6 @@
     align-items: center;
 }
 
-.settings-api-key-row .settings-text-input {
-    flex: 1;
-    min-width: 0;
-}
-
 .settings-dialog-text {
     margin: 0 0 12px;
 }

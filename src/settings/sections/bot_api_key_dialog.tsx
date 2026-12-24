@@ -7,12 +7,12 @@ import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {error_text} from "../../api/error_text.ts";
+import {CopyField} from "../../controls/copy_field.tsx";
 import {$t} from "../../i18n.ts";
 import {RetryIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {regenerate_bot_api_key} from "../api/bots.ts";
-import {SettingsCopyButton} from "../controls/settings_copy_button.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {error_message} from "../save_status.tsx";
@@ -61,10 +61,6 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
     const close_api_key_dialog = async (): Promise<void> => {
         await Promise.resolve();
     };
-    const read_api_key = async (): Promise<string> => {
-        await Promise.resolve();
-        return api_key() ?? "";
-    };
     const regenerate = async (): Promise<void> => {
         set_regenerating(true);
         set_failure(undefined);
@@ -97,13 +93,15 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                     }}
                     class="settings-api-key-row"
                 >
-                    <input
-                        id={id}
-                        type="text"
-                        class="field-input settings-text-input settings-api-key-input"
-                        value={api_key() ?? ""}
-                        readonly
-                    />
+                    <CopyField text={api_key() ?? ""} label={$t({defaultMessage: "Copy API key"})}>
+                        <input
+                            id={id}
+                            type="text"
+                            class="field-input copy-field-value"
+                            value={api_key() ?? ""}
+                            readonly
+                        />
+                    </CopyField>
                     <SettingsIconButton
                         class="settings-api-key-regenerate"
                         label={$t({defaultMessage: "Generate new API key"})}
@@ -112,11 +110,6 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                         on_click={() => {
                             set_confirming(true);
                         }}
-                    />
-                    <SettingsCopyButton
-                        label={$t({defaultMessage: "Copy API key"})}
-                        text={read_api_key}
-                        on_error={set_failure}
                     />
                 </div>
             </SettingsField>
