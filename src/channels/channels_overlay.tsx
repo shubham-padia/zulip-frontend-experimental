@@ -9,7 +9,7 @@ import {Match, Show, Switch, createEffect, createMemo, createUniqueId} from "sol
 
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {CloseIcon, HashtagIcon} from "../icons.tsx";
+import {ChevronLeftIcon, CloseIcon, HashtagIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_app} from "../state/app_context.ts";
@@ -94,7 +94,13 @@ function CreateChannel(props: {
 }): JSX.Element {
     return (
         <div class="channels-overlay-panel">
-            <header class="channels-overlay-header">
+            <header class="channels-overlay-header create-channel-header">
+                <a class="channel-side-back" href={channels_settings_section_url("all")}>
+                    <ChevronLeftIcon class="channel-side-back-icon" />
+                    <span class="create-channel-back-label">
+                        {$t({defaultMessage: "All channels"})}
+                    </span>
+                </a>
                 <h2 id={props.title_id} class="channels-overlay-title">
                     {$t({defaultMessage: "Create channel"})}
                 </h2>

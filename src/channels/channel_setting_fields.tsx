@@ -36,25 +36,9 @@ export function AdministratorsTip(): JSX.Element {
     );
 }
 
-// The label of can_subscribe_group, as
-// stream_can_subscribe_group_label.hbs.
-export function CanSubscribeLabel(props: {is_private: boolean}): JSX.Element {
-    return (
-        <>
-            {$t({defaultMessage: "Who can subscribe to this channel"})}
-            <Show when={!props.is_private}>
-                {" "}
-                <span class="settings-label-note">
-                    (
-                    {$t({
-                        defaultMessage:
-                            "everyone except guests can subscribe to any public channel",
-                    })}
-                    )
-                </span>
-            </Show>
-        </>
-    );
+// Beside can_subscribe_group, for a channel that is not private.
+export function everyone_can_subscribe_note(): string {
+    return $t({defaultMessage: "everyone except guests can subscribe to any public channel"});
 }
 
 // The server refuses a protected history together with a limit on who
