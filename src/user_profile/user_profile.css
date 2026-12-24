@@ -333,6 +333,7 @@
 /* The parts beside the person */
 .user-profile-section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
 }
 
@@ -505,6 +506,14 @@
     display: grid;
     justify-items: start;
     gap: 8px;
+}
+
+/* It names the person, so it can need more than one line. */
+.user-profile-add-button {
+    height: auto;
+    max-width: 100%;
+    text-align: start;
+    white-space: normal;
 }
 
 .user-profile-add-row:not([hidden]) {
@@ -773,6 +782,12 @@
         background: var(--color-background-behind-cards);
     }
 
+    /* The page scrolls behind it, with buttons to remove rows in the
+       same place. */
+    .user-profile-close {
+        background: var(--color-background-behind-cards);
+    }
+
     .user-profile-person {
         width: auto;
         padding: 24px 16px 0;
@@ -804,8 +819,15 @@
         background: var(--color-background-behind-cards);
     }
 
+    /* Side by side in halves, or below each other where a label needs
+       more than a half. */
     .user-profile-buttons {
-        grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .user-profile-buttons > * {
+        flex: 1 1 calc(50% - 4px);
     }
 
     .user-profile-action {
