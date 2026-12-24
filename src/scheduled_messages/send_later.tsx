@@ -23,6 +23,7 @@ import {
     navigable_rows,
 } from "../views/grid_navigation.ts";
 import {LearnMoreStep} from "../views/next_steps.tsx";
+import {UnsentMessage} from "../views/unsent_message.tsx";
 import {use_view_arrow_focus} from "../views/view_tab_focus.ts";
 
 import {format_send_at_time} from "./scheduled_messages_data.ts";
@@ -46,7 +47,10 @@ function move_focus_off_card(card: HTMLElement): void {
 // Takes the attributes of the card's element too, such as its id.
 export function SendLaterCard(
     props: {
-        recipient: JSX.Element;
+        // The header, with the time at its end.
+        header: (time: JSX.Element) => JSX.Element;
+        sender_id: number | undefined;
+        sender_name?: string;
         // Why it was not sent, if it failed.
         failure: string | undefined;
         scheduled_delivery_timestamp: number;
@@ -60,7 +64,9 @@ export function SendLaterCard(
     const {state} = use_app();
     const attributes = omit(
         props,
-        "recipient",
+        "header",
+        "sender_id",
+        "sender_name",
         "failure",
         "scheduled_delivery_timestamp",
         "rendered_content",
@@ -80,7 +86,7 @@ export function SendLaterCard(
             ref={(element) => {
                 card = element;
             }}
-            class={["scheduled-message", props.class]}
+            class={["recipient-block unsent-message-card scheduled-message", props.class]}
             data-nav-row=""
             onKeyDown={(event) => {
                 if (
@@ -94,54 +100,63 @@ export function SendLaterCard(
                 }
             }}
         >
-            <div class="scheduled-message-header">
-                <span class="scheduled-message-recipient">{props.recipient}</span>
-                <Show when={props.failure}>
-                    {(failure) => (
-                        <span
-                            class="scheduled-message-failed"
-                            role="img"
-                            data-tooltip={failure()}
-                            aria-label={failure()}
-                        >
-                            <CircleAlertIcon class="scheduled-message-failed-icon" />
-                        </span>
-                    )}
-                </Show>
-                <time
-                    class="scheduled-message-time"
-                    datetime={new Date(props.scheduled_delivery_timestamp * 1000).toISOString()}
-                >
-                    {format_send_at_time(
-                        props.scheduled_delivery_timestamp,
-                        state.user_settings.twenty_four_hour_time,
-                    )}
-                </time>
-                <IconButton
-                    class="scheduled-message-delete"
-                    label={$t({defaultMessage: "Delete"})}
-                    tooltip={props.delete_label}
-                    icon={TrashIcon}
-                    tone="danger"
-                    data-nav-col="delete"
-                    data-tooltip-hotkey="Backspace"
-                    onClick={delete_card}
-                />
-            </div>
-            <div
-                {...merge({tabindex: 0}, props.body)}
-                class={["scheduled-message-body", props.body.class]}
-                data-nav-default=""
+            {props.header(
+                <>
+                    <Show when={props.failure}>
+                        {(failure) => (
+                            <span
+                                class="scheduled-message-failed"
+                                role="img"
+                                data-tooltip={failure()}
+                                aria-label={failure()}
+                            >
+                                <CircleAlertIcon class="scheduled-message-failed-icon" />
+                            </span>
+                        )}
+                    </Show>
+                    <time
+                        class="scheduled-message-time"
+                        datetime={new Date(props.scheduled_delivery_timestamp * 1000).toISOString()}
+                    >
+                        {format_send_at_time(
+                            props.scheduled_delivery_timestamp,
+                            state.user_settings.twenty_four_hour_time,
+                        )}
+                    </time>
+                </>,
+            )}
+            <UnsentMessage
+                sender_id={props.sender_id}
+                {...(props.sender_name === undefined ? {} : {sender_name: props.sender_name})}
+                controls={
+                    <IconButton
+                        class="scheduled-message-delete"
+                        label={$t({defaultMessage: "Delete"})}
+                        tooltip={props.delete_label}
+                        icon={TrashIcon}
+                        size="bar"
+                        tone="danger"
+                        data-nav-col="delete"
+                        data-tooltip-hotkey="Backspace"
+                        onClick={delete_card}
+                    />
+                }
             >
-                <RenderedContent
-                    class="scheduled-message-content"
-                    message={{
-                        content: props.rendered_content,
-                        is_stream_wildcard_mentioned: false,
-                        is_topic_wildcard_mentioned: false,
-                    }}
-                />
-            </div>
+                <div
+                    {...merge({tabindex: 0}, props.body)}
+                    class={["scheduled-message-body", props.body.class]}
+                    data-nav-default=""
+                >
+                    <RenderedContent
+                        class="scheduled-message-content"
+                        message={{
+                            content: props.rendered_content,
+                            is_stream_wildcard_mentioned: false,
+                            is_topic_wildcard_mentioned: false,
+                        }}
+                    />
+                </div>
+            </UnsentMessage>
         </article>
     );
 }
@@ -180,7 +195,7 @@ export function SendLaterView(props: {
             ref={(element) => {
                 view = element;
             }}
-            class={["view-page send-later-view", props.class]}
+            class={["view-page message-feed-cards send-later-view", props.class]}
             onKeyDown={(event) => {
                 if (view === undefined) {
                     return;
@@ -201,9 +216,9 @@ export function SendLaterView(props: {
                     </EmptyState>
                 }
             >
-                <div class="view-page-content">
+                <div class="unsent-messages">
                     {props.hint}
-                    <div class="scheduled-messages-list">{props.children}</div>
+                    {props.children}
                 </div>
             </Show>
         </div>

@@ -1,135 +1,17 @@
-/* Scheduled messages: each message is a card, whose header has its
-   channel's color on the icon, as in Inbox. */
-
-.scheduled-messages-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
+/* Scheduled messages and reminders, as cards of the feed. */
 
 .scheduled-message {
-    --color-scheduled-message-tint: var(--color-recipient-dm);
-
-    overflow: hidden;
-    background-color: var(--color-background-content-card);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-content-card);
-    box-shadow: var(--box-shadow-content-card);
-
     /* The whole card shows that its message has the focus. */
-    &:has(> .scheduled-message-body:focus-visible) {
+    &:has(.scheduled-message-body:focus-visible) {
         outline: var(--focus-ring-outline);
         outline-offset: var(--focus-ring-outline-offset);
     }
 }
 
-.scheduled-message-to-channel {
-    --color-scheduled-message-tint: var(
-        --color-scheduled-message-channel,
-        var(--color-recipient-channel-fallback)
-    );
-}
-
-.scheduled-message-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding-block: 5px;
-    padding-inline: 16px 10px;
-    font-size: calc(var(--scaled-px) * 15);
-    white-space: nowrap;
-    color: var(--color-text-default);
-    border-bottom: 1px solid var(--color-line);
-
-    /* The date takes a line of its own where it would leave the
-       conversation only a few letters. */
-    @container app (width < 38.4em) {
-        flex-wrap: wrap;
-        row-gap: 0;
-
-        .scheduled-message-time {
-            order: 1;
-            flex-basis: 100%;
-            padding-bottom: 3px;
-        }
-    }
-}
-
-.scheduled-message-recipient {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    font-weight: 600;
-}
-
-.scheduled-message-channel,
-.scheduled-message-dm {
-    display: inline-flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-}
-
-/* Plain colored text, never a pill; the topic gives way first. */
-.scheduled-message-channel {
-    max-width: 40%;
-    flex-shrink: 0;
-    /* As the name in the feed's recipient headers. */
-    color: color-mix(
-        in srgb,
-        var(--color-scheduled-message-tint) 50%,
-        var(--color-text-recipient-header)
-    );
-}
-
-.scheduled-message-channel-icon {
-    --color-channel: var(--color-scheduled-message-tint);
-}
-
-.scheduled-message-recipient-icon {
-    color: light-dark(
-        color-mix(
-            in srgb,
-            var(--color-scheduled-message-tint) 76%,
-            hsl(0deg 0% 0%)
-        ),
-        var(--color-scheduled-message-tint)
-    );
-    flex: none;
-    width: calc(var(--scaled-px) * 18);
-    height: calc(var(--scaled-px) * 18);
-}
-
-.scheduled-message-channel-name,
-.scheduled-message-topic,
-.scheduled-message-dm-label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.scheduled-message-topic {
-    white-space: pre;
-}
-
-.scheduled-message-topic-empty {
-    font-style: italic;
-}
-
-.scheduled-message-chevron {
-    flex: none;
-    width: calc(var(--scaled-px) * 13);
-    height: calc(var(--scaled-px) * 13);
-    color: var(--color-text-muted);
-}
-
 .scheduled-message-failed {
     display: inline-flex;
-    flex: none;
+    margin-inline-end: 6px;
+    vertical-align: -2px;
     color: var(--color-danger);
 }
 
@@ -138,19 +20,7 @@
     height: calc(var(--scaled-px) * 15);
 }
 
-.scheduled-message-time {
-    flex: none;
-    font-size: calc(var(--scaled-px) * 12);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-date);
-}
-
 .scheduled-message-body {
-    display: block;
-    padding: 10px 16px 12px;
-    color: var(--color-text-default);
-    border-radius: 0 0 6px 6px;
     cursor: pointer;
 
     &:focus-visible {

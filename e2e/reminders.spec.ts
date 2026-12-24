@@ -46,7 +46,7 @@ test("schedules a reminder about a message, lists it and deletes it", async ({
     await expect(page.locator(".narrow-title-name")).toHaveText("Reminders");
     const card = page.locator(".reminder");
     await expect(card).toHaveCount(1);
-    await expect(card.locator(".scheduled-message-dm-label")).toHaveText("Notification Bot to you");
+    await expect(card.locator(".recipient-header-dm-label")).toHaveText("Notification Bot to you");
     await expect(card.locator(".scheduled-message-content")).toContainText("Check the changelog");
     await expect(card.locator(".scheduled-message-content")).toContainText(
         "Please review the release notes.",

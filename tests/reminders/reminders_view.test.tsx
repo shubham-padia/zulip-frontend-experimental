@@ -59,7 +59,7 @@ function key(element: Element, key_name: string): void {
 describe("RemindersView", () => {
     it("lists the reminders, the next one to be sent first", () => {
         const {container} = render_view();
-        expect(texts(container, ".scheduled-message-dm-label")).toEqual([
+        expect(texts(container, ".recipient-header-dm-label")).toEqual([
             "Notification Bot to you",
             "Notification Bot to you",
         ]);

@@ -69,9 +69,9 @@ function key(element: Element, key_name: string): void {
 describe("ScheduledMessagesView", () => {
     it("lists the messages, the next one to be sent first", () => {
         const {container} = render_view();
-        expect(texts(container, ".scheduled-message-recipient")).toEqual([
-            "You and Iago, King Hamlet",
-            "Denmarklunch",
+        expect(texts(container, ".recipient-header")).toEqual([
+            "You and Iago, King HamletDec 2, 2026 at 9:00 AM",
+            "DenmarklunchDec 2, 2026 at 4:00 PM",
         ]);
         expect(texts(container, ".scheduled-message-time")).toEqual([
             "Dec 2, 2026 at 9:00 AM",
@@ -81,7 +81,8 @@ describe("ScheduledMessagesView", () => {
         const channel_message = container.querySelector<HTMLElement>(
             "[data-scheduled-message-id='70']",
         )!;
-        expect(channel_message.style.getPropertyValue("--color-scheduled-message-channel")).toBe(
+        const header = channel_message.querySelector<HTMLElement>(".recipient-header")!;
+        expect(header.style.getPropertyValue("--color-recipient-channel")).toBe(
             vivid_channel_color("#76ce90"),
         );
         expect(channel_message.querySelector("strong")?.textContent).toBe("noon");
@@ -92,7 +93,7 @@ describe("ScheduledMessagesView", () => {
         state.unsubscribed_channels[9] = make_channel_info({stream_id: 9, name: "Denmark"});
         delete state.channels[9];
         const {container} = render_view(state);
-        expect(texts(container, ".scheduled-message-channel-name")).toEqual(["Denmark"]);
+        expect(texts(container, ".recipient-header-channel-label")).toEqual(["Denmark"]);
     });
 
     it("marks a message that failed to send", () => {
@@ -119,11 +120,11 @@ describe("ScheduledMessagesView", () => {
             },
         });
         const {container} = render_view(state);
-        expect(texts(container, ".scheduled-message-topic")).toEqual([
+        expect(texts(container, ".recipient-header-topic")).toEqual([
             state.realm.realm_empty_topic_display_name,
         ]);
-        expect(container.querySelector(".scheduled-message-topic-empty")).not.toBeNull();
-        expect(texts(container, ".scheduled-message-dm-label")).toEqual(["You"]);
+        expect(container.querySelector(".recipient-header-topic-empty")).not.toBeNull();
+        expect(texts(container, ".recipient-header-dm-label")).toEqual(["You"]);
     });
 
     it("updates live, and says when there are none", () => {
