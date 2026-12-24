@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {EnterSendsMenu} from "../../src/compose/compose_send_menu.tsx";
 import type {ScheduleChoice} from "../../src/scheduled_messages/schedule_options.tsx";
+import {picker_foot, picker_submit, time_field, type_time} from "../fixtures/date_time_picker.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 
 let cleanup: (() => void) | undefined;
@@ -295,57 +296,28 @@ describe("EnterSendsMenu's schedule items", () => {
         expect(document.activeElement).toBe(menu_items()[0]);
     });
 
-    it("schedules at a custom time, no sooner than the server allows", () => {
+    it("schedules at a custom time, no sooner than the server allows", async () => {
         const {button, menu_items, choices} = mount_with_schedule();
         click(button);
         click(menu_items()[2]!);
         click(menu_items().at(-1)!);
-        const input = document.querySelector<HTMLInputElement>("input[type='datetime-local']")!;
-        expect(document.activeElement).toBe(input);
-        expect(input.value).toBe("2026-12-01T09:00");
-        expect(input.min).toBe("2026-12-01T08:05");
-        const step = (label: string): void => {
-            click(
-                document.querySelector<HTMLButtonElement>(`[aria-label="${CSS.escape(label)}"]`)!,
-            );
-        };
-        step("Half an hour later");
-        expect(input.value).toBe("2026-12-01T09:30");
-        step("Half an hour earlier");
-        expect(input.value).toBe("2026-12-01T09:00");
-        const submit = document.querySelector<HTMLButtonElement>(
-            ".compose-send-menu-schedule-button",
-        )!;
-        click(submit);
+        await Promise.resolve();
+        expect(document.activeElement?.closest(".date-time-picker")).not.toBeNull();
+        expect(picker_foot()).toBe("Tue, Dec 1, 9:00 AM");
+        click(picker_submit());
         expect(choices).toEqual([{timestamp: seconds(2026, 12, 1, 9), below_minimum: false}]);
 
         click(button);
         click(menu_items()[2]!);
         click(menu_items().at(-1)!);
-        const earlier = document.querySelector<HTMLInputElement>("input[type='datetime-local']")!;
-        // Time passes while the menu is open, so the earliest time
-        // it allows is too soon.
-        vi.setSystemTime(new Date(2026, 11, 1, 8, 3));
-        earlier.value = "2026-12-01T08:05";
-        earlier.dispatchEvent(new InputEvent("input", {bubbles: true}));
-        flush();
-        expect(document.querySelector(".compose-send-menu-custom-time p")?.textContent).toBe(
+        type_time("8:04 am");
+        expect(document.querySelector(".date-time-picker p")?.textContent).toBe(
             "Messages must be scheduled at least 5 minutes in the future.",
         );
-        earlier.value = "";
-        earlier.dispatchEvent(new InputEvent("input", {bubbles: true}));
-        flush();
-        const schedule_button = document.querySelector<HTMLButtonElement>(
-            ".compose-send-menu-schedule-button",
-        )!;
-        expect(schedule_button.disabled).toBe(true);
-        earlier.value = "2026-12-01T08:05";
-        earlier.dispatchEvent(new InputEvent("input", {bubbles: true}));
-        flush();
-        click(schedule_button);
+        click(picker_submit());
         expect(choices).toEqual([
             choices[0],
-            {timestamp: seconds(2026, 12, 1, 8) + 8 * 60, below_minimum: true},
+            {timestamp: seconds(2026, 12, 1, 8) + 5 * 60, below_minimum: true},
         ]);
     });
 
@@ -354,9 +326,7 @@ describe("EnterSendsMenu's schedule items", () => {
         click(button);
         click(menu_items()[2]!);
         click(menu_items().at(-1)!);
-        const input = document.querySelector<HTMLInputElement>("input[type='datetime-local']")!;
-        expect(press_key(input, "ArrowDown").defaultPrevented).toBe(false);
-        press_key(input, "Escape");
+        press_key(time_field(), "Escape");
         expect(document.querySelector(".compose-send-menu-list")).toBeNull();
         expect(document.activeElement).toBe(button);
     });

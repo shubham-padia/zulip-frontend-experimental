@@ -10,6 +10,11 @@
 .remind-menu {
     width: calc(var(--scaled-px) * 240);
 
+    /* The picker for a custom time is wider. */
+    &:has(.date-time-picker) {
+        width: calc(var(--scaled-px) * 296);
+    }
+
     .popover-sheet & {
         width: auto;
     }
@@ -24,8 +29,7 @@
     color: var(--color-text-muted);
 }
 
-.remind-menu-note,
-.remind-menu-time-input {
+.remind-menu-note {
     width: calc(100% - 8px);
     margin: 6px 4px 2px;
 }
@@ -51,7 +55,7 @@
         padding-inline: 14px;
     }
 
-    :is(.remind-menu-note, .remind-menu-time-input) {
+    .remind-menu-note {
         width: 100%;
         margin-inline: 0;
     }
@@ -59,13 +63,7 @@
 
 .remind-menu-custom-time {
     display: flex;
-    flex-direction: column;
-    padding-bottom: 4px;
-}
-
-.remind-menu-buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-    margin: 8px 4px 0;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline-end: 6px;
 }
