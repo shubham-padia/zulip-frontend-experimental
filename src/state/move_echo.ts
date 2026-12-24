@@ -2,7 +2,7 @@
 // it: a rename, a move to another channel, or resolving the topic.
 
 import type {UpdateMessageEvent} from "../api/server_events.ts";
-import {same_stream_and_topic} from "../util.ts";
+import {code_point_length, same_stream_and_topic} from "../util.ts";
 
 import {apply_move, new_event_effects} from "./events.ts";
 import type {MessagesMoved, TopicPlace} from "./message_moves.ts";
@@ -39,7 +39,8 @@ function loaded_message_ids(state: AppState, place: TopicPlace): number[] {
 
 // The move of all of a topic's messages that the client knows of, or
 // undefined where only the server can tell what it leads to: joining
-// another topic, or leaving the user's channels.
+// another topic, leaving the user's channels, or a name that the server
+// shortens, as when a long topic is resolved.
 export function whole_topic_move(
     state: AppState,
     from: TopicPlace,
@@ -47,6 +48,7 @@ export function whole_topic_move(
 ): MessagesMoved | undefined {
     if (
         is_in(from, to) ||
+        code_point_length(to.topic) > state.realm.max_topic_length ||
         state.channels[to.stream_id] === undefined ||
         state.narrows[key_of(to)] !== undefined ||
         state.narrows[key_of(from)]?.loading === true ||
