@@ -91,7 +91,7 @@ export function TopicControls(props: {
     }
 
     return (
-        <span class="recipient-header-controls">
+        <span class="recipient-header-controls icon-button-strip">
             {/* As Zulip's recipient bar, the links that linkifiers
                 make of the topic, such as an issue number. */}
             <For each={props.message.topic_links ?? []}>

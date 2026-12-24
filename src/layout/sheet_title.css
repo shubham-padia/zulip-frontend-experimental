@@ -130,14 +130,9 @@
         opacity: 1;
     }
 
-    .recipient-header-controls .icon-button {
-        width: calc(var(--scaled-px) * 30);
-        height: calc(var(--scaled-px) * 30);
-
-        .icon-button-icon {
-            width: calc(var(--scaled-px) * 18);
-            height: calc(var(--scaled-px) * 18);
-        }
+    .recipient-header-controls .icon-button-icon {
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
     }
 }
 

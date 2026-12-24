@@ -76,6 +76,80 @@
         }
     }
 
+    /* Icon buttons that stand together, as one piece with a line between
+       them. Their container has this class. */
+    .icon-button-strip {
+        display: flex;
+
+        /* The field behind a button that uploads files is hidden. */
+        > :not([type="file"]) {
+            display: grid;
+            flex: none;
+            place-items: center;
+            box-sizing: border-box;
+            width: var(--strip-button-width, calc(var(--scaled-px) * 36));
+            height: var(--strip-button-height, calc(var(--scaled-px) * 32));
+            margin: 0;
+            padding: 0;
+            color: var(--color-text-muted);
+            background: none;
+            border: 1px solid var(--color-line-strong);
+            border-radius: 0;
+            cursor: pointer;
+            transition:
+                background-color 150ms,
+                color 150ms;
+
+            &:not(:first-child) {
+                margin-inline-start: -1px;
+            }
+
+            &:first-child {
+                border-start-start-radius: 9px;
+                border-end-start-radius: 9px;
+            }
+
+            &:last-child {
+                border-start-end-radius: 9px;
+                border-end-end-radius: 9px;
+            }
+
+            &:focus-visible {
+                outline: var(--focus-ring-outline);
+                outline-offset: -3px;
+            }
+
+            &:is(:disabled, [aria-disabled="true"]) {
+                opacity: 0.65;
+                cursor: default;
+            }
+
+            &:is(:hover, [aria-pressed="true"], [aria-expanded="true"]):not(
+                    :disabled,
+                    [aria-disabled="true"]
+                ) {
+                color: var(--color-accent-text);
+                background-color: var(--color-background-quiet-selected);
+            }
+
+            &:active:not(:disabled, [aria-disabled="true"]) {
+                background-color: color-mix(
+                    in srgb,
+                    var(--color-accent) 22%,
+                    transparent
+                );
+            }
+        }
+    }
+
+    /* A finger needs more room than a pointer. */
+    @media (hover: none) {
+        .icon-button-strip {
+            --strip-button-width: max(40px, var(--scaled-px) * 40);
+            --strip-button-height: max(40px, var(--scaled-px) * 40);
+        }
+    }
+
     .icon-button-inherit {
         color: inherit;
 
@@ -90,7 +164,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .icon-button {
+        .icon-button,
+        .icon-button-strip > * {
             transition: none;
         }
     }

@@ -90,7 +90,7 @@ function ProfileHeader(props: {
                         <BotIcon class="user-profile-bot-icon" />
                     </Show>
                     <span class="user-profile-name">{user().full_name}</span>
-                    <span class="user-profile-header-actions">
+                    <span class="user-profile-header-actions icon-button-strip">
                         <CopyButton
                             text={profile_url()}
                             label={$t({defaultMessage: "Copy link to profile"})}
