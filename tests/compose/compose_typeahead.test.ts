@@ -511,3 +511,563 @@ describe("times", () => {
         expect(pick("<time", "time")).toBe("<time|");
     });
 });
+
+// Cases of web/tests/composebox_typeahead.test.cjs in zulip/zulip,
+// with its people, groups, channels and emoji.
+describe("get_candidates, as in Zulip's tests", () => {
+    const user_names: Record<number, string> = {
+        98: "Ali",
+        99: "Alice",
+        100: "King Hamlet",
+        101: "Othello, the Moor of Venice",
+        102: "Cordelia, Lear's daughter",
+        104: "King Lear",
+        105: "Mark Twin",
+        106: "Mark Twin",
+        107: "Gaël Twin",
+        108: "Earl Hal",
+        109: "Harry",
+    };
+    const channel_names: Record<number, string> = {
+        1: "Sweden",
+        2: "Denmark",
+        3: "The Netherlands",
+        4: "Mobile",
+        5: "Mobile team",
+        6: "A* Algorithm",
+    };
+    const sweden_topics = ["<&>", "even more ice", "furniture", "ice", "kronor", "more ice", ""];
+    const emoji_data = build_emoji_data(
+        {
+            code_to_names: {
+                "1f389": ["tada"],
+                "1f4b0": ["moneybag"],
+                "1f3df": ["stadium"],
+                "1f3e3": ["japanese_post_office"],
+                "1f43c": ["panda_face"],
+                "1f648": ["see_no_evil"],
+                "1f44d": ["thumbs_up"],
+                "1f321": ["thermometer"],
+                "2764": ["heart"],
+                "1f3a7": ["headphones"],
+            },
+        },
+        {},
+    );
+    // thumbs_up and heart.
+    const frequently_used_emojis = ["1f44d", "2764"].map((emoji_code) => ({
+        emoji_type: "unicode_emoji",
+        emoji_code,
+    }));
+
+    function make_zulip_state(current_user_id: number): AppState {
+        const system_group = {is_system_group: true, can_mention_group: 2};
+        return make_app_state({
+            current_user_id,
+            users: {
+                ...Object.fromEntries(
+                    Object.entries(user_names).map(([id, full_name]) => [
+                        id,
+                        make_user({user_id: Number(id), full_name}),
+                    ]),
+                ),
+                103: make_user({user_id: 103, full_name: "Deactivated User", is_active: false}),
+                110: make_user({user_id: 110, full_name: "Welcome Bot", is_bot: true}),
+                111: make_user({user_id: 111, full_name: "Notification Bot", is_bot: true}),
+            },
+            channels: {
+                ...Object.fromEntries(
+                    Object.entries(channel_names).map(([id, name]) => [
+                        id,
+                        make_channel({stream_id: Number(id), name}),
+                    ]),
+                ),
+                7: make_channel({
+                    stream_id: 7,
+                    name: "Announce",
+                    topics_policy: "empty_topic_only",
+                }),
+            },
+            topics: {
+                1: sweden_topics.map((topic, index) => ({topic, max_message_id: 100 - index})),
+            },
+            user_groups: {
+                1: make_user_group({
+                    id: 1,
+                    name: "hamletcharacters",
+                    description: "Characters of Hamlet",
+                    members: [100, 104],
+                    can_mention_group: 2,
+                }),
+                2: make_user_group({
+                    id: 2,
+                    name: "Backend",
+                    members: [101],
+                    direct_subgroup_ids: [1],
+                    can_mention_group: 1,
+                }),
+                3: make_user_group({
+                    id: 3,
+                    name: "Call Center",
+                    description: "folks working in support",
+                    members: [102],
+                    can_mention_group: 2,
+                }),
+                5: make_user_group({
+                    id: 5,
+                    name: "role:administrators",
+                    members: [102],
+                    ...system_group,
+                }),
+                6: make_user_group({
+                    id: 6,
+                    name: "role:members",
+                    members: [100, 101, 104],
+                    direct_subgroup_ids: [5],
+                    ...system_group,
+                }),
+            },
+        });
+    }
+
+    // Cordelia, who may mention no group, writes a direct message
+    // without recipients.
+    function make_zulip_context(
+        fields: Parameters<typeof make_context>[0] = {},
+        current_user_id = 102,
+    ): ComposeTypeaheadContext {
+        return make_context({
+            state: make_zulip_state(current_user_id),
+            emoji_data,
+            frequently_used_emojis,
+            channel_id: undefined,
+            topic: undefined,
+            dm_user_ids: [],
+            ...fields,
+        });
+    }
+
+    function suggest(
+        text: string,
+        options: {
+            after?: string;
+            fields?: Parameters<typeof make_context>[0];
+            user_id?: number;
+        } = {},
+    ): string[] {
+        const context = make_zulip_context(options.fields, options.user_id);
+        return labels(get_candidates(text, options.after ?? "", context)) ?? [];
+    }
+
+    it.each([
+        "test",
+        "test one two",
+        "*",
+        "* ",
+        " *",
+        "test *",
+        "~~~ @zulip",
+        "test no@o",
+        "test no@_k",
+        "@ ",
+        "@_ ",
+        "@* ",
+        "@_* ",
+        "@** ",
+        "@_** ",
+        "@zuli",
+        "@_zuli",
+        "@ zuli",
+        "@_ zuli",
+        " @zuli",
+        " @_zuli",
+        "test @z",
+        "test @_z",
+        ":",
+        ": ",
+        " :",
+        ":)",
+        ":4",
+        ": la",
+        "test :-P",
+        "hi emoji :",
+        "hi emoj:i",
+        "hi emoji :D",
+        "hi emoji : t",
+        "hi emoji :da_",
+        "hi emoji :da ",
+        "hi emoji\n :ra",
+        ":+",
+        ":la",
+        " :lee",
+        "#",
+        "# ",
+        " #",
+        "# s",
+        "test #",
+        "test # a",
+        "test no#o",
+        " /m",
+        "abc/me",
+        "hello /me",
+        "\n/m",
+        " /pol",
+        "\n/pol",
+        "my /todo",
+        "x/",
+        "```",
+        "``` ",
+        " ```",
+        "test ```",
+        "test ``` py",
+        "test ```a",
+        "test\n```",
+        "``c",
+        "test\n```  p",
+        "~~~",
+        "~~~ ",
+        " ~~~",
+        " ~~~ g",
+        "test ~~~p",
+        "test\n~~~",
+        "test\n~~~  p",
+        "@**a person**>",
+        "@**a person** >",
+        "#**Sweden>some topic** >",
+        "#**Sweden>\n\nmore ice",
+        "#**Sweden**",
+        "<tim",
+        "<timerandom",
+        "<time:something> ",
+    ])("suggests nothing for %j", (text) => {
+        expect(suggest(text)).toEqual([]);
+    });
+
+    const people_by_name = [
+        "Ali",
+        "Alice",
+        "Cordelia, Lear's daughter",
+        "Earl Hal",
+        "Gaël Twin",
+        "Harry",
+        "King Hamlet",
+        "King Lear",
+        "Mark Twin",
+        "Mark Twin",
+        "Othello, the Moor of Venice",
+    ];
+    const bots = ["Notification Bot", "Welcome Bot"];
+    const everyone_with_i = [
+        "Ali",
+        "Alice",
+        "Gaël Twin",
+        "King Lear",
+        "Mark Twin",
+        "Mark Twin",
+        "King Hamlet",
+        "Cordelia, Lear's daughter",
+        "Othello, the Moor of Venice",
+    ];
+
+    it.each(["@", " @", "@*", "@**", "test @"])("lists people by name for %j", (text) => {
+        expect(suggest(text)).toEqual(["all", ...people_by_name, ...bots]);
+    });
+
+    it.each(["@_", " @_", "@_*", "@_**", "test @_"])("lists the groups too for %j", (text) => {
+        expect(suggest(text)).toEqual([
+            ...people_by_name,
+            "hamletcharacters",
+            "Backend",
+            "Call Center",
+            "role:administrators",
+            "role:members",
+            ...bots,
+        ]);
+    });
+
+    it.each([
+        [
+            "test @**o",
+            [
+                "Othello, the Moor of Venice",
+                "everyone",
+                "Cordelia, Lear's daughter",
+                "Welcome Bot",
+                "Notification Bot",
+            ],
+        ],
+        ["test @_*k", ["King Lear", "King Hamlet", "Mark Twin", "Mark Twin", "Backend"]],
+        [
+            "test @*h",
+            [
+                "Harry",
+                "Earl Hal",
+                "King Hamlet",
+                "Cordelia, Lear's daughter",
+                "Othello, the Moor of Venice",
+            ],
+        ],
+        [
+            "test @_*h",
+            [
+                "Harry",
+                "Earl Hal",
+                "King Hamlet",
+                "hamletcharacters",
+                "Cordelia, Lear's daughter",
+                "Othello, the Moor of Venice",
+            ],
+        ],
+        ["test\n@i", [...everyone_with_i, "Notification Bot"]],
+        ["test\n@_i", [...everyone_with_i, "role:administrators", "Notification Bot"]],
+        [
+            "test\n @l",
+            [
+                "King Lear",
+                "Cordelia, Lear's daughter",
+                "all",
+                "Ali",
+                "Alice",
+                "Earl Hal",
+                "Gaël Twin",
+                "King Hamlet",
+                "Othello, the Moor of Venice",
+                "Welcome Bot",
+            ],
+        ],
+    ])("ranks people, groups and wildcards for %j", (text, expected) => {
+        expect(suggest(text)).toEqual(expected);
+    });
+
+    it("matches names from the start of a word once there is a space", () => {
+        const in_channel = (text: string): string[] =>
+            suggest(text, {fields: {channel_id: 2, topic: "x", dm_user_ids: undefined}});
+        const cordelia = ["Cordelia, Lear's daughter"];
+        const othello = ["Othello, the Moor of Venice"];
+        expect(in_channel("@cordelia")).toEqual(cordelia);
+        expect(in_channel("@cordelia, le")).toEqual(cordelia);
+        for (const query of ["moor", "moor ", "moor of", "moor of ven", "oor"]) {
+            expect(in_channel(`@${query}`)).toEqual(othello);
+        }
+        expect(in_channel("@King ")).toEqual(["King Hamlet", "King Lear"]);
+        expect(in_channel("@King H")).toEqual(["King Hamlet"]);
+        expect(in_channel("@Mark Tw")).toEqual(["Mark Twin", "Mark Twin"]);
+        for (const query of [
+            "cordelia, le ",
+            "oor ",
+            "oor o",
+            "oor of venice",
+            "delia lear",
+            // Only in a group's description.
+            "characters of",
+        ]) {
+            expect(in_channel(`@${query}`)).toEqual([]);
+        }
+    });
+
+    it("offers one wildcard for the channel and one for the topic", () => {
+        const fields = {channel_id: 2, topic: "x", dm_user_ids: undefined};
+        expect(suggest("@o", {fields, user_id: 101})).toEqual([
+            "Othello, the Moor of Venice",
+            "everyone",
+            "topic",
+            "Cordelia, Lear's daughter",
+            "Notification Bot",
+            "Welcome Bot",
+        ]);
+        expect(suggest("@e", {fields, user_id: 101})).toEqual([
+            "everyone",
+            "Earl Hal",
+            "Alice",
+            "Cordelia, Lear's daughter",
+            "Gaël Twin",
+            "King Hamlet",
+            "King Lear",
+            "Othello, the Moor of Venice",
+            "hamletcharacters",
+            "Call Center",
+            "Welcome Bot",
+        ]);
+    });
+
+    it("offers a group to members of the groups that may mention it", () => {
+        const people = ["all", "Ali", "Alice", "Earl Hal"];
+        // A member, a member of a subgroup, and neither.
+        expect(suggest("@al", {user_id: 101})).toEqual([...people, "Call Center"]);
+        expect(suggest("@al", {user_id: 104})).toEqual([...people, "Call Center"]);
+        expect(suggest("@al", {user_id: 102})).toEqual(people);
+        expect(suggest("@_al", {user_id: 102})).toEqual([
+            "Ali",
+            "Alice",
+            "Earl Hal",
+            "Call Center",
+        ]);
+    });
+
+    it("leaves out muted people, but no groups or wildcards", () => {
+        const state = make_zulip_state(101);
+        state.muted_user_ids[102] = true;
+        expect(suggest("@corde", {fields: {state}})).toEqual([]);
+        expect(suggest("@all", {fields: {state}})).toEqual(["all", "Call Center"]);
+    });
+
+    it.each([
+        ["@zulip :ta", ["tada", "stadium"]],
+        [
+            "hi emoji :t",
+            ["thumbs_up", "tada", "thermometer", "heart", "stadium", "japanese_post_office"],
+        ],
+        ["hi emoji :da", ["panda_face", "tada"]],
+        ["hi emoji\n:da", ["panda_face", "tada"]],
+        ["hi :see no", ["see_no_evil"]],
+        ["hi :japanese post of", ["japanese_post_office"]],
+        [":panda ", ["panda_face"]],
+        [":panda_", ["panda_face"]],
+        [":japanese post ", ["japanese_post_office"]],
+        [":japanese_post_", ["japanese_post_office"]],
+        ["/", ["me", "poll", "todo"]],
+        ["/m", ["me"]],
+        ["/poll", ["poll"]],
+        ["/todo", ["todo"]],
+        [
+            "#foo\n~~~py",
+            [
+                "py",
+                "py+ul4",
+                "py2",
+                "py2tb",
+                "py3tb",
+                "pycon",
+                "pypy",
+                "pyrex",
+                "antlr-python",
+                "bst-pybtex",
+                "ipython",
+                "ipython3",
+                "ipythonconsole",
+                "numpy",
+            ],
+        ],
+        ["#den", ["Denmark", "Sweden"]],
+        ["#denmark", ["Denmark"]],
+        ["#the ", ["The Netherlands"]],
+        ["#den ", []],
+        ["#cold", []],
+        ["#**Sweden**. Now see #den", ["Denmark", "Sweden"]],
+        ["#**Sweden** see #den", ["Denmark", "Sweden"]],
+        ["#**stream**>", [">"]],
+        ["#**stream** >", [">"]],
+        ["[#A&#42; Algorithm](#narrow/channel/6-A.2A-Algorithm) >", [">"]],
+        ["#**Sweden>", ["link:Sweden", ...sweden_topics]],
+        ["#**Sweden>more ice", ["more ice", "even more ice"]],
+        ["#**Sweden>totally new topic", ["totally new topic (new)"]],
+        [":tada: <time:", ["time"]],
+        ["<time", ["time"]],
+        ["<time:something", ["time"]],
+        ["<time:something>", ["time"]],
+        ["#**Sweden** at <time:something", ["time"]],
+    ])("suggests emoji, commands, languages, links and times for %j", (text, expected) => {
+        expect(suggest(text)).toEqual(expected);
+    });
+
+    it.each([
+        ["```b", ["bash", "b3d", "bare", "basemake", "basic", "bat"]],
+        ["``` d", ["d", "dart", "d-objdump", "dasm16", "dax", "debcontrol"]],
+        ["test\n``` p", ["python", "powershell", "php", "perl", "pacmanconf", "pan"]],
+        ["test\n~~~ p", ["python", "powershell", "php", "perl", "pacmanconf", "pan"]],
+        ["~~~e", ["earl-grey", "easytrieve", "ebnf", "ec", "ecl", "eiffel"]],
+        ["~~~ f", ["f#", "f90", "factor", "fan", "fancy", "fc"]],
+    ])("suggests the popular languages first for %j", (text, expected) => {
+        expect(suggest(text).slice(0, expected.length)).toEqual(expected);
+    });
+
+    describe("while the list is open", () => {
+        const suggest_open = (text: string): string[] => suggest(text, {fields: {shown: true}});
+
+        it("goes on to the topics after a complete channel link", () => {
+            expect(suggest_open("#**Sweden**")).toEqual(["link:Sweden", ...sweden_topics]);
+            expect(suggest_open("#**Sweden**more ice")).toEqual(["more ice", "even more ice"]);
+            expect(suggest_open("#**Sweden**totally new topic")).toEqual([
+                "totally new topic (new)",
+            ]);
+            expect(suggest_open("#**Sweden**~")).toEqual(["~ (new)"]);
+            expect(suggest_open("[#A&#42; Algorithm](#narrow/channel/6-A.2A-Algorithm)")).toEqual([
+                "link:A* Algorithm",
+            ]);
+        });
+
+        it.each([
+            ",",
+            ".",
+            ":",
+            ";",
+            "?",
+            "!",
+            "-",
+            "(",
+            ")",
+            "[",
+            "]",
+            '"',
+            "'",
+            "@",
+            "。",
+            "，",
+            "¿",
+            "—",
+        ])("ends the sentence with %s after a channel link", (punctuation) => {
+            expect(suggest_open(`#**Sweden**${punctuation}`)).toEqual([]);
+        });
+
+        it("leaves the message alone after a space or a sentence's end", () => {
+            expect(suggest_open("#**Sweden**. Now see")).toEqual([]);
+            expect(suggest_open("#**Sweden** more ice")).toEqual([]);
+            expect(suggest_open("#**Sweden** see #den")).toEqual(["Denmark", "Sweden"]);
+        });
+
+        it("offers only the empty topic where the channel has no other", () => {
+            expect(suggest_open("#**Announce**")).toEqual([]);
+            expect(suggest_open("#**Announce>")).toEqual([""]);
+            expect(suggest_open("#**Announce>random")).toEqual([""]);
+        });
+    });
+
+    it("needs the cursor at the end of a word", () => {
+        for (const text of ["#test", "@test", ":test", "```test", "~~~test"]) {
+            expect(suggest(text, {after: "ing"})).toEqual([]);
+        }
+        for (const after of ",.;?!()[]> \u{A0}\"'\n\t") {
+            expect(suggest("@othello", {after})).toEqual(["Othello, the Moor of Venice"]);
+            expect(suggest(":tada", {after})).toEqual(["tada"]);
+            expect(suggest("```p", {after})[0]).toBe("python");
+        }
+        expect(suggest("<time:something", {after: "> "})).toEqual(["time"]);
+    });
+});
+
+describe("tokenize_compose_str, as in Zulip's tests", () => {
+    it.each([
+        ["/m", "/m"],
+        ["1/3", ""],
+        ["foo bar", ""],
+        ["foo#@:bar", ""],
+        ["foo bar [#alic", "#alic"],
+        ["foo bar (#alic", "#alic"],
+        ["foo bar {#alic", "#alic"],
+        ["foo bar /#alic", "#alic"],
+        ["foo bar <#alic", "#alic"],
+        ["foo bar '#alic", "#alic"],
+        ['foo bar "#alic', "#alic"],
+        ["#foo @bar [#alic", "#alic"],
+        ["foo bar :smil", ":smil"],
+        [":smil", ":smil"],
+        ["foo @alice sm", "@alice sm"],
+        ["foo ```p", ""],
+        ["``` py", "``` py"],
+        ["foo``bar ~~~ py", ""],
+        ["foo ~~~why = why_not\n~~~", "~~~"],
+        ["foo #bar@foo", "#bar@foo"],
+    ])("finds the token in %j", (text, token) => {
+        expect(tokenize_compose_str(text)).toBe(token);
+    });
+});
