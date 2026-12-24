@@ -6,63 +6,26 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Switch, createMemo, snapshot} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
-import {ConversationIcon} from "../conversation_icon.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {ChannelIcon, ChevronRightIcon} from "../icons.tsx";
 import {unsent_dm_label} from "../people.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, subscription_color} from "../state/channel_info.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {TopicLabel} from "../topic_label.tsx";
 import {is_click_in_message} from "../views/card_list.ts";
 import {CardListHint} from "../views/card_list_hint.tsx";
+import {UnsentChannelHeader, UnsentDirectMessageHeader} from "../views/unsent_message.tsx";
 
 import {scheduled_message_editing} from "./scheduled_message_editing.ts";
 import {scheduled_message_narrow, sorted_scheduled_messages} from "./scheduled_messages_data.ts";
 import {SendLaterCard, SendLaterView} from "./send_later.tsx";
 
-function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Element {
+function ScheduledMessageHeader(props: {
+    scheduled_message: ScheduledMessage;
+    date: JSX.Element;
+}): JSX.Element {
     const {state} = use_app();
-    const channel = createMemo(() => find_channel(state, props.stream_id));
-    return (
-        <>
-            <span class="scheduled-message-channel">
-                <ChannelIcon
-                    class="scheduled-message-channel-icon channel-sign"
-                    channel={channel()}
-                />
-                <span dir="auto" class="scheduled-message-channel-name">
-                    {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
-                </span>
-            </span>
-            <ChevronRightIcon class="scheduled-message-chevron" />
-            <span
-                dir="auto"
-                class={[
-                    "scheduled-message-topic",
-                    {"scheduled-message-topic-empty": props.topic === ""},
-                ]}
-            >
-                <TopicLabel topic={props.topic} />
-            </span>
-        </>
-    );
-}
-
-function DirectMessageRecipient(props: {user_ids: number[]}): JSX.Element {
-    const {state} = use_app();
-    return (
-        <span class="scheduled-message-dm">
-            <ConversationIcon user_ids={props.user_ids} class="scheduled-message-recipient-icon" />
-            <span class="scheduled-message-dm-label">{unsent_dm_label(props.user_ids, state)}</span>
-        </span>
-    );
-}
-
-function Recipient(props: {scheduled_message: ScheduledMessage}): JSX.Element {
     return (
         <Switch>
             <Match
@@ -71,7 +34,13 @@ function Recipient(props: {scheduled_message: ScheduledMessage}): JSX.Element {
                 }
             >
                 {(message) => (
-                    <ChannelRecipient stream_id={message().stream_id} topic={message().topic} />
+                    <UnsentChannelHeader
+                        channel_id={message().stream_id}
+                        unknown_channel={$t({defaultMessage: "Unknown channel"})}
+                        topic={<TopicLabel topic={message().topic} />}
+                        is_empty_topic={message().topic === ""}
+                        date={props.date}
+                    />
                 )}
             </Match>
             <Match
@@ -79,7 +48,13 @@ function Recipient(props: {scheduled_message: ScheduledMessage}): JSX.Element {
                     props.scheduled_message.type === "private" ? props.scheduled_message : undefined
                 }
             >
-                {(message) => <DirectMessageRecipient user_ids={message().user_ids} />}
+                {(message) => (
+                    <UnsentDirectMessageHeader
+                        user_ids={message().user_ids}
+                        label={unsent_dm_label(message().user_ids, state)}
+                        date={props.date}
+                    />
+                )}
             </Match>
         </Switch>
     );
@@ -91,16 +66,13 @@ function ScheduledMessageCard(props: {
     on_delete: () => void;
 }): JSX.Element {
     const {state} = use_app();
-    const channel_color = (): string | undefined =>
-        props.scheduled_message.type === "stream"
-            ? vivid_channel_color(subscription_color(state, props.scheduled_message.stream_id))
-            : undefined;
     return (
         <SendLaterCard
-            class={{"scheduled-message-to-channel": props.scheduled_message.type === "stream"}}
-            style={{"--color-scheduled-message-channel": channel_color()}}
             data-scheduled-message-id={props.scheduled_message.scheduled_message_id}
-            recipient={<Recipient scheduled_message={props.scheduled_message} />}
+            sender_id={state.current_user_id}
+            header={(date) => (
+                <ScheduledMessageHeader scheduled_message={props.scheduled_message} date={date} />
+            )}
             failure={
                 props.scheduled_message.failed
                     ? $t({
