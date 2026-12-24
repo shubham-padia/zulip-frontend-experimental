@@ -285,6 +285,15 @@ describe("Popover", () => {
         expect(closes).toEqual(["outside"]);
     });
 
+    it("closes when the user goes elsewhere", () => {
+        const {closes} = setup();
+        window.history.replaceState(null, "", "#settings/topics");
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        flush();
+        expect(closes).toEqual(["outside"]);
+        window.history.replaceState(null, "", "#");
+    });
+
     it("moves with the place it opened at", () => {
         const {anchor, popover} = setup("point");
         const top = Number.parseFloat(popover()!.style.top);

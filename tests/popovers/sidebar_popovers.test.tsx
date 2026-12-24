@@ -24,7 +24,12 @@ beforeEach(() => {
     vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
 });
 
-afterEach(() => {
+afterEach(async () => {
+    // jsdom follows a clicked link later, which would close the popover
+    // of the next test.
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
     close_popover();
     flush();
     rendered?.dispose();
