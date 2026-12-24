@@ -1,7 +1,7 @@
 import {createSignal, flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
-import {SegmentedTabs} from "../../src/layout/segmented_tabs.tsx";
+import {Tabs} from "../../src/layout/tabs.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let dispose: (() => void) | undefined;
@@ -26,7 +26,7 @@ it("scrolls to the selected tab only where the tabs don't all fit", async () => 
     const width = vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(0);
     const [value, set_value] = createSignal<"one" | "two">("one");
     dispose = render_with_app(() => (
-        <SegmentedTabs
+        <Tabs
             label="Parts"
             value={value()}
             tabs={[

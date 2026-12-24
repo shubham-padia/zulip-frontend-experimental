@@ -172,11 +172,11 @@ function click(selector: string): void {
 }
 
 function tab(name: string): void {
-    click(`.segmented-tab[data-tab='${name}']`);
+    click(`.line-tab[data-tab='${name}']`);
 }
 
 function tab_labels(): string[] {
-    return [...(dialog()?.querySelectorAll(".segmented-tab") ?? [])].map(
+    return [...(dialog()?.querySelectorAll(".line-tab") ?? [])].map(
         (element) => element.textContent,
     );
 }
@@ -275,7 +275,7 @@ describe("UserProfileOverlay", () => {
 
     it("moves between tabs with the arrow keys", async () => {
         await render_profile("#user/8");
-        const tabs = dialog()!.querySelector(".segmented-tabs")!;
+        const tabs = dialog()!.querySelector(".line-tabs")!;
         tabs.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowRight", bubbles: true}));
         flush();
         expect(dialog()?.querySelector(".user-profile-panel")?.getAttribute("data-tab")).toBe(

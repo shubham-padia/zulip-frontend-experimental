@@ -28,7 +28,7 @@ import {PresenceDot} from "../controls/presence_dot.tsx";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, EditIcon, LinkIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
-import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
+import {Tabs} from "../layout/tabs.tsx";
 import {user_last_seen_time_status} from "../popovers/user_card_data.ts";
 import {create_location_hash, view_hash_behind_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
@@ -188,7 +188,7 @@ function ProfileBody(props: {
                     window.location.hash = "#settings/profile";
                 }}
             />
-            <SegmentedTabs
+            <Tabs
                 label={$t({defaultMessage: "Profile sections"})}
                 value={tab()}
                 tabs={tabs()}
@@ -231,7 +231,7 @@ function UserProfileDialog(props: {
             labelled_by={title_id}
             on_open={(element) => {
                 element
-                    .querySelector<HTMLElement>(":scope .segmented-tab[aria-selected='true']")
+                    .querySelector<HTMLElement>(":scope .line-tab[aria-selected='true']")
                     ?.focus();
             }}
             on_close={props.on_close}

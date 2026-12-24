@@ -200,7 +200,7 @@ describe("OrganizationBotsSection", () => {
         // The profile opens over the settings, which keep their hash.
         expect(window.location.hash).toBe("#organization/bots");
         const dialog = document.querySelector("dialog.user-profile")!;
-        expect(dialog.querySelector(".segmented-tab[aria-selected='true']")!.textContent).toBe(
+        expect(dialog.querySelector(".line-tab[aria-selected='true']")!.textContent).toBe(
             "Manage bot",
         );
         const owner = dialog.querySelector<HTMLButtonElement>(".settings-dropdown-button")!;
