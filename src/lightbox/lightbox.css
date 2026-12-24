@@ -188,6 +188,7 @@
 .lightbox-spinner {
     width: 2em;
     height: 2em;
+    color: inherit;
 }
 
 /* Above the lower edge of the media, as the app's own notices. */

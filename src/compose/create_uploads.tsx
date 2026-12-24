@@ -9,7 +9,8 @@ import {For, Show, createSignal, flush, untrack} from "solid-js";
 import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
-import {$t} from "../i18n.ts";
+import {ProgressRing} from "../controls/progress_ring.tsx";
+import {$t, intl} from "../i18n.ts";
 import {AttachmentIcon, CloseIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 
@@ -32,13 +33,13 @@ type Upload = {
     progress: number;
     placeholder: string;
     controller: AbortController;
-    // Whether the file is in the message, while its progress bar
-    // stays full for a moment.
+    // Whether the file is in the message, while its check stays
+    // for a moment.
     done: boolean;
 };
 
-// As Zulip's upload.ts, a finished upload's progress bar stays full
-// for a moment, so that the user sees it finish.
+// As the full progress bar of Zulip's upload.ts, a finished upload
+// stays for a moment, so that the user sees it finish.
 const UPLOAD_DONE_DELAY_MS = 1100;
 
 export type Uploads = {
@@ -235,10 +236,18 @@ export function create_uploads(options: {
 function UploadItem(props: {upload: Upload; on_cancel: () => void}): JSX.Element {
     return (
         <li class="compose-upload">
+            <ProgressRing
+                label={props.upload.filename}
+                progress={props.upload.progress}
+                done={props.upload.done}
+            />
             <span class="compose-upload-text">
                 {$t({defaultMessage: "Uploading {filename}…"}, {filename: props.upload.filename})}
             </span>
             <Show when={!props.upload.done}>
+                <span class="compose-upload-percent" aria-hidden="true">
+                    {intl.formatNumber(props.upload.progress, {style: "percent"})}
+                </span>
                 <Button
                     variant="secondary"
                     size="small"
@@ -249,15 +258,6 @@ function UploadItem(props: {upload: Upload; on_cancel: () => void}): JSX.Element
                     {$t({defaultMessage: "Cancel"})}
                 </Button>
             </Show>
-            <span
-                class="compose-upload-progress"
-                role="progressbar"
-                aria-label={props.upload.filename}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(props.upload.progress * 100)}
-                style={{"--compose-upload-progress": String(props.upload.progress)}}
-            />
         </li>
     );
 }

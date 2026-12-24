@@ -46,6 +46,7 @@
     width: calc(var(--scaled-px) * 14);
     height: calc(var(--scaled-px) * 14);
     margin: auto;
+    color: inherit;
     visibility: hidden;
 }
 

@@ -1,0 +1,42 @@
+:root {
+    --color-progress-done: light-dark(hsl(142deg 76% 30%), hsl(142deg 60% 60%));
+}
+
+@layer shared {
+    .progress-ring {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: calc(var(--scaled-px) * 20);
+        height: calc(var(--scaled-px) * 20);
+        border-radius: 50%;
+    }
+
+    .progress-ring-done {
+        color: var(--color-progress-done);
+        background-color: color-mix(in srgb, currentcolor 16%, transparent);
+    }
+
+    .progress-ring-check {
+        width: 65%;
+        height: 65%;
+        stroke-width: 3;
+    }
+
+    /* From the top, and clockwise in every language. */
+    .progress-ring-circles {
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke-width: 2.5;
+        transform: rotate(-90deg);
+    }
+
+    .progress-ring-track {
+        stroke: color-mix(in srgb, currentcolor 18%, transparent);
+    }
+
+    .progress-ring-value {
+        stroke: var(--color-accent);
+    }
+}

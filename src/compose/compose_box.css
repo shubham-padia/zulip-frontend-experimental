@@ -645,14 +645,12 @@
 }
 
 .compose-upload {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
     min-height: calc(var(--scaled-px) * 30);
     padding-block: 2px;
-    padding-inline: 10px 4px;
-    overflow: hidden;
+    padding-inline: 8px 4px;
     font-size: calc(var(--scaled-px) * 13);
     background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
     border-radius: 8px;
@@ -671,18 +669,8 @@
     text-overflow: ellipsis;
 }
 
-.compose-upload-progress {
-    position: absolute;
-    bottom: 0;
-    inset-inline-start: 0;
-    width: 100%;
-    height: 2px;
-    background-color: var(--color-accent);
-    transform: scaleX(var(--compose-upload-progress, 0));
-    transform-origin: var(--inline-start-edge);
-    transition: transform 200ms;
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
-    }
+.compose-upload-percent {
+    flex: none;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
 }

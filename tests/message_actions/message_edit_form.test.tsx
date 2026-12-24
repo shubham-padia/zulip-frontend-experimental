@@ -366,9 +366,9 @@ describe("the edit form's compose tools", () => {
         expect(app.actions.calls).toContainEqual(["upload_file", "notes.txt"]);
         expect(field.value).toBe("See\n[notes.txt](/user_uploads/2/ab/notes.txt)\n");
         // The bar stays full for a moment, which no longer holds up Save.
-        expect(
-            row(app, 2).querySelector(".compose-upload-progress")!.getAttribute("aria-valuenow"),
-        ).toBe("100");
+        expect(row(app, 2).querySelector(".progress-ring")!.getAttribute("aria-valuenow")).toBe(
+            "100",
+        );
         expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
             false,
         );

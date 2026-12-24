@@ -19,7 +19,6 @@
 .data-exports-spinner {
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
-    color: var(--color-text-muted);
 }
 
 .start-export-form {
