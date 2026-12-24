@@ -389,16 +389,16 @@ it("explains how to star messages in an empty Starred messages view", async () =
     });
     await settle();
     const empty = app.container.querySelector(".empty-state")!;
-    expect(empty.querySelector(":scope .empty-state-icon-tile .zulip-icon-star")).not.toBeNull();
     expect(empty.querySelector(".empty-state-title")!.textContent).toBe(
         "You have no starred messages.",
     );
     const help = empty.querySelector(".empty-state-description")!;
     expect(help.textContent).toBe(
-        "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the . Learn more",
+        "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the .",
     );
     expect(help.querySelector(".zulip-icon-star")).not.toBeNull();
-    const link = help.querySelector("a")!;
+    const link = empty.querySelector<HTMLAnchorElement>("a.next-step")!;
+    expect(link.textContent).toBe("Learn more");
     expect(link.href).toBe("http://localhost:9991/help/star-a-message");
     expect(link.target).toBe("_blank");
     expect(link.rel).toBe("noopener noreferrer");
@@ -412,7 +412,6 @@ it("explains mentions in an empty Mentions view", async () => {
     });
     await settle();
     const empty = app.container.querySelector(".empty-state")!;
-    expect(empty.querySelector(":scope .empty-state-icon-tile .zulip-icon-at-sign")).not.toBeNull();
     expect(empty.querySelector(".empty-state-title")!.textContent).toBe(
         "This view will show messages where you are mentioned.",
     );
@@ -1614,7 +1613,7 @@ it("leaves keys alone in an empty feed, and while typing", async () => {
     empty.dispose();
 });
 
-it("opens the compose box from an empty narrow's start the conversation link", async () => {
+it("opens the compose box from an empty narrow", async () => {
     const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
     const app = render_with_app(() => <MessageFeed narrow={topic} />, {
         state: make_feed_state(topic, []),
@@ -1625,10 +1624,9 @@ it("opens the compose box from an empty narrow's start the conversation link", a
         requests.push(request);
     });
     const empty = app.container.querySelector(".empty-state")!;
-    expect(empty.querySelector(".empty-state-description")!.textContent).toBe(
-        "Why not start the conversation?",
-    );
-    empty.querySelector<HTMLButtonElement>(".message-feed-empty-compose-link")!.click();
+    const step = empty.querySelector<HTMLButtonElement>("button.next-step")!;
+    expect(step.textContent).toBe("Start new conversation");
+    step.click();
     expect(requests).toEqual([
         {kind: "start", options: {message_type: "channel", trigger: "empty_feed_message"}},
     ]);
@@ -1662,7 +1660,7 @@ it("links an empty search to the same search in all public channels", async () =
     expect(empty.querySelector<HTMLAnchorElement>(":scope .empty-state-title a")!.href).toBe(
         "http://localhost:9991/help/search-for-messages#search-shared-history",
     );
-    const action = empty.querySelector<HTMLAnchorElement>(".message-feed-empty-action")!;
+    const action = empty.querySelector<HTMLAnchorElement>("a.next-step")!;
     expect(action.textContent).toBe("Search all public channels");
     expect(action.getAttribute("href")).toBe("#narrow/channels/public/search/lunch");
     app.dispose();

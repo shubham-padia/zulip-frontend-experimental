@@ -6,19 +6,28 @@ import "./empty_narrow.css";
 import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch} from "solid-js";
+import {For, Show} from "solid-js";
 
-import {compose_controller} from "../compose/compose_state.ts";
+import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t} from "../i18n.ts";
-import {MessageSquareIcon, SearchIcon, StarIcon, navigation_icons} from "../icons.tsx";
+import {EditIcon, SearchIcon, StarIcon, UserPlusIcon, navigation_icons} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {EmptyState} from "../views/empty_state.tsx";
+import {
+    BrowseChannelsStep,
+    LearnMoreStep,
+    NextStepLink,
+    RecentConversationsStep,
+    SearchMessagesStep,
+    StartConversationStep,
+} from "../views/next_steps.tsx";
 
-import type {BannerPart, EmptyNarrowBanner} from "./empty_narrow.ts";
-import {empty_narrow_banner} from "./empty_narrow.ts";
+import type {BannerPart, EmptyNarrowBanner, EmptyNarrowStep} from "./empty_narrow.ts";
+import {empty_narrow_banner, public_channels_hash} from "./empty_narrow.ts";
 
 function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     const server_page_url = use_server_page_url();
@@ -34,24 +43,6 @@ function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     );
 }
 
-function ComposeLink(props: {message_type: "channel" | "dm"; children: JSX.Element}): JSX.Element {
-    const {state} = use_app();
-    return (
-        <button
-            type="button"
-            class="text-link text-link-strong message-feed-empty-compose-link"
-            onClick={() => {
-                compose_controller(state).request({
-                    kind: "start",
-                    options: {message_type: props.message_type, trigger: "empty_feed_message"},
-                });
-            }}
-        >
-            {props.children}
-        </button>
-    );
-}
-
 // The banner is recomputed as a whole when the state changes, so a
 // part renders once.
 function render_part(part: BannerPart): JSX.Element {
@@ -61,14 +52,6 @@ function render_part(part: BannerPart): JSX.Element {
     switch (part.kind) {
         case "help_link":
             return <HelpLink path={part.path}>{part.text}</HelpLink>;
-        case "narrow_link":
-            return (
-                <a class="text-link text-link-strong" href={part.hash}>
-                    {part.text}
-                </a>
-            );
-        case "compose_link":
-            return <ComposeLink message_type={part.message_type}>{part.text}</ComposeLink>;
         case "bold":
             return <b>{part.text}</b>;
         default:
@@ -81,25 +64,59 @@ export function BannerParts(props: {parts: BannerPart[]}): JSX.Element {
     return <For each={props.parts}>{(part) => render_part(part)}</For>;
 }
 
-// The icon above an empty view's text: the view's own, or a speech
-// bubble for a conversation.
-function EmptyNarrowIcon(props: {icon: EmptyNarrowBanner["icon"]}): JSX.Element {
+function EditChannelStep(props: {channel_id: number; tab: "general" | "subscribers"}): JSX.Element {
+    const {state} = use_app();
     return (
-        <Switch fallback={<MessageSquareIcon class="app-icon" />}>
-            <Match when={props.icon === "starred"}>
-                <navigation_icons.starred class="app-icon" />
-            </Match>
-            <Match when={props.icon === "mentioned"}>
-                <navigation_icons.mentions class="app-icon" />
-            </Match>
-            <Match when={props.icon === "search"}>
-                <SearchIcon class="app-icon" />
-            </Match>
-            <Match when={props.icon === "direct_message"}>
-                <navigation_icons.direct_message class="app-icon" />
-            </Match>
-        </Switch>
+        <Show when={find_channel(state, props.channel_id)}>
+            {(channel) => (
+                <NextStepLink
+                    icon={props.tab === "subscribers" ? UserPlusIcon : EditIcon}
+                    href={channels_settings_edit_url(channel(), props.tab)}
+                >
+                    {props.tab === "subscribers"
+                        ? $t({defaultMessage: "Add subscribers"})
+                        : $t({defaultMessage: "Edit channel name and description"})}
+                </NextStepLink>
+            )}
+        </Show>
     );
+}
+
+function render_step(step: EmptyNarrowStep): JSX.Element {
+    switch (step.kind) {
+        case "start_conversation":
+            return (
+                <StartConversationStep
+                    message_type={step.message_type}
+                    trigger="empty_feed_message"
+                />
+            );
+        case "add_subscribers":
+            return <EditChannelStep channel_id={step.channel_id} tab="subscribers" />;
+        case "describe_channel":
+            return <EditChannelStep channel_id={step.channel_id} tab="general" />;
+        case "search_public_channels":
+            return (
+                <NextStepLink icon={SearchIcon} href={step.hash}>
+                    {$t({defaultMessage: "Search all public channels"})}
+                </NextStepLink>
+            );
+        case "search_messages":
+            return <SearchMessagesStep query={step.query} />;
+        case "view_public_channels":
+            return (
+                <NextStepLink icon={navigation_icons.combined_feed} href={public_channels_hash}>
+                    {$t({defaultMessage: "Messages in all public channels"})}
+                </NextStepLink>
+            );
+        case "browse_channels":
+            return <BrowseChannelsStep />;
+        case "recent_conversations":
+            return <RecentConversationsStep />;
+        default:
+            // "learn_more"
+            return <LearnMoreStep path={step.path} />;
+    }
 }
 
 function EmptyNarrowDescription(props: {banner: EmptyNarrowBanner}): JSX.Element {
@@ -135,11 +152,8 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
     const banner = (): EmptyNarrowBanner => empty_narrow_banner(props.narrow, state);
     return (
         <EmptyState
-            icon={
-                <Show
-                    when={props.narrow.kind === "dm" && props.narrow.user_ids}
-                    fallback={<EmptyNarrowIcon icon={banner().icon} />}
-                >
+            picture={
+                <Show when={props.narrow.kind === "dm" && props.narrow.user_ids}>
                     {(user_ids) => (
                         <ConversationPictures
                             user_ids={user_ids()}
@@ -155,13 +169,7 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
                 )
             }
         >
-            <Show when={banner().public_search_hash}>
-                {(hash) => (
-                    <a class="message-feed-empty-action" href={hash()}>
-                        {$t({defaultMessage: "Search all public channels"})}
-                    </a>
-                )}
-            </Show>
+            <For each={banner().steps}>{(step) => render_step(step)}</For>
         </EmptyState>
     );
 }

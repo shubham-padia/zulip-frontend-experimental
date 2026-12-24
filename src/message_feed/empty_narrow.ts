@@ -1,7 +1,11 @@
 // What an empty narrow says, as zulip/zulip's pick_empty_narrow_banner
 // in web/src/narrow_banner.ts (Apache-2.0).
 
-import {can_toggle_subscription} from "../channels/channel_permissions.ts";
+import {
+    can_change_permissions_requiring_metadata_access,
+    can_subscribe_others,
+    can_toggle_subscription,
+} from "../channels/channel_permissions.ts";
 import {check_dm_permissions_and_get_error_string} from "../compose/compose_validate.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
@@ -11,7 +15,7 @@ import {narrow_to_hash, narrow_to_terms} from "../narrow_url.ts";
 import {find_channel, is_subscribed} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {AppState} from "../state/types.ts";
+import type {AppState, ChannelInfo} from "../state/types.ts";
 
 // A piece of a banner's text: plain text, or what Zulip's message
 // marks up with a tag.
@@ -19,22 +23,30 @@ export type BannerPart =
     | string
     // A page that the server serves, such as of the help center.
     | {kind: "help_link"; path: string; text: string}
-    // Another narrow of the app.
-    | {kind: "narrow_link"; hash: string; text: string}
-    // Opens the compose box to the narrow's conversation.
-    | {kind: "compose_link"; message_type: "channel" | "dm"; text: string}
     | {kind: "bold"; text: string}
     | {kind: "star_icon"};
+
+// What the user could do next. The web app has these as links in the
+// text.
+export type EmptyNarrowStep =
+    // Opens the compose box to the narrow's conversation.
+    | {kind: "start_conversation"; message_type: "channel" | "dm"}
+    | {kind: "add_subscribers"; channel_id: number}
+    | {kind: "describe_channel"; channel_id: number}
+    // The same search in all public channels, for a narrow whose
+    // results may leave out the history of channels the user joined
+    // late or never joined.
+    | {kind: "search_public_channels"; hash: string}
+    | {kind: "search_messages"; query: string}
+    | {kind: "view_public_channels"}
+    | {kind: "browse_channels"}
+    | {kind: "recent_conversations"}
+    | {kind: "learn_more"; path: string};
 
 export type EmptyNarrowBanner = {
     title: BannerPart[];
     description?: BannerPart[];
-    // The icon above the text: the view's own, or a speech bubble.
-    icon?: "starred" | "mentioned" | "search" | "direct_message";
-    // The same search in all public channels, for a narrow whose
-    // results may leave out the history of channels the user joined
-    // late or never joined.
-    public_search_hash?: string;
+    steps: EmptyNarrowStep[];
     // The words of a search the server partly ignored, marking the
     // stop words it left out.
     search_words?: {word: string; is_stop_word: boolean}[];
@@ -42,7 +54,10 @@ export type EmptyNarrowBanner = {
 
 // A banner as the web app picks it, before the narrow's search in all
 // public channels is added when it shows the action.
-type PickedBanner = Omit<EmptyNarrowBanner, "public_search_hash"> & {show_action?: boolean};
+type PickedBanner = Omit<EmptyNarrowBanner, "steps"> & {
+    steps?: EmptyNarrowStep[];
+    show_action?: boolean;
+};
 
 type BannerContext = {
     state: AppState;
@@ -66,15 +81,21 @@ export function help_link(path: string): (chunks: Chunks) => BannerPart {
     return (chunks) => ({kind: "help_link", path, text: text_of(chunks)});
 }
 
-function compose_link(message_type: "channel" | "dm"): (chunks: Chunks) => BannerPart {
-    return (chunks) => ({kind: "compose_link", message_type, text: text_of(chunks)});
-}
-
-function start_conversation(message_type: "channel" | "dm"): BannerPart[] {
-    return $t_parts<BannerPart>(
-        {defaultMessage: "Why not <z-link>start the conversation</z-link>?"},
-        {"z-link": compose_link(message_type)},
-    );
+// A text that ends with a link to learn more, which becomes a step.
+function with_learn_more(parts: BannerPart[]): Pick<PickedBanner, "description" | "steps"> {
+    const link = parts.at(-1);
+    if (typeof link !== "object" || link.kind !== "help_link") {
+        return {description: parts};
+    }
+    return {
+        // The text ends with the space before the link.
+        description: parts
+            .slice(0, -1)
+            .map((part, i) =>
+                typeof part === "string" && i === parts.length - 2 ? part.trimEnd() : part,
+            ),
+        steps: [{kind: "learn_more", path: link.path}],
+    };
 }
 
 // A paragraph tag, which the feed's own paragraph replaces.
@@ -85,52 +106,67 @@ function paragraph(chunks: Chunks): BannerPart {
 function starred_banner(): PickedBanner {
     return {
         title: [$t({defaultMessage: "You have no starred messages."})],
-        description: $t_parts<BannerPart>(
-            {
-                defaultMessage:
-                    "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the <star-icon></star-icon>. <z-link>Learn more</z-link>",
-            },
-            {
-                "star-icon": () => ({kind: "star_icon"}),
-                "z-link": help_link("/help/star-a-message"),
-            },
+        ...with_learn_more(
+            $t_parts<BannerPart>(
+                {
+                    defaultMessage:
+                        "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the <star-icon></star-icon>. <z-link>Learn more</z-link>",
+                },
+                {
+                    "star-icon": () => ({kind: "star_icon"}),
+                    "z-link": help_link("/help/star-a-message"),
+                },
+            ),
         ),
-        icon: "starred",
     };
 }
 
 function mentions_banner(): PickedBanner {
     return {
         title: [$t({defaultMessage: "This view will show messages where you are mentioned."})],
-        description: $t_parts<BannerPart>(
-            {
-                defaultMessage:
-                    "To call attention to a message, you can mention a user, a group, topic participants, or all subscribers to a channel. Type @ in the compose box, and choose who you'd like to mention from the list of suggestions. <z-link>Learn more</z-link>",
-            },
-            {"z-link": help_link("/help/mention-a-user-or-group")},
+        ...with_learn_more(
+            $t_parts<BannerPart>(
+                {
+                    defaultMessage:
+                        "To call attention to a message, you can mention a user, a group, topic participants, or all subscribers to a channel. Type @ in the compose box, and choose who you'd like to mention from the list of suggestions. <z-link>Learn more</z-link>",
+                },
+                {"z-link": help_link("/help/mention-a-user-or-group")},
+            ),
         ),
-        icon: "mentioned",
     };
 }
 
 function muted_topics_banner(): PickedBanner {
     return {
         title: [$t({defaultMessage: "You have muted all the topics in this channel."})],
-        description: $t_parts<BannerPart>(
-            {
-                defaultMessage:
-                    "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>",
-            },
-            {
-                b: (chunks) => ({kind: "bold", text: text_of(chunks)}),
-                "z-link": help_link("/help/mute-a-topic"),
-            },
+        ...with_learn_more(
+            $t_parts<BannerPart>(
+                {
+                    defaultMessage:
+                        "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>",
+                },
+                {
+                    b: (chunks) => ({kind: "bold", text: text_of(chunks)}),
+                    "z-link": help_link("/help/mute-a-topic"),
+                },
+            ),
         ),
     };
 }
 
-function no_search_results(): PickedBanner {
-    return {title: [$t({defaultMessage: "No search results."})], icon: "search"};
+// Outside the channel, person or view that a search is limited to,
+// there may be results. Most users come to a search of all public
+// channels from one of all messages.
+function no_search_results(terms: readonly NarrowCanonicalTerm[]): PickedBanner {
+    const [search] = positive_terms(terms, "search");
+    const is_limited = terms.length > 1 && terms.every((term) => term.operator !== "channels");
+    return {
+        title: [$t({defaultMessage: "No search results."})],
+        steps:
+            search !== undefined && is_limited
+                ? [{kind: "search_messages", query: search.operand}]
+                : [{kind: "browse_channels"}],
+    };
 }
 
 function no_search_results_from_history(): BannerPart[] {
@@ -142,10 +178,13 @@ function no_search_results_from_history(): BannerPart[] {
 
 // "No search results", which links to how search treats the history
 // of channels when the results may be incomplete.
-function no_search_results_title(ctx: BannerContext): PickedBanner {
+function no_search_results_title(
+    terms: readonly NarrowCanonicalTerm[],
+    ctx: BannerContext,
+): PickedBanner {
     return ctx.show_search_shared_history
-        ? {title: no_search_results_from_history(), show_action: true, icon: "search"}
-        : no_search_results();
+        ? {title: no_search_results_from_history(), show_action: true}
+        : no_search_results(terms);
 }
 
 // Whether the terms are the search for reactions to the user's own
@@ -163,11 +202,31 @@ function is_reactions_to_own_messages(
     );
 }
 
-function default_banner(state: AppState): PickedBanner {
+function default_banner(): PickedBanner {
     return {
         title: [$t({defaultMessage: "There are no messages here."})],
-        ...(!state.is_spectator && {description: start_conversation("channel")}),
+        steps: [{kind: "start_conversation", message_type: "channel"}],
     };
+}
+
+// A channel without messages, as a new one has none, may still lack
+// its people and its description.
+function empty_channel_banner(channel: ChannelInfo, state: AppState): PickedBanner {
+    const banner = default_banner();
+    if (state.is_spectator) {
+        return banner;
+    }
+    const steps = [...(banner.steps ?? [])];
+    if (!channel.is_archived && can_subscribe_others(state, channel)) {
+        steps.push({kind: "add_subscribers", channel_id: channel.stream_id});
+    }
+    if (
+        channel.description === "" &&
+        can_change_permissions_requiring_metadata_access(state, channel)
+    ) {
+        steps.push({kind: "describe_channel", channel_id: channel.stream_id});
+    }
+    return {...banner, steps};
 }
 
 function channel_missing_banner(state: AppState): PickedBanner {
@@ -186,6 +245,7 @@ function channel_missing_banner(state: AppState): PickedBanner {
         title: [
             $t({defaultMessage: "This channel doesn't exist, or you are not allowed to view it."}),
         ],
+        steps: [{kind: "browse_channels"}, {kind: "recent_conversations"}],
     };
 }
 
@@ -195,7 +255,7 @@ function empty_search_query_banner(
     terms: readonly NarrowCanonicalTerm[],
     ctx: BannerContext,
 ): PickedBanner {
-    const banner = no_search_results_title(ctx);
+    const banner = no_search_results_title(terms, ctx);
     const query = positive_terms(terms, "search")[0]?.operand ?? "";
     const search_words = query.split(" ").map((word) => ({
         word,
@@ -222,7 +282,7 @@ function multi_term_banner(
     const channels = positive_terms(terms, "channel");
     if (channels.length > 1) {
         return {
-            ...no_search_results(),
+            ...no_search_results(terms),
             description: $t_parts<BannerPart>(
                 {
                     defaultMessage:
@@ -234,7 +294,7 @@ function multi_term_banner(
     }
     if (positive_terms(terms, "topic").length > 1) {
         return {
-            ...no_search_results(),
+            ...no_search_results(terms),
             description: $t_parts<BannerPart>(
                 {
                     defaultMessage:
@@ -246,7 +306,7 @@ function multi_term_banner(
     }
     if (positive_terms(terms, "sender").length > 1) {
         return {
-            ...no_search_results(),
+            ...no_search_results(terms),
             description: $t_parts<BannerPart>(
                 {
                     defaultMessage:
@@ -265,19 +325,16 @@ function multi_term_banner(
             return channel_missing_banner(state);
         }
         if (terms.length === 2 && positive_terms(terms, "topic").length === 1) {
-            return default_banner(ctx.state);
+            return default_banner();
         }
     }
     if (is_reactions_to_own_messages(terms, state)) {
         return {
             title: [$t({defaultMessage: "None of your messages have emoji reactions yet."})],
-            description: $t_parts<BannerPart>(
-                {defaultMessage: "Learn more about emoji reactions <z-link>here</z-link>."},
-                {"z-link": help_link("/help/emoji-reactions")},
-            ),
+            steps: [{kind: "learn_more", path: "/help/emoji-reactions"}],
         };
     }
-    return no_search_results_title(ctx);
+    return no_search_results_title(terms, ctx);
 }
 
 // Why the user may not send direct messages to user_ids, if they may
@@ -297,10 +354,7 @@ function dm_error_banner(user_ids: readonly number[], state: AppState): PickedBa
     }
     return {
         title: [error],
-        description: $t_parts<BannerPart>(
-            {defaultMessage: "<z-link>Learn more.</z-link>"},
-            {"z-link": help_link("/help/restrict-direct-messages")},
-        ),
+        steps: [{kind: "learn_more", path: "/help/restrict-direct-messages"}],
     };
 }
 
@@ -340,7 +394,7 @@ function dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
                     {person: user.full_name},
                 ),
             ],
-            description: start_conversation("dm"),
+            steps: [{kind: "start_conversation", message_type: "dm"}],
         };
     }
     if (users.some((other) => other?.is_active === false)) {
@@ -348,7 +402,7 @@ function dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
     }
     return {
         title: [$t({defaultMessage: "You have no direct messages with these users yet."})],
-        description: start_conversation("dm"),
+        steps: [{kind: "start_conversation", message_type: "dm"}],
     };
 }
 
@@ -357,7 +411,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
     // The web app reads a negated term as the term itself; a view of
     // what a term leaves out gets no text of its own here.
     if (term.negated) {
-        return no_search_results_title(ctx);
+        return no_search_results_title([term], ctx);
     }
     switch (term.operator) {
         case "is":
@@ -369,10 +423,13 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
                 case "dm":
                     return {
                         title: [$t({defaultMessage: "You have no direct messages yet!"})],
-                        description: start_conversation("dm"),
+                        steps: [{kind: "start_conversation", message_type: "dm"}],
                     };
                 case "unread":
-                    return {title: [$t({defaultMessage: "You have no unread messages!"})]};
+                    return {
+                        title: [$t({defaultMessage: "You have no unread messages!"})],
+                        steps: [{kind: "recent_conversations"}],
+                    };
                 case "resolved":
                     return {
                         title: $t_parts<BannerPart>(
@@ -389,7 +446,13 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
                         show_action: ctx.show_search_shared_history,
                     };
                 case "followed":
-                    return {title: [$t({defaultMessage: "You aren't following any topics."})]};
+                    return {
+                        title: [$t({defaultMessage: "You aren't following any topics."})],
+                        steps: [
+                            {kind: "recent_conversations"},
+                            {kind: "learn_more", path: "/help/follow-a-topic"},
+                        ],
+                    };
                 case "muted":
                     return {
                         title: [
@@ -402,7 +465,6 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
                 case "alerted":
                     return {
                         title: no_search_results_from_history(),
-                        icon: "search",
                         show_action: ctx.show_search_shared_history,
                     };
             }
@@ -410,11 +472,11 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
         case "channel": {
             // Archived channels too, as the web app's stream_data
             // has them.
+            const channel = find_channel(state, term.operand);
             if (!is_subscribed(state, term.operand)) {
-                const channel = find_channel(state, term.operand);
                 if (channel !== undefined) {
                     if (can_toggle_subscription(state, channel)) {
-                        return default_banner(ctx.state);
+                        return default_banner();
                     }
                     if (channel.invite_only) {
                         return {
@@ -432,7 +494,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
             if (ctx.has_hidden_messages) {
                 return muted_topics_banner();
             }
-            break;
+            return channel === undefined ? default_banner() : empty_channel_banner(channel, state);
         }
         case "channels":
             return {title: [$t({defaultMessage: "There are no messages here."})]};
@@ -441,7 +503,6 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
         case "has":
             return {
                 title: no_search_results_from_history(),
-                icon: "search",
                 show_action: ctx.show_search_shared_history,
             };
         case "mentions": {
@@ -513,7 +574,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
             };
         }
     }
-    return default_banner(ctx.state);
+    return default_banner();
 }
 
 // Whether the narrow is the combined feed, as the web app's
@@ -548,41 +609,19 @@ function public_search_hash(terms: readonly NarrowCanonicalTerm[], state: AppSta
     );
 }
 
-function is_of_direct_messages(terms: readonly NarrowCanonicalTerm[]): boolean {
-    return (
-        positive_terms(terms, "dm").length > 0 ||
-        positive_terms(terms, "dm-including").length > 0 ||
-        positive_terms(terms, "is").some((term) => term.operand === "dm")
-    );
-}
-
 export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
     if (is_in_home(narrow)) {
-        const title = [$t({defaultMessage: "There are no messages in your combined feed."})];
-        if (state.is_spectator) {
-            return {title};
-        }
         return {
-            title,
-            description: $t_parts<BannerPart>(
-                {
-                    defaultMessage:
-                        "Would you like to <z-link>view messages in all public channels</z-link>?",
-                },
-                {
-                    "z-link": (chunks) => ({
-                        kind: "narrow_link",
-                        hash: public_channels_hash,
-                        text: text_of(chunks),
-                    }),
-                },
-            ),
+            title: [$t({defaultMessage: "There are no messages in your combined feed."})],
+            steps: state.is_spectator
+                ? []
+                : [{kind: "view_public_channels"}, {kind: "browse_channels"}],
         };
     }
     const terms = narrow_to_terms(narrow, state.current_user_id);
     const [first] = terms;
     if (first === undefined) {
-        return default_banner(state);
+        return {steps: [], ...default_banner()};
     }
     const ctx: BannerContext = {
         state,
@@ -591,14 +630,21 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
         // look empty with messages.
         has_hidden_messages: (state.narrows[narrow_key(narrow)]?.message_ids.length ?? 0) > 0,
     };
-    const {show_action, ...banner}: PickedBanner = {
-        ...(is_of_direct_messages(terms) && {icon: "direct_message"}),
-        ...(terms.length === 1 ? single_term_banner(first, ctx) : multi_term_banner(terms, ctx)),
+    const {
+        show_action,
+        steps = [],
+        ...banner
+    } = terms.length === 1 ? single_term_banner(first, ctx) : multi_term_banner(terms, ctx);
+    return {
+        ...banner,
+        steps:
+            show_action === true
+                ? [
+                      {kind: "search_public_channels", hash: public_search_hash(terms, state)},
+                      ...steps,
+                  ]
+                : steps,
     };
-    if (show_action !== true) {
-        return banner;
-    }
-    return {...banner, public_search_hash: public_search_hash(terms, state)};
 }
 
 // Whether the narrow's results may leave out messages the user could

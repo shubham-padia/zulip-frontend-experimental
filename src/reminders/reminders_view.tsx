@@ -35,8 +35,8 @@ export function RemindersView(): JSX.Element {
         <SendLaterView
             class="reminders-view"
             is_empty={reminders().length === 0}
-            empty_icon={<navigation_icons.reminders class="app-icon" />}
             empty_title={$t({defaultMessage: "No reminders scheduled."})}
+            help_path="/help/schedule-a-reminder"
             first_card={take_reminder_to_show}
         >
             <For each={reminders()}>

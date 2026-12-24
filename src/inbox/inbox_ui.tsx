@@ -8,14 +8,22 @@ import {For, Show, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {FilterField} from "../controls/filter_field.tsx";
-import {$t, $t_parts} from "../i18n.ts";
-import {SearchIcon, navigation_icons} from "../icons.tsx";
+import {$t} from "../i18n.ts";
+import {navigation_icons} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {topic_key} from "../topics.ts";
 import {EmptyState} from "../views/empty_state.tsx";
+import {
+    BrowseChannelsStep,
+    ClearFilterStep,
+    CombinedFeedStep,
+    NextStepButton,
+    RecentConversationsStep,
+    SearchMessagesStep,
+} from "../views/next_steps.tsx";
 import {TopicsFilterDropdown} from "../views/view_menu.tsx";
 import {create_kept_value} from "../views/view_position.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -140,14 +148,6 @@ export function InboxView(props: {
         save(INBOX_FILTER_KEY, new_filter);
     }
 
-    function recent_link(parts: (string | JSX.Element)[]): JSX.Element {
-        return (
-            <a class="text-link text-link-strong" href="#recent">
-                {parts}
-            </a>
-        );
-    }
-
     return (
         <InboxPage
             search={search()}
@@ -169,50 +169,36 @@ export function InboxView(props: {
                     when={search() === ""}
                     fallback={
                         <EmptyState
-                            icon={<SearchIcon class="app-icon" />}
                             title={$t({defaultMessage: "No conversations match your filters."})}
-                        />
+                        >
+                            <SearchMessagesStep query={search()} />
+                            <ClearFilterStep
+                                on_click={() => {
+                                    change_search("");
+                                }}
+                            />
+                        </EmptyState>
                     }
                 >
                     <EmptyState
-                        icon={<navigation_icons.inbox class="app-icon" />}
                         title={$t({
                             defaultMessage: "There are no unread messages in your inbox.",
                         })}
-                        description={
-                            <Show
-                                when={filter() === "followed_topics"}
-                                fallback={$t_parts(
-                                    {
-                                        defaultMessage:
-                                            "You might be interested in <z-link>recent conversations</z-link>.",
-                                    },
-                                    {"z-link": recent_link},
-                                )}
+                    >
+                        <Show when={filter() === "followed_topics"}>
+                            <NextStepButton
+                                icon={navigation_icons.inbox}
+                                on_click={() => {
+                                    change_filter("unmuted_topics");
+                                }}
                             >
-                                {$t_parts(
-                                    {
-                                        defaultMessage:
-                                            "You can <z-link-unfollowed>include topics you don't follow</z-link-unfollowed> or <z-link>view recent conversations</z-link>.",
-                                    },
-                                    {
-                                        "z-link-unfollowed": (parts) => (
-                                            <button
-                                                type="button"
-                                                class="text-link text-link-strong"
-                                                onClick={() => {
-                                                    change_filter("unmuted_topics");
-                                                }}
-                                            >
-                                                {parts}
-                                            </button>
-                                        ),
-                                        "z-link": recent_link,
-                                    },
-                                )}
-                            </Show>
-                        }
-                    />
+                                {$t({defaultMessage: "Include topics you don't follow"})}
+                            </NextStepButton>
+                        </Show>
+                        <RecentConversationsStep />
+                        <CombinedFeedStep />
+                        <BrowseChannelsStep />
+                    </EmptyState>
                 </Show>
             </Show>
             <Show when={data().direct_messages.rows.length > 0}>

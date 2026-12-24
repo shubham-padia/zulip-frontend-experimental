@@ -18,7 +18,7 @@ import {Button} from "../controls/button.tsx";
 import {ToastRegion} from "../controls/toast.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
-import {CloseIcon, navigation_icons} from "../icons.tsx";
+import {CloseIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
@@ -32,6 +32,7 @@ import {move_card_focus} from "../views/card_list.ts";
 import {CardListHint} from "../views/card_list_hint.tsx";
 import {use_card_view_hotkeys} from "../views/card_view_hotkeys.ts";
 import {EmptyState} from "../views/empty_state.tsx";
+import {StartConversationStep} from "../views/next_steps.tsx";
 
 import {DraftCard, SelectBox} from "./draft_card.tsx";
 import type {DraftEntry, DraftsConversation} from "./drafts_data.ts";
@@ -298,13 +299,18 @@ export function DraftsView(props: {
                 when={all_ids().length > 0}
                 fallback={
                     <EmptyState
-                        icon={<navigation_icons.drafts class="app-icon" />}
                         title={$t({defaultMessage: "No drafts."})}
                         description={$t({
                             defaultMessage:
                                 "Drafts are saved when you close the compose box with unsent text.",
                         })}
-                    />
+                    >
+                        <StartConversationStep
+                            message_type="channel"
+                            trigger="new_conversation"
+                            keep_composebox_empty
+                        />
+                    </EmptyState>
                 }
             >
                 <div

@@ -353,10 +353,17 @@ describe("InboxView", () => {
         input(search, "den lun");
         expect(texts(container, ".inbox-row-name")).toEqual(["lunch"]);
         input(search, "nothing");
-        expect(container.querySelector(".empty-state")!.textContent).toBe(
+        expect(container.querySelector(".empty-state-title")!.textContent).toBe(
             "No conversations match your filters.",
         );
-        container.querySelector<HTMLButtonElement>(".filter-field-clear")!.click();
+        expect(texts(container, ".next-step")).toEqual([
+            "Search all messages for “nothing”",
+            "Clear filter",
+        ]);
+        expect(container.querySelector("a.next-step")!.getAttribute("href")).toBe(
+            "#narrow/search/nothing",
+        );
+        container.querySelector<HTMLButtonElement>("button.next-step")!.click();
         flush();
         expect(search.value).toBe("");
         expect(texts(container, ".inbox-row-name")).toHaveLength(3);
@@ -367,12 +374,14 @@ describe("InboxView", () => {
         expect(container.querySelector(".empty-state-title")!.textContent).toBe(
             "There are no unread messages in your inbox.",
         );
-        expect(container.querySelector(".empty-state-description")!.textContent).toBe(
-            "You might be interested in recent conversations.",
-        );
+        expect(texts(container, ".next-step")).toEqual([
+            "Recent conversations",
+            "Combined feed",
+            "Browse channels",
+        ]);
         expect(
-            container.querySelector(":scope .empty-state a.text-link")!.getAttribute("href"),
-        ).toBe("#recent");
+            [...container.querySelectorAll(".next-step")].map((step) => step.getAttribute("href")),
+        ).toEqual(["#recent", "#feed", "#channels/available"]);
     });
 
     it("goes to the filter with the down arrow when there is nothing unread", () => {
@@ -387,13 +396,9 @@ describe("InboxView", () => {
         state.user_topics = {};
         state.unread_direct_messages = {};
         const {container} = render_inbox(state);
-        expect(container.querySelector(".empty-state-description")!.textContent).toBe(
-            "You can include topics you don't follow or view recent conversations.",
-        );
-        expect(
-            container.querySelector(":scope .empty-state a.text-link")!.getAttribute("href"),
-        ).toBe("#recent");
-        container.querySelector<HTMLButtonElement>(":scope .empty-state button.text-link")!.click();
+        const step = container.querySelector<HTMLButtonElement>("button.next-step")!;
+        expect(step.textContent).toBe("Include topics you don't follow");
+        step.click();
         flush();
         expect(texts(container, ".inbox-row-name")).toEqual(["castle", "lunch"]);
     });

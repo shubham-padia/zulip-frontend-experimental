@@ -117,6 +117,8 @@ a shared place once a second part of the app needs it.
 | Whether the user may do something                        | `src/state/permissions.ts`                                                       |
 | People or a channel by name                              | `src/state/find_by_name.ts`                                                      |
 | A list with many rows                                    | `LazyRows` in `src/views/lazy_rows.tsx`                                          |
+| What a view without anything to list shows               | `EmptyState` in `src/views/empty_state.tsx`                                      |
+| What to do next in such a view, each a row               | `src/views/next_steps.tsx`                                                       |
 | Topic names and keys                                     | `src/topics.ts`                                                                  |
 | Days and durations                                       | `src/dates.ts`                                                                   |
 | The time now, kept up to date                            | `create_clock` in `src/clock.ts`                                                 |

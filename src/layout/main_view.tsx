@@ -4,10 +4,9 @@
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch} from "solid-js";
 
-import {ButtonLink} from "../controls/button.tsx";
 import {DraftsView} from "../drafts/drafts_view.tsx";
 import {$t} from "../i18n.ts";
-import {CircleAlertIcon} from "../icons.tsx";
+import {navigation_icons} from "../icons.tsx";
 import {InboxChannelView} from "../inbox/inbox_channel_view.tsx";
 import {InboxView} from "../inbox/inbox_ui.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -15,6 +14,7 @@ import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RemindersView} from "../reminders/reminders_view.tsx";
 import {ScheduledMessagesView} from "../scheduled_messages/scheduled_messages_view.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
+import {NextStepLink} from "../views/next_steps.tsx";
 import type {ViewKind} from "../views/view_title.tsx";
 import {ViewTitle} from "../views/view_title.tsx";
 
@@ -68,14 +68,10 @@ export function MainView(props: {
             </Show>
             <Switch
                 fallback={
-                    <EmptyState
-                        icon={<CircleAlertIcon class="app-icon" />}
-                        title={$t({defaultMessage: "Invalid URL"})}
-                        title_is_heading
-                    >
-                        <ButtonLink variant="secondary" href="#feed">
+                    <EmptyState title={$t({defaultMessage: "Invalid URL"})} title_is_heading>
+                        <NextStepLink icon={navigation_icons.combined_feed} href="#feed">
                             {$t({defaultMessage: "Go to combined feed"})}
-                        </ButtonLink>
+                        </NextStepLink>
                     </EmptyState>
                 }
             >

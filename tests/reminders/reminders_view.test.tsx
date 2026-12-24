@@ -118,7 +118,7 @@ describe("RemindersView", () => {
             draft.reminders = {};
         });
         expect(container.querySelector(".reminder")).toBeNull();
-        expect(texts(container, ".empty-state")).toEqual(["No reminders scheduled."]);
+        expect(texts(container, ".empty-state-title")).toEqual(["No reminders scheduled."]);
     });
 
     it("deletes a reminder from its button or the Delete key", () => {
