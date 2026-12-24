@@ -41,7 +41,7 @@ test("signing up by email", async ({page}) => {
     );
     // The error about the terms stands by their checkbox.
     await page.getByRole("button", {name: "Sign up"}).click();
-    const error = (await page.locator(".terms-of-service .error").boundingBox())!;
+    const error = (await page.locator(".terms-of-service p.alert-error").boundingBox())!;
     const terms = (await page.locator(".terms-of-service label").boundingBox())!;
     const newsletter = (await page.locator(".marketing-emails label").boundingBox())!;
     expect(error.y - (terms.y + terms.height)).toBeLessThan(
