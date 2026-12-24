@@ -32,6 +32,22 @@
     font-weight: 400;
 }
 
+/* On phones the example stands below the name of its style. */
+@container app (width < 32em) {
+    .preferences-user-list-style .settings-radio-list-row {
+        flex-wrap: wrap;
+    }
+
+    .preferences-user-list-style .settings-radio-list-label {
+        flex: 1 0 60%;
+    }
+
+    .preferences-user-list-style .settings-radio-list-extra {
+        flex-basis: 100%;
+        margin-inline-start: 24px;
+    }
+}
+
 .preferences-user-list-preview {
     display: flex;
     gap: 8px;

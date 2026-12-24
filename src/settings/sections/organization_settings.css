@@ -129,6 +129,10 @@
     display: inline-flex;
     gap: 10px;
     padding: 4px 0;
+
+    @container app (width < 32em) {
+        gap: 6px;
+    }
 }
 
 .realm-default-avatar {
