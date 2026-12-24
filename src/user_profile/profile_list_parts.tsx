@@ -4,7 +4,7 @@
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId, flush} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, createUniqueId, flush} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
@@ -39,10 +39,24 @@ export function create_notice(): {
 }
 
 export function NoticeView(props: {notice: Notice | undefined}): JSX.Element {
+    let element: HTMLElement | undefined;
+    // As the web app, an error comes into view: the button that led to
+    // it may be far below.
+    createEffect(
+        () => props.notice,
+        (notice) => {
+            if (notice?.kind === "error") {
+                element?.scrollIntoView({block: "nearest"});
+            }
+        },
+    );
     return (
         <Show when={props.notice}>
             {(notice) => (
                 <p
+                    ref={(notice_element) => {
+                        element = notice_element;
+                    }}
                     class={["user-profile-notice", `user-profile-notice-${notice().kind}`]}
                     role={notice().kind === "error" ? "alert" : "status"}
                 >
