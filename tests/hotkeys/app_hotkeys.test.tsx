@@ -12,7 +12,7 @@ import {
     SHOWN_NOTICES_STORAGE_KEY,
     clear_deprecation_notices_for_testing,
 } from "../../src/hotkeys/deprecation_notice.tsx";
-import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
+import {login_prompt} from "../../src/login/login_prompt.ts";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -134,12 +134,13 @@ describe("AppHotkeys", () => {
         expect(window.location.hash).toBe("");
     });
 
-    it.each(["n", "p"])("asks a spectator to log in with %s", (key) => {
+    it("tells a spectator that nothing is unread, as they have no unread messages", () => {
         render({kind: "combined_feed"}, make_app_state({is_spectator: true}));
-        expect(press(key).defaultPrevented).toBe(true);
-        expect(login_prompt()).toEqual({});
-        close_login_prompt();
-        flush();
+        press("n");
+        expect(feedback()).toBe("You're done!You have no more unread topics.");
+        press("p");
+        expect(feedback()).toBe("You're done!You have no more unread direct messages.");
+        expect(login_prompt()).toBeUndefined();
     });
 
     it("goes to the next unread direct message with p, closing the compose box", () => {
