@@ -8,7 +8,6 @@ import "./personal_lists.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal} from "solid-js";
 
-import {muted_users_schema} from "../../api/register.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
@@ -16,7 +15,6 @@ import {unmute_user} from "../api/personal_lists.ts";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {error_message} from "../save_status.tsx";
 import {SettingsBanner, SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
-import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {format_settings_date} from "./settings_date.ts";
@@ -37,18 +35,18 @@ export function MutedUsersSection(): JSX.Element {
     const sort = create_table_sort<"user_name" | "date_muted">("user_name");
     const now = new Date();
 
-    const rows = createMemo((): MutedUserRow[] => {
-        const muted = read_setting(state.settings_data, "muted_users", muted_users_schema) ?? [];
-        return muted.map(({id, timestamp}) => {
-            const user = state.users[id];
+    const rows = createMemo((): MutedUserRow[] =>
+        Object.entries(state.muted_users).map(([id, date_muted]) => {
+            const user_id = Number(id);
+            const user = state.users[user_id];
             return {
-                user_id: id,
+                user_id,
                 user_name: user?.full_name ?? $t({defaultMessage: "Unknown user"}),
-                date_muted: timestamp,
+                date_muted,
                 can_unmute: user !== undefined,
             };
-        });
-    });
+        }),
+    );
     const shown_rows = createMemo(() => {
         const query = filter().trim().toLocaleLowerCase();
         const matching = rows().filter((row) => row.user_name.toLocaleLowerCase().includes(query));

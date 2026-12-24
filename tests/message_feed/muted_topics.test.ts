@@ -69,7 +69,7 @@ describe("visible_message_ids", () => {
                 2: make_direct_message({id: 2, recipient_ids: [8, 11]}),
                 3: make_direct_message({id: 3, recipient_ids: [8, 11, 12]}),
             },
-            muted_user_ids: {8: true},
+            muted_users: {8: 1_764_000_000},
             user_topics: make_user_topics({9: {lunch: "muted"}}),
         });
         // Message 99 is not loaded, so stays.

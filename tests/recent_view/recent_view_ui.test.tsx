@@ -272,14 +272,14 @@ describe("RecentView", () => {
         const lunch = (): HTMLElement =>
             app.container.querySelectorAll<HTMLElement>(".recent-row")[1]!;
         app.update((draft) => {
-            draft.muted_user_ids[8] = true;
+            draft.muted_users[8] = 1_764_000_000;
         });
         expect(lunch().querySelector("img[alt='King Hamlet']")).toBeNull();
         expect(
             lunch().querySelector(".recent-avatar.muted-sender-avatar")!.getAttribute("aria-label"),
         ).toBe("Muted user");
         app.update((draft) => {
-            Reflect.deleteProperty(draft.muted_user_ids, 8);
+            Reflect.deleteProperty(draft.muted_users, 8);
         });
         expect(lunch().querySelector("img[alt='King Hamlet']")).not.toBeNull();
     });

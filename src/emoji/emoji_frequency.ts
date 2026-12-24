@@ -3,6 +3,7 @@
 // emoji_frequency_data.ts (Apache-2.0). The emoji picker shows them
 // first, and typeaheads favor them.
 
+import {is_user_muted} from "../muted_users.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {is_topic_muted} from "../state/user_topics.ts";
 
@@ -42,7 +43,7 @@ function is_ignored(message: Message, state: Pick<AppState, "channels" | "user_t
 export function get_frequently_used_emojis(
     state: Pick<
         AppState,
-        "messages" | "channels" | "user_topics" | "current_user_id" | "muted_user_ids"
+        "messages" | "channels" | "user_topics" | "current_user_id" | "muted_users"
     >,
 ): EmojiItem[] {
     const popular_keys = new Set(
@@ -56,7 +57,7 @@ export function get_frequently_used_emojis(
         }
         const counted = new Set<string>();
         for (const reaction of message.reactions) {
-            if (state.muted_user_ids[reaction.user_id] === true) {
+            if (is_user_muted(state, reaction.user_id)) {
                 continue;
             }
             const key = `${reaction.reaction_type},${reaction.emoji_code}`;

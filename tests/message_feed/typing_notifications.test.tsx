@@ -93,7 +93,7 @@ describe("TypingNotifications", () => {
         });
         expect(line.textContent).toBe("King Hamlet and Othello, the Moor of Venice are typing…");
         app.update((draft) => {
-            draft.muted_user_ids[12] = true;
+            draft.muted_users[12] = 1_764_000_000;
         });
         expect(line.textContent).toBe("King Hamlet is typing…");
     });

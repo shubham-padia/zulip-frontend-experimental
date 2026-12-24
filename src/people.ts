@@ -10,7 +10,7 @@ import type {AppState, User} from "./state/types.ts";
 import {is_user_in_setting_group} from "./state/user_groups.ts";
 import {lower_same, remove_diacritics, sorted_ids, strcmp} from "./util.ts";
 
-type DisplayNameState = Pick<AppState, "users" | "muted_user_ids" | "realm">;
+type DisplayNameState = Pick<AppState, "users" | "muted_users" | "realm">;
 
 type UsersState = Pick<AppState, "users">;
 

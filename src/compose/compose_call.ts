@@ -174,12 +174,7 @@ export function recipient_label(
     recipient: ComposeRecipient,
     state: Pick<
         AppState,
-        | "channels"
-        | "unsubscribed_channels"
-        | "users"
-        | "muted_user_ids"
-        | "realm"
-        | "current_user_id"
+        "channels" | "unsubscribed_channels" | "users" | "muted_users" | "realm" | "current_user_id"
     >,
 ): string {
     if (recipient.kind === "channel") {

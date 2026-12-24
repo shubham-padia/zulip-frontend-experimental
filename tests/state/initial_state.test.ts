@@ -291,7 +291,7 @@ describe("build_initial_state", () => {
     });
 
     it("takes the users the current user muted", () => {
-        expect(build().muted_user_ids).toEqual({12: true});
+        expect(build().muted_users).toEqual({12: 1_764_000_000});
     });
 
     it("takes the linkifiers", () => {

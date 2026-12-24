@@ -26,6 +26,7 @@ import {
     UserPlusIcon,
     WrenchIcon,
 } from "../icons.tsx";
+import {is_user_muted} from "../muted_users.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {user_can_direct_message} from "../people.ts";
 import {close_overlay} from "../routing/narrow_route.ts";
@@ -73,7 +74,7 @@ export function UserCardActions(props: {
     // shortcuts that act on the selected message.
     const is_sender_card = (): boolean => message()?.sender_id === props.user.user_id;
     const is_me = (): boolean => props.user.user_id === state.current_user_id;
-    const is_muted = (): boolean => state.muted_user_ids[props.user.user_id] !== undefined;
+    const is_muted = (): boolean => is_user_muted(state, props.user.user_id);
     // As the web app: administrators manage everyone but themselves
     // and the server's own bots.
     const can_manage = (): boolean =>

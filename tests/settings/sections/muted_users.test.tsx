@@ -17,13 +17,7 @@ afterEach(() => {
 function render_section(): RenderedApp {
     rendered = render_with_app(() => <MutedUsersSection />, {
         state: make_app_state({
-            settings_data: {
-                muted_users: [
-                    {id: 12, timestamp: 1_700_040_000},
-                    {id: 8, timestamp: 1_600_000_000},
-                    {id: 99, timestamp: 1_650_000_000},
-                ],
-            },
+            muted_users: {12: 1_700_040_000, 8: 1_600_000_000, 99: 1_650_000_000},
         }),
     });
     return rendered;
@@ -74,7 +68,7 @@ describe("MutedUsersSection", () => {
         expect(container.querySelector(".settings-banner")).toBeNull();
 
         update((draft) => {
-            draft.settings_data["muted_users"] = [];
+            draft.muted_users = {};
         });
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "You have not muted any users yet.",

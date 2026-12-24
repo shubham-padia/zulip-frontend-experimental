@@ -62,7 +62,6 @@ function is_settings_field(key: string): boolean {
             "is_moderator",
             "is_owner",
             "klipy_api_key",
-            "muted_users",
             "password_min_guesses",
             "password_min_length",
             "plan_includes_wide_organization_logo",
@@ -261,9 +260,6 @@ export const settings_event_handlers: Record<
     invites_changed(data) {
         const count = data["invites_changed_count"];
         data["invites_changed_count"] = (typeof count === "number" ? count : 0) + 1;
-    },
-    muted_users(data, event) {
-        data["muted_users"] = event["muted_users"];
     },
     attachment(data, event) {
         const parsed = attachment_event_schema.safeParse(event);

@@ -707,8 +707,9 @@ export type AppState = {
     // them.
     user_status_texts: Record<number, string>;
     user_status_emoji: Record<number, StatusEmoji>;
-    // The users the current user muted, whom the user list hides.
-    muted_user_ids: Record<number, true>;
+    // When the current user muted each user they muted, by user id, as
+    // a UNIX timestamp.
+    muted_users: Record<number, number>;
     // The one-time notices the user has not dismissed yet, by name,
     // such as "visibility_policy_banner", and the one-time actions the
     // app has not done yet.

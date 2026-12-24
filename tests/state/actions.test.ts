@@ -4108,10 +4108,10 @@ describe("set_user_muted", () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const {state, actions} = setup();
         const muting = actions.set_user_muted(8, true);
-        expect(state.muted_user_ids).toEqual({8: true});
+        expect(state.muted_users[8]).toBeDefined();
         await muting;
         await actions.set_user_muted(8, false);
-        expect(state.muted_user_ids).toEqual({});
+        expect(state.muted_users).toEqual({});
         expect(requests_of(fetch_mock).map((request) => [request.method, request.path])).toEqual([
             ["POST", "/users/me/muted_users/8"],
             ["DELETE", "/users/me/muted_users/8"],
@@ -4122,7 +4122,7 @@ describe("set_user_muted", () => {
         stub_fetch_sequence([error_reply("BAD_REQUEST")]);
         const {state, actions} = setup();
         await expect(actions.set_user_muted(8, true)).rejects.toThrow();
-        expect(state.muted_user_ids).toEqual({});
+        expect(state.muted_users).toEqual({});
     });
 });
 

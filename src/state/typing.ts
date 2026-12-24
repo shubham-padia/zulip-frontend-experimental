@@ -5,6 +5,7 @@
 // https://zulip.readthedocs.io/en/latest/subsystems/typing-indicators.html
 
 import type {TypingEditMessageEvent, TypingEvent} from "../api/server_events.ts";
+import {is_user_muted} from "../muted_users.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {pm_lookup_key_from_user_ids} from "../people.ts";
@@ -12,10 +13,7 @@ import {sorted_ids} from "../util.ts";
 
 import type {AppState} from "./types.ts";
 
-type TypingState = Pick<
-    AppState,
-    "current_user_id" | "muted_user_ids" | "typing_user_ids" | "users"
->;
+type TypingState = Pick<AppState, "current_user_id" | "muted_users" | "typing_user_ids" | "users">;
 
 // Names the conversation of a typing event or a narrow. Topics that
 // differ only in case are the same topic.
@@ -130,7 +128,7 @@ function conversation_typists(state: TypingState, narrow: Narrow): number[] {
 // are left out.
 export function get_users_typing_for_narrow(state: TypingState, narrow: Narrow): number[] {
     return conversation_typists(state, narrow).filter(
-        (user_id) => state.muted_user_ids[user_id] !== true && state.users[user_id] !== undefined,
+        (user_id) => !is_user_muted(state, user_id) && state.users[user_id] !== undefined,
     );
 }
 

@@ -47,7 +47,7 @@ describe("message_is_notifiable", () => {
     });
 
     it("excludes messages from muted users, even mentions", () => {
-        const state = state_with({fields: {muted_user_ids: {8: true}}});
+        const state = state_with({fields: {muted_users: {8: 1_764_000_000}}});
         expect(message_is_notifiable(state, dm)).toBe(false);
         expect(
             message_is_notifiable(

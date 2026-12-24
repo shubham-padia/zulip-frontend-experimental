@@ -65,8 +65,8 @@ describe("reaction_title", () => {
         const state = make_state();
         state.users[12]!.is_guest = true;
         state.users[13]!.is_guest = true;
-        state.muted_user_ids[13] = true;
-        state.muted_user_ids[8] = true;
+        state.muted_users[13] = 1_764_000_000;
+        state.muted_users[8] = 1_764_000_000;
         expect(reaction_title(group([8, 12, 13]), state)).toBe(
             "Muted user, Othello (guest) and Muted user (guest) reacted with :+1:",
         );

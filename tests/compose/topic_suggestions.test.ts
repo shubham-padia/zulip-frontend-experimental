@@ -98,7 +98,7 @@ describe("get_person_suggestion_for_topic_typeahead", () => {
             15: make_user({user_id: 15, full_name: "Ophelia Muted"}),
             16: make_user({user_id: 16, full_name: "Ophelia Partner"}),
         },
-        muted_user_ids: {15: true},
+        muted_users: {15: 1_764_000_000},
         recent_dm_conversations: {"12,13": 30, "16": 20},
     });
     const recency = {

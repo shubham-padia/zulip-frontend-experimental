@@ -14,9 +14,9 @@ afterEach(() => {
 const image = (name: string): string =>
     `<div class="message_inline_image"><a href="/user_uploads/2/a/${name}"><img src="/user_uploads/thumbnail/2/a/${name}/840x560.webp"></a></div>`;
 
-function state_with(contents: Record<number, string>, muted_user_ids = {}): AppState {
+function state_with(contents: Record<number, string>, muted_users = {}): AppState {
     return make_app_state({
-        muted_user_ids,
+        muted_users,
         messages: Object.fromEntries(
             Object.entries(contents).map(([id, content]) => [
                 id,

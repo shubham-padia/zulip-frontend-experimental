@@ -25,6 +25,7 @@ import {
     convert_channel_folder,
     convert_custom_profile_fields,
     convert_demote_inactive_streams,
+    convert_muted_users,
     convert_one_time_notices,
     convert_reminder,
     convert_scheduled_message,
@@ -1317,19 +1318,6 @@ function apply_onboarding_steps(draft: AppState, event: EventOf<"onboarding_step
     draft.one_time_notices = convert_one_time_notices(event.onboarding_steps);
 }
 
-function apply_muted_users(draft: AppState, event: EventOf<"muted_users">): void {
-    const muted = new Set(event.muted_users.map(({id}) => id));
-    for (const key of Object.keys(draft.muted_user_ids)) {
-        const user_id = Number(key);
-        if (!muted.has(user_id)) {
-            Reflect.deleteProperty(draft.muted_user_ids, user_id);
-        }
-    }
-    for (const user_id of muted) {
-        draft.muted_user_ids[user_id] = true;
-    }
-}
-
 function apply_presence(draft: AppState, event: EventOf<"presence">): void {
     if ("presences" in event) {
         update_presences(draft, event.presences);
@@ -1461,7 +1449,7 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             apply_onboarding_steps(draft, event);
             return;
         case "muted_users":
-            apply_muted_users(draft, event);
+            draft.muted_users = convert_muted_users(event.muted_users);
             return;
         case "presence":
             apply_presence(draft, event);

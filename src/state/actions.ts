@@ -94,17 +94,18 @@ export function create_actions(context: ActionContext): DataActions {
 
         async set_user_muted(user_id, muted) {
             const apply =
-                (is_muted: boolean) =>
+                (date_muted: number | undefined) =>
                 (draft: AppState): void => {
-                    if (is_muted) {
-                        draft.muted_user_ids[user_id] = true;
+                    if (date_muted === undefined) {
+                        Reflect.deleteProperty(draft.muted_users, user_id);
                     } else {
-                        Reflect.deleteProperty(draft.muted_user_ids, user_id);
+                        draft.muted_users[user_id] = date_muted;
                     }
                 };
-            const was_muted = state.muted_user_ids[user_id] === true;
-            await with_echo(apply(muted), apply(was_muted), async () =>
-                update_muted_user(account, user_id, muted, signal),
+            await with_echo(
+                apply(muted ? Math.floor(Date.now() / 1000) : undefined),
+                apply(state.muted_users[user_id]),
+                async () => update_muted_user(account, user_id, muted, signal),
             );
         },
 

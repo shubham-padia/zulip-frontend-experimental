@@ -166,7 +166,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         has_all_presences: false,
         user_status_texts: {},
         user_status_emoji: {},
-        muted_user_ids: {},
+        muted_users: {},
         one_time_notices: {},
         navigation_tour_video_url: null,
         realm_emoji: {},
