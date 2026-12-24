@@ -1199,6 +1199,13 @@ describe("ChannelSettingsPane", () => {
         members.click();
         flush();
         expect(members.checked).toBe(false);
+        // So does Space, for which browsers send no click.
+        members.click();
+        flush();
+        const space = new KeyboardEvent("keyup", {key: " ", bubbles: true, cancelable: true});
+        members.dispatchEvent(space);
+        flush();
+        expect([members.checked, space.defaultPrevented]).toEqual([false, true]);
         button_with_text(pane(container), "Discard").click();
         flush();
         expect(admins.checked).toBe(true);

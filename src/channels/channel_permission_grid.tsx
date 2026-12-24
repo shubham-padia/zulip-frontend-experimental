@@ -176,6 +176,15 @@ function PermissionTableRow(props: PermissionProps): JSX.Element {
     const set_lowest = (role: LevelRole | undefined): void => {
         props.grid.on_change(props.field.name, with_lowest_role(props.value, role, state));
     };
+    // Choosing the chosen role again takes the permission from every
+    // role. Returns whether it did.
+    const take_from_all_roles = (role: LevelRole): boolean => {
+        if (lowest() !== role || !is_role_allowed(undefined, props.config)) {
+            return false;
+        }
+        set_lowest(undefined);
+        return true;
+    };
     return (
         <tr data-tooltip={props.grid.disabled_reason(props.field.name)}>
             <th scope="row" data-tooltip={props.field.label()}>
@@ -207,14 +216,14 @@ function PermissionTableRow(props: PermissionProps): JSX.Element {
                                     props.grid.is_disabled(props.field.name) ||
                                     !is_role_allowed(role, props.config)
                                 }
-                                // The chosen role again takes the
-                                // permission from every role.
                                 onClick={() => {
-                                    if (
-                                        lowest() === role &&
-                                        is_role_allowed(undefined, props.config)
-                                    ) {
-                                        set_lowest(undefined);
+                                    take_from_all_roles(role);
+                                }}
+                                // Browsers send no click for Space on
+                                // a chosen one.
+                                onKeyUp={(event) => {
+                                    if (event.key === " " && take_from_all_roles(role)) {
+                                        event.preventDefault();
                                     }
                                 }}
                                 onChange={() => {
