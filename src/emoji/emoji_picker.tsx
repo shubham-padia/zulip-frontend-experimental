@@ -29,7 +29,7 @@ import type {EmojiItem, EmojiSuggestion} from "./emoji_matching.ts";
 import type {EmojiPosition} from "./emoji_picker_catalog.ts";
 import {
     EMOJI_PICKER_COLUMNS,
-    get_next_emoji_position,
+    get_next_emoji_coordinates,
     get_picker_sections,
     get_visible_section,
 } from "./emoji_picker_catalog.ts";
@@ -180,7 +180,7 @@ export function EmojiPicker(props: {
         if (move_by !== undefined) {
             event.preventDefault();
             const sizes = sections().map((section) => section.emojis.length);
-            const next = get_next_emoji_position(sizes, current, move_by);
+            const next = get_next_emoji_coordinates(sizes, current, move_by);
             if (next !== undefined) {
                 focus_emoji(next);
             }

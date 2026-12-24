@@ -10,7 +10,7 @@ import {profile_field_types} from "../custom_profile_fields.ts";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {$t} from "../i18n.ts";
 import {CardButton} from "../popovers/card_button.tsx";
-import {profile_field_values, user_local_time} from "../popovers/user_card_data.ts";
+import {get_user_time, profile_field_values} from "../popovers/user_card_data.ts";
 import type {ProfileFieldValue} from "../popovers/user_card_data.ts";
 import {UserChipContent} from "../popovers/user_chip.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
@@ -93,7 +93,7 @@ export function UserProfileFields(props: {user: User; now: Date}): JSX.Element {
     const user = (): User => props.user;
     const fields = createMemo(() => profile_field_values(state, user()));
     const local_time = (): string | undefined =>
-        user_local_time(user(), props.now, state.user_settings.twenty_four_hour_time);
+        get_user_time(user(), props.now, state.user_settings.twenty_four_hour_time);
     return (
         <dl class="user-profile-fields">
             <Show when={user().delivery_email}>

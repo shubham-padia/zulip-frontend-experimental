@@ -8,17 +8,15 @@ import {
     parse_user_ids,
     profile_field_types,
 } from "../custom_profile_fields.ts";
-import {calendar_days_between} from "../dates.ts";
+import {calendar_days_between, format_day_of_year} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {get_mention_syntax} from "../people.ts";
 import {last_active_timestamp, presence_status} from "../state/presence.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
 import {ROLE_MEMBER, role_name} from "../user_roles.ts";
 
 const MINUTE_SECONDS = 60;
-// As timerender.last_seen_status_from_date.
-function last_seen_from_date(last_active: Date, now: Date): string {
+function last_seen_status_from_date(last_active: Date, now: Date): string {
     const minutes = Math.floor((now.getTime() - last_active.getTime()) / 1000 / MINUTE_SECONDS);
     if (minutes < 60) {
         return $t({defaultMessage: "Active {minutes} minutes ago"}, {minutes});
@@ -37,17 +35,13 @@ function last_seen_from_date(last_active: Date, now: Date): string {
     if (days_old < 90) {
         return $t({defaultMessage: "Active {days_old} days ago"}, {days_old});
     }
-    const same_year = last_active.getFullYear() === now.getFullYear();
-    const last_active_date = intl.formatDate(last_active, {
-        month: "short",
-        day: "numeric",
-        ...(!same_year && {year: "numeric"}),
-    });
-    return $t({defaultMessage: "Active {last_active_date}"}, {last_active_date});
+    return $t(
+        {defaultMessage: "Active {last_active_date}"},
+        {last_active_date: format_day_of_year(last_active, now)},
+    );
 }
 
-// As buddy_data.user_last_seen_time_status.
-export function last_seen_status(
+export function user_last_seen_time_status(
     state: Pick<AppState, "presences" | "realm" | "current_user_id" | "user_settings" | "users">,
     user_id: number,
     now: Date,
@@ -66,7 +60,7 @@ export function last_seen_status(
     if (last_active === undefined) {
         return $t({defaultMessage: "Not active in the last year"});
     }
-    return last_seen_from_date(new Date(last_active * 1000), now);
+    return last_seen_status_from_date(new Date(last_active * 1000), now);
 }
 
 // As user_card_popover.fetch_presence_for_popover: whether the card
@@ -105,9 +99,8 @@ export function user_card_role_text(user: Pick<User, "is_bot" | "is_system_bot" 
     return $t({defaultMessage: "Bot ({role})"}, {role: role_name(user.role).toLocaleLowerCase()});
 }
 
-// As people.get_user_time: the time in the user's time zone, or
-// undefined when it is unknown.
-export function user_local_time(
+// The time in the user's time zone, or undefined when it is unknown.
+export function get_user_time(
     user: Pick<User, "timezone">,
     now: Date,
     twenty_four_hour_time: boolean,
@@ -192,9 +185,9 @@ function external_account_site(field: CustomProfileField): string | undefined {
     return parse_external_account(field.field_data)?.subtype;
 }
 
-// As settings_profile_fields.get_external_account_link: the site's
-// URL for the account, from the field's own pattern or the site's.
-function external_account_url(
+// The site's URL for the account, from the field's own pattern or the
+// site's.
+function get_external_account_link(
     field: CustomProfileField,
     value: string,
     state: Pick<AppState, "realm">,
@@ -222,7 +215,7 @@ function field_url(
         return /^https?:\/\//i.test(value) ? value : undefined;
     }
     if (field.type === profile_field_types.external_account) {
-        return external_account_url(field, value, state);
+        return get_external_account_link(field, value, state);
     }
     return undefined;
 }
@@ -279,21 +272,5 @@ export function profile_long_text_fields(
 ): ProfileFieldValue[] {
     return profile_field_values(state, user).filter(
         (field) => field.display_in_profile_summary && field.type === profile_field_types.long_text,
-    );
-}
-
-// As people.user_can_direct_message, for a conversation with the
-// user alone: the organization's permission must allow the current
-// user or the user, unless the user is a bot.
-export function can_direct_message(
-    state: Pick<AppState, "realm" | "current_user_id" | "user_groups">,
-    user: User,
-): boolean {
-    const group = state.realm.realm_direct_message_permission_group;
-    return (
-        user.is_bot ||
-        user.user_id === state.current_user_id ||
-        is_user_in_setting_group(group, state.current_user_id, state) ||
-        is_user_in_setting_group(group, user.user_id, state)
     );
 }

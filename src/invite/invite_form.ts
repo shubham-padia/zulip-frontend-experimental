@@ -5,6 +5,7 @@ import {can_subscribe_others} from "../channels/channel_permissions.ts";
 import {can_add_members_to_user_group} from "../groups/group_permissions.ts";
 import type {GroupPermissionState} from "../groups/group_permissions.ts";
 import {$t} from "../i18n.ts";
+import {get_unarchived_subs} from "../state/channel_info.ts";
 import {current_user_role, user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, UserGroup} from "../state/types.ts";
 import {get_realm_user_groups} from "../state/user_groups.ts";
@@ -69,7 +70,7 @@ export function role_options(state: GroupPermissionState): {code: number; label:
 // The channels new users may join: those the user may subscribe
 // others to, as the web app's get_invite_stream_data.
 export function invite_channel_options(state: InviteState): ChannelInfo[] {
-    return [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)]
+    return get_unarchived_subs(state)
         .filter((channel) => can_subscribe_others(state, channel))
         .toSorted((a, b) => strcmp(a.name, b.name));
 }
@@ -100,9 +101,7 @@ export function invite_group_options(state: InviteState): UserGroup[] {
         .toSorted((a, b) => strcmp(a.name, b.name));
 }
 
-// Whether guests may see every user, as the web app's
-// settings_data.guests_can_access_all_other_users.
-export function guests_can_access_all_users(state: GroupPermissionState): boolean {
+export function guests_can_access_all_other_users(state: GroupPermissionState): boolean {
     const setting = state.realm.realm_can_access_all_users_group;
     return typeof setting === "number" && state.user_groups[setting]?.name === "role:everyone";
 }

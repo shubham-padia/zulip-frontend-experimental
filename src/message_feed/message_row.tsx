@@ -19,7 +19,7 @@ import {use_app} from "../state/app_context.ts";
 import {is_in_archived_channel} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, User} from "../state/types.ts";
-import {is_message_being_edited} from "../state/typing.ts";
+import {is_message_editing} from "../state/typing.ts";
 import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
@@ -173,7 +173,7 @@ export function MessageRow(props: {
     // As Zulip's typing_events.render_message_editing_typing: while
     // another user edits the message, dots replace its edited notice.
     const being_edited = createMemo(
-        () => !is_hidden() && is_message_being_edited(state, props.message.id),
+        () => !is_hidden() && is_message_editing(state, props.message.id),
     );
     const has_edit_notice = (): boolean => is_modified() || being_edited();
     const edit_notice = (): JSX.Element => (

@@ -15,7 +15,7 @@ import {
     can_manage_user_group,
 } from "../groups/group_permissions.ts";
 import {$t, intl} from "../i18n.ts";
-import {find_channel, subscribed_channels} from "../state/channel_info.ts";
+import {find_channel, get_unarchived_subs, subscribed_channels} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, User, UserGroup} from "../state/types.ts";
 import {
@@ -196,7 +196,7 @@ export function channels_to_subscribe(state: ProfileState, user: User): ChannelI
         return [];
     }
     const subscribed_ids = new Set(subscribed.channels.map((channel) => channel.stream_id));
-    return [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)]
+    return get_unarchived_subs(state)
         .filter(
             (channel) =>
                 !subscribed_ids.has(channel.stream_id) &&

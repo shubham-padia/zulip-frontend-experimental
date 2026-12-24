@@ -10,7 +10,7 @@ import {
     conversation_passes_filters,
     conversation_unread_count,
     create_recent_conversations,
-    folder_filter_options,
+    get_folder_filter_dropdown_options,
     get_recent_conversations,
     other_senders_tooltip,
     sort_recent_conversations,
@@ -382,7 +382,7 @@ describe("other_senders_tooltip", () => {
     });
 });
 
-describe("folder_filter_options", () => {
+describe("get_folder_filter_dropdown_options", () => {
     const folders = {
         1: {id: 1, name: "Frontend", order: 2, is_archived: false},
         2: {id: 2, name: "Backend", order: 1, is_archived: false},
@@ -402,7 +402,7 @@ describe("folder_filter_options", () => {
             },
             channel_folders: folders,
         });
-        expect(folder_filter_options(state)).toEqual(["any", "uncategorized", 2, 1]);
+        expect(get_folder_filter_dropdown_options(state)).toEqual(["any", "uncategorized", 2, 1]);
         expect(user_has_folders(state)).toBe(true);
     });
 
@@ -411,7 +411,7 @@ describe("folder_filter_options", () => {
             channels: {9: make_channel({stream_id: 9, name: "Denmark", folder_id: 1})},
             channel_folders: folders,
         });
-        expect(folder_filter_options(state)).toEqual(["any", 1]);
+        expect(get_folder_filter_dropdown_options(state)).toEqual(["any", 1]);
     });
 
     it("is not shown when no subscribed channel is in a folder", () => {

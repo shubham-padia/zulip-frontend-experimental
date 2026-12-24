@@ -29,8 +29,8 @@ export function opens_profile_as_modal(hash: string): boolean {
     );
 }
 
-// Opens a user's profile at a tab, as user_profile.show_user_profile.
-export function open_user_profile(user_id: number, tab: ProfileTab = "profile"): void {
+// Opens a user's profile at a tab.
+export function show_user_profile(user_id: number, tab: ProfileTab = "profile"): void {
     if (opens_profile_as_modal(window.location.hash)) {
         set_modal_request({user_id, tab});
         return;

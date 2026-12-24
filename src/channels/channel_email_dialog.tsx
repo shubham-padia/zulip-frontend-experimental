@@ -54,11 +54,9 @@ export function channel_email_address_with_flags(
     return clean_address.replace("@", () => `${flag_string}@`);
 }
 
-// As stream_data.get_current_user_and_their_bots_with_post_messages_permission:
-// the current user and their active bots who may post in the
-// channel. Whether the current user may reach the channel stands in
-// for their bots, as in the web app.
-export function channel_email_senders(
+// Whether the current user may reach the channel stands in for their
+// bots, as in the web app.
+export function get_current_user_and_their_bots_with_post_messages_permission(
     state: AppState,
     channel: ChannelInfo,
 ): {user_id: number; name: string}[] {
@@ -103,10 +101,12 @@ export function ChannelEmailDialog(props: {
     const may_choose_sender = (): boolean => state.realm.zulip_feature_level >= 335;
     const sender_options = createMemo(() => [
         {value: "", label: $t({defaultMessage: "Email Gateway bot"})},
-        ...channel_email_senders(state, props.channel).map((option) => ({
-            value: String(option.user_id),
-            label: option.name,
-        })),
+        ...get_current_user_and_their_bots_with_post_messages_permission(state, props.channel).map(
+            (option) => ({
+                value: String(option.user_id),
+                label: option.name,
+            }),
+        ),
     ]);
     const shown_address = (): string | undefined => {
         const current = address();

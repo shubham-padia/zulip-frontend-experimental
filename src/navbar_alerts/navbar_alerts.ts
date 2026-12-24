@@ -60,7 +60,7 @@ export type AlertFacts = {
     // week, in milliseconds since the epoch.
     upgrade_nag_dismissed_at?: number | undefined;
     is_desktop_app_insecure?: boolean;
-    is_browser_unsupported?: boolean;
+    is_browser_unsupported_old_version?: boolean;
     many_unreads?: ManyUnreads | undefined;
     // The percentage of the loaded messages that are muted, if it is
     // worth a warning.
@@ -79,7 +79,7 @@ export function navbar_alert(
     if (facts.is_desktop_app_insecure === true) {
         return {kind: "desktop_app_insecure"};
     }
-    if (facts.is_browser_unsupported === true) {
+    if (facts.is_browser_unsupported_old_version === true) {
         return {kind: "browser_unsupported"};
     }
     const time_zone = offered_time_zone(state, now_ms);

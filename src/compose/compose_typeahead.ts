@@ -13,8 +13,8 @@ import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {get_mention_syntax} from "../people.ts";
 import {
-    default_code_block_language,
     get_channel_info,
+    get_default_code_block_language,
     get_unsorted_subs,
 } from "../state/channel_info.ts";
 import {get_sub_by_name} from "../state/find_by_name.ts";
@@ -28,7 +28,7 @@ import {
 } from "../topic_link_syntax.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
-import {MAX_ITEMS, known_topics} from "../typeahead/people_ranking.ts";
+import {MAX_ITEMS, get_recent_topic_names} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {get_person_suggestions} from "../typeahead/person_suggestions.ts";
 import {sorter} from "../typeahead/typeahead.ts";
@@ -307,7 +307,7 @@ function get_topic_candidates(
         }
         return completion;
     }
-    const topics = known_topics(context.state, () => context.recency, channel.stream_id);
+    const topics = get_recent_topic_names(context.state, () => context.recency, channel.stream_id);
     const is_new_topic = token !== "" && topics.every((topic) => !lower_same(topic, token));
     if (is_new_topic) {
         topics.push(token);
@@ -367,7 +367,7 @@ function get_all_candidates(
         if (current_token.startsWith(" ")) {
             current_token = current_token.slice(1);
         }
-        const default_language = default_code_block_language(context.state, context.channel_id);
+        const default_language = get_default_code_block_language(context.state, context.channel_id);
         const language_list = get_language_names();
         if (default_language !== "") {
             language_list.unshift(default_language);

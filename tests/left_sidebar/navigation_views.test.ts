@@ -3,12 +3,12 @@ import {describe, expect, it} from "vitest";
 import type {BuiltInView, SidebarView} from "../../src/left_sidebar/navigation_views.ts";
 import {
     foldable_views,
+    get_built_in_popover_condensed_views,
+    get_built_in_primary_condensed_views,
     get_sidebar_views,
     home_view,
     is_view_pinned,
     navigation_views_supported,
-    popover_condensed_views,
-    primary_condensed_views,
     view_fragment,
     view_hotkey,
 } from "../../src/left_sidebar/navigation_views.ts";
@@ -105,27 +105,27 @@ describe("the folded and collapsed views", () => {
     // As Zulip's tests of get_built_in_primary_condensed_views.
     it("show five icons, the prioritized views first, and the rest in a menu", () => {
         const state = make_app_state();
-        expect(primary_condensed_views(views(state)).map((each) => each.id)).toEqual([
+        expect(get_built_in_primary_condensed_views(views(state)).map((each) => each.id)).toEqual([
             "inbox",
             "recent",
             "combined_feed",
             "mentions",
             "starred",
         ]);
-        expect(popover_condensed_views(views(state)).map((each) => each.id)).toEqual([
+        expect(get_built_in_popover_condensed_views(views(state)).map((each) => each.id)).toEqual([
             "my_reactions",
             "drafts",
         ]);
         const fragment = view_fragment("recent");
         state.navigation_views[fragment] = {fragment, is_pinned: false, name: null};
-        expect(primary_condensed_views(views(state)).map((each) => each.id)).toEqual([
+        expect(get_built_in_primary_condensed_views(views(state)).map((each) => each.id)).toEqual([
             "inbox",
             "combined_feed",
             "mentions",
             "starred",
             "my_reactions",
         ]);
-        expect(popover_condensed_views(views(state)).map((each) => each.id)).toEqual([
+        expect(get_built_in_popover_condensed_views(views(state)).map((each) => each.id)).toEqual([
             "recent",
             "drafts",
         ]);

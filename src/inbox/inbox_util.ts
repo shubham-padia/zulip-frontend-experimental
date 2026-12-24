@@ -92,9 +92,8 @@ type InboxState = Pick<
     | "settings_data"
 >;
 
-// As inbox_ui.row_in_search_results: every word of the search is
-// somewhere in the row's text.
-export function matches_search(search: string, text: string): boolean {
+// Every word of the search is somewhere in the row's text.
+export function row_in_search_results(search: string, text: string): boolean {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     const lower_text = text.toLowerCase();
     return words.every((word) => lower_text.includes(word));
@@ -188,7 +187,9 @@ export function get_inbox_data(
     }
     const dm_rows = conversations
         .values()
-        .filter((row) => matches_search(search, get_recipient_names(row.user_ids, state).join(",")))
+        .filter((row) =>
+            row_in_search_results(search, get_recipient_names(row.user_ids, state).join(",")),
+        )
         .toArray()
         .toSorted(by_newest);
 
@@ -213,7 +214,7 @@ export function get_inbox_data(
         if (
             channel === undefined ||
             !topic_passes_filter(state, filter, row.channel_id, row.topic) ||
-            !matches_search(
+            !row_in_search_results(
                 search,
                 `${channel.name} ${get_final_topic_display_name(row.topic, state.realm)}`,
             )
@@ -346,7 +347,7 @@ export function get_channel_view_rows(
         if (
             (filter === "followed_topics" && policy !== "followed") ||
             (filter === "unmuted_topics" && policy === "muted") ||
-            !matches_search(
+            !row_in_search_results(
                 search,
                 `${channel.name} ${get_final_topic_display_name(topic, state.realm)}`,
             )

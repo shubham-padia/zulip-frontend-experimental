@@ -7,9 +7,9 @@ import {quote_messages} from "../../src/compose/compose_reply.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {plain_text_local_echo} from "../../src/markdown/local_echo.ts";
 import {
-    edit_limit_tooltip,
     edit_seconds_left,
-    edit_timer_text,
+    get_edit_time_limit_tooltip,
+    timer_text,
 } from "../../src/message_actions/message_edit_timer.ts";
 import {message_edits} from "../../src/message_actions/message_edits.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
@@ -447,21 +447,21 @@ describe("the edit form's compose tools", () => {
 
 describe("the edit time limit", () => {
     it("words the time left as Zulip does", () => {
-        expect(edit_timer_text(2 * 86400 + 3 * 3600 + 59)).toBe("2 days and 3 hr to edit");
-        expect(edit_timer_text(86400)).toBe("1 day to edit");
-        expect(edit_timer_text(2 * 3600 + 5 * 60)).toBe("2 hr and 5 min to edit");
-        expect(edit_timer_text(3600)).toBe("1 hr to edit");
-        expect(edit_timer_text(600)).toBe("10 min to edit");
-        expect(edit_timer_text(60)).toBe("1 min to edit");
-        expect(edit_timer_text(59)).toBe("55 sec to edit");
-        expect(edit_timer_text(10)).toBe("10 sec to edit");
-        expect(edit_timer_text(9)).toBe("9 sec to edit");
-        expect(edit_timer_text(0)).toBe("Time's up!");
+        expect(timer_text(2 * 86400 + 3 * 3600 + 59)).toBe("2 days and 3 hr to edit");
+        expect(timer_text(86400)).toBe("1 day to edit");
+        expect(timer_text(2 * 3600 + 5 * 60)).toBe("2 hr and 5 min to edit");
+        expect(timer_text(3600)).toBe("1 hr to edit");
+        expect(timer_text(600)).toBe("10 min to edit");
+        expect(timer_text(60)).toBe("1 min to edit");
+        expect(timer_text(59)).toBe("55 sec to edit");
+        expect(timer_text(10)).toBe("10 sec to edit");
+        expect(timer_text(9)).toBe("9 sec to edit");
+        expect(timer_text(0)).toBe("Time's up!");
     });
 
     it("names the limit in its largest exact unit", () => {
         const limit = (seconds: number): string | undefined =>
-            /content to (.+) after/.exec(edit_limit_tooltip(seconds))?.[1];
+            /content to (.+) after/.exec(get_edit_time_limit_tooltip(seconds))?.[1];
         expect(limit(30)).toBe("30 seconds");
         expect(limit(60)).toBe("1 minute");
         expect(limit(90 * 60)).toBe("90 minutes");

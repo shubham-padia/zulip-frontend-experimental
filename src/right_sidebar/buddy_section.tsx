@@ -13,8 +13,7 @@ import {EXTRA_LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx
 
 import {BuddyRow} from "./buddy_row.tsx";
 
-// As the web app's get_formatted_user_count.
-function format_user_count(count: number): string {
+function get_formatted_user_count(count: number): string {
     if (count < 1000) {
         return String(count);
     }
@@ -84,7 +83,7 @@ export function BuddySection(props: {
                                     {defaultMessage: "{section} ({count})"},
                                     {
                                         section: header().title,
-                                        count: format_user_count(header().count),
+                                        count: get_formatted_user_count(header().count),
                                     },
                                 )}
                             </span>

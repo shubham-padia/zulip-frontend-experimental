@@ -22,7 +22,7 @@ import {
     replace_in_textarea,
     text_direction,
 } from "../compose/compose_textarea.ts";
-import {message_too_long_text} from "../compose/compose_validate.ts";
+import {get_message_too_long_for_compose_error} from "../compose/compose_validate.ts";
 import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
 import {create_uploads} from "../compose/create_uploads.tsx";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
@@ -274,7 +274,7 @@ export function MessageEditForm(props: {
         }
         const {max_message_length} = state.realm;
         return message_length_status(content(), max_message_length).level === "over"
-            ? message_too_long_text(max_message_length)
+            ? get_message_too_long_for_compose_error(max_message_length)
             : undefined;
     };
 

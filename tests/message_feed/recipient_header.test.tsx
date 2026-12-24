@@ -416,7 +416,7 @@ it("resolves the topic through the block's first message", async () => {
     expect(toggle.disabled).toBe(true);
     await new Promise((resolve) => setTimeout(resolve, 0));
     flush();
-    expect(actions.calls).toEqual([["toggle_topic_resolved", 5, "lunch"]]);
+    expect(actions.calls).toEqual([["toggle_resolve_topic", 5, "lunch"]]);
     expect(toggle.disabled).toBe(false);
 });
 
@@ -429,7 +429,7 @@ it("shows a resolved topic's toggle as on, and unresolves it", async () => {
     expect(toggle.classList.contains("recipient-header-control-on")).toBe(true);
     toggle.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(actions.calls).toEqual([["toggle_topic_resolved", 5, "✔ lunch"]]);
+    expect(actions.calls).toEqual([["toggle_resolve_topic", 5, "✔ lunch"]]);
 });
 
 it("offers the links that linkifiers make of the topic", () => {

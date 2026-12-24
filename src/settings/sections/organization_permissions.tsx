@@ -22,8 +22,8 @@ import {realm_group_setting_labels as labels} from "../realm_group_setting_label
 import {
     PLAN_TYPE_PLUS,
     PLAN_TYPE_SELF_HOSTED,
-    has_billing_access,
     realm_plan_type,
+    user_has_billing_access,
 } from "../realm_plan.ts";
 import {system_group_options} from "../realm_settings_data.ts";
 import {SettingsCheckbox, SettingsField, SettingsSelect} from "../settings_controls.tsx";
@@ -356,7 +356,7 @@ function GuestSettings(): JSX.Element {
         if (!permissions.is_admin() || plan_allows_access_setting()) {
             return undefined;
         }
-        return has_billing_access(state)
+        return user_has_billing_access(state)
             ? $t({
                   defaultMessage:
                       "This feature is available on Zulip Cloud Plus. Upgrade to access.",

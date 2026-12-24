@@ -90,9 +90,8 @@ export function apply_typing(draft: AppState, event: TypingEvent | TypingEditMes
     }
 }
 
-// Whether another user is editing the message, as Zulip's
-// typing_data.is_message_editing.
-export function is_message_being_edited(
+// Whether another user is editing the message.
+export function is_message_editing(
     state: Pick<AppState, "typing_user_ids">,
     message_id: number,
 ): boolean {
@@ -125,12 +124,11 @@ function conversation_typists(state: TypingState, narrow: Narrow): number[] {
     return sorted_ids(typists);
 }
 
-// The users typing in a narrow, sorted by id, as
-// typing_events.get_users_typing_for_narrow: in a topic, a direct
+// The users typing in a narrow, sorted by id: in a topic, a direct
 // message conversation or a search in one, or all direct messages,
 // and nowhere else. Muted users, and users the client does not know,
 // are left out.
-export function narrow_typists(state: TypingState, narrow: Narrow): number[] {
+export function get_users_typing_for_narrow(state: TypingState, narrow: Narrow): number[] {
     return conversation_typists(state, narrow).filter(
         (user_id) => state.muted_user_ids[user_id] !== true && state.users[user_id] !== undefined,
     );

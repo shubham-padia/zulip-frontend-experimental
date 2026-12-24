@@ -19,15 +19,19 @@ import {
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
-import {get_visible_email, pm_lookup_key_from_user_ids} from "../people.ts";
+import {build_person_matcher, pm_lookup_key_from_user_ids} from "../people.ts";
 import {display_parts} from "../resolved_topic.ts";
 import {subscribed_channels} from "../state/channel_info.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
-import {MAX_ITEMS, compare_users_for_dms, known_topics} from "../typeahead/people_ranking.ts";
-import {contains_diacritics, sorter, triage} from "../typeahead/typeahead.ts";
-import {remove_diacritics, strcmp} from "../util.ts";
+import {
+    MAX_ITEMS,
+    compare_users_for_dms,
+    get_recent_topic_names,
+} from "../typeahead/people_ranking.ts";
+import {sorter, triage} from "../typeahead/typeahead.ts";
+import {phrase_match, strcmp} from "../util.ts";
 
 import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
 
@@ -161,12 +165,6 @@ function compatible(terms: readonly NarrowCanonicalTerm[], suggestions: string[]
     return suggestions.filter(
         (suggestion) => !matches_pattern(terms, incompatible_patterns[suggestion] ?? []),
     );
-}
-
-// As the web app's common.phrase_match: the query starts the phrase
-// or one of its words.
-export function phrase_match(query: string, phrase: string): boolean {
-    return ` ${phrase.toLowerCase()}`.includes(` ${query.toLowerCase()}`);
 }
 
 type Filterer = (last: SearchTermSuggestion, terms: NarrowCanonicalTerm[]) => string[];
@@ -408,32 +406,6 @@ function person_suggestions(
     };
 }
 
-// As the web app's people.build_person_matcher: each word of the
-// query starts a word of the name, or the query starts the email the
-// user can see, or is the user's id.
-function person_matcher(raw_query: string): (user: User) => boolean {
-    const query = raw_query.trim().toLowerCase();
-    const termlets = query.split(/\s+/).map((termlet) => ({
-        termlet,
-        strip: !contains_diacritics(termlet),
-    }));
-    return (user) => {
-        if (String(user.user_id) === query) {
-            return true;
-        }
-        if (get_visible_email(user).toLowerCase().startsWith(query)) {
-            return true;
-        }
-        return termlets.every(({termlet, strip}) => {
-            const name = strip ? remove_diacritics(user.full_name) : user.full_name;
-            return name
-                .toLowerCase()
-                .split(" ")
-                .some((word) => word.startsWith(termlet));
-        });
-    };
-}
-
 const MIN_MESSAGE_PEOPLE = 5;
 
 function make_people_getter(
@@ -448,7 +420,7 @@ function make_people_getter(
         }
         const query = last.operator === "is" && last.operand === "dm" ? "" : last.operand;
         const recency = get_recency();
-        const matches = person_matcher(query);
+        const matches = build_person_matcher(query);
         // Deactivated users too, whose messages remain.
         const matching = Object.values(state.users).filter(
             (user) => !user.is_deleted && matches(user),
@@ -467,10 +439,10 @@ function make_people_getter(
 
 const MAX_GROUP_PEOPLE = 15;
 
-// With a dm: or dm-including: pill last, the people to add to it,
-// as the web app's get_group_suggestions: by how recently the
-// conversation they would make had messages, then as for a DM.
-function group_suggestions(
+// With a dm: or dm-including: pill last, the people to add to it: by
+// how recently the conversation they would make had messages, then as
+// for a DM.
+function get_group_suggestions(
     state: SearchSuggestionState,
     get_recency: () => Recency,
     operator: "dm" | "dm-including",
@@ -489,7 +461,7 @@ function group_suggestions(
         if (existing.some((user_id) => state.users[user_id] === undefined)) {
             return [];
         }
-        const matches = person_matcher(query);
+        const matches = build_person_matcher(query);
         const recency = get_recency();
         const group_message_id = (user_id: number): number =>
             state.recent_dm_conversations[
@@ -547,7 +519,7 @@ function gather_topic_entries(
     load_channel_topics: (channel_id: number) => void,
 ): {scoped: TopicEntry[]; others: TopicEntry[]} {
     const entries = (id: number): TopicEntry[] =>
-        known_topics(state, get_recency, id).map((topic) => ({channel_id: id, topic}));
+        get_recent_topic_names(state, get_recency, id).map((topic) => ({channel_id: id, topic}));
     let scoped: TopicEntry[] = [];
     if (scoped_channel_id !== undefined && !excluded.has(scoped_channel_id)) {
         load_channel_topics(scoped_channel_id);
@@ -765,8 +737,8 @@ function build_filterers(options: SearchSuggestionOptions, last: SearchTermSugge
     return [
         // Before the people for a new pill: with a DM pill already
         // there, the user likely wants a group conversation.
-        group_suggestions(state, options.get_recency, "dm"),
-        group_suggestions(state, options.get_recency, "dm-including"),
+        get_group_suggestions(state, options.get_recency, "dm"),
+        get_group_suggestions(state, options.get_recency, "dm-including"),
         channels_filter_suggestions(state),
         operator_suggestions,
         is_filter_suggestions(state),
@@ -874,15 +846,14 @@ function topic_multi_word_matches(
 const MAX_STRONG_MULTI_WORD_MATCHES_ABOVE_FREE_TEXT = 2;
 
 // For a space in a channel: or topic: operand, such as "channel:core
-// team", as the web app's
-// get_suggestions_for_multi_word_channel_or_topic, in five tiers:
+// team", in five tiers:
 // 1. the first strong matches, names that start with all the text;
 // 2. the words after the space as a new operator, such as has:link
 //    for "channel:core h", if the operand before it is a channel;
 // 3. the operand before the space, and the rest as a text search;
 // 4. the other strong matches;
 // 5. the weak matches, names that match all the text elsewhere.
-function multi_word_suggestions(
+function get_suggestions_for_multi_word_channel_or_topic(
     options: SearchSuggestionOptions,
     text_terms: SearchTermSuggestion[],
 ): string[] {
@@ -960,7 +931,7 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         last_text_term?.operator === "search" &&
         (previous_text_term?.operator === "channel" || previous_text_term?.operator === "topic")
     ) {
-        return multi_word_suggestions(options, text_terms);
+        return get_suggestions_for_multi_word_channel_or_topic(options, text_terms);
     }
 
     let last: SearchTermSuggestion = last_text_term ?? {
@@ -988,7 +959,7 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         const operand = `${previous.operand} ${last.operand}`;
         if (
             convert_suggestion_to_term(previous, context) === undefined ||
-            Object.values(state.users).some(person_matcher(operand))
+            Object.values(state.users).some(build_person_matcher(operand))
         ) {
             last = {...previous, operand};
             preceding = preceding.slice(0, -1);

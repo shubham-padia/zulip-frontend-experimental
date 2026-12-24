@@ -23,7 +23,7 @@ import {
 } from "../settings/sections/add_bot_dialog.tsx";
 import {ApiKeyDialog} from "../settings/sections/bot_api_key_dialog.tsx";
 import {fetch_api_key} from "../settings/sections/bot_config.ts";
-import {is_valid_bot_short_name} from "../settings/sections/bots_data.ts";
+import {validate_bot_short_name} from "../settings/sections/bots_data.ts";
 import {ProfileFieldInput} from "../settings/sections/profile_field_input.tsx";
 import {SettingsField, SettingsTextInput} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
@@ -90,7 +90,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                 const current = bot.changes();
                 if (
                     current.short_name !== undefined &&
-                    !is_valid_bot_short_name(current.short_name)
+                    !validate_bot_short_name(current.short_name)
                 ) {
                     set_error(
                         $t({

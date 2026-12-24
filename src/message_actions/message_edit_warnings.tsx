@@ -9,7 +9,7 @@ import {For, Show, createMemo, createSignal, flush} from "solid-js";
 
 import {ComposeBannerRow} from "../compose/compose_banner_row.tsx";
 import type {WildcardBanner} from "../compose/compose_validate.ts";
-import {validate_wildcard_mention} from "../compose/compose_validate.ts";
+import {validate_stream_message_mentions} from "../compose/compose_validate.ts";
 import {
     channels_needing_subscribers,
     compose_warnings,
@@ -25,6 +25,7 @@ import {
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {Message} from "../state/types.ts";
 import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 
@@ -94,10 +95,7 @@ export function create_edit_warnings(options: {
     });
 
     function channel_name(channel_id: number): string {
-        return (
-            (state.channels[channel_id] ?? state.unsubscribed_channels[channel_id])?.name ??
-            String(channel_id)
-        );
+        return get_channel_info(state, channel_id)?.name ?? String(channel_id);
     }
 
     function warning_actions(warning: MentionWarning): JSX.Element {
@@ -112,7 +110,7 @@ export function create_edit_warnings(options: {
             // Those who were notified already are not notified again.
             const banner =
                 message?.type === "stream" && !message.is_stream_wildcard_mentioned
-                    ? validate_wildcard_mention(
+                    ? validate_stream_message_mentions(
                           options.content(),
                           message.stream_id,
                           state,

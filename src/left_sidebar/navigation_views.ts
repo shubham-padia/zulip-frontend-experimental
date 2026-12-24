@@ -286,10 +286,9 @@ export function foldable_views(views: SidebarView[]): SidebarView[] {
 }
 
 // The views that the collapsed views section shows as icons beside
-// its title, as the web app's get_built_in_primary_condensed_views:
-// the first five, the prioritized ones first. Unpinned views are in
-// the "Other views" menu instead.
-export function primary_condensed_views(views: SidebarView[]): SidebarView[] {
+// its title: the first five, the prioritized ones first. Unpinned
+// views are in the "Other views" menu instead.
+export function get_built_in_primary_condensed_views(views: SidebarView[]): SidebarView[] {
     const score = (view: SidebarView): number =>
         built_in_views[view.id].prioritize_in_condensed_view ? 1 : 0;
     return views
@@ -299,8 +298,8 @@ export function primary_condensed_views(views: SidebarView[]): SidebarView[] {
 }
 
 // The views of the menu beside the collapsed views section's icons:
-// the others, as the web app's get_built_in_popover_condensed_views.
-export function popover_condensed_views(views: SidebarView[]): SidebarView[] {
-    const primary = new Set(primary_condensed_views(views).map((view) => view.id));
+// the others.
+export function get_built_in_popover_condensed_views(views: SidebarView[]): SidebarView[] {
+    const primary = new Set(get_built_in_primary_condensed_views(views).map((view) => view.id));
     return views.filter((view) => !primary.has(view.id));
 }

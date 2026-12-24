@@ -29,7 +29,7 @@ import {SettingsBanner, SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {AddEmojiDialog, stored_emoji_name} from "./add_emoji_dialog.tsx";
-import {can_add_custom_emoji, can_deactivate_custom_emoji} from "./emoji_permissions.ts";
+import {can_deactivate_custom_emoji, user_can_add_custom_emoji} from "./emoji_permissions.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 
 // The names of the default emoji, which a custom emoji of the same
@@ -111,7 +111,7 @@ export function EmojiSettings(): JSX.Element {
     return (
         <div class="emoji-settings">
             <Show
-                when={can_add_custom_emoji(state)}
+                when={user_can_add_custom_emoji(state)}
                 fallback={
                     <SettingsBanner variant="info">
                         {$t({defaultMessage: "You do not have permission to add custom emoji."})}
@@ -134,7 +134,7 @@ export function EmojiSettings(): JSX.Element {
                     on_input={set_filter}
                     label={$t({defaultMessage: "Filter emoji"})}
                 />
-                <Show when={can_add_custom_emoji(state)}>
+                <Show when={user_can_add_custom_emoji(state)}>
                     <SettingsAddButton
                         text={$t({defaultMessage: "Add a new emoji"})}
                         on_click={() => {

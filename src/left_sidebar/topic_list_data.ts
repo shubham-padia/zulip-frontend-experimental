@@ -110,9 +110,8 @@ export function make_topic_search(term: string): string {
     return `${topic_search_prefix} ${term}`;
 }
 
-// Whether to offer to search all topics for what the user typed, as
-// Zulip's should_show_topic_search_hint.
-export function offers_topic_search(filter: string): boolean {
+// Whether to offer to search all topics for what the user typed.
+export function should_show_topic_search_hint(filter: string): boolean {
     return filter.length >= 2 && parse_topic_search(filter) === undefined;
 }
 

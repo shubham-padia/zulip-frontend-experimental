@@ -7,6 +7,7 @@ import {is_user_muted} from "./muted_users.ts";
 import {find_users_by_name} from "./state/find_by_name.ts";
 import {plain_users} from "./state/plain_state.ts";
 import type {AppState, User} from "./state/types.ts";
+import {is_user_in_setting_group} from "./state/user_groups.ts";
 import {lower_same, remove_diacritics, sorted_ids, strcmp} from "./util.ts";
 
 type DisplayNameState = Pick<AppState, "users" | "muted_user_ids" | "realm">;
@@ -179,7 +180,7 @@ export function unsent_dm_label(user_ids: readonly number[], state: PeopleState)
 // conversation with these users matches search text, such as the
 // left sidebar's filter.
 export function dm_matches_search_string(users: readonly User[], search_text: string): boolean {
-    const matcher = build_person_matcher(search_text.trim().toLowerCase());
+    const matcher = build_person_matcher(search_text);
     return users.some((user) => matcher(user));
 }
 
@@ -202,7 +203,8 @@ function build_termlet_matcher(termlet: string): (user: User) => boolean {
 // As people.build_person_matcher: a user whose id is the query,
 // whose visible email starts with it, or whose name matches each of
 // its words.
-function build_person_matcher(query: string): (user: User) => boolean {
+export function build_person_matcher(search_text: string): (user: User) => boolean {
+    const query = search_text.trim().toLowerCase();
     const termlet_matchers = query.split(/\s+/).map((termlet) => build_termlet_matcher(termlet));
     return (user) =>
         String(user.user_id) === query ||
@@ -214,11 +216,30 @@ function build_person_matcher(query: string): (user: User) => boolean {
 // of terms separated by "," or "|", which matches users who match any
 // of them.
 export function build_people_matcher(search_text: string): (user: User) => boolean {
-    const matchers = search_text
-        .toLowerCase()
-        .split(/[,|]+/)
-        .map((term) => build_person_matcher(term.trim()));
+    const matchers = search_text.split(/[,|]+/).map((term) => build_person_matcher(term));
     return (user) => matchers.some((matcher) => matcher(user));
+}
+
+// Whether the organization lets the current user send direct messages
+// to user_ids. Unless the user is in its
+// direct_message_permission_group, the conversation needs another
+// person who is, while conversations of only bots and the user are
+// always allowed.
+export function user_can_direct_message(
+    user_ids: readonly number[],
+    state: Pick<AppState, "realm" | "users" | "user_groups" | "current_user_id">,
+): boolean {
+    const setting = state.realm.realm_direct_message_permission_group;
+    if (is_user_in_setting_group(setting, state.current_user_id, state)) {
+        return true;
+    }
+    const humans = user_ids.filter(
+        (user_id) => user_id !== state.current_user_id && state.users[user_id]?.is_bot !== true,
+    );
+    return (
+        humans.length === 0 ||
+        humans.some((user_id) => is_user_in_setting_group(setting, user_id, state))
+    );
 }
 
 // The email address to show for a user: the real one, if the user

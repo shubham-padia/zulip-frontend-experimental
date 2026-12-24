@@ -1,8 +1,8 @@
 import {describe, expect, it} from "vitest";
 
 import {
+    check_dm_permissions_and_get_error_string,
     content_to_send,
-    dm_permission_error,
     dm_recipient_error,
     find_stream_wildcard_mention,
     get_user_group_mentions,
@@ -348,7 +348,7 @@ describe("validate_compose", () => {
     });
 });
 
-describe("dm_permission_error", () => {
+describe("check_dm_permissions_and_get_error_string", () => {
     // Only the members of group 5, Othello (12), may authorize direct
     // messages; Iago (11) is the current user.
     function state_with_group(members: number[]): ReturnType<typeof make_app_state> {
@@ -361,24 +361,24 @@ describe("dm_permission_error", () => {
 
     it("allows anyone when the user may authorize direct messages", () => {
         const state = state_with_group([11]);
-        expect(dm_permission_error([8], state)).toBeUndefined();
+        expect(check_dm_permissions_and_get_error_string([8], state)).toBeUndefined();
     });
 
     it("needs another person who may authorize the conversation", () => {
         const state = state_with_group([12]);
-        expect(dm_permission_error([8, 12], state)).toBeUndefined();
-        expect(dm_permission_error([8], state)).toBe(
+        expect(check_dm_permissions_and_get_error_string([8, 12], state)).toBeUndefined();
+        expect(check_dm_permissions_and_get_error_string([8], state)).toBe(
             "This conversation does not include any users who can authorize it.",
         );
         // Bots and the user themselves do not need it.
-        expect(dm_permission_error([30], state)).toBeUndefined();
-        expect(dm_permission_error([11], state)).toBeUndefined();
-        expect(dm_permission_error([8, 30], state)).toBeDefined();
+        expect(check_dm_permissions_and_get_error_string([30], state)).toBeUndefined();
+        expect(check_dm_permissions_and_get_error_string([11], state)).toBeUndefined();
+        expect(check_dm_permissions_and_get_error_string([8, 30], state)).toBeDefined();
     });
 
     it("says when direct messages are disabled", () => {
         const state = state_with_group([]);
-        expect(dm_permission_error([8], state)).toBe(
+        expect(check_dm_permissions_and_get_error_string([8], state)).toBe(
             "Direct messages are disabled in this organization.",
         );
     });
@@ -388,16 +388,16 @@ describe("dm_permission_error", () => {
         state.realm.realm_direct_message_initiator_group = 6;
         state.user_groups[6] = make_user_group({id: 6, members: []});
         // Until its feed has loaded, there may be messages.
-        expect(dm_permission_error([8], state)).toBeUndefined();
+        expect(check_dm_permissions_and_get_error_string([8], state)).toBeUndefined();
         state.narrows["dm:8"] = make_empty_narrow();
-        expect(dm_permission_error([8], state)).toBe(
+        expect(check_dm_permissions_and_get_error_string([8], state)).toBe(
             "You are not allowed to start direct message conversations.",
         );
         state.recent_dm_conversations["8"] = 100;
-        expect(dm_permission_error([8], state)).toBeUndefined();
+        expect(check_dm_permissions_and_get_error_string([8], state)).toBeUndefined();
         // Anyone may write to bots.
         state.narrows["dm:30"] = make_empty_narrow();
-        expect(dm_permission_error([30], state)).toBeUndefined();
+        expect(check_dm_permissions_and_get_error_string([30], state)).toBeUndefined();
     });
 
     it("comes before deactivated recipients", () => {

@@ -8,7 +8,7 @@ import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {TopicRef} from "../popovers/topic_actions.ts";
-import {toggle_topic_resolved} from "../popovers/topic_actions.ts";
+import {toggle_resolve_topic} from "../popovers/topic_actions.ts";
 import {unresolve_name} from "../resolved_topic.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
@@ -55,7 +55,7 @@ function WarningActions(props: {warning: ComposeWarning; narrow: Narrow | undefi
             }
             return;
         }
-        await toggle_topic_resolved(state, actions, topic, message_id);
+        await toggle_resolve_topic(state, actions, topic, message_id);
     }
 
     return (

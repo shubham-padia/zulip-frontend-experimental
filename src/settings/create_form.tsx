@@ -12,7 +12,7 @@ import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {load_subscribers_of_channels} from "./group_pills.ts";
-import {subscriber_fetch_failure} from "./subscriber_fetch_failure.ts";
+import {get_subscriber_fetch_failure_message} from "./subscriber_fetch_failure.ts";
 
 // A channel or group must not be created without those that a
 // channel's pill still stands for.
@@ -35,7 +35,7 @@ export function create_subscribers_loading(on_failure: (message: string) => void
             const failed_channel = await load_subscribers_of_channels(channel_ids, state, actions);
             set_is_loading(false);
             if (failed_channel !== undefined && !is_closed) {
-                on_failure(subscriber_fetch_failure(failed_channel));
+                on_failure(get_subscriber_fetch_failure_message(failed_channel));
             }
             return failed_channel === undefined && !is_closed;
         },

@@ -3,6 +3,7 @@
 // can_mark_messages_read and filter.ts (Apache-2.0). See
 // https://zulip.com/help/marking-messages-as-read.
 
+import {is_conversation_view} from "../narrow_place.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {term_type} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -27,12 +28,6 @@ const terms_showing_whole_conversations = new Set([
     "in-all",
     "not-channels-archived",
 ]);
-
-// Whether the narrow shows one conversation: a topic or a direct
-// message conversation.
-export function is_conversation_view(narrow: Narrow): boolean {
-    return narrow.kind === "topic" || narrow.kind === "dm";
-}
 
 // Whether scrolling through the narrow can mark messages as read at
 // all, whatever the setting says, as the web app's

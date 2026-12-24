@@ -22,10 +22,9 @@ export function edit_seconds_left(
     return Math.floor(Math.max(seconds_left, MIN_SECONDS_TO_EDIT));
 }
 
-// As Zulip's timer_text: days and hours, or hours and minutes, or
-// minutes while a minute is left, then seconds in steps of five, then
-// each second.
-export function edit_timer_text(seconds_left: number): string {
+// Days and hours, or hours and minutes, or minutes while a minute is
+// left, then seconds in steps of five, then each second.
+export function timer_text(seconds_left: number): string {
     if (seconds_left <= 0) {
         return $t({defaultMessage: "Time's up!"});
     }
@@ -60,9 +59,8 @@ export function edit_timer_text(seconds_left: number): string {
     return $t({defaultMessage: "{seconds} sec to edit"}, {seconds: seconds.toString()});
 }
 
-// In the largest unit that says the limit exactly, as Zulip's
-// get_edit_time_limit_tooltip.
-export function edit_limit_tooltip(limit_seconds: number): string {
+// In the largest unit that says the limit exactly.
+export function get_edit_time_limit_tooltip(limit_seconds: number): string {
     const minutes = Math.floor(limit_seconds / 60);
     if (minutes === 0) {
         return $t(

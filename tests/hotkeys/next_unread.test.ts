@@ -1,9 +1,9 @@
 import {describe, expect, it} from "vitest";
 
 import {
+    get_next_topic,
     has_next_unread_topic,
     next_unread_direct_message,
-    next_unread_topic,
 } from "../../src/hotkeys/next_unread.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -41,11 +41,11 @@ function next(
     kept_unread = new Set<number>(),
     only_followed_topics = false,
 ): string | undefined {
-    const topic = next_unread_topic(state, narrow, kept_unread, {only_followed_topics});
+    const topic = get_next_topic(state, narrow, kept_unread, {only_followed_topics});
     return topic && `${topic.channel_id}:${topic.topic}`;
 }
 
-describe("next_unread_topic", () => {
+describe("get_next_topic", () => {
     it("goes through the sidebar's channels, and their topics newest first", () => {
         const state = make_state();
         expect(next(state, undefined)).toBeUndefined();
@@ -78,7 +78,7 @@ describe("next_unread_topic", () => {
         unread(state, 10, "plays");
         unread(state, 12, "news");
         const next_with_pinned_collapsed = (narrow: Narrow | undefined): string | undefined => {
-            const topic = next_unread_topic(state, narrow, new Set(), {
+            const topic = get_next_topic(state, narrow, new Set(), {
                 only_followed_topics: false,
                 collapsed_sections: new Set(["pinned"]),
             });

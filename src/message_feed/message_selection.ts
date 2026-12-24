@@ -117,9 +117,8 @@ export function autoscroll_distance(options: {
 }
 
 // How far Page Up and Page Down scroll: a page, less a little, so
-// that the reader sees where they were, as Zulip's
-// amount_to_paginate.
-export function page_scroll_amount(area: VisibleArea): number {
+// that the reader sees where they were.
+export function amount_to_paginate(area: VisibleArea): number {
     const overlap = 55;
     return Math.max(1, area.bottom - area.top - overlap);
 }

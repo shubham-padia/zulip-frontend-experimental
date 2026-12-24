@@ -152,8 +152,8 @@ export function narrow_permalink_hash(
 }
 
 // The URL of a channel's list of topics, Zulip's Inbox view of one
-// channel, as the web app's by_channel_topic_list_url.
-export function channel_topic_list_hash(channel_id: number, context: NarrowUrlContext): string {
+// channel.
+export function by_channel_topic_list_url(channel_id: number, context: NarrowUrlContext): string {
     return `#topics/channel/${encode_channel(channel_id, context)}`;
 }
 

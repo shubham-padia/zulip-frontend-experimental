@@ -43,7 +43,7 @@ import type {MessageActions} from "./message_actions.ts";
 import {first_control, hides_first_control} from "./message_controls.tsx";
 import {can_report_messages} from "./message_report.ts";
 import type {QuoteMenuTarget} from "./quote_selection.ts";
-import {quote_menu_target, selected_quote_target} from "./quote_selection.ts";
+import {get_quote_menu_selection, selected_quote_target} from "./quote_selection.ts";
 
 export type MenuItem = {
     key: string;
@@ -56,9 +56,8 @@ export type MenuItem = {
     run: () => void;
 };
 
-// As the web app's get_quote_menu_labels: the items say what they act
-// on.
-function quote_labels(kind: QuoteMenuTarget["kind"]): {quote: string; forward: string} {
+// The items say what they act on.
+function get_quote_menu_labels(kind: QuoteMenuTarget["kind"]): {quote: string; forward: string} {
     switch (kind) {
         case "message":
             return {
@@ -90,8 +89,8 @@ export function menu_items(
     const id = message.id;
     const editable = is_content_editable(state, message);
     // The items act on the selection as it was when the menu opened.
-    const quote = quote_menu_target(id, selected_quote_target(paste_context(state)));
-    const labels = quote_labels(quote.kind);
+    const quote = get_quote_menu_selection(id, selected_quote_target(paste_context(state)));
+    const labels = get_quote_menu_labels(quote.kind);
     // As the web app, a spectator's menu has only what they can do.
     const has_account = !state.is_spectator;
     const reply: MenuItem[] = [];

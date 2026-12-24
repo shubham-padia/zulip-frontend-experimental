@@ -4,8 +4,8 @@
 // scheduled_messages_feed_ui.ts (Apache-2.0).
 
 import type {ComposeStartOptions} from "../compose/compose_state.ts";
+import {time_format_options} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
-import {time_format_options} from "../message_feed/time_format.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState, ScheduledMessage} from "../state/types.ts";
 import {array_compare, lower_same} from "../util.ts";
@@ -25,11 +25,13 @@ export type SendLaterOption = {
     timestamp: number;
 };
 
-// Today's, tomorrow's and next Monday's preset times, each a group
-// of the schedule options. As the web app's get_filtered_send_opts,
-// today's times show only while they are far enough ahead, and
-// Monday's only on Fridays and Saturdays.
-export function send_later_options(now: Date, twenty_four_hour_time: boolean): SendLaterOption[][] {
+// Today's, tomorrow's and next Monday's preset times, each a group of
+// the schedule options. Today's times show only while they are far
+// enough ahead, and Monday's only on Fridays and Saturdays.
+export function get_filtered_send_opts(
+    now: Date,
+    twenty_four_hour_time: boolean,
+): SendLaterOption[][] {
     const at = (days_ahead: number, hour: number): number =>
         new Date(now.getFullYear(), now.getMonth(), now.getDate() + days_ahead, hour).getTime() /
         1000;

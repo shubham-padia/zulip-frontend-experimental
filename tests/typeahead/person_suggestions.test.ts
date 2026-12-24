@@ -10,7 +10,7 @@ import {
     get_subscriber_count,
     get_user_groups_allowed_to_mention,
     get_user_groups_for_dm,
-    make_dm_permission_check,
+    make_check_message_permission_for_dm_candidate,
     person_secondary_text,
     query_matches_group_name,
     query_matches_person,
@@ -276,7 +276,7 @@ describe("groups", () => {
     });
 });
 
-describe("make_dm_permission_check", () => {
+describe("make_check_message_permission_for_dm_candidate", () => {
     const users = {
         11: make_user({user_id: 11, full_name: "Iago"}),
         1: make_user({user_id: 1, full_name: "Admin"}),
@@ -304,35 +304,45 @@ describe("make_dm_permission_check", () => {
         });
 
     it("allows anyone when the user may start and send messages", () => {
-        expect(make_dm_permission_check([], make_state([11], [11]))).toBeUndefined();
+        expect(
+            make_check_message_permission_for_dm_candidate([], make_state([11], [11])),
+        ).toBeUndefined();
     });
 
     it("allows anyone when the user may start and a recipient may send", () => {
-        expect(make_dm_permission_check([1], make_state([11], [1]))).toBeUndefined();
+        expect(
+            make_check_message_permission_for_dm_candidate([1], make_state([11], [1])),
+        ).toBeUndefined();
     });
 
     it("limits candidates otherwise", () => {
-        const check = make_dm_permission_check([], make_state([11], [1]))!;
+        const check = make_check_message_permission_for_dm_candidate([], make_state([11], [1]))!;
         expect(check(1)).toBe(true);
         expect(check(2)).toBe(false);
         expect(check(3)).toBe(true);
 
-        const with_bot = make_dm_permission_check([3], make_state([], [1]))!;
+        const with_bot = make_check_message_permission_for_dm_candidate([3], make_state([], [1]))!;
         expect(with_bot(4)).toBe(true);
         expect(with_bot(2)).toBe(false);
         expect(with_bot(1)).toBe(true);
 
-        const permitted_sender = make_dm_permission_check([2], make_state([], [11]))!;
+        const permitted_sender = make_check_message_permission_for_dm_candidate(
+            [2],
+            make_state([], [11]),
+        )!;
         expect(permitted_sender(2)).toBe(true);
 
-        const permitted_recipient = make_dm_permission_check([1, 11], make_state([], [1]))!;
+        const permitted_recipient = make_check_message_permission_for_dm_candidate(
+            [1, 11],
+            make_state([], [1]),
+        )!;
         expect(permitted_recipient(2)).toBe(true);
     });
 
     it("leaves out people for a conversation the user may not start", () => {
         const state = make_state([], [11]);
         state.narrows["dm:1"] = make_empty_narrow();
-        const check = make_dm_permission_check([], state)!;
+        const check = make_check_message_permission_for_dm_candidate([], state)!;
         expect(check(1)).toBe(false);
         // The client does not know whether this one is new.
         expect(check(2)).toBe(true);

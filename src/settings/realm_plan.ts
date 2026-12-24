@@ -27,8 +27,8 @@ export function realm_plan_type(data: SettingsData): number | undefined {
 }
 
 // Who may upgrade the organization, ask for sponsorship and see its
-// bills, as the web app's user_has_billing_access.
-export function has_billing_access(state: AppState): boolean {
+// bills.
+export function user_has_billing_access(state: AppState): boolean {
     const group = read_setting(
         state.settings_data,
         "realm_can_manage_billing_group",
@@ -69,7 +69,7 @@ export function plan_offers(state: AppState): PlanOffer[] {
         plan_type === undefined ||
         plan_type === PLAN_TYPE_SELF_HOSTED ||
         plan_type === PLAN_TYPE_STANDARD_FREE ||
-        !has_billing_access(state)
+        !user_has_billing_access(state)
     ) {
         return [];
     }

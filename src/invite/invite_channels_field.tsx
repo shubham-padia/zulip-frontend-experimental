@@ -12,7 +12,7 @@ import {ROLE_GUEST} from "../user_roles.ts";
 
 import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
 import {InviteCheckbox} from "./invite_checkbox.tsx";
-import {guest_visible_user_count, guests_can_access_all_users} from "./invite_form.ts";
+import {guest_visible_user_count, guests_can_access_all_other_users} from "./invite_form.ts";
 
 type InviteChannels = {
     has_default_channels: () => boolean;
@@ -43,7 +43,7 @@ export function create_invite_channels(invite_as: Accessor<number>): InviteChann
     // The channels guests would join, for how many users they would
     // see, where guests may not see every user.
     const guest_note_channel_ids = (): number[] | undefined =>
-        invite_as() === ROLE_GUEST && !guests_can_access_all_users(state)
+        invite_as() === ROLE_GUEST && !guests_can_access_all_other_users(state)
             ? includes_default_channels()
                 ? default_channel_ids()
                 : channel_ids()

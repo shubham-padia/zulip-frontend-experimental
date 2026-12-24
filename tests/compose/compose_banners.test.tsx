@@ -303,7 +303,7 @@ describe("resolved topic warning", () => {
         type(textarea(app), "Hi");
         click_button(app, "topic-resolved", "Unresolve topic");
         await settle();
-        expect(app.actions.calls).toContainEqual(["toggle_topic_resolved", 1, "✔ lunch"]);
+        expect(app.actions.calls).toContainEqual(["toggle_resolve_topic", 1, "✔ lunch"]);
         cleanup?.();
 
         const other_app = mount(resolved_lunch, {state: state_allowing_resolving(8)});

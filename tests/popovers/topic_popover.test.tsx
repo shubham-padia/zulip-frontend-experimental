@@ -158,7 +158,7 @@ describe("TopicPopover actions", () => {
         await settle();
         expect(app.actions.calls).toEqual([
             ["get_topic_message_id", 9, "lunch"],
-            ["toggle_topic_resolved", 1, "lunch"],
+            ["toggle_resolve_topic", 1, "lunch"],
         ]);
     });
 
@@ -198,7 +198,7 @@ describe("TopicPopover actions", () => {
             );
             click(dialog_button("Got it — Confirm"));
             await settle();
-            expect(app.actions.calls).toContainEqual(["toggle_topic_resolved", 1, "lunch"]);
+            expect(app.actions.calls).toContainEqual(["toggle_resolve_topic", 1, "lunch"]);
             expect(dialog()).toBeNull();
         });
 
@@ -218,7 +218,7 @@ describe("TopicPopover actions", () => {
             open_topic({
                 state,
                 actions: {
-                    async toggle_topic_resolved() {
+                    async toggle_resolve_topic() {
                         await Promise.resolve();
                         throw new ApiError({
                             msg: "",
@@ -248,7 +248,7 @@ describe("TopicPopover actions", () => {
         const app = open_topic({topic: "✔ lunch"});
         click(item("Mark as unresolved"));
         await settle();
-        expect(app.actions.calls).toContainEqual(["toggle_topic_resolved", 1, "✔ lunch"]);
+        expect(app.actions.calls).toContainEqual(["toggle_resolve_topic", 1, "✔ lunch"]);
     });
 
     it("asks before deleting the topic", async () => {

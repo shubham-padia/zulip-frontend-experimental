@@ -25,7 +25,7 @@ import {
     same_recipient,
     same_recipient_exactly,
 } from "./compose_recipient.ts";
-import {dm_permission_error, dm_recipient_error} from "./compose_validate.ts";
+import {check_dm_permissions_and_get_error_string, dm_recipient_error} from "./compose_validate.ts";
 
 export type ComposeSnapshot = {
     open: boolean;
@@ -577,7 +577,7 @@ function create_compose_controller(state: AppState): ComposeController {
             // Not where the user may not write, either.
             if (
                 narrow_compose_defaults(narrow, state).user_ids === undefined ||
-                dm_permission_error(narrow.user_ids, state) !== undefined
+                check_dm_permissions_and_get_error_string(narrow.user_ids, state) !== undefined
             ) {
                 cancel();
                 return undefined;

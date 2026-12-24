@@ -8,6 +8,7 @@ import type {NewChannel} from "../api/channels.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
@@ -26,7 +27,7 @@ function announcements_channel(state: AppState): ChannelInfo | "none" | "unknown
     if (channel_id === -1) {
         return "none";
     }
-    return state.channels[channel_id] ?? state.unsubscribed_channels[channel_id] ?? "unknown";
+    return get_channel_info(state, channel_id) ?? "unknown";
 }
 
 export type NewChannelSettings = {

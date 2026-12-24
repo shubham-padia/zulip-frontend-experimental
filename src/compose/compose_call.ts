@@ -10,6 +10,7 @@ import {$t} from "../i18n.ts";
 import {get_display_full_name} from "../people.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
 import {read_setting} from "../settings/settings_data.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
@@ -185,9 +186,7 @@ export function recipient_label(
         if (recipient.channel_id === undefined) {
             return "";
         }
-        const channel =
-            state.channels[recipient.channel_id] ??
-            state.unsubscribed_channels[recipient.channel_id];
+        const channel = get_channel_info(state, recipient.channel_id);
         if (channel === undefined) {
             return "";
         }

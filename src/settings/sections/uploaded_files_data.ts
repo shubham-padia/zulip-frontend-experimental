@@ -111,9 +111,8 @@ export function percentage_used_space(upload_space_used: number, quota_mib: numb
     return ((100 * upload_space_used) / mib_to_bytes(quota_mib)).toFixed(1);
 }
 
-// As attachments_ui.sort_mentioned_in: by the first message, files
-// in no message last.
-export function compare_mentioned_in(a: Attachment, b: Attachment): number {
+// By the first message, files in no message last.
+export function sort_mentioned_in(a: Attachment, b: Attachment): number {
     const a_id = a.message_ids[0];
     const b_id = b.message_ids[0];
     if (a_id === undefined) {

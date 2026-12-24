@@ -13,6 +13,7 @@ import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
 import {items_from_text} from "../pills/pill_text.ts";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {ChannelTypeaheadItem} from "../typeahead/channel_typeahead_item.tsx";
 
@@ -26,7 +27,7 @@ export function InviteChannelPillInput(props: {
     const {state} = use_app();
 
     function channel(channel_id: number): ChannelInfo | undefined {
-        return state.channels[channel_id] ?? state.unsubscribed_channels[channel_id];
+        return get_channel_info(state, channel_id);
     }
 
     function color(channel_id: number): string | undefined {

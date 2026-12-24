@@ -104,9 +104,8 @@ function is_topic_definitely_empty(
     return messages !== undefined && messages.message_ids.length === 0 && messages.found_oldest;
 }
 
-// As the web app's settings_data.user_can_summarize_topics, for
-// users who do not hide the AI features.
-function can_summarize_topics(state: AppState): boolean {
+// False too for users who hide the AI features.
+function user_can_summarize_topics(state: AppState): boolean {
     const data = state.settings_data;
     if (
         state.is_spectator ||
@@ -134,7 +133,7 @@ function read_items(state: AppState, channel_id: number, topic: string): TopicPo
     const has_links =
         topic_links_from(state, channel_id, topic).length > 0 ||
         topic_links_to(state, channel_id, topic).length > 0;
-    const read: TopicPopoverItem[] = can_summarize_topics(state) ? ["summarize"] : [];
+    const read: TopicPopoverItem[] = user_can_summarize_topics(state) ? ["summarize"] : [];
     if (has_starred_messages(state, channel_id, topic)) {
         read.push("unstar_all");
     }

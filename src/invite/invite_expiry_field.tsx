@@ -7,6 +7,7 @@ import "./invite_dialog.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createUniqueId} from "solid-js";
 
+import {time_format_options} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -50,11 +51,10 @@ export function InviteExpiryField(props: {
             {defaultMessage: "Expires on {date} at {time}"},
             {
                 date: intl.formatDate(valid_to, {dateStyle: "medium"}),
-                time: intl.formatTime(valid_to, {
-                    hour: "numeric",
-                    minute: "2-digit",
-                    hourCycle: state.user_settings.twenty_four_hour_time ? "h23" : "h12",
-                }),
+                time: intl.formatTime(
+                    valid_to,
+                    time_format_options(state.user_settings.twenty_four_hour_time),
+                ),
             },
         );
     };

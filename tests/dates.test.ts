@@ -1,6 +1,17 @@
 import {describe, expect, it} from "vitest";
 
-import {relative_time_string} from "../src/dates.ts";
+import {absolute_time, relative_time_string} from "../src/dates.ts";
+
+describe("absolute_time", () => {
+    it("follows the setting for 24-hour time, and names another year", () => {
+        const now = new Date(2026, 5, 15, 12, 0);
+        const this_year = new Date(2026, 0, 2, 13, 5).getTime() / 1000;
+        const last_year = new Date(2025, 0, 2, 13, 5).getTime() / 1000;
+        expect(absolute_time(this_year, now, false)).toBe("Jan 2, 1:05 PM");
+        expect(absolute_time(this_year, now, true)).toBe("Jan 2, 13:05");
+        expect(absolute_time(last_year, now, true)).toBe("Jan 2, 2025, 13:05");
+    });
+});
 
 describe("relative_time_string", () => {
     const now = new Date(2026, 5, 15, 12, 0);

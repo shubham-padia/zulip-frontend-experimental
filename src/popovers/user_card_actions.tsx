@@ -27,24 +27,21 @@ import {
     WrenchIcon,
 } from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {user_can_direct_message} from "../people.ts";
 import {close_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, Message, User} from "../state/types.ts";
 import {reactivation_text} from "../user_profile/user_profile_data.ts";
-import {open_user_profile, opens_profile_as_modal} from "../user_profile/user_profile_request.ts";
+import {opens_profile_as_modal, show_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {has_user_status} from "../user_status/status_emoji.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
 import {PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import {PopoverConfirm} from "./popover_confirm.tsx";
-import {
-    can_direct_message,
-    profile_long_text_fields,
-    user_mention_syntax,
-} from "./user_card_data.ts";
+import {profile_long_text_fields, user_mention_syntax} from "./user_card_data.ts";
 
 type UserCardView = "menu" | "confirm_mute" | "confirm_reactivate";
 
@@ -99,7 +96,7 @@ export function UserCardActions(props: {
         over_overlay ? undefined : user_profile_hash(props.user.user_id);
     function show_profile_over_overlay(): void {
         if (over_overlay) {
-            open_user_profile(props.user.user_id);
+            show_user_profile(props.user.user_id);
         }
     }
 
@@ -144,7 +141,10 @@ export function UserCardActions(props: {
                     <Show when={!state.is_spectator && !is_me()}>
                         <div class="user-card-main-actions" role="none">
                             <Show
-                                when={props.user.is_active && can_direct_message(state, props.user)}
+                                when={
+                                    props.user.is_active &&
+                                    user_can_direct_message([props.user.user_id], state)
+                                }
                             >
                                 <PopoverMenuItem
                                     class="user-card-main-action"
@@ -320,7 +320,7 @@ export function UserCardActions(props: {
                                     : $t({defaultMessage: "Manage this user"})
                             }
                             on_click={() => {
-                                open_user_profile(props.user.user_id, "manage");
+                                show_user_profile(props.user.user_id, "manage");
                             }}
                         />
                         <Show when={!props.user.is_active}>

@@ -39,7 +39,7 @@ import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_right_click} from "../message_actions/message_right_click.ts";
 import {use_message_touch} from "../message_actions/message_touch.ts";
-import {is_dm_feed, is_one_conversation, narrow_place} from "../narrow_place.ts";
+import {is_conversation_view, is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
@@ -96,7 +96,7 @@ import {
     take_opening_place,
 } from "./opening_place.ts";
 import type {NotMarkingReason} from "./read_policy.ts";
-import {is_conversation_view, not_marking_reason} from "./read_policy.ts";
+import {not_marking_reason} from "./read_policy.ts";
 import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
@@ -193,7 +193,7 @@ function BlockView(props: {
     const header = (): JSX.Element => (
         <Show
             when={
-                !is_one_conversation(props.narrow) && state.messages[props.block.header_message_id]
+                !is_conversation_view(props.narrow) && state.messages[props.block.header_message_id]
             }
         >
             {(header_message) => (
@@ -229,7 +229,7 @@ function BlockView(props: {
     const has_date_divider = (run: SenderRun): boolean =>
         run.date_divider &&
         (props.block.continued ||
-            is_one_conversation(props.narrow) ||
+            is_conversation_view(props.narrow) ||
             run.message_ids[0] !== props.block.sender_runs[0]?.message_ids[0]);
     const channel_of = (message_id: number): ChannelInfo | undefined => {
         const message = state.messages[message_id];
@@ -1557,7 +1557,7 @@ function NarrowFeed(props: {
 
     // The message whose conversation the title names, with its actions.
     const title_message = createMemo(() => {
-        const block = is_one_conversation(props.narrow) ? blocks()[0] : undefined;
+        const block = is_conversation_view(props.narrow) ? blocks()[0] : undefined;
         return block && state.messages[block.header_message_id];
     });
 
@@ -1582,7 +1582,7 @@ function NarrowFeed(props: {
                         "message-feed",
                         {
                             "message-feed-cards":
-                                !is_one_conversation(props.narrow) && state_view() !== "empty",
+                                !is_conversation_view(props.narrow) && state_view() !== "empty",
                             "message-feed-selects-with-keys": selects_with_keys(),
                             "message-feed-opening": !reveal.is_shown(),
                         },

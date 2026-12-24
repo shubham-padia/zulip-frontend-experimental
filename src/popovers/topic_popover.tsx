@@ -42,7 +42,7 @@ import {
     current_narrow,
     start_topic_move,
     start_topic_summary,
-    toggle_topic_resolved,
+    toggle_resolve_topic,
 } from "./topic_actions.ts";
 import type {TopicPopoverItem} from "./topic_popover_data.ts";
 import {topic_popover_data} from "./topic_popover_data.ts";
@@ -191,7 +191,7 @@ export function TopicPopover(
                 return;
             case "resolve":
             case "unresolve":
-                void report_failure(state, toggle_topic_resolved(state, actions, topic));
+                void report_failure(state, toggle_resolve_topic(state, actions, topic));
                 return;
             case "delete":
                 show_view("confirm_delete");

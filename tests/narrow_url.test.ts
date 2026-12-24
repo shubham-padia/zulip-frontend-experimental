@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    channel_topic_list_hash,
+    by_channel_topic_list_url,
     decode_hash_component,
     encode_hash_component,
     narrow_near_hash,
@@ -458,8 +458,8 @@ describe("the cases that Zulip's server and web app share", () => {
 
 describe("channel topic list hashes", () => {
     it("builds the same URLs as the Zulip web app", () => {
-        expect(channel_topic_list_hash(10, context)).toBe("#topics/channel/10-Verona-channel");
-        expect(channel_topic_list_hash(404, context)).toBe("#topics/channel/404-unknown");
+        expect(by_channel_topic_list_url(10, context)).toBe("#topics/channel/10-Verona-channel");
+        expect(by_channel_topic_list_url(404, context)).toBe("#topics/channel/404-unknown");
     });
 
     it("parses channel ids, names and old operators", () => {

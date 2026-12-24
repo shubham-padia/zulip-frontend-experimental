@@ -11,7 +11,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {shared_unread_counts} from "../state/unread_counts.ts";
 
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
-import {get_sidebar_views, primary_condensed_views} from "./navigation_views.ts";
+import {get_built_in_primary_condensed_views, get_sidebar_views} from "./navigation_views.ts";
 import {sidebar_narrow_view} from "./sidebar_narrow.ts";
 
 // The hashes of the views that are not narrows, as the web app's.
@@ -82,7 +82,9 @@ export function create_sidebar_views(options: {
     });
     const has_more_views = (): boolean =>
         options.search_term() === "" && all_views().some((view) => !view.is_pinned);
-    const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));
+    const condensed_views = createMemo((): SidebarView[] =>
+        get_built_in_primary_condensed_views(all_views()),
+    );
     const phone_views = createMemo((): SidebarView[] =>
         (options.search_term() === "" ? all_views() : views())
             .filter((view) => !phone_tab_views.has(view.id))

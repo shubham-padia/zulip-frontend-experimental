@@ -32,12 +32,12 @@ import {download_botserverrc} from "./bot_config.ts";
 import {BotRow} from "./bot_row.tsx";
 import type {RunRequest} from "./bot_row.tsx";
 import {
-    allowed_bot_types,
     bot_owner,
     bot_type_label,
     botserver_bots,
     can_download_zuliprc,
     can_manage_bot,
+    get_allowed_bot_types,
     list_bots,
 } from "./bots_data.ts";
 import type {BotDialog} from "./bots_section_dialogs.tsx";
@@ -91,7 +91,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
     const sort = create_table_sort<"full_name" | "email" | "role" | "owner" | "bot_type">(
         "full_name",
     );
-    const bot_types = createMemo(() => allowed_bot_types(state));
+    const bot_types = createMemo(() => get_allowed_bot_types(state));
 
     const owner_name = (bot: User): string | undefined => bot_owner(state, bot)?.full_name;
 

@@ -2,7 +2,7 @@
 // in web/src/narrow_banner.ts (Apache-2.0).
 
 import {can_toggle_subscription} from "../channels/channel_permissions.ts";
-import {dm_permission_error} from "../compose/compose_validate.ts";
+import {check_dm_permissions_and_get_error_string} from "../compose/compose_validate.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
@@ -178,9 +178,9 @@ function channel_missing_banner(): PickedBanner {
     };
 }
 
-// An empty search, which names the common words the server left
-// out of it, as the web app's empty_search_query_banner.
-function empty_search_banner(
+// An empty search, which names the common words the server left out
+// of it.
+function empty_search_query_banner(
     terms: readonly NarrowCanonicalTerm[],
     ctx: BannerContext,
 ): PickedBanner {
@@ -246,7 +246,7 @@ function multi_term_banner(
         };
     }
     if (positive_terms(terms, "search").length > 0) {
-        return empty_search_banner(terms, ctx);
+        return empty_search_query_banner(terms, ctx);
     }
     const [channel] = channels;
     if (channels.length === 1 && channel !== undefined) {
@@ -280,7 +280,7 @@ function dm_error_banner(user_ids: readonly number[], state: AppState): PickedBa
     if (missing_count > 0) {
         return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
     }
-    const error = dm_permission_error(user_ids, state);
+    const error = check_dm_permissions_and_get_error_string(user_ids, state);
     if (error === undefined) {
         return undefined;
     }
@@ -426,7 +426,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
         case "channels":
             return {title: [$t({defaultMessage: "There are no messages here."})]};
         case "search":
-            return empty_search_banner([term], ctx);
+            return empty_search_query_banner([term], ctx);
         case "has":
             return {
                 title: no_search_results_from_history(),

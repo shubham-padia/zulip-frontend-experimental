@@ -7,6 +7,7 @@
 // an inert <template>, so nothing in it loads or runs until it is
 // processed, and insert the result into the page.
 
+import {time_format_options} from "../dates.ts";
 import {image_emojiset, unicode_emoji_url} from "../emoji/emoji_images.ts";
 import {$t, intl} from "../i18n.ts";
 import {decode_hash_component} from "../narrow_url.ts";
@@ -498,9 +499,7 @@ export function format_markdown_time(time: Date, twenty_four_hour_time: boolean)
         year: "numeric",
         month: "short",
         day: "numeric",
-        ...(twenty_four_hour_time
-            ? {hourCycle: "h23", hour: "2-digit", minute: "2-digit"}
-            : {hourCycle: "h12", hour: "numeric", minute: "2-digit"}),
+        ...time_format_options(twenty_four_hour_time),
     });
 }
 

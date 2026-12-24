@@ -11,7 +11,12 @@ import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
 import {lower_same, name_key, same_stream_and_topic} from "../util.ts";
 
-import {is_subscribed_channel} from "./channel_info.ts";
+import {
+    find_channel,
+    get_channel_info,
+    is_subscribed_channel,
+    subscribed_channel,
+} from "./channel_info.ts";
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
 import {has_loaded_dm, note_dm_conversation} from "./dm_conversations.ts";
 import {
@@ -539,10 +544,7 @@ function apply_subscription(
             apply_peer_change(draft, event.stream_ids, event.user_ids, event.op === "peer_add");
             return;
     }
-    const archived = draft.archived_channels[event.stream_id];
-    const channel =
-        draft.channels[event.stream_id] ??
-        (archived !== undefined && is_subscribed_channel(archived) ? archived : undefined);
+    const channel = subscribed_channel(draft, event.stream_id);
     if (channel === undefined) {
         return;
     }
@@ -607,7 +609,7 @@ function forget_channel_messages(draft: AppState, channel_id: number): void {
 // then no longer sees, or sees again.
 function set_channel_archived(draft: AppState, stream_id: number, is_archived: boolean): void {
     if (is_archived) {
-        const channel = draft.channels[stream_id] ?? draft.unsubscribed_channels[stream_id];
+        const channel = get_channel_info(draft, stream_id);
         if (channel === undefined) {
             return;
         }
@@ -668,10 +670,7 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
         set_channel_archived(draft, event.stream_id, boolean_value.data);
         return;
     }
-    const channel =
-        draft.channels[event.stream_id] ??
-        draft.unsubscribed_channels[event.stream_id] ??
-        draft.archived_channels[event.stream_id];
+    const channel = find_channel(draft, event.stream_id);
     if (channel === undefined) {
         return;
     }

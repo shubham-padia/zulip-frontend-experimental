@@ -23,11 +23,11 @@ import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {
     MOVE_LIMIT_BUFFER_SECONDS,
-    can_move_messages_within_channel,
     can_move_topic,
     channels_for_move,
     is_channel_editable,
     is_topic_editable,
+    user_can_move_messages_within_channel,
 } from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
@@ -176,7 +176,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
             can_change_topic_here:
                 message === undefined
                     ? from_channel !== undefined &&
-                      can_move_messages_within_channel(state, from_channel)
+                      user_can_move_messages_within_channel(state, from_channel)
                     : is_topic_editable(state, message, MOVE_LIMIT_BUFFER_SECONDS),
             initial_placement:
                 message === undefined || props.narrow === undefined

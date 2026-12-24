@@ -18,7 +18,7 @@ import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 import {custom_time_choice, datetime_local_value} from "../scheduled_messages/schedule_options.tsx";
 import {
     MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
-    send_later_options,
+    get_filtered_send_opts,
 } from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -80,7 +80,7 @@ export function RemindMenu(props: {
                         aria-label={$t({defaultMessage: "Schedule reminder"})}
                     >
                         <For
-                            each={send_later_options(
+                            each={get_filtered_send_opts(
                                 now(),
                                 state.user_settings.twenty_four_hour_time,
                             )}

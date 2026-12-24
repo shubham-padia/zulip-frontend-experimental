@@ -24,8 +24,10 @@ type BrowseState = Pick<
 // by whether they are archived.
 export type ArchivedFilter = "non_archived" | "archived" | "all";
 
-// As Zulip's archived_status_filter_includes_channel.
-export function in_archived_filter(channel: ChannelInfo, filter: ArchivedFilter): boolean {
+export function archived_status_filter_includes_channel(
+    channel: ChannelInfo,
+    filter: ArchivedFilter,
+): boolean {
     return filter === "all" || channel.is_archived === (filter === "archived");
 }
 
@@ -88,7 +90,7 @@ export function browse_channels(
     for (const channel of get_unsorted_subs(state)) {
         if (
             !in_folder(channel) ||
-            !in_archived_filter(channel, archived) ||
+            !archived_status_filter_includes_channel(channel, archived) ||
             !(
                 in_tab(state, channel, options.tab) ||
                 options.always_show?.has(channel.stream_id) === true

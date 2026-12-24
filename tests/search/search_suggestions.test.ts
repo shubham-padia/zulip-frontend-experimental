@@ -4,7 +4,7 @@ import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import {convert_suggestion_to_term, parse_search_string} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {date_pill_name, try_match_operand_with_date} from "../../src/search/date_suggestions.ts";
-import {get_search_suggestions, phrase_match} from "../../src/search/search_suggestions.ts";
+import {get_search_suggestions} from "../../src/search/search_suggestions.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import type {User} from "../../src/state/types.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
@@ -958,13 +958,5 @@ describe("date_pill_name", () => {
         expect(date_pill_name("2026-02-28", now)).toBe("a_month_ago");
         expect(date_pill_name("2026-03-01", now)).toBeUndefined();
         expect(date_pill_name("2026-3-1", now)).toBeUndefined();
-    });
-});
-
-describe("phrase_match", () => {
-    it("matches the start of the phrase or of a word", () => {
-        expect(phrase_match("lun", "Lunch plans")).toBe(true);
-        expect(phrase_match("pla", "Lunch plans")).toBe(true);
-        expect(phrase_match("unch", "Lunch plans")).toBe(false);
     });
 });

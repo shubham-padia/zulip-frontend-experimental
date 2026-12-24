@@ -11,6 +11,7 @@ import {For, Show, createEffect, createSignal} from "solid-js";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {SentMessage} from "../state/types.ts";
 
@@ -114,7 +115,7 @@ export function create_compose_banners(options: {
                 return undefined;
             }
             const channel_id = recipient.channel_id;
-            const channel = state.channels[channel_id] ?? state.unsubscribed_channels[channel_id];
+            const channel = get_channel_info(state, channel_id);
             return channel === undefined ? undefined : ([channel_id, channel.name] as const);
         },
         (known) => {

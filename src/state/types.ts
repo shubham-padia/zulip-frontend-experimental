@@ -1185,7 +1185,7 @@ export type AppActions = {
     // Resolves the topic of the message, or unresolves it, by moving
     // all of the topic's messages to the toggled name, at once and
     // on the server, which sends its notice to the topic.
-    toggle_topic_resolved: (message_id: number, topic: string) => Promise<void>;
+    toggle_resolve_topic: (message_id: number, topic: string) => Promise<void>;
     // Deletes every message of a topic.
     delete_topic: (channel_id: number, topic: string) => Promise<void>;
     // Unstars the starred messages of a topic, at most the newest

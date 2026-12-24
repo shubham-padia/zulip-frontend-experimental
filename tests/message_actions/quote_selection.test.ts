@@ -3,7 +3,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
-    quote_menu_target,
+    get_quote_menu_selection,
     selected_quote_target,
 } from "../../src/message_actions/quote_selection.ts";
 
@@ -124,24 +124,26 @@ describe("selected_quote_target", () => {
     });
 });
 
-describe("quote_menu_target", () => {
+describe("get_quote_menu_selection", () => {
     it("takes the selection only if it covers the message", () => {
         const both = {message_ids: [1, 2]};
-        expect(quote_menu_target(1, undefined)).toEqual({
+        expect(get_quote_menu_selection(1, undefined)).toEqual({
             kind: "message",
             target: {message_ids: [1]},
             hotkeys_agree: true,
         });
-        expect(quote_menu_target(2, both)).toEqual({
+        expect(get_quote_menu_selection(2, both)).toEqual({
             kind: "selected_messages",
             target: both,
             hotkeys_agree: true,
         });
-        expect(quote_menu_target(3, both)).toEqual({
+        expect(get_quote_menu_selection(3, both)).toEqual({
             kind: "message",
             target: {message_ids: [3]},
             hotkeys_agree: false,
         });
-        expect(quote_menu_target(1, {message_ids: [1], markdown: "One"}).kind).toBe("selection");
+        expect(get_quote_menu_selection(1, {message_ids: [1], markdown: "One"}).kind).toBe(
+            "selection",
+        );
     });
 });

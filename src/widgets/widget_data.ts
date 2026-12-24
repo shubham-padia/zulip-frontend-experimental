@@ -245,9 +245,8 @@ export function compute_widget(message: {
 }
 
 // Whether a poll's question changed, or options were added, since it
-// was sent, as Zulip's submessage.is_widget_edited. Votes do not
-// count, nor do changes to other widgets.
-export function is_poll_edited(message: {submessages: Submessage[]}): boolean {
+// was sent. Votes do not count, nor do changes to other widgets.
+export function is_widget_edited(message: {submessages: Submessage[]}): boolean {
     const [first, ...rest] = message.submessages;
     if (first === undefined || rest.length === 0) {
         return false;

@@ -9,7 +9,7 @@ import {find_channel} from "../state/channel_info.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import type {AppState} from "../state/types.ts";
 
-import {dm_permission_error} from "./compose_validate.ts";
+import {check_dm_permissions_and_get_error_string} from "./compose_validate.ts";
 
 // Why the user may not write to the narrow's topic or direct message
 // conversation, or undefined where they may, or where it is in
@@ -25,7 +25,7 @@ export function reply_blocked_reason(
     }
     const {channel_id, topic, user_ids} = narrow_place(narrow);
     if (user_ids !== undefined) {
-        return dm_permission_error(user_ids, state);
+        return check_dm_permissions_and_get_error_string(user_ids, state);
     }
     if (channel_id === undefined || topic === undefined) {
         return undefined;

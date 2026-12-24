@@ -72,7 +72,7 @@ describe("subscriber pills", () => {
         expect(names("#d")).toEqual(["Denmark"]);
         // Channels the user is not in have subscribers to add, too.
         state.unsubscribed_channels[20] = make_channel_info({stream_id: 20, name: "design"});
-        state.unsubscribed_channels[21] = make_channel_info({
+        state.archived_channels[21] = make_channel_info({
             stream_id: 21,
             name: "dormant",
             is_archived: true,

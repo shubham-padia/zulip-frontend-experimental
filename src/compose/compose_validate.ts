@@ -3,6 +3,7 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
+import {user_can_direct_message} from "../people.ts";
 import {is_known_empty_dm} from "../state/dm_conversations.ts";
 import type {PermissionState} from "../state/message_permissions.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
@@ -70,28 +71,34 @@ type DmPermissionState = Pick<
 >;
 
 // Why the user may not send a direct message to user_ids, if they may
-// not, as check_dm_permissions_and_get_error_string. Unless the user
-// is in the organization's direct_message_permission_group, the
-// conversation needs a person other than the user who is, while
-// conversations of only bots and the user are always allowed. Only
-// members of direct_message_initiator_group may start a conversation;
-// where the client does not know that it is new, the server decides.
-export function dm_permission_error(
+// not. Only members of direct_message_initiator_group may start a
+// conversation; where the client does not know that it is new, the
+// server decides.
+export function check_dm_permissions_and_get_error_string(
     user_ids: readonly number[],
     state: DmPermissionState,
 ): string | undefined {
-    const error = dm_authorization_error(user_ids, state);
-    if (error !== undefined) {
-        return error;
+    if (!user_can_direct_message(user_ids, state)) {
+        if (is_setting_group_empty(state.realm.realm_direct_message_permission_group, state)) {
+            return $t({defaultMessage: "Direct messages are disabled in this organization."});
+        }
+        return $t({
+            defaultMessage: "This conversation does not include any users who can authorize it.",
+        });
     }
-    if (is_known_empty_dm(user_ids, state) && !can_start_dm(user_ids, state)) {
+    if (
+        is_known_empty_dm(user_ids, state) &&
+        !user_can_initiate_direct_message_thread(user_ids, state)
+    ) {
         return $t({defaultMessage: "You are not allowed to start direct message conversations."});
     }
     return undefined;
 }
 
-// As people.user_can_initiate_direct_message_thread.
-function can_start_dm(user_ids: readonly number[], state: DmPermissionState): boolean {
+function user_can_initiate_direct_message_thread(
+    user_ids: readonly number[],
+    state: DmPermissionState,
+): boolean {
     return (
         is_user_in_setting_group(
             state.realm.realm_direct_message_initiator_group,
@@ -102,31 +109,6 @@ function can_start_dm(user_ids: readonly number[], state: DmPermissionState): bo
             (user_id) => user_id === state.current_user_id || state.users[user_id]?.is_bot === true,
         )
     );
-}
-
-function dm_authorization_error(
-    user_ids: readonly number[],
-    state: DmPermissionState,
-): string | undefined {
-    const setting = state.realm.realm_direct_message_permission_group;
-    if (is_user_in_setting_group(setting, state.current_user_id, state)) {
-        return undefined;
-    }
-    const humans = user_ids.filter(
-        (user_id) => user_id !== state.current_user_id && state.users[user_id]?.is_bot !== true,
-    );
-    if (
-        humans.length === 0 ||
-        humans.some((user_id) => is_user_in_setting_group(setting, user_id, state))
-    ) {
-        return undefined;
-    }
-    if (is_setting_group_empty(setting, state)) {
-        return $t({defaultMessage: "Direct messages are disabled in this organization."});
-    }
-    return $t({
-        defaultMessage: "This conversation does not include any users who can authorize it.",
-    });
 }
 
 // Why a direct message cannot reach some of its recipients, if any is
@@ -155,7 +137,7 @@ export function dm_recipient_error(
     if (user_ids.length === 0) {
         return undefined;
     }
-    const permission_error = dm_permission_error(user_ids, state);
+    const permission_error = check_dm_permissions_and_get_error_string(user_ids, state);
     if (permission_error !== undefined) {
         return permission_error;
     }
@@ -175,8 +157,7 @@ export function get_user_group_mentions(content: string): string[] {
     return Array.from(content.matchAll(/(?:^|[\s"'(/<[{])(?=@\*([^*]+)\*)/g), (match) => match[1]!);
 }
 
-// As the web app's get_message_too_long_for_compose_error.
-export function message_too_long_text(max_length: number): string {
+export function get_message_too_long_for_compose_error(max_length: number): string {
     return $t(
         {defaultMessage: "Message length shouldn't be greater than {max_length} characters."},
         {max_length},
@@ -212,13 +193,18 @@ function validate_mentions(
     }
     return channel === undefined
         ? undefined
-        : validate_wildcard_mention(content, channel.stream_id, state, wildcard_acknowledged);
+        : validate_stream_message_mentions(
+              content,
+              channel.stream_id,
+              state,
+              wildcard_acknowledged,
+          );
 }
 
-// As the web app's validate_stream_message_mentions, for a message
-// that is sent and one that is edited: whether it may notify everyone
-// in a large channel, which the user then has to confirm.
-export function validate_wildcard_mention(
+// For a message that is sent and one that is edited: whether it may
+// notify everyone in a large channel, which the user then has to
+// confirm.
+export function validate_stream_message_mentions(
     content: string,
     channel_id: number,
     state: MentionState,
@@ -269,7 +255,7 @@ export function validate_compose(options: {
     // The recipients of a direct message.
     user_ids: readonly number[];
     users: Record<number, User>;
-    // From dm_permission_error, for a direct message.
+    // From check_dm_permissions_and_get_error_string, for a direct message.
     dm_permission_error?: string | undefined;
     content: string;
     state: PermissionState & Pick<AppState, "fetched_topics">;
@@ -372,7 +358,7 @@ export function validate_compose(options: {
     if (code_point_length(content) > realm.max_message_length) {
         return {
             field: "content",
-            message: message_too_long_text(realm.max_message_length),
+            message: get_message_too_long_for_compose_error(realm.max_message_length),
         };
     }
     if (options.upload_in_progress === true) {

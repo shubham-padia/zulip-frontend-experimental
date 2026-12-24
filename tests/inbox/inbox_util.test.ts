@@ -1,6 +1,10 @@
 import {describe, expect, it} from "vitest";
 
-import {get_channel_view_rows, get_inbox_data, matches_search} from "../../src/inbox/inbox_util.ts";
+import {
+    get_channel_view_rows,
+    get_inbox_data,
+    row_in_search_results,
+} from "../../src/inbox/inbox_util.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
@@ -181,9 +185,9 @@ describe("get_inbox_data", () => {
     });
 
     it("matches every word of a search", () => {
-        expect(matches_search("", "anything")).toBe(true);
-        expect(matches_search("  ark  lun ", "Denmark lunch")).toBe(true);
-        expect(matches_search("ark tea", "Denmark lunch")).toBe(false);
+        expect(row_in_search_results("", "anything")).toBe(true);
+        expect(row_in_search_results("  ark  lun ", "Denmark lunch")).toBe(true);
+        expect(row_in_search_results("ark tea", "Denmark lunch")).toBe(false);
     });
 });
 

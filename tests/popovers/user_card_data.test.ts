@@ -1,20 +1,18 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    can_direct_message,
-    last_seen_status,
+    get_user_time,
     needs_presence_fetch,
     profile_field_values,
     profile_long_text_fields,
     profile_summary_fields,
     user_card_role_text,
-    user_local_time,
+    user_last_seen_time_status,
     user_mention_syntax,
 } from "../../src/popovers/user_card_data.ts";
 import type {CustomProfileField} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
-import {make_system_group, system_group_ids} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
 // 2025-11-30 11:00 UTC.
@@ -25,7 +23,7 @@ function field(fields: Partial<CustomProfileField> & {id: number}): CustomProfil
     return make_custom_profile_field({display_in_profile_summary: true, ...fields});
 }
 
-describe("last_seen_status", () => {
+describe("user_last_seen_time_status", () => {
     const state = make_app_state({
         presences: {
             8: {
@@ -36,7 +34,7 @@ describe("last_seen_status", () => {
         },
     });
     const ago = (seconds: number | undefined): string =>
-        last_seen_status(
+        user_last_seen_time_status(
             {
                 ...state,
                 presences:
@@ -55,8 +53,8 @@ describe("last_seen_status", () => {
         );
 
     it("says when the user was last active, as Zulip does", () => {
-        expect(last_seen_status(state, 8, now)).toBe("Active now");
-        expect(last_seen_status(state, 11, now)).toBe("Active now");
+        expect(user_last_seen_time_status(state, 8, now)).toBe("Active now");
+        expect(user_last_seen_time_status(state, 11, now)).toBe("Active now");
         expect(ago(undefined)).toBe("Not active in the last year");
         expect(ago(5 * 60)).toBe("Active 5 minutes ago");
         expect(ago(65 * 60)).toBe("Active an hour ago");
@@ -79,15 +77,17 @@ describe("last_seen_status", () => {
             },
         });
         offline_state.users[12]!.date_joined = new Date(days_ago(20) * 1000).toISOString();
-        expect(last_seen_status(offline_state, 12, now)).toBe("Active 20 days ago");
+        expect(user_last_seen_time_status(offline_state, 12, now)).toBe("Active 20 days ago");
         offline_state.presences[12]!.active_timestamp = days_ago(10);
-        expect(last_seen_status(offline_state, 12, now)).toBe("Active 10 days ago");
+        expect(user_last_seen_time_status(offline_state, 12, now)).toBe("Active 10 days ago");
     });
 
     it("says an unclaimed imported account was not activated", () => {
         const stub_state = make_app_state();
         stub_state.users[12]!.is_imported_stub = true;
-        expect(last_seen_status(stub_state, 12, now)).toBe("Imported account not activated");
+        expect(user_last_seen_time_status(stub_state, 12, now)).toBe(
+            "Imported account not activated",
+        );
     });
 
     it("says idle for an idle user", () => {
@@ -100,16 +100,16 @@ describe("last_seen_status", () => {
                 },
             },
         });
-        expect(last_seen_status(idle_state, 8, now)).toBe("Idle");
+        expect(user_last_seen_time_status(idle_state, 8, now)).toBe("Idle");
     });
 });
 
-describe("user_local_time", () => {
+describe("get_user_time", () => {
     it("formats the time in the user's time zone", () => {
-        expect(user_local_time({timezone: "Asia/Kolkata"}, now, false)).toBe("4:30 PM");
-        expect(user_local_time({timezone: "Asia/Kolkata"}, now, true)).toBe("16:30");
-        expect(user_local_time({timezone: ""}, now, false)).toBeUndefined();
-        expect(user_local_time({timezone: "Not/A_zone"}, now, false)).toBeUndefined();
+        expect(get_user_time({timezone: "Asia/Kolkata"}, now, false)).toBe("4:30 PM");
+        expect(get_user_time({timezone: "Asia/Kolkata"}, now, true)).toBe("16:30");
+        expect(get_user_time({timezone: ""}, now, false)).toBeUndefined();
+        expect(get_user_time({timezone: "Not/A_zone"}, now, false)).toBeUndefined();
     });
 });
 
@@ -246,23 +246,5 @@ describe("needs_presence_fetch", () => {
             server_timestamp: now_seconds,
         };
         expect(needs_presence_fetch({...state, presences: {12: presence}}, othello)).toBe(false);
-    });
-});
-
-describe("can_direct_message", () => {
-    it("asks for the permission of either, except for bots and oneself", () => {
-        const allowed = (member_ids: number[]): ReturnType<typeof make_app_state> => {
-            const state = make_app_state({
-                user_groups: make_system_group("everyone", {members: member_ids}),
-            });
-            state.realm.realm_direct_message_permission_group = system_group_ids.everyone;
-            return state;
-        };
-        const {users} = make_app_state();
-        expect(can_direct_message(allowed([11]), users[8]!)).toBe(true);
-        expect(can_direct_message(allowed([8]), users[8]!)).toBe(true);
-        expect(can_direct_message(allowed([12]), users[8]!)).toBe(false);
-        expect(can_direct_message(allowed([]), users[11]!)).toBe(true);
-        expect(can_direct_message(allowed([]), {...users[8]!, is_bot: true})).toBe(true);
     });
 });

@@ -7,9 +7,9 @@ import type {Message} from "../state/types.ts";
 
 import {emoji_code_to_text} from "./emoji.ts";
 
-// As hash_parser.is_same_server_message_link: a link to a message
-// on this server, such as "#narrow/channel/9-Denmark/near/5".
-function is_message_link(href: string): boolean {
+// A link to a message on this server, such as
+// "#narrow/channel/9-Denmark/near/5".
+function is_same_server_message_link(href: string): boolean {
     return /^\/?#narrow\/(?:channel|dm)\/(?:.*\/)?near\/\d+\/?$/.test(href);
 }
 
@@ -18,7 +18,7 @@ function is_message_link(href: string): boolean {
 function is_user_said_paragraph(element: Element): boolean {
     const mentions = element.querySelectorAll(".user-mention");
     const message_links = [...element.querySelectorAll("a[href]")].filter((link) =>
-        is_message_link(link.getAttribute("href") ?? ""),
+        is_same_server_message_link(link.getAttribute("href") ?? ""),
     );
     const [mention] = mentions;
     const [message_link] = message_links;
@@ -31,9 +31,8 @@ function is_user_said_paragraph(element: Element): boolean {
     return remaining_text.trim() === ":";
 }
 
-// As ui_util.potentially_collapse_quotes: quotes become "[…]",
-// unless the message is nothing but quotes.
-function collapse_quotes(content: Element): void {
+// Quotes become "[…]", unless the message is nothing but quotes.
+function potentially_collapse_quotes(content: Element): void {
     const children = [...content.children];
     const collapsible = children.map(
         (child) => child.tagName === "BLOCKQUOTE" || is_user_said_paragraph(child),
@@ -68,7 +67,7 @@ function content_text(html: string): {text: string; has_file: boolean} {
         const latex = katex.querySelector('annotation[encoding="application/x-tex"]');
         katex.replaceWith(`$$${latex?.textContent ?? ""}$$`);
     }
-    collapse_quotes(content);
+    potentially_collapse_quotes(content);
     for (const spoiler of content.querySelectorAll(".spoiler-block")) {
         spoiler.querySelector(".spoiler-content")?.remove();
         const header = spoiler.querySelector(".spoiler-header");

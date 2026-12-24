@@ -31,6 +31,45 @@ export function calendar_days_between(earlier: Date, later: Date): number {
     return Math.round((start_of_day(later) - start_of_day(earlier)) / DAY_MS);
 }
 
+function day_of_year_options(date: Date, now: Date): Intl.DateTimeFormatOptions {
+    return {
+        day: "numeric",
+        month: "short",
+        ...(date.getFullYear() !== now.getFullYear() && {year: "numeric"}),
+    };
+}
+
+// "Jul 27", or "Jul 27, 2016" in another year than now's.
+export function format_day_of_year(
+    date: Date,
+    now: Date,
+    month: "short" | "long" = "short",
+): string {
+    return intl.formatDate(date, {...day_of_year_options(date, now), month});
+}
+
+// As timerender.get_format_options_for_type's "time": the hour and
+// minute, in 24-hour or 12-hour time as the user's
+// twenty_four_hour_time setting says.
+export function time_format_options(twenty_four_hour_time: boolean): Intl.DateTimeFormatOptions {
+    return twenty_four_hour_time
+        ? {hourCycle: "h23", hour: "2-digit", minute: "2-digit"}
+        : {hourCycle: "h12", hour: "numeric", minute: "2-digit"};
+}
+
+// "Jul 27, 1:30 PM", with the year in another year than now's.
+export function absolute_time(
+    timestamp: number,
+    now: Date,
+    twenty_four_hour_time: boolean,
+): string {
+    const date = new Date(timestamp * 1000);
+    return intl.formatDate(date, {
+        ...day_of_year_options(date, now),
+        ...time_format_options(twenty_four_hour_time),
+    });
+}
+
 // "Just now", "5 minutes ago", "Yesterday", "12 days ago" or a date,
 // as the web app's timerender.relative_time_string_from_date, which
 // has a short form of the minutes for narrow places.
@@ -62,9 +101,5 @@ export function relative_time_string(
     if (days_old < 90) {
         return $t({defaultMessage: "{days_old} days ago"}, {days_old});
     }
-    return intl.formatDate(date, {
-        day: "numeric",
-        month: "short",
-        ...(date.getFullYear() !== now.getFullYear() && {year: "numeric"}),
-    });
+    return format_day_of_year(date, now);
 }
