@@ -26,7 +26,6 @@ import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
 
 import {CondensedContent} from "./condensed_content.tsx";
-import {mention_class} from "./mention_class.ts";
 import {MessageEditingIndicator} from "./message_editing_indicator.tsx";
 import {MessageReactions} from "./message_reactions.tsx";
 import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./muted_messages.tsx";
@@ -153,7 +152,7 @@ export function MessageRow(props: {
     const {state} = use_app();
     const sender = createMemo(() => state.users[props.message.sender_id]);
     // As Zulip's message_list_view: a muted sender's message is
-    // hidden, with no name, avatar, mention tint or reactions, until
+    // hidden, with no name, avatar or reactions, until
     // revealed. A revealed message always shows its sender.
     const sender_muted = createMemo(() => is_user_muted(state, props.message.sender_id));
     const is_revealed = createMemo(
@@ -180,15 +179,6 @@ export function MessageRow(props: {
         <Show when={being_edited()} fallback={<MessageEditNotice message={props.message} />}>
             <MessageEditingIndicator />
         </Show>
-    );
-    const mention = createMemo(() =>
-        is_hidden()
-            ? undefined
-            : mention_class(
-                  props.message,
-                  state.current_user_id,
-                  (channel_id) => state.channels[channel_id] !== undefined,
-              ),
     );
     const status_message = createMemo(() =>
         props.message.is_me_message && !is_hidden()
@@ -238,8 +228,6 @@ export function MessageRow(props: {
                     "message-row-failed": props.message.failed_request === true,
                     "message-row-just-edited": just_edited(),
                     "message-row-status": status_message() !== undefined,
-                    "message-row-direct-mention": mention() === "direct",
-                    "message-row-group-mention": mention() === "group",
                     "message-row-popover-open": popover_open(),
                     "message-row-touch-controls":
                         message_actions?.touch_controls_id() === props.message.id,

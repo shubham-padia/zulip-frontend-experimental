@@ -71,14 +71,11 @@ it("hides a muted sender's message behind a notice, as Zulip", () => {
                     user_id: 11,
                 },
             ],
-            is_mentioned: true,
             last_edit_timestamp: 5,
         }),
     );
     const row = app.container.querySelector(".message-row")!;
     expect(row.classList.contains("message-row-muted-sender")).toBe(true);
-    expect(row.classList.contains("message-row-direct-mention")).toBe(false);
-    expect(row.classList.contains("message-row-group-mention")).toBe(false);
     expect(row.querySelector("img.message-avatar")).toBeNull();
     expect(row.querySelector(".message-avatar.muted-sender-avatar")).not.toBeNull();
     expect(row.querySelector(".message-sender-name")!.textContent).toBe("Muted user");
