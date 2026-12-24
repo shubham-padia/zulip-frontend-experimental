@@ -12,6 +12,7 @@ import {create_media_query} from "../layout/media_query.ts";
 import {use_linkifier_engine} from "../markdown/linkifier_regex.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {ReaderTimes} from "../scheduled_messages/reader_times.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
@@ -807,6 +808,9 @@ export function ComposeBox(props: {
                                     on_schedule(choice) {
                                         void scheduling.schedule(choice);
                                     },
+                                    reader_times: (time) => (
+                                        <ReaderTimes recipient={recipient()} time={time} />
+                                    ),
                                 }}
                                 on_new_message={
                                     has_savable_content(content()) ? start_new_message : undefined
