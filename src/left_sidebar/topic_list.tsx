@@ -142,7 +142,14 @@ export function TopicList(topic_list_props: {
                     <li class="left-sidebar-item topic-item">
                         <button
                             type="button"
-                            class="left-sidebar-row topic-row left-sidebar-more-row"
+                            class={[
+                                "left-sidebar-row topic-row left-sidebar-more-row",
+                                {
+                                    "left-sidebar-more-row-unread":
+                                        topic_list_props.list.more_unread_count > 0 &&
+                                        !topic_list_props.list.more_unread_count_muted,
+                                },
+                            ]}
                             onClick={() => {
                                 on_show_all()();
                             }}

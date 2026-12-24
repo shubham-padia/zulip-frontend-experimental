@@ -646,7 +646,7 @@
     font-size: calc(var(--scaled-px) * 13);
 
     /* Something unread is among what it shows. */
-    &:has(.unread-count:not(.unread-count-quiet)) {
+    &.left-sidebar-more-row-unread {
         color: var(--color-text-default);
         font-weight: 500;
     }
@@ -685,7 +685,7 @@
     font-size: calc(var(--scaled-px) * 13);
     letter-spacing: -0.003em;
 
-    &.left-sidebar-more-row:not(:has(.unread-count:not(.unread-count-quiet))) {
+    &.left-sidebar-more-row:not(.left-sidebar-more-row-unread) {
         color: var(--color-text-muted);
     }
 
