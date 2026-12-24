@@ -88,6 +88,8 @@
 
 .settings-field {
     margin-bottom: 20px;
+    /* Custom profile fields can have one long word as their name. */
+    overflow-wrap: anywhere;
 }
 
 /* The help link and any extra control follow the label's last word,

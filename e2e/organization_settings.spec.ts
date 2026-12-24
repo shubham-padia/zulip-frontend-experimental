@@ -110,6 +110,30 @@ test("adds, edits and deletes a custom profile field", async ({page}) => {
     await expect(settings.getByRole("status")).toHaveText("Saved");
 });
 
+test("keeps a profile field named with one long word in its card", async ({page}) => {
+    const settings = await open_section(page, "profile-field-settings");
+    const dialog = settings.locator(".settings-dialog");
+    const name = unique_name("M".repeat(20));
+    await settings.getByRole("button", {name: "Add a new profile field"}).click();
+    await dialog.getByRole("textbox", {name: "Label"}).fill(name);
+    await dialog.getByRole("textbox", {name: "Hint"}).fill("M".repeat(80));
+    await dialog.getByRole("button", {name: "Add", exact: true}).click();
+    await expect(dialog).toBeHidden();
+
+    await page.setViewportSize({width: 390, height: 750});
+    await page.goto("/#settings/profile");
+    const field = settings.locator(".profile-custom-field", {hasText: name});
+    await expect(field).toBeVisible();
+    expect(await field.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto("/#organization/profile-field-settings");
+    const row = settings.getByRole("row", {name: new RegExp(name)});
+    await row.getByRole("button", {name: "Delete"}).click();
+    await dialog.getByRole("button", {name: "Delete"}).click();
+    await expect(row).toHaveCount(0);
+});
+
 test("adds a custom emoji and deactivates it", async ({page}) => {
     const settings = await open_section(page, "emoji-settings");
     const name = unique_name("e2e logo ");
