@@ -210,6 +210,7 @@ describe("ChannelFoldersSection", () => {
         });
         expect(rendered.container.querySelector("[aria-current]")!.textContent).toContain("Design");
         expect(rendered.container.textContent).toContain("Not in a folder yet");
+        expect(rendered.container.textContent).not.toContain("In no folder");
         expect(channel_names(rendered.container)).toEqual(["social"]);
         expect(routes.mock.calls).toHaveLength(added);
     });

@@ -395,7 +395,8 @@ export function ChannelFoldersSection(): JSX.Element {
                                         />
                                     )}
                                 </For>
-                                <Show when={is_admin()}>
+                                {/* An empty folder offers them itself. */}
+                                <Show when={is_admin() && channel_counts().has(folder().id)}>
                                     <ChannelsWithoutFolderNote />
                                 </Show>
                             </div>
