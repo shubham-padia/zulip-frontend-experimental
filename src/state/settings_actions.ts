@@ -6,12 +6,14 @@ import {save_spectator_setting} from "../storage/spectator_settings_storage.ts";
 
 import type {ActionContext} from "./action_types.ts";
 import type {Echo} from "./echo_changes.ts";
-import {user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {apply_spectator_setting} from "./spectator_settings.ts";
 import type {AppActions, SettingsChange} from "./types.ts";
 import {
-    channel_default_view_code,
-    stream_unreads_count_display_policy_code,
+    code_of,
+    stream_unreads_count_display_policy_names,
+    user_list_style_names,
+    web_channel_default_view_names,
+    web_home_view_code,
 } from "./user_settings.ts";
 
 // The server takes some settings as codes.
@@ -28,15 +30,19 @@ function settings_params(
     return {
         ...others,
         ...(user_list_style !== undefined && {
-            user_list_style: user_list_style_codes[user_list_style],
+            user_list_style: code_of(user_list_style_names, user_list_style),
         }),
         ...(web_stream_unreads_count_display_policy !== undefined && {
-            web_stream_unreads_count_display_policy: stream_unreads_count_display_policy_code(
+            web_stream_unreads_count_display_policy: code_of(
+                stream_unreads_count_display_policy_names,
                 web_stream_unreads_count_display_policy,
             ),
         }),
         ...(web_channel_default_view !== undefined && {
-            web_channel_default_view: channel_default_view_code(web_channel_default_view),
+            web_channel_default_view: code_of(
+                web_channel_default_view_names,
+                web_channel_default_view,
+            ),
         }),
         ...(web_home_view !== undefined && {
             web_home_view: web_home_view_code(web_home_view, feature_level),

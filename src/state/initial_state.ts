@@ -29,17 +29,8 @@ import type {
     ScheduledMessage,
     TopicSummary,
     User,
-    UserListStyle,
-    UserSettings,
-    WebChannelDefaultView,
-    WebHomeView,
 } from "./types.ts";
 import {count_unread_topics} from "./unread.ts";
-import {
-    convert_desktop_icon_count_display,
-    convert_mark_read_on_scroll_policy,
-    convert_stream_unreads_count_display_policy,
-} from "./user_settings.ts";
 import {set_user_status} from "./user_status.ts";
 import {convert_user_topic} from "./user_topics.ts";
 
@@ -113,73 +104,6 @@ export function channel_info_of(channel: Channel): ChannelInfo {
         ...info
     } = channel;
     return info;
-}
-
-// A value the client does not know falls back to the server's
-// default, the inbox. Before feature level 454, Recent conversations
-// was "recent_topics", and from it "recent".
-export function convert_web_home_view(value: string): WebHomeView {
-    switch (value) {
-        case "recent":
-        case "recent_topics":
-            return "recent_topics";
-        case "all_messages":
-            return value;
-    }
-    return "inbox";
-}
-
-// The value to send for a home view, as convert_web_home_view reads
-// it.
-export function web_home_view_code(view: WebHomeView, zulip_feature_level: number): string {
-    return view === "recent_topics" && zulip_feature_level >= 454 ? "recent" : view;
-}
-
-// The codes of the demote_inactive_streams setting. An unknown code
-// falls back to the default, automatic.
-export function convert_demote_inactive_streams(
-    code: number,
-): UserSettings["demote_inactive_streams"] {
-    switch (code) {
-        case 2:
-            return "always";
-        case 3:
-            return "never";
-    }
-    return "automatic";
-}
-
-// The codes of the user_list_style setting, as the web app's
-// settings_config.user_list_style_values. An unknown code falls back
-// to the default, with avatars.
-export const user_list_style_codes: Record<UserListStyle, number> = {
-    compact: 1,
-    with_status: 2,
-    with_avatar: 3,
-};
-
-export function convert_user_list_style(code: number): UserListStyle {
-    switch (code) {
-        case 1:
-            return "compact";
-        case 2:
-            return "with_status";
-    }
-    return "with_avatar";
-}
-
-// As the web app's settings_config.web_channel_default_view_values.
-// An unknown code falls back to the default, the top topic.
-export function convert_web_channel_default_view(code: number): WebChannelDefaultView {
-    switch (code) {
-        case 2:
-            return "channel_feed";
-        case 3:
-            return "list_of_topics";
-        case 4:
-            return "top_unread_topic";
-    }
-    return "top_topic";
 }
 
 export function convert_channel_folder(folder: ServerChannelFolder): ChannelFolder {
@@ -542,76 +466,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             ]),
         ),
         url_embed_preview: undefined,
-        user_settings: {
-            enter_sends: response.user_settings.enter_sends,
-            twenty_four_hour_time: response.user_settings.twenty_four_hour_time,
-            presence_enabled: response.user_settings.presence_enabled,
-            fluid_layout_width: response.user_settings.fluid_layout_width,
-            send_private_typing_notifications:
-                response.user_settings.send_private_typing_notifications,
-            send_stream_typing_notifications:
-                response.user_settings.send_stream_typing_notifications,
-            receives_typing_notifications: response.user_settings.receives_typing_notifications,
-            emojiset: response.user_settings.emojiset,
-            starred_message_counts: response.user_settings.starred_message_counts,
-            web_home_view: convert_web_home_view(response.user_settings.web_home_view),
-            demote_inactive_streams: convert_demote_inactive_streams(
-                response.user_settings.demote_inactive_streams,
-            ),
-            // Servers before feature level 411 have no such setting,
-            // and no folders in the web app's left sidebar.
-            web_left_sidebar_show_channel_folders:
-                response.user_settings.web_left_sidebar_show_channel_folders ?? false,
-            // Before feature level 398, the web app always showed the
-            // count.
-            web_left_sidebar_unreads_count_summary:
-                response.user_settings.web_left_sidebar_unreads_count_summary ?? true,
-            translate_emoticons: response.user_settings.translate_emoticons,
-            display_emoji_reaction_users: response.user_settings.display_emoji_reaction_users,
-            web_escape_navigates_to_home_view:
-                response.user_settings.web_escape_navigates_to_home_view,
-            web_right_click_opens_message_actions_menu:
-                response.user_settings.web_right_click_opens_message_actions_menu ?? false,
-            enable_desktop_notifications: response.user_settings.enable_desktop_notifications,
-            enable_sounds: response.user_settings.enable_sounds,
-            enable_stream_desktop_notifications:
-                response.user_settings.enable_stream_desktop_notifications,
-            enable_stream_audible_notifications:
-                response.user_settings.enable_stream_audible_notifications,
-            enable_stream_push_notifications:
-                response.user_settings.enable_stream_push_notifications,
-            enable_stream_email_notifications:
-                response.user_settings.enable_stream_email_notifications,
-            wildcard_mentions_notify: response.user_settings.wildcard_mentions_notify,
-            enable_followed_topic_desktop_notifications:
-                response.user_settings.enable_followed_topic_desktop_notifications,
-            enable_followed_topic_audible_notifications:
-                response.user_settings.enable_followed_topic_audible_notifications,
-            enable_followed_topic_wildcard_mentions_notify:
-                response.user_settings.enable_followed_topic_wildcard_mentions_notify,
-            pm_content_in_desktop_notifications:
-                response.user_settings.pm_content_in_desktop_notifications,
-            notification_sound: response.user_settings.notification_sound,
-            enable_drafts_synchronization: response.user_settings.enable_drafts_synchronization,
-            web_mark_read_on_scroll_policy:
-                convert_mark_read_on_scroll_policy(
-                    response.user_settings.web_mark_read_on_scroll_policy,
-                ) ?? "always",
-            web_stream_unreads_count_display_policy:
-                convert_stream_unreads_count_display_policy(
-                    response.user_settings.web_stream_unreads_count_display_policy,
-                ) ?? "unmuted_channels",
-            desktop_icon_count_display:
-                convert_desktop_icon_count_display(
-                    response.user_settings.desktop_icon_count_display,
-                ) ?? "all_messages",
-            user_list_style: convert_user_list_style(response.user_settings.user_list_style),
-            web_channel_default_view: convert_web_channel_default_view(
-                response.user_settings.web_channel_default_view,
-            ),
-            web_navigate_to_sent_message: response.user_settings.web_navigate_to_sent_message,
-            default_language: response.user_settings.default_language,
-        },
+        user_settings: response.user_settings,
         user_topics,
         presences: {},
         presence_last_update_id: -1,

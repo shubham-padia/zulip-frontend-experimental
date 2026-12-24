@@ -10,7 +10,8 @@ import {
     should_send_audible_notification,
     should_send_desktop_notification,
 } from "../../src/notifications/message_notifications.ts";
-import type {AppState, UserSettings} from "../../src/state/types.ts";
+import type {AppState} from "../../src/state/types.ts";
+import type {UserSettings} from "../../src/state/user_settings.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";

@@ -17,6 +17,8 @@ import type {UserStatusUpdate} from "../api/users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
 
+import type {UserSettings} from "./user_settings.ts";
+
 export type User = {
     user_id: number;
     full_name: string;
@@ -770,98 +772,6 @@ export type UserTopic = {
     // As a UNIX timestamp.
     last_updated: number;
     visibility_policy: VisibilityPolicy;
-};
-
-export type UserSettings = {
-    // Whether Enter sends a message, rather than Ctrl+Enter.
-    enter_sends: boolean;
-    // Whether times show as 14:30 rather than 2:30 PM.
-    twenty_four_hour_time: boolean;
-    // Whether the user shares their presence; if not, they see
-    // themselves as offline.
-    presence_enabled: boolean;
-    // Whether the app fills a wide window, rather than keeping to a
-    // centered width.
-    fluid_layout_width: boolean;
-    // Whether others see when the user types to them.
-    send_private_typing_notifications: boolean;
-    send_stream_typing_notifications: boolean;
-    // Whether the user sees when others type to them; the server
-    // sends typing events only then.
-    receives_typing_notifications: boolean;
-    // How to show emoji, such as "google" or "text". The client shows
-    // Unicode emoji with the system's emoji font, unless "text" asks
-    // for their names, as zulip-flutter does.
-    emojiset: string;
-    // Whether the left sidebar shows the number of starred messages.
-    starred_message_counts: boolean;
-    // The view that the logo and an empty hash open, which the left
-    // sidebar gives the combined unread count.
-    web_home_view: WebHomeView;
-    // Whether to move channels without recent messages to the bottom
-    // of the left sidebar: always, never, or automatically once the
-    // user has many channels.
-    demote_inactive_streams: "automatic" | "always" | "never";
-    // Whether the left sidebar groups channels by channel folder.
-    web_left_sidebar_show_channel_folders: boolean;
-    // Whether the left sidebar's home view shows the combined unread
-    // count.
-    web_left_sidebar_unreads_count_summary: boolean;
-    // Whether emoticons such as :) in the user's messages become
-    // emoji.
-    translate_emoticons: boolean;
-    // Whether a message with few reactions names who reacted in its
-    // reaction pills, rather than counting them.
-    display_emoji_reaction_users: boolean;
-    // Whether Esc, with nothing else to close, goes to the home view.
-    web_escape_navigates_to_home_view: boolean;
-    // Whether a right-click on a message opens its message actions
-    // menu, instead of the browser's menu.
-    web_right_click_opens_message_actions_menu: boolean;
-    // Whether direct messages, mentions and alert words notify on
-    // the desktop, and play a sound.
-    enable_desktop_notifications: boolean;
-    enable_sounds: boolean;
-    // What channels notify of that have no setting of their own; see
-    // generalize_stream_notification_setting.
-    enable_stream_desktop_notifications: boolean;
-    enable_stream_audible_notifications: boolean;
-    enable_stream_push_notifications: boolean;
-    enable_stream_email_notifications: boolean;
-    wildcard_mentions_notify: boolean;
-    // Whether every message in a followed topic notifies, and
-    // whether wildcard mentions in one do.
-    enable_followed_topic_desktop_notifications: boolean;
-    enable_followed_topic_audible_notifications: boolean;
-    enable_followed_topic_wildcard_mentions_notify: boolean;
-    // Whether a direct message's notification shows its content,
-    // rather than only who sent it.
-    pm_content_in_desktop_notifications: boolean;
-    // The notification sound's name, such as "zulip", or "none".
-    notification_sound: string;
-    // Whether drafts are synced to the server, and so to the user's
-    // other clients.
-    enable_drafts_synchronization: boolean;
-    // When scrolling marks messages as read: in every view, only in
-    // the view of one conversation, or never.
-    web_mark_read_on_scroll_policy: MarkReadOnScrollPolicy;
-    // Which channels in the left sidebar show their unread count as
-    // a number, rather than a dot.
-    web_stream_unreads_count_display_policy: StreamUnreadsCountDisplayPolicy;
-    // Which unread messages the browser tab's title counts.
-    desktop_icon_count_display: DesktopIconCountDisplay;
-    // How the right sidebar lists users: names only, names with
-    // their status text, or with avatars too.
-    user_list_style: UserListStyle;
-    // What clicking a channel opens in the web app, which decides
-    // whether its menu offers "Go to channel feed".
-    web_channel_default_view: WebChannelDefaultView;
-    // Whether sending a message outside the current conversation
-    // moves to the message's conversation.
-    web_navigate_to_sent_message: boolean;
-    // The UI's language, as a Zulip language code such as "de" or
-    // "zh-hans".
-    default_language: string;
 };
 
 export type MarkReadOnScrollPolicy = "always" | "conversation_only" | "never";
