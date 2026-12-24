@@ -133,3 +133,29 @@ test("a high contrast theme shows the current view, the selection and the focus"
         );
     expect(new Set(colors).size).toBeGreaterThan(10);
 });
+
+test("scrolls far enough to show the whole focus ring", async ({page}) => {
+    await page.goto("/#settings/preferences");
+    const content = page.locator(".settings-content");
+    const switches = content.getByRole("switch");
+    await switches.nth(1).focus();
+    // Half of the next one is in view.
+    await switches.nth(2).evaluate((box) => {
+        const scroller = box.closest(".settings-content");
+        if (scroller === null) {
+            return;
+        }
+        const {top, height} = box.getBoundingClientRect();
+        scroller.scrollTop += top + height / 2 - scroller.getBoundingClientRect().bottom;
+    });
+    await page.keyboard.press("Tab");
+    while (!(await switches.nth(2).evaluate((control) => control === document.activeElement))) {
+        await page.keyboard.press("Tab");
+    }
+    const room = await switches.nth(2).evaluate((box) => {
+        const scroller = box.closest(".settings-content");
+        return (scroller?.getBoundingClientRect().bottom ?? 0) - box.getBoundingClientRect().bottom;
+    });
+    // The ring ends 4px from the control.
+    expect(room).toBeGreaterThanOrEqual(4);
+});
