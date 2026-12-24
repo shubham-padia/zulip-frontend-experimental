@@ -788,6 +788,7 @@ function NarrowFeed(props: {
             resize_frame !== undefined ||
             has_unmeasured_size() ||
             performance.now() < end_settles_until,
+        is_user_scrolling: () => performance.now() < user_scroll_until,
         has_end: (direction) =>
             direction === 1 ? is_newest_loaded() : narrow_messages()?.found_oldest === true,
         async load_end(direction) {

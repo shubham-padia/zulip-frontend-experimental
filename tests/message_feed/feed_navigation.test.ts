@@ -137,6 +137,7 @@ function make_feed(
             scroll_to(direction === 1 ? max_offset : 0);
         },
         is_place_settling: () => false,
+        is_user_scrolling: () => false,
         ...mocks,
         ...options,
     };
@@ -438,6 +439,41 @@ describe("scrolling", () => {
         feed.scroll_to(0);
         feed.navigation.on_scroll();
         vi.advanceTimersToNextFrame();
+        vi.advanceTimersToNextFrame();
+        expect(feed.selection.current_id()).toBe(6);
+    });
+
+    it("keeps the message that a key scrolled to in its place", () => {
+        let is_user_scrolling = false;
+        const feed = make_feed({selected_id: 10, is_user_scrolling: () => is_user_scrolling});
+        feed.scroll_to(900);
+        press("k");
+        expect(feed.selection.current_id()).toBe(9);
+        const place = feed.offset();
+        expect(place).not.toBe(900);
+
+        // The messages above get their real heights.
+        feed.scroll_to(0);
+        feed.navigation.on_scroll();
+        vi.advanceTimersToNextFrame();
+        expect(feed.selection.current_id()).toBe(9);
+        expect(feed.offset()).toBeGreaterThan(0);
+
+        // The user's own scrolling ends that.
+        is_user_scrolling = true;
+        feed.scroll_to(0);
+        feed.navigation.on_scroll();
+        vi.advanceTimersToNextFrame();
+        expect(feed.selection.current_id()).toBe(6);
+        is_user_scrolling = false;
+
+        // So does time.
+        feed.scroll_to(100);
+        press("j");
+        press("j");
+        vi.advanceTimersByTime(1000);
+        feed.scroll_to(0);
+        feed.navigation.on_scroll();
         vi.advanceTimersToNextFrame();
         expect(feed.selection.current_id()).toBe(6);
     });

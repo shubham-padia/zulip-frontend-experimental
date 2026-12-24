@@ -25,6 +25,9 @@ import {
 // The list counts as scrolled to an end within this distance, to
 // absorb subpixel rounding.
 const AT_EDGE_TOLERANCE_PX = 2;
+// The list draws and measures what a scroll brings in within this
+// time.
+const DRAWING_MS = 500;
 
 // What moving in the feed needs of its virtualized list.
 export type NavigableList = Pick<
@@ -53,6 +56,8 @@ export type FeedNavigationOptions = {
     // added at its end or after it changed size, so that where it is
     // now does not say what the user looks at.
     is_place_settling: () => boolean;
+    // Whether the user scrolls, other than with a key.
+    is_user_scrolling: () => boolean;
     // Marks messages as read, where the narrow allows it. The message
     // that the selection left, if any, is one that the user has seen.
     mark_as_read: (message_ids: number[], left_message_id?: number) => Promise<void>;
@@ -125,6 +130,12 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         return list.scrollOffset >= list.scrollSize - list.viewportSize - AT_EDGE_TOLERANCE_PX;
     }
 
+    // The message that was just scrolled into view. While it is the
+    // selected one, it stays there, rather than the selection moving to
+    // what is on screen: the messages drawn above it may be taller than
+    // the list guessed, which pushes it down.
+    let placed: {message_id: number; until: number} | undefined;
+
     // Scrolls a selected row into view, as Zulip's recenter_view.
     // Returns false when the row is not rendered.
     function recenter(message_id: number, max_delta = Infinity): boolean {
@@ -142,6 +153,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         // A jump of more than a page would skip what the user wanted
         // to read; the arrow keys then page through the message.
         if (delta !== 0 && Math.abs(delta) <= max_delta) {
+            placed = {message_id, until: performance.now() + DRAWING_MS};
             list.scrollBy(delta);
         }
         return true;
@@ -318,6 +330,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
                 return false;
             }
             options.stop_positioning();
+            placed = undefined;
             switch (key) {
                 case "ArrowDown":
                 case "J":
@@ -364,6 +377,16 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         const element = scroller();
         const selected_id = selection.current_id();
         if (list === undefined || element === undefined || selected_id === undefined) {
+            return;
+        }
+        if (options.is_user_scrolling()) {
+            placed = undefined;
+        }
+        if (placed?.message_id === selected_id && performance.now() < placed.until) {
+            const {until} = placed;
+            show(selected_id);
+            // Not for longer, however often it moves.
+            placed = {message_id: selected_id, until};
             return;
         }
         const rows: RenderedRow[] = [];

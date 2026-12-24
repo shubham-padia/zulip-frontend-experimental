@@ -161,6 +161,28 @@ test("the selected message keeps its place when going to its channel, back, and 
     await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
 });
 
+test("going up to tall messages keeps the selected one on screen", async ({page, me}) => {
+    test.setTimeout(90_000);
+    const topic = unique_topic("tall above");
+    const lines = Array.from({length: 9}, (_, index) => `Line ${index + 1}`).join("\n\n");
+    // The list guesses the height of the tall ones until they are drawn.
+    const ids = await Array.fromAsync(
+        Array.from({length: 28}, (_, index) =>
+            index < 16 ? `Message ${index + 1}.\n\n${lines}` : `Message ${index + 1}.`,
+        ),
+        async (content) => send_channel_message(me, {channel: CHANNEL, topic}, content),
+    );
+    await mark_all_as_read(me);
+    await open_topic(page, me, topic);
+    const selected = page.locator(".message-feed .message-row-selected");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids.at(-1)));
+    for (const id of ids.slice(4, -1).toReversed()) {
+        await page.keyboard.press("k");
+        await expect(selected).toHaveAttribute("data-message-id", String(id));
+        await expect(selected).toBeInViewport({ratio: 0.9});
+    }
+});
+
 test("hiding a sidebar keeps the message being read in its place", async ({page, me, othello}) => {
     test.setTimeout(90_000);
     const topic = unique_topic("sidebar place");
