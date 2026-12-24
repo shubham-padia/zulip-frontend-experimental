@@ -425,6 +425,7 @@ function get_all_candidates(
             stream_id: context.channel_id,
             topic: context.topic,
             recency: context.recency,
+            match_profile_fields: true,
         });
         return {
             completing: is_silent ? "silent_mention" : "mention",

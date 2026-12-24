@@ -7,7 +7,7 @@ import {snapshot} from "solid-js";
 import {$t} from "../i18n.ts";
 import {is_known_empty_dm} from "../state/dm_conversations.ts";
 import {can_mention_many_users} from "../state/permissions.ts";
-import type {AppState, User, UserGroup} from "../state/types.ts";
+import type {AppState, CustomProfileField, User, UserGroup} from "../state/types.ts";
 import {
     get_all_realm_user_groups,
     get_realm_user_groups,
@@ -39,6 +39,7 @@ export type SuggestionState = Pick<
     | "channels"
     | "recent_dm_conversations"
     | "narrows"
+    | "custom_profile_fields"
 >;
 
 // The web app does not offer groups larger than this as direct
@@ -147,10 +148,55 @@ export function broadcast_description(item: BroadcastItem, is_dm: boolean): stri
     return $t({defaultMessage: "Notify all channel subscribers"});
 }
 
+// The user's value of the first profile field that matches a query,
+// of the fields that the organization uses to find people.
+function matching_profile_field_value(
+    query: string,
+    user: User,
+    fields: readonly CustomProfileField[],
+    split_char: string,
+): string | undefined {
+    for (const field of fields) {
+        const value = user.profile_data[field.id]?.value;
+        if (
+            field.use_for_user_matching &&
+            value !== undefined &&
+            query_matches_string_in_order(remove_diacritics(query), value, split_char, true)
+        ) {
+            return value;
+        }
+    }
+    return undefined;
+}
+
+// What a suggestion shows after a person's name: the email the user
+// can see, or the profile field that the query matches, or both if it
+// matches both.
+export function person_secondary_text(
+    user: User,
+    query: string | undefined,
+    fields: readonly CustomProfileField[],
+): string | undefined {
+    const email = user.delivery_email ?? undefined;
+    if (query === undefined) {
+        return email;
+    }
+    const field_value = matching_profile_field_value(query, user, fields, "");
+    if (field_value === undefined) {
+        return email;
+    }
+    return email !== undefined &&
+        query_matches_string_in_order(remove_diacritics(query), email, "", true)
+        ? `${email}, ${field_value}`
+        : field_value;
+}
+
+// Profile fields are for suggestions of whom to mention.
 export function query_matches_person(
     query: string,
     item: PersonItem,
     match_prefix = false,
+    profile_fields: readonly CustomProfileField[] = [],
 ): boolean {
     if (item.type === "broadcast") {
         return query_matches_string_in_order(query, item.name, " ", true);
@@ -163,6 +209,9 @@ export function query_matches_person(
             match_prefix,
         )
     ) {
+        return true;
+    }
+    if (matching_profile_field_value(query, item.user, profile_fields, " ") !== undefined) {
         return true;
     }
     // As the web app, a user whose email the user can see also
@@ -287,6 +336,9 @@ export type PersonSuggestionOptions = {
     stream_id: number | undefined;
     topic: string | undefined;
     recency: Recency;
+    // Whether to find people by the profile fields that the
+    // organization uses for that.
+    match_profile_fields?: boolean;
     // Users already chosen, who are not offered again.
     exclude_user_ids?: readonly number[];
     // The chosen direct message recipients, to offer only people the
@@ -339,6 +391,7 @@ export function get_person_suggestions(
         options.dm_permission_recipient_ids === undefined
             ? undefined
             : make_dm_permission_check(options.dm_permission_recipient_ids, state);
+    const profile_fields = options.match_profile_fields === true ? state.custom_profile_fields : [];
     const filter = (persons: User[]): PersonItem[] => {
         const items: PersonItem[] = persons
             .filter((user) => !excluded.has(user.user_id))
@@ -354,7 +407,7 @@ export function get_person_suggestions(
         }
         return items.filter(
             (item) =>
-                query_matches_person(query, item) &&
+                query_matches_person(query, item, false, profile_fields) &&
                 (item.type !== "user" ||
                     check_dm_permission === undefined ||
                     check_dm_permission(item.user.user_id)),

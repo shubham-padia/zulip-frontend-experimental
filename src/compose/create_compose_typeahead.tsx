@@ -456,6 +456,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
                         <ComposeSuggestionItem
                             item={item}
                             is_dm={options.get_context().dm_user_ids !== undefined}
+                            query={completion()?.token}
                         />
                     )}
                     option_label={option_label}

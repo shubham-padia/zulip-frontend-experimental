@@ -15,7 +15,7 @@ import {UserPicture} from "../user_picture/user_picture.tsx";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 import type {GroupItem, PersonItem} from "./people_ranking.ts";
-import {broadcast_description} from "./person_suggestions.ts";
+import {broadcast_description, person_secondary_text} from "./person_suggestions.ts";
 import {TypeaheadItem} from "./typeahead_list.tsx";
 
 // The user's value of the organization's first pronouns field, as
@@ -52,6 +52,8 @@ export function PersonTypeaheadItem(props: {
     // Whether the message is a direct message, for the hint of a
     // wildcard mention.
     is_dm: boolean;
+    // What was typed, where it can match a person's profile fields.
+    query?: string | undefined;
 }): JSX.Element {
     const {state} = use_app();
     return (
@@ -82,8 +84,11 @@ export function PersonTypeaheadItem(props: {
                             </>
                         }
                         pronouns={user_pronouns(user(), state)}
-                        // The email the user can see, as the web app.
-                        secondary={user().delivery_email ?? undefined}
+                        secondary={person_secondary_text(
+                            user(),
+                            props.query,
+                            state.custom_profile_fields,
+                        )}
                     />
                 )}
             </Match>

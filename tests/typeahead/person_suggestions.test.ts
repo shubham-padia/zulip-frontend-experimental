@@ -11,10 +11,12 @@ import {
     get_user_groups_allowed_to_mention,
     get_user_groups_for_dm,
     make_dm_permission_check,
+    person_secondary_text,
     query_matches_group_name,
     query_matches_person,
 } from "../../src/typeahead/person_suggestions.ts";
 import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
@@ -176,6 +178,55 @@ describe("matchers", () => {
         expect(query_matches_person("example", {type: "user", user: visible})).toBe(false);
     });
 
+    it("matches people by profile fields that the organization uses for it", () => {
+        const user = make_user({
+            user_id: 1,
+            full_name: "Iago",
+            profile_data: {
+                51: {value: "Alpha", rendered_value: null},
+                52: {value: "Beta", rendered_value: null},
+            },
+        });
+        const fields = [
+            make_custom_profile_field({id: 50, use_for_user_matching: true}),
+            make_custom_profile_field({id: 51, use_for_user_matching: true}),
+            make_custom_profile_field({id: 52, type: 7}),
+        ];
+        const matches = (query: string): boolean =>
+            query_matches_person(query, {type: "user", user}, false, fields);
+        expect(matches("alpha")).toBe(true);
+        expect(matches("älpha")).toBe(true);
+        expect(matches("beta")).toBe(false);
+        // Only where asked for.
+        expect(query_matches_person("alpha", {type: "user", user})).toBe(false);
+    });
+
+    it("shows the email or profile field that a query matched", () => {
+        const fields = [make_custom_profile_field({id: 51, use_for_user_matching: true})];
+        const secondary = (
+            query: string | undefined,
+            value: string,
+            delivery_email: string | null,
+        ): string | undefined =>
+            person_secondary_text(
+                make_user({
+                    user_id: 1,
+                    full_name: "Iago",
+                    delivery_email,
+                    profile_data: {51: {value, rendered_value: null}},
+                }),
+                query,
+                fields,
+            );
+        expect(secondary(undefined, "Alpha", "a_user@zulip.org")).toBe("a_user@zulip.org");
+        expect(secondary("iago", "Alpha", "a_user@zulip.org")).toBe("a_user@zulip.org");
+        expect(secondary("alpha", "Alpha", "a_user@zulip.org")).toBe("Alpha");
+        expect(secondary("a_user", "a_user", "a_user@zulip.org")).toBe("a_user@zulip.org, a_user");
+        expect(secondary("a_usèr", "a_user", "a_user@zulip.org")).toBe("a_user@zulip.org, a_user");
+        expect(secondary("", "Alpha", null)).toBe("Alpha");
+        expect(secondary("iago", "Alpha", null)).toBeUndefined();
+    });
+
     it("matches groups by display name", () => {
         const members = make_user_group({id: 1, name: "role:members", is_system_group: true});
         expect(query_matches_group_name("memb", members)).toBe(true);
@@ -326,6 +377,28 @@ describe("get_person_suggestions", () => {
             "Hamlet",
             "Iago",
         ]);
+    });
+
+    it("finds people by profile fields only where asked to", () => {
+        const fields_state = make_app_state({
+            ...state,
+            users: {
+                ...users,
+                12: {...users[12], profile_data: {1: {value: "moor", rendered_value: null}}},
+            },
+            custom_profile_fields: [
+                make_custom_profile_field({id: 1, use_for_user_matching: true}),
+            ],
+        });
+        expect(names(get_person_suggestions("moo", fields_state, mention_options))).toEqual([]);
+        expect(
+            names(
+                get_person_suggestions("moo", fields_state, {
+                    ...mention_options,
+                    match_profile_fields: true,
+                }),
+            ),
+        ).toEqual(["Othello"]);
     });
 
     it("finds a user by name and id", () => {

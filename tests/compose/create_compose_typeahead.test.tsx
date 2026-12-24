@@ -9,6 +9,7 @@ import {
 } from "../../src/compose/create_compose_typeahead.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_user} from "../fixtures/example_user.ts";
@@ -194,6 +195,19 @@ describe("create_compose_typeahead", () => {
         expect(sent()).toBe(0);
         press(textarea, "Enter");
         expect(sent()).toBe(1);
+        app.dispose();
+    });
+
+    it("finds people by a profile field, and shows its value", async () => {
+        const {app, textarea} = await setup();
+        app.update((draft) => {
+            draft.custom_profile_fields = [
+                make_custom_profile_field({id: 3, use_for_user_matching: true}),
+            ];
+            draft.users[8]!.profile_data = {3: {value: "prince_of_denmark", rendered_value: null}};
+        });
+        type(textarea, "hi @prince");
+        expect(options(app)).toEqual(["King Hamletprince_of_denmark"]);
         app.dispose();
     });
 
