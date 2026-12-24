@@ -77,6 +77,6 @@ test("schedules, edits and deletes a scheduled message", async ({page, me}) => {
     );
     await card.getByRole("button", {name: "Delete"}).click();
     await expect(card).toHaveCount(0);
-    await expect(page.locator(".empty-state")).toHaveText("No scheduled messages.");
+    await expect(page.locator(".empty-state-title")).toHaveText("No scheduled messages.");
     await expect.poll(async () => get_scheduled_messages(me)).toEqual([]);
 });

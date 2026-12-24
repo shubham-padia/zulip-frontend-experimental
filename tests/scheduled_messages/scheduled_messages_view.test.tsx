@@ -142,7 +142,7 @@ describe("ScheduledMessagesView", () => {
             draft.scheduled_messages = {};
         });
         expect(container.querySelector(".scheduled-message")).toBeNull();
-        expect(texts(container, ".empty-state")).toEqual(["No scheduled messages."]);
+        expect(texts(container, ".empty-state-title")).toEqual(["No scheduled messages."]);
     });
 
     it("deletes a message from its button or the Delete key", () => {

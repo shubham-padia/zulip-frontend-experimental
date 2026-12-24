@@ -1,6 +1,5 @@
-// What a view shows when it has nothing to list, as the Frosted
-// prototype's empty views: an icon on a tile, what is missing, and
-// what to do about it.
+// What a view shows when it has nothing to list: what is missing, why,
+// and what the user could do next, each step as a row.
 
 import "./empty_state.css";
 
@@ -23,18 +22,19 @@ export function EmptyStateIcon(props: {
 }
 
 export function EmptyState(props: {
-    icon: JSX.Element;
-    quiet_icon?: boolean;
+    // Above the title, such as the people of a conversation.
+    picture?: JSX.Element;
     title: JSX.Element;
     // Where the view has no other title.
     title_is_heading?: boolean;
     description?: JSX.Element;
-    // More below the description, such as a button.
+    // What to do next: rows from next_steps.tsx, or a button to try
+    // again what failed.
     children?: JSX.Element;
 }): JSX.Element {
     return (
         <div class="empty-state">
-            <EmptyStateIcon icon={props.icon} quiet={props.quiet_icon} />
+            {props.picture}
             <Show
                 when={props.title_is_heading}
                 fallback={<p class="empty-state-title">{props.title}</p>}
@@ -44,7 +44,9 @@ export function EmptyState(props: {
             <Show when={props.description}>
                 {(description) => <p class="empty-state-description">{description()}</p>}
             </Show>
-            {props.children}
+            <Show when={props.children}>
+                {(steps) => <div class="empty-state-steps">{steps()}</div>}
+            </Show>
         </div>
     );
 }

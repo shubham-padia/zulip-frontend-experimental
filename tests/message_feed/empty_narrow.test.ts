@@ -1,10 +1,14 @@
 import {describe, expect, it} from "vitest";
 
-import type {BannerPart, EmptyNarrowBanner} from "../../src/message_feed/empty_narrow.ts";
+import type {
+    BannerPart,
+    EmptyNarrowBanner,
+    EmptyNarrowStep,
+} from "../../src/message_feed/empty_narrow.ts";
 import {empty_narrow_banner} from "../../src/message_feed/empty_narrow.ts";
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
-import type {AppState} from "../../src/state/types.ts";
+import type {AppState, Channel} from "../../src/state/types.ts";
 import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user} from "../fixtures/example_user.ts";
@@ -48,25 +52,44 @@ function text(parts: BannerPart[]): string {
                   ? "<star>"
                   : part.kind === "bold"
                     ? `**${part.text}**`
-                    : part.kind === "help_link"
-                      ? `[${part.text}](${part.path})`
-                      : part.kind === "narrow_link"
-                        ? `[${part.text}](${part.hash})`
-                        : `[${part.text}](compose:${part.message_type})`,
+                    : `[${part.text}](${part.path})`,
         )
         .join("");
 }
 
-// The banner with its texts as strings, links in Markdown.
+function step_text(step: EmptyNarrowStep): string {
+    switch (step.kind) {
+        case "start_conversation":
+            return `start_conversation ${step.message_type}`;
+        case "add_subscribers":
+        case "describe_channel":
+            return `${step.kind} ${String(step.channel_id)}`;
+        case "search_public_channels":
+            return `search_public_channels ${step.hash}`;
+        case "search_messages":
+            return `search_messages ${step.query}`;
+        case "learn_more":
+            return `learn_more ${step.path}`;
+        default:
+            return step.kind;
+    }
+}
+
+// The banner with its texts and steps as strings, links in Markdown.
 function banner(
     narrow: Narrow,
     app_state: AppState = state,
-): Omit<EmptyNarrowBanner, "title" | "description"> & {title: string; description?: string} {
-    const {title, description, ...rest} = empty_narrow_banner(narrow, app_state);
+): Pick<EmptyNarrowBanner, "search_words"> & {
+    title: string;
+    description?: string;
+    steps?: string[];
+} {
+    const {title, description, steps, ...rest} = empty_narrow_banner(narrow, app_state);
     return {
         ...rest,
         title: text(title),
         ...(description !== undefined && {description: text(description)}),
+        ...(steps.length > 0 && {steps: steps.map((step) => step_text(step))}),
     };
 }
 
@@ -92,8 +115,7 @@ describe("channel narrows and the combined feed", () => {
     it("describes empty channels and topics", () => {
         const combined_feed = {
             title: "There are no messages in your combined feed.",
-            description:
-                "Would you like to [view messages in all public channels](#narrow/channels/public)?",
+            steps: ["view_public_channels", "browse_channels"],
         };
         expect(banner({kind: "combined_feed"})).toEqual(combined_feed);
         expect(banner(filter(term("in", "home")))).toEqual(combined_feed);
@@ -102,7 +124,7 @@ describe("channel narrows and the combined feed", () => {
         );
         expect(banner({kind: "channel", channel_id: 9})).toEqual({
             title: "There are no messages here.",
-            description: "Why not [start the conversation](compose:channel)?",
+            steps: ["start_conversation channel", "add_subscribers 9"],
         });
         expect(title({kind: "topic", channel_id: 9, topic: "x"})).toBe(
             "There are no messages here.",
@@ -125,6 +147,39 @@ describe("channel narrows and the combined feed", () => {
     });
 });
 
+describe("channels the user may administer", () => {
+    const channel_state = (channel: Partial<Channel>): AppState => ({
+        ...state,
+        channels: {
+            9: make_channel({
+                can_administer_channel_group: {direct_members: [11], direct_subgroups: []},
+                ...channel,
+                stream_id: 9,
+            }),
+        },
+    });
+
+    it("offers what a new channel still lacks", () => {
+        expect(banner({kind: "channel", channel_id: 9}, channel_state({description: ""}))).toEqual({
+            title: "There are no messages here.",
+            steps: ["start_conversation channel", "add_subscribers 9", "describe_channel 9"],
+        });
+        expect(
+            banner({kind: "channel", channel_id: 9}, channel_state({description: "All plans"}))
+                .steps,
+        ).toEqual(["start_conversation channel", "add_subscribers 9"]);
+    });
+
+    it("changes nothing in an archived channel", () => {
+        expect(
+            banner(
+                {kind: "channel", channel_id: 9},
+                channel_state({description: "All plans", is_archived: true}),
+            ).steps,
+        ).not.toContain("add_subscribers 9");
+    });
+});
+
 describe("channels the user is not subscribed to", () => {
     it("offers to start the conversation in a channel the user may join", () => {
         expect(
@@ -134,7 +189,7 @@ describe("channels the user is not subscribed to", () => {
             ),
         ).toEqual({
             title: "There are no messages here.",
-            description: "Why not [start the conversation](compose:channel)?",
+            steps: ["start_conversation channel"],
         });
     });
 
@@ -203,7 +258,8 @@ describe("channels with only muted topics", () => {
         ).toEqual({
             title: "You have muted all the topics in this channel.",
             description:
-                "To view a muted topic, click **show all topics** in the left sidebar, and select one from the list. [Learn more](/help/mute-a-topic)",
+                "To view a muted topic, click **show all topics** in the left sidebar, and select one from the list.",
+            steps: ["learn_more /help/mute-a-topic"],
         });
     });
 });
@@ -213,14 +269,14 @@ describe("views", () => {
         expect(banner({kind: "mentions"})).toEqual({
             title: "This view will show messages where you are mentioned.",
             description:
-                "To call attention to a message, you can mention a user, a group, topic participants, or all subscribers to a channel. Type @ in the compose box, and choose who you'd like to mention from the list of suggestions. [Learn more](/help/mention-a-user-or-group)",
-            icon: "mentioned",
+                "To call attention to a message, you can mention a user, a group, topic participants, or all subscribers to a channel. Type @ in the compose box, and choose who you'd like to mention from the list of suggestions.",
+            steps: ["learn_more /help/mention-a-user-or-group"],
         });
         expect(banner({kind: "starred"})).toEqual({
             title: "You have no starred messages.",
             description:
-                "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the <star>. [Learn more](/help/star-a-message)",
-            icon: "starred",
+                "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the <star>.",
+            steps: ["learn_more /help/star-a-message"],
         });
         expect(title({kind: "my_reactions"})).toBe(
             "None of your messages have emoji reactions yet.",
@@ -232,8 +288,7 @@ describe("views", () => {
     it("offers to start a direct message conversation in an empty is:dm view", () => {
         expect(banner(filter(term("is", "dm")))).toEqual({
             title: "You have no direct messages yet!",
-            icon: "direct_message",
-            description: "Why not [start the conversation](compose:dm)?",
+            steps: ["start_conversation dm"],
         });
     });
 
@@ -249,8 +304,7 @@ describe("views", () => {
     it("gives a negated term no text of its own", () => {
         expect(banner(filter({operator: "is", operand: "starred", negated: true}))).toEqual({
             title: "No search results from [your message history](/help/search-for-messages#search-shared-history).",
-            icon: "search",
-            public_search_hash: "#narrow/channels/public/-is/starred",
+            steps: ["search_public_channels #narrow/channels/public/-is/starred"],
         });
     });
 });
@@ -260,38 +314,32 @@ describe("direct messages", () => {
         const dm_title = (user_ids: number[]): string | undefined => title({kind: "dm", user_ids});
         expect(banner({kind: "dm", user_ids: [11]})).toEqual({
             title: "You haven't sent yourself any notes yet!",
-            icon: "direct_message",
             description: "Use this space for personal notes, or to test out Zulip features.",
         });
         expect(banner({kind: "dm", user_ids: [8]})).toEqual({
             title: "You have no direct messages with King Hamlet yet.",
-            icon: "direct_message",
-            description: "Why not [start the conversation](compose:dm)?",
+            steps: ["start_conversation dm"],
         });
         expect(banner({kind: "dm", user_ids: [13]})).toEqual({
             title: "You have no direct messages with Former employee.",
-            icon: "direct_message",
         });
         expect(dm_title([99])).toBe("This user does not exist!");
         expect(dm_title([8, 99])).toBe("One or more of these users do not exist!");
         expect(banner({kind: "dm", user_ids: [8, 12]})).toEqual({
             title: "You have no direct messages with these users yet.",
-            icon: "direct_message",
-            description: "Why not [start the conversation](compose:dm)?",
+            steps: ["start_conversation dm"],
         });
         expect(banner({kind: "dm", user_ids: [8, 13]})).toEqual({
             title: "You have no direct messages with these users.",
-            icon: "direct_message",
         });
     });
 
     it("explains direct messages the user may not send", () => {
-        const learn_more = "[Learn more.](/help/restrict-direct-messages)";
+        const steps = ["learn_more /help/restrict-direct-messages"];
         const nobody = {direct_members: [], direct_subgroups: []};
         expect(banner({kind: "dm", user_ids: [8]}, with_dm_groups(nobody))).toEqual({
             title: "Direct messages are disabled in this organization.",
-            icon: "direct_message",
-            description: learn_more,
+            steps,
         });
         expect(
             banner(
@@ -300,8 +348,7 @@ describe("direct messages", () => {
             ),
         ).toEqual({
             title: "This conversation does not include any users who can authorize it.",
-            icon: "direct_message",
-            description: learn_more,
+            steps,
         });
         const loaded = {
             ...with_dm_groups(everyone, nobody),
@@ -309,8 +356,7 @@ describe("direct messages", () => {
         };
         expect(banner({kind: "dm", user_ids: [8]}, loaded)).toEqual({
             title: "You are not allowed to start direct message conversations.",
-            icon: "direct_message",
-            description: learn_more,
+            steps,
         });
         expect(title({kind: "dm", user_ids: [14]}, loaded)).toBe(
             "You have no direct messages with Bot yet.",
@@ -347,42 +393,37 @@ describe("searches", () => {
     it("offers to search all public channels when results may be incomplete", () => {
         expect(banner(filter(term("search", "x")))).toEqual({
             title: history,
-            icon: "search",
-            public_search_hash: "#narrow/channels/public/search/x",
+            steps: ["search_public_channels #narrow/channels/public/search/x"],
         });
         expect(banner(filter(term("has", "link")))).toEqual({
             title: history,
-            icon: "search",
-            public_search_hash: "#narrow/channels/public/has/link",
+            steps: ["search_public_channels #narrow/channels/public/has/link"],
         });
         expect(banner(filter(term("search", "x"), term("is", "resolved")))).toEqual({
             title: history,
-            icon: "search",
-            public_search_hash: "#narrow/channels/public/search/x/is/resolved",
+            steps: ["search_public_channels #narrow/channels/public/search/x/is/resolved"],
         });
         expect(banner(filter(term("is", "resolved")))).toEqual({
             title: "No topics in [your history](/help/search-for-messages#search-shared-history) are marked as resolved.",
-            public_search_hash: "#narrow/channels/public/is/resolved",
+            steps: ["search_public_channels #narrow/channels/public/is/resolved"],
         });
         expect(banner(filter({operator: "mentions", operand: 8, negated: false}))).toEqual({
             title: "No messages in [your message history](/help/search-for-messages#search-shared-history) mention King Hamlet yet.",
-            public_search_hash: "#narrow/channels/public/mentions/8-King-Hamlet",
+            steps: ["search_public_channels #narrow/channels/public/mentions/8-King-Hamlet"],
         });
         expect(title(filter({operator: "mentions", operand: 99, negated: false}))).toBe(
             "This user does not exist!",
         );
         expect(banner(filter({operator: "has", operand: "link", negated: true}))).toEqual({
             title: history,
-            icon: "search",
-            public_search_hash: "#narrow/channels/public/-has/link",
+            steps: ["search_public_channels #narrow/channels/public/-has/link"],
         });
     });
 
     it("names the common words the server left out", () => {
         expect(banner(filter(term("search", "The lunch plans")))).toEqual({
             title: history,
-            icon: "search",
-            public_search_hash: "#narrow/channels/public/search/The.20lunch.20plans",
+            steps: ["search_public_channels #narrow/channels/public/search/The.20lunch.20plans"],
             search_words: [
                 {word: "The", is_stop_word: true},
                 {word: "lunch", is_stop_word: false},
@@ -395,7 +436,7 @@ describe("searches", () => {
             ),
         ).toEqual({
             title: "No search results.",
-            icon: "search",
+            steps: ["search_messages a b"],
             search_words: [
                 {word: "a", is_stop_word: true},
                 {word: "b", is_stop_word: false},
@@ -406,15 +447,15 @@ describe("searches", () => {
     it("searches channel history and the user's own flags in full", () => {
         expect(banner(filter(term("search", "x"), term("is", "starred")))).toEqual({
             title: "No search results.",
-            icon: "search",
+            steps: ["search_messages x"],
         });
-        expect(banner(filter(term("is", "alerted")))).toEqual({title: history, icon: "search"});
+        expect(banner(filter(term("is", "alerted")))).toEqual({title: history});
         expect(
             banner(filter({operator: "channel", operand: 9, negated: false}, term("search", "x"))),
-        ).toEqual({title: "No search results.", icon: "search"});
+        ).toEqual({title: "No search results.", steps: ["search_messages x"]});
         expect(banner(filter(term("channels", "public"), term("search", "x")))).toEqual({
             title: "No search results.",
-            icon: "search",
+            steps: ["browse_channels"],
         });
         expect(
             banner(
@@ -423,28 +464,28 @@ describe("searches", () => {
                     term("search", "x"),
                 ),
             ),
-        ).toEqual({title: "No search results.", icon: "search"});
+        ).toEqual({title: "No search results.", steps: ["search_messages x"]});
         expect(title(filter(term("in", "all")))).toBe("There are no messages here.");
     });
 
     it("describes senders", () => {
         expect(banner(filter(sender(8)))).toEqual({
             title: "You haven't received any messages sent by King Hamlet yet.",
-            public_search_hash: "#narrow/channels/public/sender/8-King-Hamlet",
+            steps: ["search_public_channels #narrow/channels/public/sender/8-King-Hamlet"],
         });
         expect(title(filter(sender(99)))).toBe(
             "This user doesn't exist, or you are not allowed to view any of their messages.",
         );
         expect(banner(filter(sender(11), term("has", "reaction")))).toEqual({
             title: "None of your messages have emoji reactions yet.",
-            description: "Learn more about emoji reactions [here](/help/emoji-reactions).",
+            steps: ["learn_more /help/emoji-reactions"],
         });
     });
 
     it("falls back for a filter without terms, or with unusual ones", () => {
         expect(banner(filter())).toEqual({
             title: "There are no messages here.",
-            description: "Why not [start the conversation](compose:channel)?",
+            steps: ["start_conversation channel"],
         });
         expect(title(filter(term("is", "alerted")))).toMatch(/^No search results from/);
         expect(title(filter(term("is", "unread"), term("has", "link")))).toBe("No search results.");
@@ -460,13 +501,13 @@ describe("searches", () => {
             ),
         ).toEqual({
             title: "No search results.",
-            icon: "search",
+            steps: ["browse_channels"],
             description:
                 "You are searching for messages that belong to more than one channel, which is not possible.",
         });
         expect(banner(filter(term("topic", "a"), term("topic", "b")))).toEqual({
             title: "No search results.",
-            icon: "search",
+            steps: ["browse_channels"],
             description:
                 "You are searching for messages that belong to more than one topic, which is not possible.",
         });
@@ -483,6 +524,7 @@ it("offers spectators nothing that takes an account", () => {
     });
     expect(banner({kind: "channel", channel_id: 9}, spectator_state)).toEqual({
         title: "There are no messages here.",
+        steps: ["start_conversation channel"],
     });
     expect(banner({kind: "channel", channel_id: 99}, spectator_state)).toEqual({
         title: "This is not a [publicly accessible](/help/public-access-option) conversation.",

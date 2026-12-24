@@ -1,14 +1,50 @@
+/* A column in the middle of the view, whose texts start at one edge. */
 .empty-state {
+    --empty-state-inset: 10px;
+
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 8px;
+    align-items: start;
+    gap: 6px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--scaled-px) * 360 + 48px);
+    margin-inline: auto;
     padding: 72px 24px;
-    text-align: center;
     color: var(--color-text-empty-list-message);
+    text-align: start;
 
     & :is(h1, p) {
         margin: 0;
+        padding-inline: var(--empty-state-inset);
+    }
+}
+
+.empty-state-title {
+    font-size: calc(var(--scaled-px) * 20);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.014em;
+    overflow-wrap: anywhere;
+    color: var(--color-text-default);
+}
+
+.empty-state-description {
+    line-height: 1.5;
+}
+
+/* In a sentence, the color alone does not tell a link. */
+.empty-state-description .text-link {
+    text-decoration: underline;
+}
+
+.empty-state-steps {
+    align-self: stretch;
+    margin-top: 12px;
+
+    /* A button, unlike a row, has an edge to line up with the text. */
+    > .button {
+        margin-inline-start: var(--empty-state-inset);
     }
 }
 
@@ -38,20 +74,4 @@
         width: calc(var(--scaled-px) * 26);
         height: calc(var(--scaled-px) * 26);
     }
-}
-
-.empty-state-title {
-    font-size: calc(var(--scaled-px) * 17);
-    font-weight: 600;
-    color: var(--color-text-default);
-}
-
-.empty-state-description {
-    max-width: 34em;
-    line-height: 1.5;
-}
-
-/* In a sentence, the color alone does not tell a link. */
-.empty-state-description .text-link {
-    text-decoration: underline;
 }

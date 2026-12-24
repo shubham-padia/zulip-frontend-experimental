@@ -427,9 +427,12 @@ describe("RecentView", () => {
         search.value = "zzz";
         search.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
-        expect(container.querySelector(".empty-state")!.textContent).toBe(
+        expect(container.querySelector(".empty-state-title")!.textContent).toBe(
             "No conversations match your filters.",
         );
+        click(container.querySelector(":scope .empty-state button"));
+        expect(search.value).toBe("");
+        expect(names(container).length).toBeGreaterThan(1);
     });
 
     it("sorts by a column", () => {

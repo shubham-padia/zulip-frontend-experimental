@@ -25,7 +25,6 @@ import {
     go_to_next_unread_topic,
 } from "../hotkeys/next_unread_navigation.ts";
 import {$t} from "../i18n.ts";
-import {CircleAlertIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {ConversationName, NarrowTitle} from "../layout/narrow_title.tsx";
 import {SheetTitle} from "../layout/sheet_title.tsx";
@@ -1817,7 +1816,6 @@ function NarrowFeed(props: {
                     <Show when={state_view() === "error"}>
                         <div class="message-feed-status" role="alert">
                             <EmptyState
-                                icon={<CircleAlertIcon class="app-icon" />}
                                 title={$t({defaultMessage: "Messages could not be loaded."})}
                             >
                                 <Button

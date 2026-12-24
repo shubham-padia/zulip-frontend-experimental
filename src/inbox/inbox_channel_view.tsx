@@ -10,7 +10,7 @@ import {get_channel_topics} from "../api/messages.ts";
 import {FilterField} from "../controls/filter_field.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {SearchIcon, navigation_icons} from "../icons.tsx";
+import {navigation_icons} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscribed_channel} from "../state/channel_info.ts";
 import type {ChannelInfo, TopicSummary} from "../state/types.ts";
@@ -18,6 +18,14 @@ import {load_saved, save} from "../storage/local_storage.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
 import {LoadingRows} from "../views/loading_rows.tsx";
+import {
+    BrowseChannelsStep,
+    ClearFilterStep,
+    NextStepButton,
+    RecentConversationsStep,
+    SearchMessagesStep,
+    StartConversationStep,
+} from "../views/next_steps.tsx";
 import {TopicsFilterDropdown} from "../views/view_menu.tsx";
 import {create_kept_value} from "../views/view_position.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -138,12 +146,14 @@ export function InboxChannelView(props: {channel_id: number}): JSX.Element {
             fallback={
                 <InboxPage search="">
                     <EmptyState
-                        icon={<navigation_icons.channel class="app-icon" />}
                         title={$t({
                             defaultMessage:
                                 "This channel doesn't exist, or you are not allowed to view it.",
                         })}
-                    />
+                    >
+                        <BrowseChannelsStep />
+                        <RecentConversationsStep />
+                    </EmptyState>
                 </InboxPage>
             }
         >
@@ -186,19 +196,39 @@ export function InboxChannelView(props: {channel_id: number}): JSX.Element {
                                 when={search(channel_id()) === ""}
                                 fallback={
                                     <EmptyState
-                                        icon={<SearchIcon class="app-icon" />}
                                         title={$t({
                                             defaultMessage: "No topics match your filters.",
                                         })}
-                                    />
+                                    >
+                                        <SearchMessagesStep query={search(channel_id())} />
+                                        <ClearFilterStep
+                                            on_click={() => {
+                                                change_search(channel_id(), "");
+                                            }}
+                                        />
+                                    </EmptyState>
                                 }
                             >
                                 <EmptyState
-                                    icon={<navigation_icons.channel class="app-icon" />}
                                     title={$t({
                                         defaultMessage: "There are no topics in this view.",
                                     })}
-                                />
+                                >
+                                    <Show when={filter(channel_id()) !== "all_topics"}>
+                                        <NextStepButton
+                                            icon={navigation_icons.channel}
+                                            on_click={() => {
+                                                change_filter(channel_id(), "all_topics");
+                                            }}
+                                        >
+                                            {$t({defaultMessage: "Show all topics"})}
+                                        </NextStepButton>
+                                    </Show>
+                                    <StartConversationStep
+                                        message_type="channel"
+                                        trigger="empty_feed_message"
+                                    />
+                                </EmptyState>
                             </Show>
                         </Show>
                         <div class="inbox-channel-topic-list">

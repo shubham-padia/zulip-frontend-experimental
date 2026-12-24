@@ -22,6 +22,7 @@ import {
     handle_view_keydown,
     navigable_rows,
 } from "../views/grid_navigation.ts";
+import {LearnMoreStep} from "../views/next_steps.tsx";
 import {use_view_arrow_focus} from "../views/view_tab_focus.ts";
 
 import {format_send_at_time} from "./scheduled_messages_data.ts";
@@ -148,8 +149,9 @@ export function SendLaterCard(
 export function SendLaterView(props: {
     class: string;
     is_empty: boolean;
-    empty_icon: JSX.Element;
     empty_title: string;
+    // The help center's article about what the view lists.
+    help_path: string;
     // Above the list.
     hint?: JSX.Element;
     // The card that has focus when the view opens, if not the first.
@@ -193,7 +195,11 @@ export function SendLaterView(props: {
         >
             <Show
                 when={!props.is_empty}
-                fallback={<EmptyState icon={props.empty_icon} title={props.empty_title} />}
+                fallback={
+                    <EmptyState title={props.empty_title}>
+                        <LearnMoreStep path={props.help_path} />
+                    </EmptyState>
+                }
             >
                 <div class="view-page-content">
                     {props.hint}

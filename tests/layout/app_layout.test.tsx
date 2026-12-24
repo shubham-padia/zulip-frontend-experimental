@@ -946,13 +946,13 @@ describe("AppLayout with a conversation beside the Inbox", () => {
         const {container} = await render_at("#inbox");
         flush();
         expect(region_names(container)).toEqual(["Inbox", "Conversation"]);
-        expect(text(container, ".empty-state-title")).toBe("No conversation open");
+        expect(text(container, ".no-conversation-open-title")).toBe("No conversation open");
         expect(container.querySelector(".stub-message-feed")).toBeNull();
         const list = container.querySelector(".stub-inbox");
         const compose = container.querySelector(".stub-compose-box");
 
         open_lunch();
-        expect(container.querySelector(".empty-state")).toBeNull();
+        expect(container.querySelector(".no-conversation-open")).toBeNull();
         for (const selector of [".stub-message-feed", ".stub-compose-box", ".stub-right-sidebar"]) {
             expect(narrow_shown(container, selector)).toEqual(lunch);
         }

@@ -54,7 +54,7 @@ test("schedules a reminder about a message, lists it and deletes it", async ({
 
     await card.getByRole("button", {name: "Delete"}).click();
     await expect(card).toHaveCount(0);
-    await expect(page.locator(".empty-state")).toHaveText("No reminders scheduled.");
+    await expect(page.locator(".empty-state-title")).toHaveText("No reminders scheduled.");
     await expect.poll(async () => get_reminders(me)).toEqual([]);
 });
 

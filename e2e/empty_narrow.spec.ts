@@ -10,10 +10,7 @@ test("an empty topic offers to start the conversation", async ({page, me}) => {
 
     const empty = page.locator(".empty-state");
     await expect(empty.locator(".empty-state-title")).toHaveText("There are no messages here.");
-    await expect(empty.locator(".empty-state-description")).toHaveText(
-        "Why not start the conversation?",
-    );
-    await empty.getByRole("button", {name: "start the conversation"}).click();
+    await empty.getByRole("button", {name: "Start new conversation"}).click();
     await expect(page.getByRole("combobox", {name: "Topic"})).toHaveValue(topic);
     await expect(page.getByRole("textbox", {name: "Message"})).toBeFocused();
 });

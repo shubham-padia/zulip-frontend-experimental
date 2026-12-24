@@ -18,13 +18,7 @@ import {FilterChip} from "../controls/filter_chip.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t} from "../i18n.ts";
-import {
-    CircleAlertIcon,
-    MarkAsUnreadIcon,
-    MessageSquareTextIcon,
-    SearchIcon,
-    navigation_icons,
-} from "../icons.tsx";
+import {MarkAsUnreadIcon, MessageSquareTextIcon, navigation_icons} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {use_app} from "../state/app_context.ts";
@@ -32,6 +26,12 @@ import {load_saved, save} from "../storage/local_storage.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {handle_view_keydown, move_grid_focus} from "../views/grid_navigation.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
+import {
+    BrowseChannelsStep,
+    ClearFilterStep,
+    SearchMessagesStep,
+    StartConversationStep,
+} from "../views/next_steps.tsx";
 import {use_view_reply_target} from "../views/reply_target.ts";
 import {FolderFilterDropdown, TopicsFilterDropdown} from "../views/view_menu.tsx";
 import {create_kept_value, use_first_row_focus, use_view_position} from "../views/view_position.ts";
@@ -228,6 +228,21 @@ export function RecentView(): JSX.Element {
         set_search(value);
     }
 
+    // The search first, as the other filters may be the user's usual
+    // ones.
+    function clear_filters(): void {
+        if (search().trim() !== "") {
+            change_search("");
+            return;
+        }
+        // A visitor's filters are not saved.
+        if (state.is_spectator) {
+            set_saved(default_filters);
+        } else {
+            update_filters(default_filters);
+        }
+    }
+
     // As in the web app, Enter on an unread count goes on to the next
     // row, to read conversations one after another. With only unread
     // ones listed, the row goes, and the next takes its place.
@@ -416,30 +431,22 @@ export function RecentView(): JSX.Element {
                         when={all_conversations().length === 0}
                         fallback={
                             <EmptyState
-                                icon={<SearchIcon class="app-icon" />}
                                 title={$t({defaultMessage: "No conversations match your filters."})}
-                            />
+                            >
+                                <Show when={search().trim() !== ""}>
+                                    <SearchMessagesStep query={search()} />
+                                </Show>
+                                <ClearFilterStep on_click={clear_filters} />
+                            </EmptyState>
                         }
                     >
-                        <EmptyState
-                            icon={<navigation_icons.recent class="app-icon" />}
-                            title={$t({defaultMessage: "No conversations."})}
-                        >
-                            <Button
-                                variant="primary"
-                                onClick={() => {
-                                    compose_controller(state).request({
-                                        kind: "start",
-                                        options: {
-                                            message_type: "channel",
-                                            trigger: "new_conversation",
-                                            keep_composebox_empty: true,
-                                        },
-                                    });
-                                }}
-                            >
-                                {$t({defaultMessage: "Start new conversation"})}
-                            </Button>
+                        <EmptyState title={$t({defaultMessage: "No conversations."})}>
+                            <StartConversationStep
+                                message_type="channel"
+                                trigger="new_conversation"
+                                keep_composebox_empty
+                            />
+                            <BrowseChannelsStep />
                         </EmptyState>
                     </Show>
                 </Show>
@@ -463,7 +470,6 @@ export function RecentView(): JSX.Element {
                                 when={rows().length > 0}
                                 fallback={
                                     <EmptyState
-                                        icon={<CircleAlertIcon class="app-icon" />}
                                         title={$t({
                                             defaultMessage: "Could not load conversations.",
                                         })}
