@@ -1,0 +1,50 @@
+.channel-color-tiles {
+    display: grid;
+    grid-template-columns: repeat(6, calc(var(--scaled-px) * 38));
+    gap: 6px;
+}
+
+/* Also as an item of a menu, whose own look it does not take. */
+.channel-color-tile.channel-tile {
+    --channel-tile-size: calc(var(--scaled-px) * 38);
+
+    display: grid;
+    width: var(--channel-tile-size);
+    padding: 0;
+    color: var(--color-channel-sign-icon);
+    background-color: var(--color-background-channel-sign);
+    border: 0;
+    border-radius: calc(var(--scaled-px) * 9);
+    forced-color-adjust: none;
+    cursor: pointer;
+    transition: transform 100ms;
+
+    &:hover {
+        transform: scale(1.08);
+    }
+
+    &:active {
+        transform: scale(0.96);
+    }
+
+    /* As strong as the tile of an unread conversation in Recent. */
+    &[aria-checked="true"] {
+        --color-channel-sign-icon: hsl(0deg 0% 100%);
+        --color-background-channel-sign: color-mix(
+            in oklab,
+            var(--color-channel) 75%,
+            hsl(0deg 0% 0%)
+        );
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: 2px;
+        box-shadow: none;
+    }
+}
+
+.channel-color-tile-icon {
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+}

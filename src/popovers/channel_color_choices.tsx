@@ -1,18 +1,18 @@
 // The page of a channel's menu that changes its color.
 
 import type {JSX} from "@solidjs/web";
-import {For} from "solid-js";
 
-import {channel_color_palette} from "../channel_color.ts";
+import {ChannelColorTiles} from "../channels/channel_color_tiles.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {PaletteIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
+import type {ChannelInfo} from "../state/types.ts";
 
 import {PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 
 export function ChannelColorChoices(props: {
-    channel_id: number;
+    channel: ChannelInfo;
     color: string | undefined;
 }): JSX.Element {
     const {state, actions} = use_app();
@@ -21,33 +21,22 @@ export function ChannelColorChoices(props: {
     function set_color(color: string): void {
         void report_failure(
             state,
-            actions.set_subscription_property(props.channel_id, {property: "color", value: color}),
+            actions.set_subscription_property(props.channel.stream_id, {
+                property: "color",
+                value: color,
+            }),
         );
     }
 
     return (
         <>
-            <div
-                class="channel-color-swatches"
-                role="group"
-                aria-label={$t({defaultMessage: "Channel color"})}
-            >
-                <For each={channel_color_palette.flat()}>
-                    {(color) => (
-                        <button
-                            type="button"
-                            class="popover-menu-item channel-color-swatch"
-                            role="menuitemradio"
-                            aria-checked={props.color?.toLowerCase() === color ? "true" : "false"}
-                            aria-label={color}
-                            data-tooltip={color}
-                            style={{"--color-swatch": color}}
-                            onClick={() => {
-                                set_color(color);
-                            }}
-                        />
-                    )}
-                </For>
+            <div class="channel-menu-color-tiles">
+                <ChannelColorTiles
+                    in_menu
+                    channel={props.channel}
+                    color={props.color}
+                    on_change={set_color}
+                />
             </div>
             <PopoverMenuSeparator />
             <div class="channel-custom-color">

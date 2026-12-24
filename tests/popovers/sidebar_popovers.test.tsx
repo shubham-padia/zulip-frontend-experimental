@@ -143,7 +143,7 @@ describe("ChannelPopover", () => {
     it("keeps its colors in a menu", () => {
         const app = render_layer(make_app_state());
         click(item(open_channel(app), "Change color"));
-        const swatch = app.container.querySelector(".channel-color-swatch")!;
+        const swatch = app.container.querySelector(".channel-color-tile")!;
         expect(swatch.closest("[role='menu']")).toBe(popover(app));
     });
 
@@ -289,7 +289,7 @@ describe("ChannelPopover", () => {
         const element = open_channel(app);
         click(item(element, "Change color"));
         flush();
-        const swatches = [...element.querySelectorAll<HTMLElement>(".channel-color-swatch")];
+        const swatches = [...element.querySelectorAll<HTMLElement>(".channel-color-tile")];
         expect(swatches).toHaveLength(24);
         expect(swatches.filter((swatch) => swatch.getAttribute("aria-checked") === "true")).toEqual(
             [item(element, "#76ce90")],

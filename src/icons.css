@@ -44,11 +44,12 @@
                 var(--color-behind-channel-sign)
             )
         );
-
-        color: light-dark(
+        --color-channel-sign-icon: light-dark(
             color-mix(in srgb, var(--color-channel-sign) 72%, hsl(0deg 0% 0%)),
             color-mix(in srgb, var(--color-channel-sign) 40%, hsl(0deg 0% 100%))
         );
+
+        color: var(--color-channel-sign-icon);
         background-color: var(--color-background-channel-sign);
         border-radius: 27%;
     }
