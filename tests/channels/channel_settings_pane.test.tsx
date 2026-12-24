@@ -116,6 +116,13 @@ function tab_labels(container: HTMLElement): {label: string; enabled: boolean}[]
     }));
 }
 
+function choose_side_tab(container: HTMLElement, label: string): void {
+    container.querySelector<HTMLButtonElement>(".channel-side-tab")!.click();
+    flush();
+    button_with_text(container.querySelector(".view-menu")!, label).click();
+    flush();
+}
+
 // The button opens the menu, and closes it again.
 function open_menu(container: HTMLElement): void {
     pane(container).querySelector<HTMLButtonElement>(".channel-settings-menu-button")!.click();
@@ -173,16 +180,11 @@ function key(name: string, options: KeyboardEventInit = {}): void {
 }
 
 describe("ChannelSettingsPane", () => {
-    it("shows what channels are for until a channel is chosen", async () => {
-        const {container} = await render_pane("#channels/subscribed");
-        expect(container.querySelector(".channels-overlay-settings-empty-title")?.textContent).toBe(
-            "Channel settings",
-        );
-        await go_to("#channels/99/Gone/general");
+    it("says so when there is no such channel", async () => {
+        const {container} = await render_pane("#channels/99/Gone/general");
         expect(
             container.querySelector(".channels-overlay-settings-empty-text")?.textContent,
         ).toContain("doesn't exist");
-        expect(container.querySelector(".channels-overlay-settings-empty-title")).toBeNull();
     });
 
     it("shows the channel's name, buttons and tabs", async () => {
@@ -217,12 +219,6 @@ describe("ChannelSettingsPane", () => {
                 .querySelector(".segmented-tab[aria-current='page']")
                 ?.getAttribute("href"),
         ).toBe("#channels/9/Denmark/general");
-        // The row is highlighted.
-        expect(
-            container
-                .querySelector('.channels-overlay-row[data-stream-id="9"]')
-                ?.classList.contains("is-highlighted"),
-        ).toBe(true);
     });
 
     it("disables Personal for channels the user is not subscribed to", async () => {
@@ -1120,25 +1116,22 @@ describe("ChannelSettingsPane", () => {
 
     it("goes between the filter and the channels with the keyboard", async () => {
         const {container} = await render_pane("#channels/all");
-        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
+        const filter = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         filter.focus();
+        const link = container.querySelector(':scope [data-stream-id="9"] > a');
         key("ArrowDown");
-        await settle();
-        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
-        expect(document.activeElement).not.toBe(filter);
+        expect(document.activeElement).toBe(link);
         key("ArrowUp");
-        await settle();
-        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
         expect(document.activeElement).toBe(filter);
         key("ArrowDown");
-        await settle();
-        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
-        expect(document.activeElement).not.toBe(filter);
+        expect(document.activeElement).toBe(link);
+        // The list stays as it is until the user opens a channel.
+        expect(window.location.hash).toBe("#channels/all");
     });
 
     it("starts a new channel with the filter's text on Enter", async () => {
         const {container} = await render_pane("#channels/all");
-        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
+        const filter = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         filter.value = "brand new";
         filter.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
@@ -1152,16 +1145,13 @@ describe("ChannelSettingsPane", () => {
 
     it("goes through channels and tabs with the keyboard", async () => {
         const {container, actions} = await render_pane("#channels/all");
-        key("ArrowDown");
-        await settle();
-        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
+        await go_to("#channels/9/Denmark/personal");
+        choose_side_tab(container, "All");
         key("ArrowDown");
         await settle();
         expect(window.location.hash).toBe("#channels/11/Scotland/personal");
         // From the list, not the filter, where it is text.
-        container
-            .querySelector<HTMLElement>(':scope .channels-overlay-row[data-stream-id="11"] > a')!
-            .focus();
+        container.querySelector<HTMLElement>(':scope [data-stream-id="11"] > a')!.focus();
         key("S", {shiftKey: true});
         await settle();
         expect(actions.calls).toContainEqual(["subscribe_to_channel", 11]);
@@ -1170,9 +1160,7 @@ describe("ChannelSettingsPane", () => {
         expect(window.location.hash).toBe("#narrow/channel/11-Scotland");
 
         await go_to("#channels/all");
-        container
-            .querySelector<HTMLElement>(':scope .channels-overlay-row[data-stream-id="9"] > a')!
-            .focus();
+        container.querySelector<HTMLElement>(':scope [data-stream-id="9"] > a')!.focus();
         key("ArrowLeft");
         await settle();
         expect(window.location.hash).toBe("#channels/available");

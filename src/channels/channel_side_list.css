@@ -1,0 +1,151 @@
+/* The channels beside the open one: the way back to all of them, a
+   filter, and their names. */
+
+.channel-side {
+    display: flex;
+    flex: 0 0 calc(var(--scaled-px) * 272);
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding-block-start: 14px;
+    border-inline-end: 1px solid var(--color-line);
+
+    /* No room beside the channel. */
+    @container app (width < 53.333em) {
+        display: none;
+    }
+}
+
+.channel-side-back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 4px;
+    min-height: calc(var(--scaled-px) * 30);
+    margin-inline-start: 8px;
+    padding-inline: 5px 10px;
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
+    color: var(--color-text-default);
+    text-decoration: none;
+    border-radius: var(--border-radius-button);
+
+    &:hover {
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+
+    @media (hover: none) {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
+.channel-side-back-icon {
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+}
+
+.channel-side-filter {
+    flex: none;
+    margin: 8px 12px 6px;
+}
+
+.channel-side-tab {
+    align-self: flex-start;
+    margin-inline: 12px;
+    color: var(--color-text-default);
+}
+
+.channel-side-count {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-faint);
+}
+
+.channel-side-empty {
+    margin: 12px 20px;
+    font-size: calc(var(--scaled-px) * 14);
+    color: var(--color-text-muted);
+}
+
+.channel-side-rows {
+    --lazy-row-height: calc(var(--scaled-px) * 32);
+
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0 8px 16px;
+    overflow-y: auto;
+    list-style: none;
+
+    @media (hover: none) {
+        --lazy-row-height: max(44px, var(--scaled-px) * 44);
+    }
+
+    .channel-list-folder {
+        height: calc(var(--lazy-row-height) * 1.1);
+        padding-inline: 12px;
+    }
+
+    .channel-list-folder-name {
+        padding-block-end: calc(var(--scaled-px) * 5);
+    }
+}
+
+.channel-side-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--lazy-row-height);
+    padding-inline: 12px;
+    font-size: calc(var(--scaled-px) * 14);
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--border-radius-wide-row);
+
+    &:hover {
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    .is-open > & {
+        font-weight: 500;
+        background-color: var(--color-background-current-row);
+    }
+
+    &:focus-visible {
+        outline: 0;
+    }
+
+    .keyboard-used &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+.channel-side-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+}
+
+.channel-side-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.channel-side-check {
+    flex: none;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
+    color: var(--color-text-faint);
+}

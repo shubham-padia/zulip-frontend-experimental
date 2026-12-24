@@ -1,0 +1,296 @@
+/* The channels to browse: what finds them, and a row for each with its
+   description under its name. */
+
+.channel-directory {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+/* Beside the close button. */
+.channel-directory-header {
+    padding-inline-end: calc(20px + var(--scaled-px) * 40);
+}
+
+.channel-directory-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 8px;
+    padding: 6px 20px 14px;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.channel-directory-filter {
+    flex: 1 1 100%;
+    max-width: none;
+    height: max(40px, var(--scaled-px) * 40);
+
+    @media (hover: none) {
+        height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
+.channel-directory-menus {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-inline-end: -8px;
+}
+
+/* A choice that reads as text, until the pointer is over it. */
+.channel-list-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    min-height: calc(var(--scaled-px) * 30);
+    padding: 0 8px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+
+    &:is(:hover, [aria-expanded="true"]) {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+
+    @media (hover: none) {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
+.channel-list-menu-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.channel-list-menu-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+}
+
+.channel-directory-list {
+    --lazy-row-height: calc(var(--scaled-px) * 80 + 1px);
+
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 6px 12px 20px;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.channel-list-folder {
+    display: flex;
+    align-items: flex-end;
+    padding: 0 8px;
+}
+
+.channel-list-folder-name {
+    overflow: hidden;
+    margin: 0;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
+    color: var(--color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    .channel-directory-list & {
+        padding-block: calc(var(--scaled-px) * 14) calc(var(--scaled-px) * 6);
+    }
+}
+
+.channel-directory-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-radius: var(--border-radius-wide-row);
+
+    /* From one row to the next, not under a folder's name. */
+    & + &::before {
+        content: "";
+        position: absolute;
+        inset-block: 0 auto;
+        inset-inline: 8px;
+        border-top: 1px solid var(--color-line);
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
+    }
+
+    &:has(> .channel-directory-link:active) {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    /* The whole row shows that its link has the focus. */
+    .keyboard-used &:has(> .channel-directory-link:focus-visible) {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+.channel-directory-link {
+    display: grid;
+    flex: 1;
+    grid-template-columns: calc(var(--scaled-px) * 20) minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: center;
+    min-width: 0;
+    padding: 9px 8px;
+    color: inherit;
+    text-decoration: none;
+
+    &:focus-visible {
+        outline: 0;
+    }
+
+    /* Under the name, not under its icon. */
+    & > :nth-child(n + 3) {
+        grid-column: 2;
+    }
+}
+
+.channel-directory-icon {
+    display: grid;
+    place-items: center;
+}
+
+.channel-directory-name {
+    overflow: hidden;
+    font-size: calc(var(--scaled-px) * 15);
+    font-weight: 600;
+    line-height: 1.4667;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.channel-directory-description {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.4286;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+
+    /* A phone's line holds half of most descriptions. */
+    @container app (width < 40em) {
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+
+    & p {
+        margin: 0;
+    }
+}
+
+.channel-directory-facts {
+    display: flex;
+    flex-wrap: wrap;
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.5385;
+    color: var(--color-text-faint);
+
+    & > :not(:last-child)::after {
+        content: "·";
+        display: inline-block;
+        margin-inline: 7px;
+        font-weight: 400;
+        color: var(--color-text-faint);
+    }
+}
+
+.channel-directory-subscribed {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+    color: var(--color-text-muted);
+
+    /* The button beside it, which always shows there, says the same. */
+    @media (hover: none) {
+        display: none;
+    }
+
+    &::after {
+        margin-inline-start: 3px;
+    }
+}
+
+.channel-directory-check {
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+}
+
+.channel-directory-subscribers:hover {
+    color: var(--color-text-default);
+    text-decoration: underline;
+}
+
+.channel-directory-subscribe {
+    margin-inline: 8px;
+
+    /* To leave a channel is rare, so that the ones to join stand out. */
+    &.action-button-quiet {
+        color: var(--color-text-muted);
+
+        @media (hover: hover) {
+            .channel-directory-row:not(:hover, :focus-within)
+                > &:not([aria-busy]) {
+                opacity: 0;
+            }
+        }
+    }
+}
+
+@container app (width < 40em) {
+    .channel-directory-tools {
+        padding-inline: 16px;
+    }
+
+    .channel-directory-tabs {
+        flex: 1 1 100%;
+
+        > * {
+            flex: 1 1 auto;
+        }
+    }
+
+    .channel-directory-menus {
+        margin-inline: -8px;
+    }
+
+    .channel-directory-list {
+        --lazy-row-height: calc(var(--scaled-px) * 96 + 1px);
+
+        padding-inline: 8px;
+    }
+
+    .channel-directory-row {
+        align-items: flex-start;
+    }
+
+    .channel-directory-subscribe {
+        margin-block-start: 9px;
+    }
+}

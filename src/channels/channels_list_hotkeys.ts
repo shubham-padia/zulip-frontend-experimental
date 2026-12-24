@@ -10,13 +10,8 @@ import {is_current_user_guest} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
-import {remembered_tab} from "./channel_settings_pane.tsx";
 import type {ChannelsTab} from "./channels_route.ts";
-import {
-    channels_settings_edit_url,
-    channels_settings_section_url,
-    new_channel_hash,
-} from "./channels_route.ts";
+import {new_channel_hash} from "./channels_route.ts";
 
 const list_tabs: readonly ChannelsTab[] = ["subscribed", "available", "all"];
 
@@ -24,8 +19,11 @@ export function use_channel_list_hotkeys(options: {
     dialog: () => HTMLDialogElement | undefined;
     tab: Accessor<ChannelsTab>;
     channels: Accessor<ChannelInfo[]>;
-    // The channel whose settings are open.
+    set_tab: (tab: ChannelsTab) => void;
+    // The channel that is open, or whose row has the focus.
     selected: () => ChannelInfo | undefined;
+    // Goes to another channel's row.
+    select: (channel: ChannelInfo) => void;
     filter_input: () => HTMLInputElement | undefined;
     focus_row: (channel_id: number) => void;
     on_toggle: (channel: ChannelInfo) => void;
@@ -65,8 +63,7 @@ export function use_channel_list_hotkeys(options: {
                             ? list[0]
                             : list[key === "ArrowUp" ? index - 1 : index + 1];
                     if (next !== undefined) {
-                        window.location.hash = channels_settings_edit_url(next, remembered_tab());
-                        options.focus_row(next.stream_id);
+                        options.select(next);
                     } else if (key === "ArrowUp") {
                         options.filter_input()?.focus();
                     }
@@ -85,7 +82,7 @@ export function use_channel_list_hotkeys(options: {
                                 : Math.min(list_tabs.length - 1, index + 1)
                         ];
                     if (next !== undefined && next !== options.tab()) {
-                        window.location.hash = channels_settings_section_url(next);
+                        options.set_tab(next);
                     }
                     return true;
                 }
