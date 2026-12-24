@@ -46,9 +46,9 @@
 }
 
 .channels-overlay-title {
-    flex: 1;
-    /* A long button goes below it. */
-    min-width: max-content;
+    /* A long button goes below it. Alone in its line, it may wrap. */
+    flex: 1 1 max-content;
+    min-width: 0;
     margin: 0;
     /* As tall as the close button and the others beside it. */
     padding-block: calc(var(--scaled-px) * 5);
@@ -685,6 +685,11 @@
     .create-channel-fields,
     .create-channel-actions {
         padding-inline: 16px;
+    }
+
+    /* A title alone ends before the close button. */
+    :is(.invite-form, .channels-overlay-panel) > .channels-overlay-header {
+        padding-inline-end: calc(20px + var(--scaled-px) * 32);
     }
 }
 
