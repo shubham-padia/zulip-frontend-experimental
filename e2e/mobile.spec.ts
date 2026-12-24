@@ -5,6 +5,7 @@ import {
     add_reaction,
     archive_channel,
     create_channel,
+    create_channel_draft,
     dev_login,
     dev_login_cookies,
     get_channel_id,
@@ -518,4 +519,19 @@ test("the columns of Recent conversations keep apart with long names", async ({p
     const time_box = (await time.boundingBox())!;
     const unread_box = (await page.locator(".recent-unread-sort-button").boundingBox())!;
     expect(unread_box.x + unread_box.width).toBeLessThanOrEqual(time_box.x);
+});
+
+test("a long topic keeps its beginning in Arabic", async ({page, new_user}) => {
+    await set_language(new_user, "ar");
+    const topic = unique_topic("long").padEnd(60, "M");
+    const stream_id = await create_channel(new_user, unique_name("arabic"));
+    await create_channel_draft(new_user, {stream_id, topic}, "To a long topic");
+    await page.context().addCookies(await dev_login_cookies(new_user.email));
+    await page.goto("/#drafts");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    const label = page.locator(".draft-card .recipient-header-topic");
+    await expect(label).toHaveText(topic);
+    // Its direction is the text's own, so that the ellipsis comes last.
+    await expect(label).toHaveCSS("direction", "ltr");
+    await archive_channel(new_user, stream_id);
 });

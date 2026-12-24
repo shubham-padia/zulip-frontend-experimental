@@ -59,6 +59,7 @@ export function DescriptionLine(props: {
                     ref={(element) => {
                         text = element;
                     }}
+                    dir="auto"
                     class="narrow-title-description-text"
                 >
                     {props.children}
