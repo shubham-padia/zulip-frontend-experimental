@@ -333,6 +333,12 @@
     font-size: calc(var(--scaled-px) * 13);
     line-height: calc(17 / 13);
     color: var(--color-text-muted);
+
+    /* The ellipsis of this line does not reach into the paragraphs of
+       a channel's description. */
+    p {
+        display: inline;
+    }
 }
 
 .search-result-aside {
