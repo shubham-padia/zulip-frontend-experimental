@@ -1,7 +1,6 @@
 // The menu of a topic, as zulip/zulip's
 // left_sidebar_topic_actions_popover.hbs (Apache-2.0), with the items
-// this client supports, in the Frosted look. Its visibility picker
-// is a segmented control, as Frosted's .seg. It opens from the
+// this client supports, in the Frosted look. It opens from the
 // topic's row in the left sidebar and from its recipient headers.
 
 import type {JSX} from "@solidjs/web";

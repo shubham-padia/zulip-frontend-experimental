@@ -1,5 +1,4 @@
-/* The topic popover's title and visibility picker, a segmented
-   control as Frosted's .seg. */
+/* The topic popover's title and visibility picker. */
 
 .topic-popover-header {
     /* As in Zulip, spaces in a topic's name show as they are. */
@@ -12,44 +11,7 @@
 }
 
 .topic-visibility-picker {
-    display: flex;
-    gap: 2px;
     margin: 4px 2px;
-    padding: 3px;
-    background-color: var(--color-background-segmented-control);
-    border-radius: var(--border-radius-button);
-}
-
-.topic-visibility-option.popover-menu-item {
-    flex: 1;
-    justify-content: center;
-    min-width: calc(var(--scaled-px) * 34);
-    height: calc(var(--scaled-px) * 30);
-    padding: 0;
-    border-radius: var(--border-radius-popover-menu-item);
-
-    &[aria-checked="true"] {
-        /* Room for its name. */
-        flex: 1 1 auto;
-        gap: 6px;
-        padding-inline: 8px;
-        background-color: var(--color-background-segmented-control-selected);
-        box-shadow: var(--box-shadow-segmented-control-selected);
-
-        .popover-menu-item-icon {
-            color: var(--color-text-default);
-        }
-    }
-}
-
-.topic-visibility-state {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--color-text-default);
-    font-size: calc(var(--scaled-px) * 13);
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .topic-popover-empty {

@@ -1,8 +1,10 @@
 // The row of a topic's menu that picks its visibility policy, and the
 // names and icons of the policies, for every menu that offers them.
 
+import "../controls/sign_choices.css";
+
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch} from "solid-js";
+import {For, Match, Switch} from "solid-js";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
@@ -22,7 +24,7 @@ export function visibility_choice_label(policy: VisibilityPolicy | undefined): s
     return $t({defaultMessage: "Default"});
 }
 
-// How the topic is now, beside the icon of the choice.
+// How the topic is now, below the icon of the choice.
 function visibility_state(policy: VisibilityPolicy | undefined): string {
     switch (policy) {
         case "muted":
@@ -63,7 +65,7 @@ export function TopicVisibilityPicker(props: {
     const {state, actions} = use_app();
     return (
         <div
-            class="topic-visibility-picker"
+            class="sign-choices topic-visibility-picker"
             role="group"
             aria-label={$t({defaultMessage: "Topic visibility"})}
         >
@@ -71,7 +73,7 @@ export function TopicVisibilityPicker(props: {
                 {(option) => (
                     <button
                         type="button"
-                        class="popover-menu-item topic-visibility-option"
+                        class="popover-menu-choice sign-choice topic-visibility-option"
                         role="menuitemradio"
                         aria-checked={option === props.current ? "true" : "false"}
                         aria-label={visibility_choice_label(option)}
@@ -87,10 +89,12 @@ export function TopicVisibilityPicker(props: {
                             );
                         }}
                     >
-                        <VisibilityPolicyIcon policy={option} class="popover-menu-item-icon" />
-                        <Show when={option === props.current}>
-                            <span class="topic-visibility-state">{visibility_state(option)}</span>
-                        </Show>
+                        <VisibilityPolicyIcon policy={option} class="sign-choice-icon" />
+                        <span class="sign-choice-word">
+                            {option === props.current
+                                ? visibility_state(option)
+                                : visibility_choice_label(option)}
+                        </span>
                     </button>
                 )}
             </For>
