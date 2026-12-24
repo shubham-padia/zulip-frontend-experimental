@@ -337,8 +337,8 @@ test("the channels and user groups settings draw the rows near the screen", asyn
 
     // A link shows the channel's row, wherever it is.
     await page.goto("/#channels/1000200/zz-long-200/general");
-    const channels = page.locator(".channels-overlay-row");
-    const open_channel = page.locator(".channels-overlay-row.is-highlighted");
+    const channels = page.locator(".channel-side-row");
+    const open_channel = page.locator(".channel-side-row.is-open");
     await expect(open_channel).toContainText("zz long 200", {timeout: 20_000});
     await expect(open_channel).toBeInViewport();
     await expect(channels.filter({hasText: "zz long 199"})).toBeInViewport();

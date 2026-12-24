@@ -67,6 +67,7 @@ async function render_overlay(
     hash: string,
     options: {state?: AppState; actions?: Partial<AppActions>} = {},
 ): Promise<RenderedApp> {
+    stub_popover_api();
     window.location.hash = "#narrow/channel/9-Denmark";
     await next_task();
     rendered = render_with_app(() => <ChannelsOverlay />, {
@@ -78,19 +79,43 @@ async function render_overlay(
 }
 
 function rows(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(".channels-overlay-row-name")].map(
+    return [...container.querySelectorAll(".channel-directory-name, .channel-side-name")].map(
         (name) => name.textContent,
     );
 }
 
 function row(container: HTMLElement, stream_id: number): HTMLElement {
-    return container.querySelector(
-        `.channels-overlay-row[data-stream-id="${CSS.escape(String(stream_id))}"]`,
-    )!;
+    return container.querySelector(`[data-stream-id="${CSS.escape(String(stream_id))}"]`)!;
+}
+
+// What a menu above the list offers, and which of it is chosen.
+function menu_choices(container: HTMLElement, menu: string): string[] {
+    const menu_button = container.querySelector<HTMLButtonElement>(menu)!;
+    menu_button.click();
+    flush();
+    const labels = [...container.querySelectorAll(":scope .view-menu .popover-choice-label")].map(
+        (label) => label.textContent,
+    );
+    menu_button.click();
+    flush();
+    return labels;
+}
+
+function choose(container: HTMLElement, menu: string, label: string): void {
+    container.querySelector<HTMLButtonElement>(menu)!.click();
+    flush();
+    [...container.querySelectorAll<HTMLButtonElement>(":scope .view-menu .popover-choice")]
+        .find((choice) => choice.textContent === label)!
+        .click();
+    flush();
+}
+
+function chosen(container: HTMLElement, menu: string): string | undefined {
+    return container.querySelector(menu)?.textContent;
 }
 
 function button(container: HTMLElement, stream_id: number): HTMLButtonElement {
-    return row(container, stream_id).querySelector(".channels-overlay-subscribe")!;
+    return row(container, stream_id).querySelector(".channel-directory-subscribe")!;
 }
 
 describe("ChannelsOverlay", () => {
@@ -105,7 +130,9 @@ describe("ChannelsOverlay", () => {
             container.querySelector(".channels-overlay-title")!.id,
         );
         expect(rows(container)).toEqual(["Denmark"]);
-        expect(document.activeElement).toBe(container.querySelector(".settings-filter-input"));
+        expect(document.activeElement).toBe(
+            container.querySelector(":scope .channel-directory .filter-field-input"),
+        );
 
         container.querySelector<HTMLButtonElement>(".channels-overlay-close")!.click();
         await next_task();
@@ -124,7 +151,9 @@ describe("ChannelsOverlay", () => {
             while_typing: true,
             run: compose_escape,
         });
-        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
+        const filter = container.querySelector<HTMLInputElement>(
+            ":scope .channel-directory .filter-field-input",
+        )!;
         filter.focus();
         const escape = new KeyboardEvent("keydown", {
             key: "Escape",
@@ -150,7 +179,7 @@ describe("ChannelsOverlay", () => {
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
 
         await go_to("#channels/all");
-        container.querySelector<HTMLElement>(".channels-overlay-body")!.click();
+        container.querySelector<HTMLElement>(".channel-directory-tools")!.click();
         expect(container.querySelector("dialog")).not.toBeNull();
         container.querySelector("dialog")!.click();
         await next_task();
@@ -162,34 +191,37 @@ describe("ChannelsOverlay", () => {
         const {container} = await render_overlay("#channels/all");
         expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
         const current = container.querySelector(".segmented-tab[aria-current='page']");
-        expect(current?.textContent).toBe("All");
+        expect(current?.textContent).toBe("All 3");
         expect(row(container, 11).querySelector("a")?.getAttribute("href")).toBe(
             "#channels/11/Scotland/personal",
         );
-        // The description is the server's HTML; the count is read out
-        // in words.
+        // The description is the server's HTML.
         expect(
-            row(container, 9).querySelector(":scope .channels-overlay-row-description strong")
+            row(container, 9).querySelector(":scope .channel-directory-description strong")
                 ?.textContent,
         ).toBe("home");
-        expect(row(container, 9).querySelector(".channels-overlay-row-count")?.textContent).toBe(
-            "1212 subscribers",
+        expect(row(container, 9).querySelector(".channel-directory-subscribers")?.textContent).toBe(
+            "12 subscribers",
         );
-        expect(row(container, 11).querySelector(".channels-overlay-row-count")?.textContent).toBe(
-            "11 subscriber",
-        );
+        expect(
+            row(container, 11).querySelector(".channel-directory-subscribers")?.textContent,
+        ).toBe("1 subscriber");
+        expect(row(container, 9).textContent).toContain("Subscribed");
+        expect(row(container, 11).textContent).not.toContain("Subscribed");
         expect(row(container, 12).querySelector(".zulip-icon-lock")).not.toBeNull();
 
         await go_to("#channels/available");
         expect(rows(container)).toEqual(["Scotland"]);
         expect(container.querySelector(".segmented-tab[aria-current='page']")?.textContent).toBe(
-            "Available",
+            "Available 1",
         );
     });
 
     it("filters by name and description", async () => {
         const {container} = await render_overlay("#channels/all");
-        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
+        const filter = container.querySelector<HTMLInputElement>(
+            ":scope .channel-directory .filter-field-input",
+        )!;
         filter.value = "HOME";
         filter.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
@@ -207,21 +239,14 @@ describe("ChannelsOverlay", () => {
         state.unsubscribed_channels[12]!.stream_weekly_traffic = 30;
         state.unsubscribed_channels[11]!.subscriber_count = 5;
         const {container} = await render_overlay("#channels/all", {state});
-        const sort_button = (label: string): HTMLButtonElement =>
-            container.querySelector<HTMLButtonElement>(
-                `.channels-overlay-sort-button[aria-label="${CSS.escape(label)}"]`,
-            )!;
-        sort_button("Sort by number of subscribers").click();
-        flush();
+        const menu = ".channel-directory-sort";
+        expect(chosen(container, menu)).toBe("Sort by name");
+        choose(container, menu, "Sort by number of subscribers");
         expect(rows(container)).toEqual(["Denmark", "Scotland", "Rome"]);
-        expect(sort_button("Sort by number of subscribers").getAttribute("aria-pressed")).toBe(
-            "true",
-        );
-        sort_button("Sort by estimated weekly traffic").click();
-        flush();
+        expect(chosen(container, menu)).toBe("Sort by number of subscribers");
+        choose(container, menu, "Sort by estimated weekly traffic");
         expect(rows(container)[0]).toBe("Rome");
-        sort_button("Sort by name").click();
-        flush();
+        choose(container, menu, "Sort by name");
         expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
         expect(row(container, 12).textContent).toContain("30 messages per week");
         expect(row(container, 11).textContent).toContain("New");
@@ -229,7 +254,7 @@ describe("ChannelsOverlay", () => {
 
     it("opens the subscribers from their count", async () => {
         const {container} = await render_overlay("#channels/all");
-        row(container, 9).querySelector<HTMLElement>(".channels-overlay-row-count")!.click();
+        row(container, 9).querySelector<HTMLElement>(".channel-directory-subscribers")!.click();
         expect(window.location.hash).toBe("#channels/9/Denmark/subscribers");
         remember_channel_settings_tab("personal");
     });
@@ -238,7 +263,9 @@ describe("ChannelsOverlay", () => {
         const state = overlay_state();
         state.user_groups[14] = make_user_group({id: 14, name: "role:members", members: [11]});
         const {container} = await render_overlay("#channels/all", {state});
-        const search = container.querySelector<HTMLInputElement>(":scope .settings-filter-input")!;
+        const search = container.querySelector<HTMLInputElement>(
+            ":scope .channel-directory .filter-field-input",
+        )!;
         search.value = " Elsinore ";
         search.dispatchEvent(new InputEvent("input", {bubbles: true}));
         flush();
@@ -263,8 +290,7 @@ describe("ChannelsOverlay", () => {
         });
         // The row stays in the tab until the user leaves it.
         expect(rows(container)).toEqual(["Scotland"]);
-        // Subscribing opens the channel.
-        expect(window.location.hash).toBe("#channels/11/Scotland/personal");
+        expect(window.location.hash).toBe("#channels/available");
         expect(button(container, 11).textContent).toBe("Unsubscribe");
         expect(button(container, 11).disabled).toBe(false);
         expect(button(container, 11).hasAttribute("aria-busy")).toBe(false);
@@ -279,6 +305,7 @@ describe("ChannelsOverlay", () => {
 
     it("asks before unsubscribing from a private channel for good", async () => {
         stub_dialog_api();
+        stub_popover_api();
         const state = overlay_state();
         state.user_groups[9] = make_user_group({id: 9, name: "role:nobody", members: []});
         state.channels[9] = make_channel({
@@ -372,24 +399,23 @@ describe("ChannelsOverlay", () => {
             Reflect.deleteProperty(draft.unsubscribed_channels, 12);
         });
         expect(rows(container)).toEqual(["Athens", "Denmark", "Scotland"]);
-        expect(row(container, 11).querySelector(".channels-overlay-row-count")?.textContent).toBe(
-            "22 subscribers",
-        );
+        expect(
+            row(container, 11).querySelector(".channel-directory-subscribers")?.textContent,
+        ).toBe("2 subscribers");
     });
 
     it("shows a channel from a link to its settings", async () => {
         const {container} = await render_overlay("#channels/11/Scotland/general");
-        expect(container.querySelector(".segmented-tab[aria-current='page']")?.textContent).toBe(
-            "All",
-        );
-        expect(row(container, 11).classList.contains("is-highlighted")).toBe(true);
+        expect(chosen(container, ".channel-side-tab")).toBe("All3");
+        expect(row(container, 11).querySelector("a")?.getAttribute("aria-current")).toBe("true");
         expect(document.activeElement).toBe(row(container, 11).querySelector("a"));
     });
 
     it("keeps the list when someone else unsubscribes the user", async () => {
         const {container, update} = await render_overlay("#channels/9/Denmark/general");
         const current_tab = (): string | undefined =>
-            container.querySelector(".segmented-tab[aria-current='page']")?.textContent;
+            container.querySelector(":scope .channel-side-tab .channel-list-menu-label")
+                ?.textContent;
         expect(current_tab()).toBe("Subscribed");
         update((draft) => {
             draft.unsubscribed_channels[9] = make_channel_info({stream_id: 9, name: "Denmark"});
@@ -397,10 +423,10 @@ describe("ChannelsOverlay", () => {
         });
         expect(current_tab()).toBe("Subscribed");
         expect(rows(container)).toEqual(["Denmark"]);
-        expect(button(container, 9).textContent).toBe("Subscribe");
         // Another tab lists only its own channels.
         await go_to("#channels/subscribed");
         expect(rows(container)).toEqual(["Denmark"]);
+        expect(button(container, 9).textContent).toBe("Subscribe");
         await go_to("#channels/available");
         await go_to("#channels/subscribed");
         expect(rows(container)).toEqual([]);
@@ -517,8 +543,10 @@ describe("ChannelsOverlay", () => {
             expect(container.querySelector('a[href="#channels/new"]')).toBeNull();
             expect(rows(container)).toEqual(["Denmark"]);
             expect(
-                container.querySelector(".channels-overlay-settings-empty")?.textContent,
-            ).toContain("You do not have permission to create channels.");
+                container.querySelector<HTMLElement>(
+                    ":scope .channel-directory-header [data-tooltip]",
+                )?.dataset["tooltip"],
+            ).toBe("You do not have permission to create channels.");
         });
 
         it("creates the channel and then opens it", async () => {
@@ -756,7 +784,6 @@ describe("ChannelsOverlay", () => {
         });
 
         it("puts the channel in a folder, at first the one of the URL", async () => {
-            stub_popover_api();
             const state = creator_state();
             state.channel_folders = {
                 1: make_channel_folder({id: 1, name: "Countries", order: 1}),
@@ -778,7 +805,6 @@ describe("ChannelsOverlay", () => {
         });
 
         it("sets the channel's default language for code blocks", async () => {
-            stub_popover_api();
             const state = creator_state();
             state.realm.zulip_feature_level = 530;
             const {container, actions} = await render_overlay("#channels/new", {state});
@@ -1072,6 +1098,7 @@ describe("ChannelsOverlay", () => {
 
         it("needs a subscriber, and asks before subscribing many", async () => {
             stub_dialog_api();
+            stub_popover_api();
             const state = creator_state();
             state.user_groups[14]!.members = [11];
             for (let user_id = 101; user_id <= 149; user_id += 1) {
@@ -1146,6 +1173,7 @@ describe("ChannelsOverlay", () => {
 
         it("links to the channel that has the name, and renames an archived one", async () => {
             stub_dialog_api();
+            stub_popover_api();
             const state = creator_state();
             state.user_groups[11] = make_user_group({
                 id: 11,
@@ -1286,29 +1314,15 @@ describe("the Channels overlay's folder filter", () => {
         state.unsubscribed_channels[11]!.folder_id = 1;
         request_folder_filter(1);
         const {container, update} = await render_overlay("#channels/all", {state});
-        const select = container.querySelector<HTMLSelectElement>(
-            ".channels-overlay-folder-filter",
-        )!;
-        expect(select.getAttribute("aria-label")).toBe("Filter by folder");
-        expect([...select.options].map((option) => option.textContent)).toEqual([
-            "Any folder",
-            "Uncategorized",
-            "Europe",
-        ]);
-        expect(select.value).toBe("1");
-        expect(select.dataset["tooltip"]).toBe("Viewing channels in Europe");
+        const menu = ".channel-directory-folder";
+        expect(menu_choices(container, menu)).toEqual(["Any folder", "Uncategorized", "Europe"]);
+        expect(chosen(container, menu)).toBe("Europe");
         expect(rows(container)).toEqual(["Scotland"]);
-        select.value = "uncategorized";
-        select.dispatchEvent(new Event("change"));
-        flush();
-        expect(select.dataset["tooltip"]).toBe("Viewing uncategorized channels");
+        choose(container, menu, "Uncategorized");
         expect(rows(container)).toEqual(["Denmark", "Rome"]);
 
         // Channels without a folder are only offered while there are any.
-        select.value = "any";
-        select.dispatchEvent(new Event("change"));
-        flush();
-        expect(select.dataset["tooltip"]).toBe("Filter by folder");
+        choose(container, menu, "Any folder");
         update((draft) => {
             for (const channel of [
                 ...Object.values(draft.channels),
@@ -1317,10 +1331,7 @@ describe("the Channels overlay's folder filter", () => {
                 channel.folder_id = 1;
             }
         });
-        expect([...select.options].map((option) => option.textContent)).toEqual([
-            "Any folder",
-            "Europe",
-        ]);
+        expect(menu_choices(container, menu)).toEqual(["Any folder", "Europe"]);
     });
 
     it("lists the folders in the organization's order", async () => {
@@ -1332,13 +1343,21 @@ describe("the Channels overlay's folder filter", () => {
         state.unsubscribed_channels[11]!.folder_id = 1;
         state.unsubscribed_channels[12]!.folder_id = 2;
         const {container} = await render_overlay("#channels/all", {state});
-        const select = container.querySelector<HTMLSelectElement>(
-            ".channels-overlay-folder-filter",
-        )!;
-        expect([...select.options].map((option) => option.textContent).slice(-2)).toEqual([
+        expect(menu_choices(container, ".channel-directory-folder").slice(-2)).toEqual([
             "First",
             "Second",
         ]);
+        // The list is in the same order, with the rest at its end.
+        expect(rows(container)).toEqual(["Rome", "Scotland", "Denmark"]);
+        const folder_names = (): string[] =>
+            [...container.querySelectorAll(".channel-list-folder-name")].map(
+                (name) => name.textContent,
+            );
+        expect(folder_names()).toEqual(["First", "Second", "Other"]);
+        // One of the folders alone needs no names.
+        choose(container, ".channel-directory-folder", "First");
+        expect(rows(container)).toEqual(["Rome"]);
+        expect(folder_names()).toEqual([]);
     });
 
     it("offers a folder whose only channel is archived", async () => {
@@ -1351,15 +1370,54 @@ describe("the Channels overlay's folder filter", () => {
             is_archived: true,
         });
         const {container} = await render_overlay("#channels/all", {state});
-        const select = container.querySelector<HTMLSelectElement>(
-            ".channels-overlay-folder-filter",
-        )!;
-        expect([...select.options].map((option) => option.textContent)).toContain("Past");
+        expect(menu_choices(container, ".channel-directory-folder")).toContain("Past");
     });
 
     it("has no folder filter without folders", async () => {
         const {container} = await render_overlay("#channels/all");
-        expect(container.querySelector(".channels-overlay-folder-filter")).toBeNull();
+        expect(container.querySelector(".channel-directory-folder")).toBeNull();
+    });
+});
+
+describe("the list beside an open channel", () => {
+    it("shows another tab's channels without closing the channel", async () => {
+        const {container} = await render_overlay("#channels/9/Denmark/general");
+        expect(rows(container)).toEqual(["Denmark"]);
+        choose(container, ".channel-side-tab", "All");
+        expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
+        expect(window.location.hash).toBe("#channels/9/Denmark/general");
+        // Another channel keeps the tab, and so does the way back.
+        await go_to("#channels/11/Scotland/general");
+        expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
+        expect(container.querySelector(".channel-side-back")?.getAttribute("href")).toBe(
+            "#channels/all",
+        );
+    });
+
+    it("looks for what is typed among all channels", async () => {
+        const {container} = await render_overlay("#channels/9/Denmark/general");
+        const filter = container.querySelector<HTMLInputElement>(
+            ":scope .channel-side .filter-field-input",
+        )!;
+        filter.value = "rom";
+        filter.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(rows(container)).toEqual(["Rome"]);
+        expect(container.querySelector(".channel-side-tab")).toBeNull();
+        filter.value = "nothing";
+        filter.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(container.querySelector(".channel-side-empty")?.textContent).toBe(
+            "No channels match your filter.",
+        );
+    });
+
+    it("gives the focus back to the channel's row", async () => {
+        const {container} = await render_overlay("#channels/all");
+        await go_to("#channels/11/Scotland/general");
+        expect(document.activeElement).toBe(row(container, 11).querySelector("a"));
+        await go_to("#channels/all");
+        expect(document.activeElement).toBe(row(container, 11).querySelector("a"));
     });
 });
 
@@ -1373,38 +1431,22 @@ describe("the Channels overlay's archived filter", () => {
         });
     }
 
-    function choose(container: HTMLElement, value: string): void {
-        const select = container.querySelector<HTMLSelectElement>(
-            ".channels-overlay-archived-filter",
-        )!;
-        select.value = value;
-        select.dispatchEvent(new Event("change"));
-        flush();
-    }
+    const menu = ".channel-directory-archived";
 
     it("lists archived channels only when asked", async () => {
         const {container} = await render_overlay("#channels/all", {state: archived_state()});
-        const select = container.querySelector<HTMLSelectElement>(
-            ".channels-overlay-archived-filter",
-        )!;
-        expect(select.getAttribute("aria-label")).toBe("Filter by archived status");
-        expect([...select.options].map((option) => option.textContent)).toEqual([
+        expect(menu_choices(container, menu)).toEqual([
             "Non-archived channels",
             "Archived channels",
             "Archived and non-archived",
         ]);
-        expect(select.value).toBe("non_archived");
+        expect(chosen(container, menu)).toBe("Non-archived channels");
         expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
-        await go_to("#channels/9/Denmark/general");
-        choose(container, "archived");
+        choose(container, menu, "Archived channels");
         expect(rows(container)).toEqual(["Athens", "Troy"]);
-        // The open channel is not in the list any more.
-        expect(window.location.hash).toBe("#channels/all");
-        await next_task();
-        flush();
         expect(row(container, 20).querySelector(".zulip-icon-archive")).not.toBeNull();
         expect(button(container, 20).textContent).toBe("Unsubscribe");
-        choose(container, "all");
+        choose(container, menu, "Archived and non-archived");
         expect(rows(container)).toEqual(["Athens", "Denmark", "Rome", "Scotland", "Troy"]);
     });
 
@@ -1412,7 +1454,7 @@ describe("the Channels overlay's archived filter", () => {
         const {container} = await render_overlay("#channels/subscribed", {
             state: archived_state(),
         });
-        choose(container, "archived");
+        choose(container, menu, "Archived channels");
         expect(rows(container)).toEqual(["Athens"]);
     });
 
@@ -1420,21 +1462,20 @@ describe("the Channels overlay's archived filter", () => {
         const {container} = await render_overlay("#channels/21/Troy/general", {
             state: archived_state(),
         });
-        expect(
-            container.querySelector<HTMLSelectElement>(".channels-overlay-archived-filter")!.value,
-        ).toBe("archived");
         expect(rows(container)).toEqual(["Athens", "Troy"]);
+        await go_to("#channels/all");
+        expect(chosen(container, menu)).toBe("Archived channels");
     });
 
     it("has no archived filter without archived channels, live", async () => {
         const {container, update} = await render_overlay("#channels/all", {
             state: archived_state(),
         });
-        choose(container, "archived");
+        choose(container, menu, "Archived channels");
         update((draft) => {
             draft.archived_channels = {};
         });
-        expect(container.querySelector(".channels-overlay-archived-filter")).toBeNull();
+        expect(container.querySelector(menu)).toBeNull();
         expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
     });
 });

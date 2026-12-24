@@ -13,8 +13,8 @@ import {reading_order_key} from "./page_direction.ts";
 type SegmentedTab<K extends string> = {
     key: K;
     label: string;
-    // How many unread messages the part has.
-    count?: number;
+    // How many things the part has, such as unread messages.
+    count?: number | undefined;
     // Shows the tab, but does not let the user choose it.
     disabled?: boolean;
     // Why it is disabled, as its tooltip.
@@ -44,6 +44,18 @@ function keep_selected_in_view(selected: () => string): (element: HTMLElement) =
     return (element) => {
         tabs = element;
     };
+}
+
+function TabLabel(props: {label: string; count: number | undefined}): JSX.Element {
+    return (
+        <span>
+            {props.label}
+            <Show when={(props.count ?? 0) > 0}>
+                {" "}
+                <span class="segmented-tab-count">{props.count}</span>
+            </Show>
+        </span>
+    );
 }
 
 export function SegmentedTabs<K extends string>(props: {
@@ -109,13 +121,7 @@ export function SegmentedTabs<K extends string>(props: {
                             }
                         }}
                     >
-                        <span>
-                            {tab().label}
-                            <Show when={(tab().count ?? 0) > 0}>
-                                {" "}
-                                <span class="segmented-tab-count">{tab().count}</span>
-                            </Show>
-                        </span>
+                        <TabLabel label={tab().label} count={tab().count} />
                     </button>
                 )}
             </For>
@@ -153,7 +159,7 @@ export function SegmentedLinks<K extends string>(props: {
                             aria-current={tab().key === props.value ? "page" : undefined}
                             onClick={() => props.on_click?.(tab().key)}
                         >
-                            {tab().label}
+                            <TabLabel label={tab().label} count={tab().count} />
                         </a>
                     </Show>
                 )}

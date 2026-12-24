@@ -37,7 +37,7 @@ test("creates a channel, leaves it and joins it again", async ({page, me}) => {
             window.location.hash = "#channels/subscribed";
         });
         const overlay = page.getByRole("dialog", {name: "Channels"});
-        const row = overlay.locator(`.channels-overlay-row[data-stream-id="${channel_id}"]`);
+        const row = overlay.locator(`.channel-directory-row[data-stream-id="${channel_id}"]`);
         await expect(row).toContainText("Made by the end-to-end tests.");
 
         await row.getByRole("button", {name: "Unsubscribe"}).click();

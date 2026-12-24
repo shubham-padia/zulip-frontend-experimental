@@ -31,9 +31,13 @@ function mount(
     dialog: HTMLDialogElement;
     filter: HTMLInputElement;
     focus_row: ReturnType<typeof vi.fn<(channel_id: number) => void>>;
+    select: ReturnType<typeof vi.fn<(channel: ChannelInfo) => void>>;
+    set_tab: ReturnType<typeof vi.fn<(tab: ChannelsTab) => void>>;
     on_toggle: ReturnType<typeof vi.fn<(channel: ChannelInfo) => void>>;
 } {
     const focus_row = vi.fn<(channel_id: number) => void>();
+    const select = vi.fn<(channel: ChannelInfo) => void>();
+    const set_tab = vi.fn<(tab: ChannelsTab) => void>();
     const on_toggle = vi.fn<(channel: ChannelInfo) => void>();
     let dialog!: HTMLDialogElement;
     let filter!: HTMLInputElement;
@@ -43,6 +47,8 @@ function mount(
             tab: () => options.tab ?? "available",
             channels: () => [denmark, verona],
             selected: () => options.selected,
+            select,
+            set_tab,
             filter_input: () => filter,
             focus_row,
             on_toggle,
@@ -60,7 +66,7 @@ function mount(
         ),
         {state: make_app_state({channels: {9: denmark, 10: verona}, ...options.state})},
     );
-    return {dialog, filter, focus_row, on_toggle};
+    return {dialog, filter, focus_row, select, set_tab, on_toggle};
 }
 
 // Whether the overlay took the key.
@@ -72,66 +78,64 @@ function press(key: string, init: KeyboardEventInit = {}): boolean {
 }
 
 describe("Up and Down", () => {
-    it("open the first channel, then the ones around the open one", () => {
-        const {focus_row} = mount();
+    it("go to the first channel, then to the ones around the selected one", () => {
+        const {select} = mount();
         expect(press("ArrowDown")).toBe(true);
-        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
-        expect(focus_row).toHaveBeenLastCalledWith(9);
+        expect(select).toHaveBeenCalledExactlyOnceWith(denmark);
         rendered!.dispose();
 
         const next = mount({selected: denmark});
         press("ArrowDown");
-        expect(window.location.hash).toBe("#channels/10/Verona/personal");
-        expect(next.focus_row).toHaveBeenLastCalledWith(10);
+        expect(next.select).toHaveBeenCalledExactlyOnceWith(verona);
         rendered!.dispose();
 
         const previous = mount({selected: verona});
         press("ArrowUp");
-        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
-        expect(previous.focus_row).toHaveBeenLastCalledWith(9);
+        expect(previous.select).toHaveBeenCalledExactlyOnceWith(denmark);
     });
 
     it("stay at the last channel, and go from the first to the filter", () => {
         const last = mount({selected: verona});
         expect(press("ArrowDown")).toBe(true);
-        expect(last.focus_row).not.toHaveBeenCalled();
+        expect(last.select).not.toHaveBeenCalled();
         expect(document.activeElement).toBe(document.body);
         rendered!.dispose();
 
         const first = mount({selected: denmark});
         press("ArrowUp");
-        expect(first.focus_row).not.toHaveBeenCalled();
+        expect(first.select).not.toHaveBeenCalled();
         expect(document.activeElement).toBe(first.filter);
         // Back to the open channel, not to the one after it.
         press("ArrowDown");
         expect(first.focus_row).toHaveBeenCalledExactlyOnceWith(9);
-        expect(window.location.hash).toBe("");
+        expect(first.select).not.toHaveBeenCalled();
     });
 });
 
 describe("Left and Right", () => {
     it("go through the lists, and stop at the ends", () => {
-        mount({tab: "available"});
+        const {set_tab} = mount({tab: "available"});
         expect(press("ArrowRight")).toBe(true);
-        expect(window.location.hash).toBe("#channels/all");
+        expect(set_tab).toHaveBeenLastCalledWith("all");
         press("ArrowLeft");
-        expect(window.location.hash).toBe("#channels/subscribed");
+        expect(set_tab).toHaveBeenLastCalledWith("subscribed");
         rendered!.dispose();
 
-        window.location.hash = "";
-        mount({tab: "all"});
+        const last = mount({tab: "all"});
         expect(press("ArrowRight")).toBe(true);
-        expect(window.location.hash).toBe("");
+        expect(last.set_tab).not.toHaveBeenCalled();
         rendered!.dispose();
-        mount({tab: "subscribed"});
+        const first = mount({tab: "subscribed"});
         expect(press("ArrowLeft")).toBe(true);
-        expect(window.location.hash).toBe("");
+        expect(first.set_tab).not.toHaveBeenCalled();
     });
 
     it("do nothing for guests, who have one list", () => {
-        mount({state: {users: {11: make_user({user_id: 11, role: ROLE_GUEST})}}});
+        const {set_tab} = mount({
+            state: {users: {11: make_user({user_id: 11, role: ROLE_GUEST})}},
+        });
         expect(press("ArrowRight")).toBe(false);
-        expect(window.location.hash).toBe("");
+        expect(set_tab).not.toHaveBeenCalled();
     });
 });
 

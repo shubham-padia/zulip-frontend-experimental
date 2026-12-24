@@ -1,6 +1,7 @@
 // The channels the Channels overlay lists, as zulip/zulip's web/src/
 // stream_settings_ui.ts (Apache-2.0) filters and sorts them.
 
+import {get_channel_folders} from "../state/channel_folders.ts";
 import {find_channel, get_unsorted_subs, is_subscribed} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
@@ -108,10 +109,72 @@ export function browse_channels(
     return [...by_name.toSorted(compare), ...by_description.toSorted(compare)];
 }
 
+// How many channels each tab has, before a filter by name.
+export function count_channels(
+    state: BrowseState,
+    options: {folder: FolderFilter; archived: ArchivedFilter},
+): Record<ChannelsTab, number> {
+    const count = (tab: ChannelsTab): number =>
+        browse_channels(state, {...options, tab, filter: ""}).length;
+    return {subscribed: count("subscribed"), available: count("available"), all: count("all")};
+}
+
+// A row of the list: a channel, or the name of the folder that the
+// channels after it are in.
+export type ChannelListRow =
+    | {kind: "folder"; key: string; folder_name: string | undefined}
+    | {kind: "channel"; key: number; channel: ChannelInfo; position: number};
+
+// The channels in the order that the organization has its folders in,
+// and those in no folder at the end. Without a folder, there are no
+// names either.
+export function rows_by_folder(
+    state: Pick<AppState, "channel_folders">,
+    channels: readonly ChannelInfo[],
+): ChannelListRow[] {
+    const by_folder = Map.groupBy(channels, ({folder_id}) => folder_id);
+    const rows: ChannelListRow[] = [];
+    let position = 0;
+    const add_channels = (group: readonly ChannelInfo[]): void => {
+        for (const channel of group) {
+            position += 1;
+            rows.push({kind: "channel", key: channel.stream_id, channel, position});
+        }
+    };
+    for (const folder of get_channel_folders(state)) {
+        const group = by_folder.get(folder.id);
+        if (group !== undefined) {
+            rows.push({kind: "folder", key: `folder:${folder.id}`, folder_name: folder.name});
+            add_channels(group);
+            by_folder.delete(folder.id);
+        }
+    }
+    // Those of archived folders too.
+    const others = channels.filter(({folder_id}) => by_folder.has(folder_id));
+    if (rows.length > 0 && others.length > 0) {
+        rows.push({kind: "folder", key: "folder:none", folder_name: undefined});
+    }
+    add_channels(others);
+    return rows;
+}
+
+export function channel_rows(channels: readonly ChannelInfo[]): ChannelListRow[] {
+    return channels.map((channel, index) => ({
+        kind: "channel",
+        key: channel.stream_id,
+        channel,
+        position: index + 1,
+    }));
+}
+
+export function channels_of_rows(rows: readonly ChannelListRow[]): ChannelInfo[] {
+    return rows.flatMap((row) => (row.kind === "channel" ? row.channel : []));
+}
+
 // Which list the overlay shows.
 export type ShownList = {
     tab: ChannelsTab;
-    // The channel whose settings are open beside it.
+    // The channel that is open.
     channel_id: number | undefined;
     subscribed_ids: ReadonlySet<number>;
     // Channels the user subscribed to or left since the tab opened.
