@@ -1,5 +1,5 @@
 import {flush} from "solid-js";
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
@@ -19,6 +19,15 @@ import {choose_dropdown_option} from "../fixtures/settings_dropdown.ts";
 import {stub_dialogs} from "../fixtures/settings_section.ts";
 
 let rendered: RenderedApp | undefined;
+
+// jsdom does not lay out, so it has no scrollIntoView.
+const scrolled_into_view: string[] = [];
+beforeEach(() => {
+    scrolled_into_view.length = 0;
+    Element.prototype.scrollIntoView = function scroll_into_view(this: Element) {
+        scrolled_into_view.push(this.className);
+    };
+});
 
 afterEach(async () => {
     vi.unstubAllGlobals();
@@ -741,7 +750,7 @@ describe("Managing a user", () => {
         expect(dialog()?.querySelector(".user-profile-deactivate")).toBeNull();
     });
 
-    it("shows a failed save", async () => {
+    it("shows a failed save, and brings it into view", async () => {
         await render_profile("#user/8", {
             state: profile_state({admin: true}),
             actions: {
@@ -766,6 +775,7 @@ describe("Managing a user", () => {
         await next_task();
         flush();
         expect(text_of(".user-profile-notice-error")).toBe("Failed: Name too long");
+        expect(scrolled_into_view).toEqual(["user-profile-notice user-profile-notice-error"]);
     });
 });
 

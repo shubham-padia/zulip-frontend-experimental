@@ -35,6 +35,7 @@ import {ChangeActiveDialog, ChangeActiveSection} from "./change_active.tsx";
 import {ManageBotFields} from "./manage_bot_fields.tsx";
 import {profile_data_changes, user_changes} from "./manage_changes.ts";
 import {ManageRoleField} from "./manage_role_field.tsx";
+import {NoticeView, create_notice} from "./profile_list_parts.tsx";
 
 // The web app's people.MAX_USER_NAME_LENGTH; the server checks it.
 const MAX_USER_NAME_LENGTH = 100;
@@ -56,7 +57,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
         read_setting(state.settings_data, "zulip_feature_level", z.number()) ?? 0;
     const [saving, set_saving] = createSignal(false);
     const [saved, set_saved] = createSignal(false);
-    const [error, set_error] = createSignal<string>();
+    const {notice, show: show_notice} = create_notice();
     const [changing_active, set_changing_active] = createSignal(false);
 
     const user_change = createMemo((): UserChange => {
@@ -73,18 +74,22 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const email_id = createUniqueId();
     const user_id_id = createUniqueId();
 
+    function show_error(text: string | undefined): void {
+        show_notice(text === undefined ? undefined : {kind: "error", text});
+    }
+
     async function open_integration_url_dialog(): Promise<void> {
-        set_error(undefined);
+        show_notice(undefined);
         try {
             set_integration_api_key(await fetch_api_key(state, account, user().user_id));
         } catch (request_error) {
-            set_error(error_text(request_error));
+            show_error(error_text(request_error));
         }
     }
 
     async function save(): Promise<void> {
         set_saving(true);
-        set_error(undefined);
+        show_notice(undefined);
         try {
             if (user().is_bot) {
                 const current = bot.changes();
@@ -92,7 +97,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                     current.short_name !== undefined &&
                     !validate_bot_short_name(current.short_name)
                 ) {
-                    set_error(
+                    show_error(
                         $t({
                             defaultMessage:
                                 "Please only use characters that are valid in an email address",
@@ -110,7 +115,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                 set_saved(false);
             }, SAVED_MS);
         } catch (request_error) {
-            set_error($t({defaultMessage: "Failed: {error}"}, {error: error_text(request_error)}));
+            show_error($t({defaultMessage: "Failed: {error}"}, {error: error_text(request_error)}));
         } finally {
             set_saving(false);
         }
@@ -128,13 +133,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                 }}
             >
                 <div class="user-profile-manage-fields">
-                    <Show when={error()}>
-                        {(text) => (
-                            <p class="user-profile-notice user-profile-notice-error" role="alert">
-                                {text()}
-                            </p>
-                        )}
-                    </Show>
+                    <NoticeView notice={notice()} />
                     <SettingsField label={$t({defaultMessage: "Name"})} for_id={name_id}>
                         <SettingsTextInput
                             id={name_id}
@@ -206,7 +205,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                         <ManageBotFields
                             bot={user()}
                             draft={bot}
-                            on_error={set_error}
+                            on_error={show_error}
                             on_generate_integration_url={() => {
                                 void open_integration_url_dialog();
                             }}
