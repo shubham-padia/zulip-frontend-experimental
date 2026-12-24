@@ -39,40 +39,13 @@
 }
 
 .left-sidebar-filter {
-    display: flex;
-    flex: 1;
-    align-items: center;
     /* Its icon and text line up with those of the rows. */
-    gap: calc(var(--scaled-px) * 2 + 10px);
-    box-sizing: border-box;
-    min-width: 0;
-    height: calc(var(--scaled-px) * 32);
-    padding: 0 calc(var(--scaled-px) * 2 + 7px);
-    border: 1px solid var(--color-border-field);
-    border-radius: var(--border-radius-field);
-    background-color: var(--color-background-field);
-    color: var(--color-text-muted);
-    cursor: text;
-    transition:
-        box-shadow 200ms,
-        background-color 200ms;
-
-    &:focus-within {
-        background-color: var(--color-background-input);
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus);
-    }
-}
-
-.left-sidebar-filter-icon {
-    display: flex;
-    flex: none;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
+    gap: calc(var(--scaled-px) * 3 + 10px);
+    max-width: none;
+    padding-inline: calc(var(--scaled-px) * 2 + 7px);
 }
 
 .left-sidebar-filter-input {
-    width: 100%;
     font-size: calc(var(--scaled-px) * 13);
 }
 
@@ -875,10 +848,6 @@
     align-items: stretch;
 }
 
-.left-sidebar-filter > .left-sidebar-filter-input {
-    flex: 1;
-}
-
 .left-sidebar-topics-back {
     display: flex;
     align-items: center;
@@ -915,7 +884,7 @@
 }
 
 .left-sidebar-filter-clear {
-    margin-inline-end: -8px;
+    margin-inline-end: -3px;
 }
 
 /* The zoomed-in channel's row keeps its place at the top while its

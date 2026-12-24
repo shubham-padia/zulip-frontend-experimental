@@ -36,6 +36,7 @@
     /* It takes a line of its own rather than less, and always ends
        where the list does. */
     & > .filter-field {
+        height: var(--view-tool-height);
         min-width: calc(var(--scaled-px) * 160);
         max-width: none;
     }
