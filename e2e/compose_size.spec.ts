@@ -52,6 +52,20 @@ test("expands, maximizes and collapses the compose box", async ({page, me, othel
         .toBeCloseTo(original_height, 0);
 });
 
+test("says which keys send before Send, in line with it", async ({page, me}) => {
+    await open_new_topic(page, me, unique_topic("hint"));
+    const hint = page.locator(".compose-send-hint");
+    await expect(hint).toBeVisible();
+    const center = (box: {y: number; height: number}): number => box.y + box.height / 2;
+    // Once the box has scaled in.
+    await expect(async () => {
+        const hint_box = (await hint.boundingBox())!;
+        const send_box = (await page.locator(".compose-send-button").boundingBox())!;
+        expect(hint_box.x + hint_box.width).toBeLessThan(send_box.x);
+        expect(Math.abs(center(hint_box) - center(send_box))).toBeLessThan(2);
+    }).toPass({timeout: 5000});
+});
+
 test("goes to the conversation of the compose box with Ctrl+.", async ({page, me}) => {
     const topic = unique_topic("compose target");
     // Other tests' messages are in the combined feed too.

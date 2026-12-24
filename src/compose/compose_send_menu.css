@@ -1,7 +1,8 @@
 /* Text, since the menu that changes it is Send's arrow. A phone has no
    such keys, and a narrow box no room for it. */
 .compose-send-hint {
-    order: 1;
+    /* Before Send, which comes first for Tab. */
+    order: -1;
     margin-inline-end: 8px;
     font-size: calc(var(--scaled-px) * 12);
     white-space: nowrap;
@@ -17,7 +18,7 @@
 
     /* The formatting buttons need its room. */
     @container message-box (48em <= width < 56em) {
-        .compose-toolbar:has(.compose-toolbar-scroller) > & {
+        .compose-toolbar:has(.compose-toolbar-scroller) & {
             display: none;
         }
     }
