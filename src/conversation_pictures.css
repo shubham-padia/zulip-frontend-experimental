@@ -25,8 +25,10 @@
         border-radius: 0;
 
         /* The one letter there is room for. */
-        &::before {
-            font-size: 78cqi;
+        @container (width < 22px) {
+            &::before {
+                font-size: 78cqi;
+            }
         }
 
         /* Halves: both of two people, and the first of three. */
