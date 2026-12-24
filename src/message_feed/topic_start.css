@@ -31,6 +31,7 @@
     margin: 4px 0 0;
     line-height: calc(var(--scaled-px) * 22);
     color: var(--color-text-muted);
+    overflow-wrap: anywhere;
 }
 
 .topic-start-channel {
