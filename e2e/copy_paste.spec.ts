@@ -85,13 +85,13 @@ test("copies messages across topics in Zulip's format, and pastes them as Markdo
 }) => {
     const first_topic = unique_topic("copy one");
     const second_topic = unique_topic("copy two");
-    await send_channel_message(me, {channel: CHANNEL, topic: first_topic}, "copy paste test A");
-    await send_channel_message(me, {channel: CHANNEL, topic: first_topic}, "copy paste test B");
-    const last_id = await send_channel_message(
-        me,
-        {channel: CHANNEL, topic: second_topic},
-        "copy paste test C",
-    );
+    // Messages of earlier runs can be in the same view.
+    const text_a = unique_topic("copy paste test A");
+    const text_b = unique_topic("copy paste test B");
+    const text_c = unique_topic("copy paste test C");
+    await send_channel_message(me, {channel: CHANNEL, topic: first_topic}, text_a);
+    await send_channel_message(me, {channel: CHANNEL, topic: first_topic}, text_b);
+    const last_id = await send_channel_message(me, {channel: CHANNEL, topic: second_topic}, text_c);
 
     const channel_id = await get_channel_id(me, CHANNEL);
     // Near the last message, rather than at the first unread one, and
@@ -100,30 +100,30 @@ test("copies messages across topics in Zulip's format, and pastes them as Markdo
         `/#narrow/channel/${channel_id}-${CHANNEL}/sender/${me.user_id}/near/${last_id}`,
     );
     const feed = page.locator(".message-feed");
-    await expect(feed.getByText("copy paste test C")).toBeVisible();
+    await expect(feed.getByText(text_c)).toBeVisible();
 
-    const copied = await copy_messages(page, "copy paste test A", "copy paste test C");
+    const copied = await copy_messages(page, text_a, text_c);
     expect(copied.text.split("\n")).toEqual([
         `${CHANNEL} > ${first_topic} | Today`,
         `${me.full_name}:`,
-        "copy paste test A",
+        text_a,
         "",
         `${me.full_name}:`,
-        "copy paste test B",
+        text_b,
         "",
         `${CHANNEL} > ${second_topic} | Today`,
         `${me.full_name}:`,
-        "copy paste test C",
+        text_c,
     ]);
 
     // Within one message, the browser copies.
-    const single = await copy_messages(page, "copy paste test B", "copy paste test B");
+    const single = await copy_messages(page, text_b, text_b);
     expect(single.html).toBe("");
 
     await page.goto(
         `/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(second_topic)}`,
     );
-    await expect(feed.getByText("copy paste test C")).toBeVisible();
+    await expect(feed.getByText(text_c)).toBeVisible();
     await page.getByRole("button", {name: `Message #${CHANNEL} > ${second_topic}`}).click();
     const textarea = page.getByRole("textbox", {name: "Message"});
     await expect(textarea).toBeFocused();
@@ -132,14 +132,14 @@ test("copies messages across topics in Zulip's format, and pastes them as Markdo
         [
             `**${CHANNEL} > ${first_topic}** | Today`,
             `**${me.full_name}:**`,
-            "copy paste test A",
+            text_a,
             "",
             `**${me.full_name}:**`,
-            "copy paste test B",
+            text_b,
             "",
             `**${CHANNEL} > ${second_topic}** | Today`,
             `**${me.full_name}:**`,
-            "copy paste test C",
+            text_c,
         ].join("\n"),
     );
 });
