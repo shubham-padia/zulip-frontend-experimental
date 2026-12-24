@@ -86,8 +86,11 @@
     );
 }
 
+.scheduled-message-channel-icon {
+    --color-channel: var(--color-scheduled-message-tint);
+}
+
 .scheduled-message-recipient-icon {
-    /* As channel_icon_color. */
     color: light-dark(
         color-mix(
             in srgb,

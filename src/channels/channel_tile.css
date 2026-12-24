@@ -1,22 +1,17 @@
-.channel-tile {
-    --channel-tile-size: calc(var(--scaled-px) * 36);
-    --color-tile: var(--color-channel, var(--color-text-muted));
+/* Its colors are those of .channel-sign, in icons.css. */
+@layer shared {
+    .channel-tile {
+        --channel-tile-size: calc(var(--scaled-px) * 36);
 
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: var(--channel-tile-size);
-    height: var(--channel-tile-size);
-    border-radius: 26%;
-    background-color: light-dark(
-        color-mix(in srgb, var(--color-tile) 13%, transparent),
-        color-mix(in srgb, var(--color-tile) 24%, transparent)
-    );
-    color: var(--color-tile);
-}
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: var(--channel-tile-size);
+        height: var(--channel-tile-size);
+    }
 
-.channel-tile-icon {
-    width: 50%;
-    height: 50%;
-    color: var(--color-tile-icon);
+    .channel-tile-icon {
+        width: 60%;
+        height: 60%;
+    }
 }

@@ -294,7 +294,9 @@ describe("recipient row", () => {
         state.channels[9] = make_channel({stream_id: 9, name: "Denmark", invite_only: true});
         const {container} = mount({kind: "channel", channel_id: 9}, {state});
         expect(
-            container.querySelector(".channel-picker-icon")!.classList.contains("zulip-icon-lock"),
+            container
+                .querySelector(":scope .channel-picker-button .channel-sign")!
+                .classList.contains("zulip-icon-lock"),
         ).toBe(true);
     });
 

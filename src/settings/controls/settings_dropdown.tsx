@@ -23,6 +23,7 @@ import {
     onCleanup,
 } from "solid-js";
 
+import {vivid_channel_color} from "../../channel_color.ts";
 import {$t} from "../../i18n.ts";
 import type {IconComponent} from "../../icons.tsx";
 import {ChannelIcon} from "../../icons.tsx";
@@ -137,8 +138,11 @@ function OptionLabel<T extends number | string>(props: {
         >
             <Show when={props.option.channel}>
                 {(channel) => (
-                    <span class="settings-dropdown-channel-icon" style={{color: channel().color}}>
-                        <ChannelIcon channel={channel()} class="settings-dropdown-icon" />
+                    <span
+                        class="settings-dropdown-channel-icon"
+                        style={{"--color-channel": vivid_channel_color(channel().color)}}
+                    >
+                        <ChannelIcon channel={channel()} class="channel-sign" />
                     </span>
                 )}
             </Show>

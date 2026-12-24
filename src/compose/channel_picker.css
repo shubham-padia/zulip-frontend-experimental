@@ -12,7 +12,7 @@
     height: calc(var(--scaled-px) * 32);
     margin: 0;
     padding-block: 0;
-    padding-inline: 10px 8px;
+    padding-inline: 7px 8px;
     font: inherit;
     font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
@@ -51,7 +51,7 @@
     flex: none;
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
-    color: var(--channel-picker-icon-color, var(--color-text-muted));
+    color: var(--color-text-muted);
 }
 
 .channel-picker-name {

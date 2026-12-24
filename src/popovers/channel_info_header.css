@@ -4,13 +4,6 @@
     color: var(--color-text-default);
 }
 
-.channel-popover-icon {
-    flex: none;
-    width: calc(var(--scaled-px) * 18);
-    height: calc(var(--scaled-px) * 18);
-    color: var(--color-popover-channel);
-}
-
 .channel-popover-name {
     min-width: 0;
 }

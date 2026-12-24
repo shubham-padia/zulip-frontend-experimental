@@ -15,7 +15,7 @@ import "./channel_picker.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal, createUniqueId, onCleanup} from "solid-js";
 
-import {channel_icon_color, vivid_channel_color} from "../channel_color.ts";
+import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
 import {place_beside_button} from "../popovers/beside_button.ts";
@@ -214,8 +214,7 @@ export function ChannelPicker(props: {
                 aria-describedby={props.error_id}
                 onAnimationEnd={() => props.on_shake_end?.()}
                 style={{
-                    "--channel-picker-color": vivid_channel_color(channel()?.color),
-                    "--channel-picker-icon-color": channel_icon_color(channel()?.color),
+                    "--color-channel": vivid_channel_color(channel()?.color),
                 }}
                 popovertarget={popover_id}
                 aria-haspopup="listbox"
@@ -248,7 +247,7 @@ export function ChannelPicker(props: {
                 >
                     {(current) => (
                         <>
-                            <ChannelIcon channel={current()} class="channel-picker-icon" />
+                            <ChannelIcon channel={current()} class="channel-sign" />
                             <span dir="auto" class="channel-picker-name">
                                 {current().name}
                             </span>
@@ -335,9 +334,9 @@ export function ChannelPicker(props: {
                             <span
                                 class="channel-picker-option"
                                 style={{
-                                    "--typeahead-icon-color":
+                                    "--color-channel":
                                         option.type === "channel"
-                                            ? channel_icon_color(option.channel.color)
+                                            ? vivid_channel_color(option.channel.color)
                                             : undefined,
                                 }}
                             >
@@ -346,7 +345,7 @@ export function ChannelPicker(props: {
                                         option.type === "channel" ? (
                                             <ChannelIcon
                                                 channel={option.channel}
-                                                class="typeahead-item-icon"
+                                                class="channel-sign"
                                             />
                                         ) : (
                                             <UsersIcon class="typeahead-item-icon" />

@@ -122,7 +122,7 @@ function DraftHeader(props: {draft: Draft; today: Date}): JSX.Element {
                     >
                         <span class="recipient-header-channel-name">
                             <ChannelIcon
-                                class="recipient-header-channel-icon"
+                                class="recipient-header-channel-icon channel-sign"
                                 channel={channel()}
                             />
                             <span

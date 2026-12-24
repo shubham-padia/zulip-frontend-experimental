@@ -418,14 +418,19 @@
     color: var(--color-text-muted);
 }
 
-/* A channel's icon is in its own color. */
 .channel-icon {
-    color: var(--color-sidebar-channel);
+    --color-channel: var(--color-sidebar-channel);
 }
 
-/* Deeper on the current row's light chip, where the colors that suit
-   the frame are hard to see. */
+/* On the current row's light chip, the tile is as on the light theme's
+   page. */
 .left-sidebar-item.is-active > .left-sidebar-row > .channel-icon {
+    --color-background-channel-sign: color-mix(
+        in srgb,
+        var(--color-sidebar-channel) 26%,
+        var(--color-background-selected-row)
+    );
+
     color: color-mix(
         in oklab,
         var(--color-sidebar-channel) 55%,

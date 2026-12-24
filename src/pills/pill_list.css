@@ -83,6 +83,10 @@
         color: var(--color-text-muted);
     }
 
+    .pill-channel-tile {
+        --channel-tile-size: calc(var(--scaled-px) * 20);
+    }
+
     .pill-icon {
         flex: none;
         width: calc(var(--scaled-px) * 15);

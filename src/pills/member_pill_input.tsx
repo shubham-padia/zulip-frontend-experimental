@@ -6,8 +6,9 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, onSettled} from "solid-js";
 
+import {ChannelTile} from "../channels/channel_tile.tsx";
 import {$t} from "../i18n.ts";
-import {ChannelIcon, UserGroupIcon} from "../icons.tsx";
+import {UserGroupIcon} from "../icons.tsx";
 import type {GroupPill, GroupPillSuggestion} from "../settings/group_pills.ts";
 import {group_pill_card, pill_of_suggestion} from "../settings/group_pills.ts";
 import {group_member_count} from "../settings/realm_settings_data.ts";
@@ -51,7 +52,7 @@ function display_pill(member: GroupPill, state: AppState, allow_expand: boolean)
             card,
             image: () => (
                 <Show when={get_channel_info(state, channel_id)}>
-                    {(shown) => <ChannelIcon class="pill-icon" channel={shown()} />}
+                    {(shown) => <ChannelTile class="pill-channel-tile" channel={shown()} />}
                 </Show>
             ),
         };

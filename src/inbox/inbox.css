@@ -234,15 +234,19 @@
     );
 }
 
+/* White on the channel's bar, which has the tile's own tint. */
 .inbox-group-icon {
-    flex: none;
-    width: calc(var(--scaled-px) * 17);
-    height: calc(var(--scaled-px) * 17);
-    margin-inline-end: calc(var(--scaled-px) * 10);
-    color: light-dark(
-        color-mix(in srgb, var(--color-inbox-channel) 76%, hsl(0deg 0% 0%)),
-        var(--color-inbox-channel-name-dark)
+    --color-channel: var(--color-inbox-channel);
+    --color-background-channel-sign: light-dark(
+        var(--color-background-sheet),
+        color-mix(
+            in srgb,
+            var(--color-inbox-channel) 42%,
+            var(--color-background-sheet)
+        )
     );
+
+    margin-inline-end: calc(var(--scaled-px) * 8);
 }
 
 .inbox-group-name,

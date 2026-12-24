@@ -118,16 +118,6 @@
     padding-inline-start: 6px;
 }
 
-.invite-channel-pill-icon {
-    display: flex;
-    flex: none;
-    color: var(--invite-channel-color, var(--color-text-muted));
-
-    & .pill-icon {
-        color: inherit;
-    }
-}
-
 .invite-banner {
     display: flex;
     flex-direction: column;
