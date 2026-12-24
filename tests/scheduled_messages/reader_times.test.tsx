@@ -7,6 +7,7 @@ import {CustomTimeForm} from "../../src/scheduled_messages/schedule_options.tsx"
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {type_time} from "../fixtures/date_time_picker.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -111,12 +112,12 @@ describe("ReaderTimes", () => {
         rendered = render_with_app(
             () => (
                 <CustomTimeForm
-                    now={new Date()}
+                    now={new Date(new Date().getFullYear() + 1, 5, 1, 8)}
+                    twenty_four_hour_time={false}
                     on_choose={vi.fn()}
                     reader_times={(time) => (
                         <ReaderTimes recipient={{kind: "dm", user_ids: [20]}} time={time()} />
                     )}
-                    input_ref={vi.fn()}
                 />
             ),
             {state: make_state()},
@@ -124,15 +125,9 @@ describe("ReaderTimes", () => {
         const {container} = rendered;
         const shown_time = (): string | undefined =>
             container.querySelector("li")?.lastElementChild?.textContent.replace("\u{202F}", " ");
-        const input = container.querySelector("input")!;
-        const next_year = new Date().getFullYear() + 1;
-        input.value = `${next_year}-06-01T09:00`;
-        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
-        flush();
         expect(shown_time()).toMatch(/2:30 PM$/);
-        container.querySelector<HTMLButtonElement>('[aria-label="Half an hour later"]')!.click();
-        flush();
-        expect(shown_time()).toMatch(/3:00 PM$/);
+        type_time("10:00 AM");
+        expect(shown_time()).toMatch(/3:30 PM$/);
     });
 
     it("takes no room without readers", () => {

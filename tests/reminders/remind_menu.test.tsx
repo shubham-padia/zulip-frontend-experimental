@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {pick_day, picker_foot, picker_submit, type_time} from "../fixtures/date_time_picker.ts";
 import {
     clean_up_feed_environment,
     control,
@@ -107,15 +108,12 @@ describe("Remind me about this", () => {
         await open_remind_menu(app);
         option("custom").click();
         await settle();
-        const input = document.querySelector<HTMLInputElement>(".remind-menu-time-input")!;
-        expect(document.activeElement).toBe(input);
-        // An hour ahead, at the soonest five minutes ahead.
-        expect(input.value).toBe("2026-12-04T09:00");
-        expect(input.min).toBe("2026-12-04T08:05");
-        input.value = "2026-12-24T18:30";
-        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
-        await settle();
-        document.querySelector<HTMLButtonElement>(".remind-menu-schedule")!.click();
+        expect(document.activeElement?.closest(".date-time-picker")).not.toBeNull();
+        // An hour ahead.
+        expect(picker_foot()).toBe("Fri, Dec 4, 9:00 AM");
+        pick_day("2026-12-24");
+        type_time("6:30 pm");
+        picker_submit().click();
         await settle();
         expect(app.actions.calls).toContainEqual([
             "create_reminder",
@@ -131,14 +129,9 @@ describe("Remind me about this", () => {
         await open_remind_menu(app);
         option("custom").click();
         await settle();
-        const input = document.querySelector<HTMLInputElement>(".remind-menu-time-input")!;
-        input.value = "";
-        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
-        await settle();
-        expect(document.querySelector<HTMLButtonElement>(".remind-menu-schedule")!.disabled).toBe(
-            true,
-        );
-        document.querySelector<HTMLButtonElement>(".remind-menu-buttons button")!.click();
+        type_time("");
+        expect(picker_submit().disabled).toBe(true);
+        document.querySelector<HTMLButtonElement>(".remind-menu-custom-time button")!.click();
         await settle();
         expect(menu_labels()).toContain("Custom time");
         press("Escape", {}, note()!);

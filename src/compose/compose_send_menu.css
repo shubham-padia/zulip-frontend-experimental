@@ -120,6 +120,11 @@
 .compose-send-menu-minor {
     font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
+
+    .date-time-picker & {
+        margin: 0;
+        padding-inline: 9px;
+    }
 }
 
 .compose-send-menu-header {
@@ -128,32 +133,6 @@
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
     color: var(--color-text-muted);
-}
-
-.compose-send-menu-custom-time {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 2px 4px 4px;
-
-    .compose-send-menu-header {
-        padding-inline: 0;
-    }
-
-    .compose-send-menu-minor {
-        max-width: calc(var(--scaled-px) * 240);
-        margin: 0;
-    }
-}
-
-.compose-send-menu-time {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-}
-
-.compose-send-menu-schedule-button {
-    align-self: flex-end;
 }
 
 .compose-send-menu-count {
