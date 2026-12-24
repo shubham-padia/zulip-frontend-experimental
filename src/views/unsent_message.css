@@ -1,0 +1,86 @@
+/* Drafts, scheduled messages and reminders, drawn with the feed's
+   cards. Only what a feed does differently is here. */
+
+.unsent-messages {
+    box-sizing: border-box;
+    padding: 12px calc(var(--message-feed-cards-margin) + 12px) 20px;
+
+    @media (width < 768px) {
+        padding-inline: calc(var(--message-feed-cards-margin) + 8px);
+    }
+}
+
+.message-feed-cards .recipient-block.unsent-message-card {
+    margin: 0 0 12px;
+    /* The gap is no part of the card, whose outline is the focus. */
+    padding-bottom: 0;
+    font-family: var(--font-family-message);
+    font-feature-settings: normal;
+    border-radius: var(--border-radius-message-feed-card);
+
+    > .recipient-header {
+        position: static;
+    }
+}
+
+.message-row.unsent-message-row {
+    grid-template-columns: var(--avatar-size) minmax(0, 1fr) auto auto;
+    grid-template-areas:
+        "left sender controls time"
+        "left body body body";
+}
+
+.unsent-message-controls {
+    grid-area: controls;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    /* They don't make the sender's line higher. */
+    height: var(--message-line-height-px);
+    font-family: var(--font-family-app);
+
+    /* Without a time after them, the last icon ends where the header's
+       text does. */
+    &:has(+ .message-body) {
+        margin-inline-end: calc(-1 * var(--message-row-column-gap) - 6px);
+    }
+}
+
+.unsent-message-row .message-sender-name:hover {
+    text-decoration: none;
+}
+
+/* Where the feed has the day of its messages. */
+.unsent-message-date {
+    flex: none;
+    grid-column: -2;
+    padding-inline: 6px;
+    margin-inline-start: auto;
+    font-size: calc(var(--scaled-px) * 13);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
+.unsent-message-unknown {
+    font-style: italic;
+}
+
+@media (width <= 576px) {
+    .message-feed-cards .unsent-message-date {
+        grid-row: 1 / 3;
+        grid-column: date-start;
+    }
+}
+
+/* Larger for a finger; they reach over the lines around them. */
+@media (hover: none) {
+    .unsent-message-controls {
+        gap: 0;
+        margin-inline-end: -6px;
+
+        > .icon-button-bar {
+            width: max(34px, var(--scaled-px) * 34);
+            height: max(44px, var(--scaled-px) * 44);
+        }
+    }
+}

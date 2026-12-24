@@ -27,7 +27,7 @@ test("saves a draft on close, syncs it, restores it and deletes it", async ({pag
         `Drafts from #${CHANNEL} > ${topic}`,
     );
 
-    await card.getByRole("button", {name: "Restore"}).click();
+    await card.getByRole("button", {name: "Restore"}).press("Enter");
     // Zulip's hash encoding writes a space as ".20".
     await expect(page).toHaveURL(new RegExp(`/topic/${topic.replaceAll(" ", ".20")}$`, "u"));
     await expect(textarea).toHaveValue(content);
