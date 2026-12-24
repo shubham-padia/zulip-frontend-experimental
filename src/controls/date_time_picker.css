@@ -1,0 +1,143 @@
+@layer shared {
+    .date-time-picker {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        box-sizing: border-box;
+        width: calc(var(--scaled-px) * 296);
+        max-width: 100%;
+        padding: 6px;
+        font-size: calc(var(--scaled-px) * 14);
+        color: var(--color-text-default);
+
+        .popover-sheet & {
+            width: 100%;
+        }
+    }
+
+    .date-time-picker-month {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding-inline-start: 9px;
+    }
+
+    .date-time-picker-month-name {
+        flex: 1;
+        font-weight: 600;
+    }
+
+    .date-time-picker-days {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .date-time-picker-weekday {
+        overflow: hidden;
+        color: var(--color-text-muted);
+        font-size: calc(var(--scaled-px) * 12);
+        line-height: 2;
+    }
+
+    .date-time-picker-day {
+        --day-size: calc(var(--scaled-px) * 36);
+
+        position: relative;
+        justify-self: center;
+        width: 100%;
+        max-width: var(--day-size);
+        height: var(--day-size);
+        margin: 0;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+
+        @media (hover: none) {
+            --day-size: calc(var(--scaled-px) * 44);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                background-color: var(--color-background-quiet-hover);
+            }
+        }
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: 1px;
+        }
+
+        &:disabled {
+            color: var(--color-text-muted);
+            background: none;
+            opacity: 0.62;
+            cursor: default;
+        }
+
+        &[aria-current="date"] {
+            color: var(--color-accent-text);
+            font-weight: 600;
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset-block-end: 4px;
+                inset-inline-start: calc(50% - 2.5px);
+                width: 5px;
+                height: 5px;
+                background-color: currentcolor;
+                border-radius: 50%;
+            }
+        }
+
+        &[aria-pressed="true"] {
+            color: var(--color-on-action);
+            font-weight: 600;
+            background-color: var(--color-action);
+
+            @media (forced-colors: active) {
+                outline: 2px solid Highlight;
+            }
+        }
+    }
+
+    .date-time-picker-time {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding-inline-start: 9px;
+
+        > label {
+            flex: 1;
+        }
+    }
+
+    .date-time-picker-time-input {
+        width: calc(var(--scaled-px) * 96);
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .date-time-picker-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-block-start: 10px;
+        padding-inline-start: 9px;
+        border-top: 1px solid var(--color-line);
+        color: var(--color-text-muted);
+        font-size: calc(var(--scaled-px) * 13);
+    }
+
+    .date-time-picker-error {
+        color: var(--color-danger);
+    }
+}

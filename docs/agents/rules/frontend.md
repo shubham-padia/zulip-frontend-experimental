@@ -113,6 +113,7 @@ a shared place once a second part of the app needs it.
 | A tooltip with more than text and keys                   | `create_tooltip` in `src/tooltips/tooltip.tsx`                                   |
 | The keys of a menu that can't be a `Popover`             | `move_menu_focus` in `src/popovers/menu_keys.ts`                                 |
 | A short notice at the bottom of the window               | `ToastRegion` in `src/controls/toast.tsx`                                        |
+| A form for a day and a time                              | `DateTimePicker` in `src/controls/date_time_picker.tsx`                          |
 | A field for several lines of text                        | `TextArea` in `src/controls/text_area.tsx`                                       |
 | The settings overlay's controls and dialogs              | `src/settings/settings_controls.tsx`, `src/settings/controls/`                   |
 | The text of a failed request, and errors to show as is   | `error_text` and `UserError` in `src/api/error_text.ts`                          |
