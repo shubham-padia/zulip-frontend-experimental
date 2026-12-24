@@ -1,95 +1,241 @@
-/* The channel folders section. */
+/* The channel folders section: the folders at the left, and what is in
+   the chosen one beside them. */
 
-.channel-folder-name {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-}
-
-.channel-folder-description.rendered-markdown {
-    overflow-wrap: anywhere;
-    font-size: calc(var(--scaled-px) * 14);
-    line-height: 1.4;
-}
-
-.channel-folder-dialog-heading {
-    margin: 20px 0 8px;
-    font-size: calc(var(--scaled-px) * 14);
-    font-weight: 600;
-    line-height: 1.3333;
-}
-
-.channel-folder-channel-list {
-    max-height: calc(var(--scaled-px) * 240);
-    margin: 8px 0 0;
-    padding: 0;
-    overflow-y: auto;
+.channel-folder-editor {
+    display: grid;
+    grid-template-columns: calc(var(--scaled-px) * 220) minmax(0, 1fr);
+    min-height: calc(var(--scaled-px) * 420);
+    overflow: hidden;
+    background-color: var(--color-background-sheet);
     border: 1px solid var(--color-line);
-    border-radius: var(--border-radius-field);
+    border-radius: 14px;
+}
+
+.channel-folder-list-column {
+    min-width: 0;
+    padding: 12px 10px;
+    background-color: var(--color-background-behind-cards);
+    border-inline-end: 1px solid var(--color-line);
+}
+
+.channel-folder-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
     list-style: none;
 }
 
-.channel-folder-channel {
+.channel-folder-count {
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.channel-folder-row {
+    position: relative;
     display: flex;
-    gap: 6px;
     align-items: center;
-    min-height: calc(var(--scaled-px) * 40);
-    padding-block: 4px;
-    padding-inline: 12px 6px;
-    box-sizing: border-box;
+    border-radius: 9px;
+
+    &:hover {
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    /* The handle takes the place of the count. */
+    .row-move-handle {
+        position: absolute;
+        inset-inline-end: 6px;
+        opacity: 0;
+    }
+
+    &:hover,
+    &:has(.row-move-handle:focus-visible) {
+        .row-move-handle {
+            opacity: 1;
+        }
+    }
+
+    @media (hover: hover) {
+        &:hover:has(.row-move-handle) .channel-folder-count {
+            visibility: hidden;
+        }
+    }
+
+    &:has(.row-move-handle:focus-visible) .channel-folder-count {
+        visibility: hidden;
+    }
 }
 
-.channel-folder-channel + .channel-folder-channel {
-    border-top: 1px solid var(--color-line);
+.channel-folder-row-current,
+.channel-folder-row-current:hover {
+    background-color: var(--color-background-segmented-control-selected);
+    box-shadow: var(--box-shadow-segmented-control-selected);
+    font-weight: 600;
 }
 
-.channel-folder-channel-name {
+.channel-folder-row-dragged {
+    opacity: 0.5;
+}
+
+.channel-folder-row-target {
+    background-color: var(--color-background-current-row);
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.channel-folder-button {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1;
     gap: 10px;
     align-items: center;
     min-width: 0;
+    min-height: calc(var(--scaled-px) * 36);
+    box-sizing: border-box;
+    padding: 4px 10px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.4286;
+    text-align: start;
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    border-radius: 9px;
+    cursor: pointer;
 }
 
-.channel-folder-channel-name-text {
+.channel-folder-new {
+    width: 100%;
+    margin-block-start: 2px;
+    color: var(--color-text-muted);
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+}
+
+.channel-folder-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-text-muted);
+}
+
+.channel-folder-name {
+    flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.channel-folder-channel-empty {
-    padding: 12px;
+.channel-folder-note {
+    margin: 14px 0 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
-.channel-folder-add-channel {
-    display: flex;
-    gap: 8px;
-    align-items: center;
+.channel-folder-order-note {
+    padding-inline: 10px;
 }
 
-.channel-folder-add-select.settings-select {
-    flex: 1 1 auto;
-    width: auto;
+.channel-folder-panel {
     min-width: 0;
+    padding: 18px 20px;
 }
 
-.channel-folder-banner {
-    --settings-banner-color: var(--color-settings-banner-success);
+.channel-folder-title {
+    margin: 0;
+    font-size: calc(var(--scaled-px) * 17);
+    font-weight: 600;
+    line-height: 1.4118;
+    overflow-wrap: anywhere;
+}
 
-    margin: 0 0 12px;
-    padding: 8px 12px;
-    border: 1px solid
-        color-mix(in srgb, var(--settings-banner-color) 24%, transparent);
-    border-radius: var(--border-radius-button);
-    background-color: color-mix(
-        in srgb,
-        var(--settings-banner-color) 9%,
-        transparent
-    );
+.channel-folder-description.rendered-markdown {
+    margin-block-end: 18px;
+    overflow-wrap: anywhere;
     font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.4;
 }
 
-.channel-folder-banner-failed {
-    --settings-banner-color: var(--color-danger);
+.channel-folder-details.settings-subsection {
+    margin-block-end: 18px;
+}
+
+.channel-folder-save {
+    margin-block-start: 10px;
+}
+
+.channel-folder-footer {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-block-start: 14px;
+    /* The button's text lines up with the rest. */
+    margin-inline-start: -8px;
+}
+
+.channel-folder-dialog-channels {
+    margin-block-start: 20px;
+}
+
+/* A phone has the folders as a strip above the chosen one. */
+@container app (width < 40em) {
+    .channel-folder-editor {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+
+    .channel-folder-list-column {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        padding: 8px;
+        border-block-end: 1px solid var(--color-line);
+        border-inline-end: 0;
+    }
+
+    .channel-folder-list {
+        flex: 1;
+        flex-direction: row;
+        gap: 6px;
+        min-width: 0;
+        /* Room for the shadow of the chosen one. */
+        padding-block: 2px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .channel-folder-button {
+        width: max-content;
+        max-width: calc(var(--scaled-px) * 220);
+        min-height: calc(var(--scaled-px) * 44);
+    }
+
+    .channel-folder-row .channel-folder-icon,
+    .channel-folder-row .row-move-handle,
+    .channel-folder-order-note {
+        display: none;
+    }
+
+    /* Only its plus, which stays in view as the strip scrolls. */
+    .channel-folder-new {
+        flex: none;
+        justify-content: center;
+        width: calc(var(--scaled-px) * 44);
+        margin: 0;
+    }
+
+    .channel-folder-new-text {
+        display: none;
+    }
+
+    .channel-folder-panel {
+        padding: 16px;
+    }
 }

@@ -42,13 +42,27 @@ type RowReorder<Id> = {
     // The order to show the rows in.
     order: () => readonly Id[];
     dragged: () => Id | undefined;
-    row_props: (id: Id) => Pick<JSX.HTMLAttributes<HTMLElement>, "onDragOver" | "onDrop">;
+    row_props: (id: Id) => {
+        onDragOver: (event: DragEvent & {currentTarget: HTMLElement}) => void;
+        onDrop: (event: DragEvent) => void;
+    };
     // What makes more of a row than its handle start a drag.
     drag_props: (
         id: Id,
     ) => Pick<JSX.HTMLAttributes<HTMLElement>, "draggable" | "onDragStart" | "onDragEnd">;
     Handle: (props: {id: Id; label: string}) => JSX.Element;
 };
+
+// Whether the pointer is in the half of the row that is next to the
+// row after it.
+function is_past_middle(event: MouseEvent, row: HTMLElement, is_horizontal: boolean): boolean {
+    const rect = row.getBoundingClientRect();
+    if (!is_horizontal) {
+        return event.clientY > rect.top + rect.height / 2;
+    }
+    const is_right_half = event.clientX > rect.left + rect.width / 2;
+    return row.matches(":dir(rtl)") ? !is_right_half : is_right_half;
+}
 
 // Drag-and-drop reordering of a list's rows. A row is dragged by its
 // handle; the handle also moves its row with the up and down arrow
@@ -57,6 +71,8 @@ type RowReorder<Id> = {
 // it was not saved.
 export function create_row_reorder<Id extends number | string>(options: {
     ids: () => readonly Id[];
+    // Whether the rows are side by side now, as in a strip on a phone.
+    is_horizontal?: () => boolean;
     on_reorder: (ids: Id[]) => boolean | Promise<boolean>;
 }): RowReorder<Id> {
     const ids_text = createMemo(() => options.ids().join(","));
@@ -119,8 +135,11 @@ export function create_row_reorder<Id extends number | string>(options: {
                     if (moving === id || !order().includes(id)) {
                         return;
                     }
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    const after = event.clientY > rect.top + rect.height / 2;
+                    const after = is_past_middle(
+                        event,
+                        event.currentTarget,
+                        options.is_horizontal?.() === true,
+                    );
                     const current = order().filter((item) => item !== moving);
                     const index = current.indexOf(id) + (after ? 1 : 0);
                     set_new_order(move_id(order(), moving, index));
