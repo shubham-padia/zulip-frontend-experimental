@@ -176,9 +176,9 @@ button.view-unread-count {
 
 .view-unread-mention {
     flex: none;
-    font-size: calc(var(--scaled-px) * 13);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
-    color: var(--color-mention-text);
+    color: var(--color-unread-mention);
 
     /* Close to the count it belongs to. */
     + .view-unread-count {

@@ -88,7 +88,7 @@
     position: absolute;
     inset-block-start: -3px;
     inset-inline-start: calc(var(--scaled-px) * 32);
-    color: var(--color-mention-text);
+    color: var(--color-unread-count);
     font-size: calc(var(--scaled-px) * 12);
     font-weight: 600;
     font-variant-numeric: tabular-nums;

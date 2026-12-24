@@ -384,7 +384,7 @@
     --color-text-default: var(--color-text-selected-row);
     --color-text-muted: var(--color-text-selected-row-muted);
     --color-text-sidebar-row: var(--color-text-default);
-    --color-mention-text: var(--color-text-selected-row-mention);
+    --color-unread-mention: var(--color-text-selected-row-mention);
     --color-unread-count: var(--color-text-default);
     --color-unread-count-muted: var(--color-text-muted);
     --color-background-quiet-hover: hsl(222deg 40% 20% / 7%);
@@ -588,23 +588,18 @@
     }
 }
 
-/* The "@" of unread mentions, beside the count. */
+/* The "@" of unread mentions, before a count like any other. */
 .unread-mention-marker {
     flex: none;
     margin-inline-start: auto;
-    color: var(--color-mention-text);
-    font-size: calc(var(--scaled-px) * 12);
+    color: var(--color-unread-mention);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
     line-height: 1;
 
-    /* The count stands right after it, in the same color. */
     & + .unread-count {
         min-width: 0;
-        margin-inline-start: -9px;
-    }
-
-    &:not(.unread-mention-marker-muted) + .unread-count {
-        color: var(--color-mention-text);
+        margin-inline-start: -5px;
     }
 }
 

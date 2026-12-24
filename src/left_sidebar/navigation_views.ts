@@ -5,7 +5,7 @@
 import {navigation_views_feature_level} from "../api/navigation_views.ts";
 import {$t} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
-import {navigation_icons} from "../icons.tsx";
+import {mentions_icon, navigation_icons} from "../icons.tsx";
 import type {NarrowTermContext} from "../narrow_terms.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import type {AppState, WebHomeView} from "../state/types.ts";
@@ -123,7 +123,7 @@ export function get_sidebar_views(
             id: "mentions",
             href: narrow_to_hash({kind: "mentions"}, options.url_context),
             label: $t({defaultMessage: "Mentions"}),
-            icon: navigation_icons.mentions,
+            icon: mentions_icon(state.unread_mention_count),
             count: state.unread_mention_count,
             quiet: false,
         },

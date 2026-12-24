@@ -10,12 +10,6 @@
         hsl(219deg 100% 92%),
         hsl(221deg 44% 31%)
     );
-    /* The count of a conversation that mentions the user. */
-    --color-background-recent-mention: light-dark(
-        hsl(45deg 100% 68%),
-        hsl(43deg 90% 63%)
-    );
-    --color-text-recent-mention: hsl(45deg 100% 12%);
 }
 
 .recent-view {
@@ -363,56 +357,6 @@
 
     &.view-unread-count-muted {
         color: var(--color-unread-count-muted);
-    }
-}
-
-/* The sign of a mention and the count after it are one yellow label. */
-.recent-cell-conversation .view-unread-mention {
-    line-height: calc(var(--scaled-px) * 20);
-    padding-inline: 7px 0;
-    color: var(--color-text-recent-mention);
-    background-color: var(--color-background-recent-mention);
-    border-start-start-radius: calc(var(--scaled-px) * 10);
-    border-end-start-radius: calc(var(--scaled-px) * 10);
-
-    + .view-unread-count {
-        padding: 0;
-        padding-inline: 3px 7px;
-        margin-inline: -8px 0;
-        font-size: calc(var(--scaled-px) * 13);
-        line-height: calc(var(--scaled-px) * 20);
-        color: var(--color-text-recent-mention);
-        background-color: var(--color-background-recent-mention);
-        border-radius: 0;
-        border-start-end-radius: calc(var(--scaled-px) * 10);
-        border-end-end-radius: calc(var(--scaled-px) * 10);
-
-        &:hover,
-        &:focus-visible {
-            text-decoration: underline;
-        }
-    }
-
-    /* Both halves grow from where they meet, as one label. */
-    &:has(+ .view-unread-count-pop) {
-        transform-origin: right;
-        animation: view-unread-count-pop 500ms var(--easing-frosted);
-
-        @media (prefers-reduced-motion: reduce) {
-            animation: none;
-        }
-    }
-
-    + .view-unread-count-pop {
-        transform-origin: left;
-    }
-
-    &:dir(rtl):has(+ .view-unread-count-pop) {
-        transform-origin: left;
-    }
-
-    &:dir(rtl) + .view-unread-count-pop {
-        transform-origin: right;
     }
 }
 
