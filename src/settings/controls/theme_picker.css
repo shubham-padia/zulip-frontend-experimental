@@ -42,8 +42,12 @@
 
     &:has(:checked),
     &[aria-checked="true"] {
-        color: var(--color-accent-text);
+        color: var(--color-text-default);
         font-weight: 600;
+
+        .theme-picker-compact > & {
+            color: var(--color-accent-text);
+        }
     }
 
     &:has(:disabled) {
