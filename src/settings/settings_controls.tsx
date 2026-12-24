@@ -14,7 +14,7 @@ import "../controls/field.css";
 import "./settings_controls.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createUniqueId, onSettled, useContext} from "solid-js";
+import {For, Show, createMemo, createUniqueId, useContext} from "solid-js";
 
 import type {ButtonVariant} from "../controls/button.tsx";
 import {Button} from "../controls/button.tsx";
@@ -281,59 +281,6 @@ export function SettingsTextInput(props: {
             }}
             onKeyDown={(event) => {
                 props.on_keydown?.(event);
-            }}
-        />
-    );
-}
-
-export function SettingsTextarea(props: {
-    ref?: (element: HTMLTextAreaElement) => void;
-    id?: string;
-    value: string;
-    on_input: (value: string) => void;
-    on_change?: (value: string) => void;
-    maxlength?: number;
-    disabled?: boolean;
-    rows?: number;
-    // Shows this many rows, from rows on, if the text needs them when
-    // the field first shows or after it changed.
-    max_rows?: number;
-    class?: JSX.ClassValue;
-}): JSX.Element {
-    const min_rows = (): number => props.rows ?? 3;
-    let field: HTMLTextAreaElement | undefined;
-    const fit_text = (): void => {
-        if (field === undefined || props.max_rows === undefined) {
-            return;
-        }
-        field.rows = min_rows();
-        const {lineHeight, paddingTop, paddingBottom} = getComputedStyle(field);
-        const text_height =
-            field.scrollHeight - Number.parseFloat(paddingTop) - Number.parseFloat(paddingBottom);
-        const needed_rows = Math.ceil(text_height / Number.parseFloat(lineHeight));
-        if (needed_rows > min_rows()) {
-            field.rows = Math.min(needed_rows, props.max_rows);
-        }
-    };
-    onSettled(fit_text);
-    return (
-        <textarea
-            ref={(element) => {
-                field = element;
-                props.ref?.(element);
-            }}
-            id={props.id}
-            class={["field-input settings-textarea", props.class]}
-            value={props.value}
-            maxlength={props.maxlength}
-            disabled={props.disabled}
-            rows={min_rows()}
-            onInput={(event) => {
-                props.on_input(event.currentTarget.value);
-            }}
-            onChange={(event) => {
-                fit_text();
-                props.on_change?.(event.currentTarget.value);
             }}
         />
     );
