@@ -147,11 +147,21 @@
 }
 
 /* Over the full width of the app's fields. */
-.settings-select,
 .settings-text-input,
 .settings-textarea {
     width: var(--settings-field-width);
     max-width: 100%;
+}
+
+/* The words of a select start where those of the label above do. */
+.settings-field
+    > :is(.settings-select, .settings-dropdown, .settings-select-row) {
+    max-width: calc(100% + 9px);
+    margin-inline-start: -9px;
+}
+
+.settings-field > .settings-select {
+    display: block;
 }
 
 .settings-filter {
@@ -463,6 +473,16 @@
     & > .settings-field > .settings-field-description + * {
         grid-row: 1 / span 2;
         grid-column: 2;
+    }
+
+    /* Its arrow ends where the other controls do. */
+    @container app (width >= 40em) {
+        &
+            > .settings-field
+            > :is(.settings-select, .settings-dropdown, .settings-select-row) {
+            justify-self: end;
+            margin-inline: 0 -9px;
+        }
     }
 
     /* Wide controls go below the name. */

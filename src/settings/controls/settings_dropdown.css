@@ -2,7 +2,7 @@
    list a popover menu, whose current value has a check mark. */
 
 .settings-dropdown {
-    width: var(--settings-field-width);
+    min-width: 0;
     max-width: 100%;
 }
 
@@ -10,11 +10,6 @@
     display: flex;
     align-items: center;
     text-align: start;
-
-    &[aria-expanded="true"] {
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus);
-    }
 
     &:disabled {
         cursor: not-allowed;
@@ -35,7 +30,7 @@
 }
 
 /* What is no choice, such as "None" or a default. */
-.settings-dropdown-quiet {
+.settings-dropdown-option .settings-dropdown-quiet {
     color: var(--color-text-muted);
 }
 

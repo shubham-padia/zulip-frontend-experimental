@@ -41,10 +41,6 @@
     margin-inline-end: -8px;
 }
 
-.settings-list-header-controls .settings-select {
-    width: calc(var(--base-font-size-px) * 11.7333);
-}
-
 .settings-list-header-controls .settings-filter {
     flex: 0 1 auto;
     width: calc(var(--base-font-size-px) * 12.2);
@@ -65,12 +61,7 @@
         flex: 1 1 calc(var(--scaled-px) * 140);
     }
 
-    .settings-list-header-controls:has(.settings-select)
-        > :is(.settings-select, .settings-filter) {
+    .settings-list-header-controls:has(.settings-select) > .settings-filter {
         flex: 1 1 calc(var(--scaled-px) * 140);
-    }
-
-    .settings-list-header-controls .settings-select {
-        width: 100%;
     }
 }
