@@ -48,6 +48,14 @@ export function use_channel_list_hotkeys(options: {
             ) {
                 return false;
             }
+            // Radio buttons go to the next choice with the arrow keys.
+            if (
+                focused instanceof HTMLInputElement &&
+                focused.type === "radio" &&
+                key.startsWith("Arrow")
+            ) {
+                return false;
+            }
             const list = options.channels();
             const selected = options.selected();
             switch (key) {

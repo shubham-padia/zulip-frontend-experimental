@@ -60,6 +60,7 @@ function mount(
             <dialog ref={(element) => (dialog = element)} open>
                 <input class="filter" ref={(element) => (filter = element)} />
                 <input class="name" />
+                <input type="radio" />
                 <button />
                 <Hotkeys />
             </dialog>
@@ -110,6 +111,16 @@ describe("Up and Down", () => {
         expect(first.focus_row).toHaveBeenCalledExactlyOnceWith(9);
         expect(first.select).not.toHaveBeenCalled();
     });
+});
+
+it("leaves the arrow keys to radio buttons", () => {
+    const {dialog, select, set_tab} = mount({selected: denmark});
+    dialog.querySelector<HTMLInputElement>("input[type='radio']")!.focus();
+    for (const key of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]) {
+        expect(press(key)).toBe(false);
+    }
+    expect(select).not.toHaveBeenCalled();
+    expect(set_tab).not.toHaveBeenCalled();
 });
 
 describe("Left and Right", () => {
