@@ -327,6 +327,11 @@ marked.InlineLexer.rules.zulip["escape"] = /^(\\`)/;
 // this one looks for a closing backtick first.
 marked.InlineLexer.rules.zulip["code"] = /^(?=`+[^`]+`)(`+)([\S\s]*?[^`])\1(?!`)/;
 
+// As the backend, count brackets that open and close within a URL as
+// part of it, and leave out a ! or ? after it.
+marked.InlineLexer.rules.zulip["url"] =
+    /^(https?:\/\/(?:\([^\s()<]*\)|\((?![^\s()<]*\))|[^\s()<])*(?:\([^\s()<]*\)|[^\s!"'(),.:;<?\]]))/;
+
 // Disable autolink as (a) it is not used in our backend and (b) it
 // interferes with @mentions.
 disable_markdown_regex(marked.InlineLexer.rules.zulip, "autolink");

@@ -56,6 +56,18 @@ describe("parse", () => {
         expect(html("*a^b* and *a *")).toBe("<p>*a^b* and *a *</p>");
     });
 
+    it.each([
+        ["https://a.b/Foo_(x)_(y)", ""],
+        ["https://a.b/c?d=(1)", ""],
+        ["https://a.b/c(d", ""],
+        ["https://a.b/c", ")."],
+        ["https://a.b/(c)", ")"],
+        ["https://a.b/c", "?"],
+        ["https://a.b/c", "!"],
+    ])("links %s before %s", (url, rest) => {
+        expect(html(url + rest)).toBe(`<p><a href="${url}">${url}</a>${rest}</p>`);
+    });
+
     it("renders a backtick before thousands of spaces in no time", () => {
         // Trying every split of the spaces would take minutes.
         const spaces = " ".repeat(9000);
