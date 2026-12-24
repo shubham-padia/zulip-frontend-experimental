@@ -1410,6 +1410,26 @@ function show_all_topics_row(container: HTMLElement): HTMLButtonElement | null {
     return container.querySelector(":scope .topic-list .left-sidebar-more-row");
 }
 
+it("tells of unread messages in the topics it leaves out", () => {
+    const state = eight_topics();
+    const {container, set_state} = render_sidebar({kind: "channel", channel_id: 9}, state);
+    expect(show_all_topics_row(container)!.classList).not.toContain("left-sidebar-more-row-unread");
+    // More unread topics than the list shows.
+    set_state((draft) => {
+        draft.topics[9] = Array.from({length: 20}, (_, i) => ({
+            topic: `topic ${i}`,
+            max_message_id: 100 - i,
+        }));
+        draft.unread_channel_messages = Object.fromEntries(
+            Array.from({length: 20}, (_, i) => [100 - i, {stream_id: 9, topic: `topic ${i}`}]),
+        );
+        draft.unread_topic_counts = count_unread_topics(draft.unread_channel_messages);
+    });
+    const row = show_all_topics_row(container)!;
+    expect(row.textContent).toMatch(/^All topics\d+$/);
+    expect(row.classList).toContain("left-sidebar-more-row-unread");
+});
+
 it("zooms in to all topics, until the channel changes", () => {
     const state = eight_topics();
     state.user_topics = make_user_topics({9: {"topic 1": "muted"}});
@@ -1425,7 +1445,7 @@ it("zooms in to all topics, until the channel changes", () => {
         "topic 6",
         "topic 7",
     ]);
-    expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+    expect(show_all_topics_row(container)?.textContent).toBe("All topics");
     show_all_topics_row(container)?.click();
     flush();
 
@@ -1451,7 +1471,7 @@ it("zooms in to all topics, until the channel changes", () => {
     set_narrow({kind: "channel", channel_id: 10});
     expect(container.querySelector(".left-sidebar-topics-zoomed")).toBeNull();
     set_narrow({kind: "channel", channel_id: 9});
-    expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+    expect(show_all_topics_row(container)?.textContent).toBe("All topics");
 });
 
 it("starts a new topic with what the user looked for in all topics", () => {

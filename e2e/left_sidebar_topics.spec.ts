@@ -37,7 +37,7 @@ test("shows more topics, zooms in to them and filters them", async ({page, me, o
             "topic 4",
         ]);
         await expect(topics.last()).toBeInViewport({ratio: 1});
-        await sidebar.getByRole("button", {name: "Show all topics"}).click();
+        await sidebar.getByRole("button", {name: "All topics"}).click();
 
         // Zoomed in: only the channel, with all its topics, and the
         // topic filter has focus.
@@ -70,7 +70,7 @@ test("shows more topics, zooms in to them and filters them", async ({page, me, o
 
         await sidebar.getByRole("button", {name: "Back", exact: true}).click();
         await expect(sidebar.getByRole("button", {name: "Back", exact: true})).toBeHidden();
-        await expect(sidebar.getByRole("button", {name: "Show all topics"})).toBeVisible();
+        await expect(sidebar.getByRole("button", {name: "All topics"})).toBeVisible();
 
         // Q focuses the left sidebar's filter.
         await page.keyboard.press("q");
