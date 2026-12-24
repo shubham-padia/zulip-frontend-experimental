@@ -3195,6 +3195,15 @@ describe("message edits, moves and deletes", () => {
         stop();
     });
 
+    it("leaves it to the server to shorten the name of a resolved topic", async () => {
+        stub_fetch_sequence([success()]);
+        const {state, actions} = setup(lunch_state());
+        state.realm.max_topic_length = "✔ lunch".length - 1;
+        await actions.toggle_resolve_topic(30, "lunch");
+        expect(state.messages[31]).toMatchObject({topic: "lunch"});
+        expect(state.user_topics[9]).toEqual({lunch: "followed"});
+    });
+
     const rename = {
         topic: "brunch",
         stream_id: undefined,
