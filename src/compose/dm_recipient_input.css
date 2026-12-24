@@ -60,7 +60,7 @@
     box-sizing: border-box;
 }
 
-.dm-recipient-field .pill {
+.dm-recipient-field .pill:last-child {
     /* Leaves room for the field, the button and their gaps, unless
        too little of the name would be left. */
     max-width: max(

@@ -5,6 +5,7 @@ import {
     add_reaction,
     archive_channel,
     create_channel,
+    dev_login,
     get_channel_id,
     send_channel_message,
     send_direct_message,
@@ -489,4 +490,16 @@ test("the text at the start of a topic wraps a channel named with one long word"
     await expect(text).toContainText(name);
     expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
     await archive_channel(me, channel_id);
+});
+
+test("shows the whole name of a recipient above another", async ({page}) => {
+    const [hamlet, prospero] = await Promise.all([
+        dev_login("hamlet@zulip.com"),
+        dev_login("prospero@zulip.com"),
+    ]);
+    await page.goto(`/#narrow/dm/${hamlet.user_id},${prospero.user_id}`);
+    await page.locator(".compose-closed-box, .compose-box").first().tap();
+    const name = page.locator(".dm-recipient-field .pill-name").first();
+    await expect(name).toHaveText("King Hamlet");
+    expect(await name.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
