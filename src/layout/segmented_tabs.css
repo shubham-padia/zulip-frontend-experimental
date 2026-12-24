@@ -20,6 +20,8 @@
     }
 
     .segmented-tab {
+        /* For the radio button of a SegmentedChoice, out of sight. */
+        position: relative;
         display: grid;
         place-items: center;
         box-sizing: border-box;
@@ -52,7 +54,7 @@
             }
         }
 
-        &:is([aria-selected="true"], [aria-current="page"]) {
+        &:is([aria-selected="true"], [aria-current="page"], :has(> :checked)) {
             color: var(--color-text-segmented-control-selected);
             background-color: var(
                 --color-background-segmented-control-selected
@@ -60,7 +62,7 @@
             box-shadow: var(--box-shadow-segmented-control-selected);
         }
 
-        .keyboard-used &:focus-visible {
+        .keyboard-used &:is(:focus-visible, :has(> :focus-visible)) {
             outline: var(--focus-ring-outline);
             /* Outside, it would cover the next tab. */
             outline-offset: -2px;

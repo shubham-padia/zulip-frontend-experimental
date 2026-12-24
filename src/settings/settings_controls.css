@@ -468,8 +468,7 @@
             .settings-textarea,
             .settings-radio-list,
             .settings-pill-field,
-            .theme-picker,
-            .channel-settings-color-swatches
+            .theme-picker
         ) {
         display: block;
         padding-block: 14px 16px;

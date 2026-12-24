@@ -1,43 +1,84 @@
-.channel-people {
+/* The names beside the user's own settings, or, as on phones, one row
+   of pictures. */
+
+.channel-people-names {
+    display: none;
+    list-style: none;
+}
+
+.channel-people-name {
     display: flex;
     align-items: center;
-    gap: 9px;
-    margin-inline-start: auto;
-    color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13);
-    text-decoration: none;
+    min-width: 0;
+    height: var(--channel-people-row-height);
 
-    &:is(a):hover {
-        color: var(--color-text-default);
-        text-decoration: underline;
+    & + & {
+        border-top: 1px solid var(--color-line);
     }
 }
 
 .channel-people-pictures {
     display: flex;
-}
+    gap: 5px;
+    min-width: 0;
 
-/* Overlapping, with a gap in the color behind them. */
-.channel-people-picture {
-    width: calc(var(--scaled-px) * 24);
-    height: calc(var(--scaled-px) * 24);
-    border-radius: var(--border-radius-avatar-small);
-    box-shadow: 0 0 0 2px var(--color-background-behind-cards);
-    object-fit: cover;
-    /* Behind pictures with see-through parts. */
-    background-color: var(--color-background-sheet);
-
-    & + & {
-        margin-inline-start: calc(var(--scaled-px) * -4);
+    &:empty {
+        display: none;
     }
 }
 
-/* On a line of its own under the buttons, on a phone and where the
-   list of channels leaves little room. */
-@container app ((width < 38.4em) or ((width >= 53.3333em) and (width < 62em))) {
-    .channel-people {
-        flex-basis: 100%;
-        margin-block: 4px 0;
-        margin-inline-start: 0;
+.channel-people-picture {
+    flex: none;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
+    border-radius: var(--border-radius-avatar-small);
+    object-fit: cover;
+
+    /* A phone has room for five beside their number. */
+    @container app (width < 40em) {
+        &:nth-child(n + 6) {
+            display: none;
+        }
+    }
+}
+
+.channel-people-count {
+    color: var(--color-text-default);
+}
+
+.channel-people-all {
+    display: none;
+}
+
+/* The row says what the title would. */
+.channel-people.is-one-row .settings-subsection-header {
+    display: none;
+}
+
+@container app (width < 66em) {
+    .channel-people .settings-subsection-header {
+        display: none;
+    }
+}
+
+@container app (width >= 66em) {
+    .channel-people:not(.is-one-row) {
+        --channel-people-row-height: calc(var(--scaled-px) * 42);
+
+        .channel-people-names {
+            display: block;
+            min-height: calc(
+                var(--channel-people-count) * var(--channel-people-row-height)
+            );
+            padding-block: 0;
+        }
+
+        :is(.channel-people-pictures, .channel-people-count) {
+            display: none;
+        }
+
+        .channel-people-all {
+            display: inline;
+        }
     }
 }

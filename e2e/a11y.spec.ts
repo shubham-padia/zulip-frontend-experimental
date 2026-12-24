@@ -125,9 +125,10 @@ test("a high contrast theme shows the current view, the selection and the focus"
     );
     // Channel colors to choose from keep their colors.
     await page.goto("/#channels/3/Verona/personal");
-    await expect(page.locator(".channel-settings-color-swatch").first()).toBeVisible();
+    await page.getByRole("button", {name: "Change color"}).click();
+    await expect(page.locator(".channel-color-tile").first()).toBeVisible();
     const colors = await page
-        .locator(".channel-settings-color-swatch")
+        .locator(".channel-color-tile")
         .evaluateAll((swatches) =>
             swatches.map((swatch) => getComputedStyle(swatch).backgroundColor),
         );
