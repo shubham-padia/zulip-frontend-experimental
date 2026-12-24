@@ -32,7 +32,7 @@ import type {Channel, ChannelInfo} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 
 import {ChannelGeneralTab} from "./channel_general_tab.tsx";
-import {ChannelPeople} from "./channel_people.tsx";
+import {ChannelOverviewTab} from "./channel_overview_tab.tsx";
 import {
     can_archive_channel,
     can_change_permissions_requiring_metadata_access,
@@ -42,7 +42,6 @@ import {
     would_lose_access,
 } from "./channel_permissions.ts";
 import {ChannelPermissionsTab} from "./channel_permissions_tab.tsx";
-import {ChannelPersonalTab} from "./channel_personal_tab.tsx";
 import {channel_announcement_roles} from "./channel_settings_data.ts";
 import {ChannelSubscribersTab} from "./channel_subscribers_tab.tsx";
 import {ChannelTile} from "./channel_tile.tsx";
@@ -56,7 +55,7 @@ import {EditChannelDialog} from "./edit_channel_dialog.tsx";
 import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
 // The tab a channel row opens: the last one the user chose, which
-// starts as "Personal", as the web app's stream_edit_toggler.
+// starts as "personal", as the web app's stream_edit_toggler.
 const [remembered_tab, set_remembered_tab] = createSignal<ChannelSettingsTab>("personal");
 export {remembered_tab};
 
@@ -66,16 +65,6 @@ export function remember_channel_settings_tab(tab: ChannelSettingsTab): void {
 
 type Dialog =
     "edit_name" | "edit_description" | "archive" | "unarchive" | "unsubscribe" | undefined;
-
-// The tab shown, and the tabs that are disabled: "Personal" for
-// channels the user is not subscribed to or that are archived, and
-// "Subscribers" for those whose subscribers they may not see.
-function shown_tab(
-    tab: ChannelSettingsTab,
-    disabled: ReadonlySet<ChannelSettingsTab>,
-): ChannelSettingsTab {
-    return disabled.has(tab) ? "general" : tab;
-}
 
 // As the web app's stream_creation_confirmation_banner.hbs, until the
 // user goes elsewhere.
@@ -109,20 +98,7 @@ export function ChannelSettingsPane(props: {
     const kept_changes = create_kept_changes();
 
     const subscribed = (): boolean => is_subscribed_channel(props.channel);
-    const disabled_tabs = createMemo(() => {
-        const disabled = new Set<ChannelSettingsTab>();
-        if (!subscribed() || props.channel.is_archived) {
-            disabled.add("personal");
-        }
-        if (!has_metadata_access(state, props.channel)) {
-            disabled.add("subscribers");
-        }
-        return disabled;
-    });
-    const subscribers_url = (): string | undefined =>
-        disabled_tabs().has("subscribers")
-            ? undefined
-            : channels_settings_edit_url(props.channel, "subscribers");
+    const can_see_subscribers = (): boolean => has_metadata_access(state, props.channel);
     const can_edit = (): boolean =>
         can_change_permissions_requiring_metadata_access(state, props.channel);
     const can_unarchive = (): boolean =>
@@ -130,13 +106,10 @@ export function ChannelSettingsPane(props: {
     const has_menu = (): boolean =>
         can_edit() || can_archive_channel(state, props.channel) || can_unarchive();
     const [menu_anchor, set_menu_anchor] = createSignal<HTMLElement>();
-    const tab = (): ChannelSettingsTab => shown_tab(props.tab, disabled_tabs());
-    const tabs = (): {tab: ChannelSettingsTab; label: string}[] => [
-        {tab: "general", label: $t({defaultMessage: "General"})},
-        {tab: "personal", label: $t({defaultMessage: "Personal"})},
-        {tab: "subscribers", label: $t({defaultMessage: "Subscribers"})},
-        {tab: "permissions", label: $t({defaultMessage: "Permissions"})},
-    ];
+    const tab = (): ChannelSettingsTab =>
+        props.tab === "subscribers" && !can_see_subscribers() ? "personal" : props.tab;
+    const tab_url = (item: ChannelSettingsTab): string =>
+        channels_settings_edit_url(props.channel, item);
 
     const narrow_url = (): string =>
         narrow_to_hash(
@@ -240,13 +213,6 @@ export function ChannelSettingsPane(props: {
                         <MoreVerticalIcon class="channel-settings-button-icon" />
                     </button>
                 </Show>
-                <ChannelPeople
-                    channel={props.channel}
-                    list_url={subscribers_url()}
-                    on_open={() => {
-                        remember_channel_settings_tab("subscribers");
-                    }}
-                />
             </div>
             <Show when={menu_anchor()}>
                 {(anchor) => (
@@ -308,12 +274,30 @@ export function ChannelSettingsPane(props: {
                 class="channel-settings-tabs"
                 label={$t({defaultMessage: "Channel settings"})}
                 value={tab()}
-                tabs={tabs().map((item) => ({
-                    key: item.tab,
-                    label: item.label,
-                    href: channels_settings_edit_url(props.channel, item.tab),
-                    disabled: disabled_tabs().has(item.tab),
-                }))}
+                tabs={[
+                    {
+                        key: "personal",
+                        label: $t({defaultMessage: "Overview"}),
+                        href: tab_url("personal"),
+                    },
+                    {
+                        key: "subscribers",
+                        label: $t({defaultMessage: "Subscribers"}),
+                        count: can_see_subscribers() ? props.channel.subscriber_count : undefined,
+                        href: tab_url("subscribers"),
+                        disabled: !can_see_subscribers(),
+                    },
+                    {
+                        key: "permissions",
+                        label: $t({defaultMessage: "Permissions"}),
+                        href: tab_url("permissions"),
+                    },
+                    {
+                        key: "general",
+                        label: $t({defaultMessage: "General"}),
+                        href: tab_url("general"),
+                    },
+                ]}
                 on_click={remember_channel_settings_tab}
             />
             <div class="channel-settings-content">
@@ -327,14 +311,11 @@ export function ChannelSettingsPane(props: {
                                 }}
                             />
                         </Match>
-                        <Match
-                            when={
-                                tab() === "personal" &&
-                                is_subscribed_channel(props.channel) &&
-                                props.channel
-                            }
-                        >
-                            {(channel) => <ChannelPersonalTab channel={channel()} />}
+                        <Match when={tab() === "personal"}>
+                            <ChannelOverviewTab
+                                channel={props.channel}
+                                on_open_tab={remember_channel_settings_tab}
+                            />
                         </Match>
                         <Match when={tab() === "subscribers"}>
                             <ChannelSubscribersTab channel={props.channel} />

@@ -1,0 +1,194 @@
+/* What a channel's Overview tab shows, on a grid: the user's own
+   settings beside the subscribers where there is room, and the rest
+   below them. */
+
+.channel-notify-choices {
+    align-self: stretch;
+
+    & > * {
+        flex: 1 1 auto;
+    }
+}
+
+.channel-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px 18px;
+
+    && > * {
+        max-width: none;
+        margin: 0;
+    }
+
+    @container app (width >= 66em) {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        align-items: start;
+
+        & > :not(.channel-for-you, .channel-people:not(.is-one-row)) {
+            grid-column: 1 / -1;
+        }
+    }
+}
+
+.channel-overview-notice-title {
+    display: block;
+    font-weight: 600;
+}
+
+.channel-notify-level {
+    display: grid;
+    gap: 8px;
+}
+
+.channel-notify-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+}
+
+/* Close together, as they all are about the choice above them. */
+.settings-card > .channel-notify-way.settings-switch {
+    min-height: calc(var(--scaled-px) * 42);
+    padding-block: 6px;
+}
+
+/* Its button fits beside its name on a phone too. */
+.settings-card > .channel-color-field {
+    display: flex;
+    justify-content: space-between;
+}
+
+.channel-color-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: calc(var(--scaled-px) * 34);
+    padding: 0 10px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-button);
+    background-color: var(--color-background-control);
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:is(:hover, [aria-expanded="true"]) {
+        background-image: linear-gradient(
+            var(--color-background-quiet-hover) 0 0
+        );
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: 2px;
+    }
+
+    @media (hover: none) {
+        height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
+.channel-color-button-sample {
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    border-radius: 5px;
+    background-color: var(--color-swatch);
+    forced-color-adjust: none;
+}
+
+.channel-color-button-icon {
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+}
+
+.channel-color-popover {
+    padding: 14px;
+
+    .channel-settings-custom-color {
+        margin-block-start: 12px;
+    }
+}
+
+.channel-overview-permission-list {
+    /* Each row has its own line above it. */
+    && {
+        padding-block: 0;
+    }
+}
+
+.channel-overview-permission {
+    display: grid;
+    grid-template-columns:
+        calc(var(--scaled-px) * 17) minmax(0, calc(var(--scaled-px) * 158))
+        minmax(0, 1fr);
+    gap: 2px 12px;
+    align-items: center;
+    padding-block: 10px;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.4286;
+
+    & + & {
+        border-top: 1px solid var(--color-line);
+    }
+
+    dt {
+        color: var(--color-text-muted);
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* Who under what, on a phone. */
+    @container app (width < 40em) {
+        grid-template-columns: calc(var(--scaled-px) * 17) minmax(0, 1fr);
+
+        dd {
+            grid-column: 2;
+        }
+    }
+}
+
+.channel-overview-permission-icon {
+    width: calc(var(--scaled-px) * 17);
+    height: calc(var(--scaled-px) * 17);
+    color: var(--color-text-muted);
+}
+
+/* The last row of a card, which leads to the tab that has the rest. */
+.channel-overview-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: calc(var(--scaled-px) * 42);
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
+    color: var(--color-accent-text);
+    text-decoration: none;
+
+    &:hover {
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+
+    @media (hover: none) {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
+.channel-overview-link-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+
+    [dir="rtl"] & {
+        scale: -1 1;
+    }
+}

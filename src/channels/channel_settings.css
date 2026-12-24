@@ -198,36 +198,8 @@
     width: 100%;
 }
 
-.channel-settings-color-swatches {
-    display: grid;
-    grid-template-columns: repeat(12, calc(var(--scaled-px) * 24));
-    gap: 6px;
-    align-items: center;
-
-    /* Twelve don't fit beside the list, or on a phone. */
-    @container app (width < 62em) {
-        grid-template-columns: repeat(6, calc(var(--scaled-px) * 32));
-    }
-}
-
-.channel-settings-color-swatch {
-    height: calc(var(--scaled-px) * 24);
-    padding: 0;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    background-color: var(--color-swatch);
-    forced-color-adjust: none;
-    cursor: pointer;
-
-    &[aria-checked="true"] {
-        outline: var(--focus-ring-outline);
-        outline-offset: 2px;
-    }
-}
-
 .channel-settings-custom-color {
     display: flex;
-    grid-column: 1 / -1;
     align-items: center;
     gap: 8px;
     margin-top: 4px;

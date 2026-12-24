@@ -11,7 +11,6 @@ import * as z from "zod/mini";
 import {update_channel} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
 import {channel_folders_feature_level} from "../settings/api/channel_folders.ts";
-import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {SettingsButton, SettingsField, SettingsSubsection} from "../settings/settings_controls.tsx";
@@ -134,16 +133,6 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                     </Show>
                 </SettingsSubsection>
             </Show>
-            <p class="channel-settings-creation">
-                <CreationDetails
-                    creator_id={props.channel.creator_id}
-                    date_created={props.channel.date_created}
-                />{" "}
-                {$t(
-                    {defaultMessage: "Channel ID: {channel_id}."},
-                    {channel_id: props.channel.stream_id},
-                )}
-            </p>
             <Show when={email_open()}>
                 <ChannelEmailDialog
                     channel={props.channel}

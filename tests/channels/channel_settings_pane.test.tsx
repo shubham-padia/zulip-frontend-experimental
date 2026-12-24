@@ -1,8 +1,10 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {remember_channel_settings_tab} from "../../src/channels/channel_settings_pane.tsx";
 import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
 import type {AppState} from "../../src/state/types.ts";
+import {ROLE_MEMBER} from "../../src/user_roles.ts";
 import {find_by_name} from "../fixtures/accessible_name.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
@@ -204,15 +206,11 @@ describe("ChannelSettingsPane", () => {
         ).toMatchObject({tooltip: "Unsubscribe from this channel", tooltipHotkey: "Shift S"});
         open_menu(container);
         expect(menu_items()).toEqual(["Edit channel name and description", "Archive channel"]);
-        // The people in it, with a few pictures, lead to their list.
-        expect(pane(container).querySelector("a.channel-people")?.getAttribute("href")).toBe(
-            "#channels/9/Denmark/subscribers",
-        );
         expect(tab_labels(container)).toEqual([
-            {label: "General", enabled: true},
-            {label: "Personal", enabled: true},
-            {label: "Subscribers", enabled: true},
+            {label: "Overview", enabled: true},
+            {label: "Subscribers 3", enabled: true},
             {label: "Permissions", enabled: true},
+            {label: "General", enabled: true},
         ]);
         expect(
             pane(container)
@@ -221,19 +219,81 @@ describe("ChannelSettingsPane", () => {
         ).toBe("#channels/9/Denmark/general");
     });
 
-    it("disables Personal for channels the user is not subscribed to", async () => {
-        const {container, actions} = await render_pane("#channels/11/Scotland/personal");
-        expect(tab_labels(container)[1]).toEqual({label: "Personal", enabled: false});
-        // An unavailable tab shows General.
-        expect(
-            pane(container).querySelector(".segmented-tab[aria-current='page']")?.textContent,
-        ).toBe("General");
+    it("offers to subscribe instead of the user's own settings", async () => {
+        const {container, actions, update} = await render_pane("#channels/11/Scotland/personal");
+        expect(pane(container).querySelector(".settings-banner")?.textContent).toContain(
+            "You are not subscribed",
+        );
+        expect(pane(container).querySelector(".channel-for-you")).toBeNull();
         button_with_text(pane(container), "Subscribe").click();
         await settle();
         expect(actions.calls).toContainEqual(["subscribe_to_channel", 11]);
+        update((draft) => {
+            draft.unsubscribed_channels[11]!.invite_only = true;
+        });
+        expect(pane(container).querySelector(".settings-banner")?.textContent).toContain(
+            "You do not have permission to subscribe to this channel.",
+        );
+        // An unavailable tab shows the overview.
+        update((draft) => {
+            draft.users[11]!.role = ROLE_MEMBER;
+        });
+        await go_to("#channels/11/Scotland/subscribers");
+        expect(tab_labels(container)[1]).toEqual({label: "Subscribers", enabled: false});
+        expect(
+            pane(container).querySelector(".segmented-tab[aria-current='page']")?.textContent,
+        ).toBe("Overview");
     });
 
-    it("shows the description, creator and folder", async () => {
+    it("says who is in the channel, who may do what and who created it", async () => {
+        const state = admin_state({
+            channel_subscribers: {
+                9: {status: "loaded", subscribed: {8: true, 11: true, 12: false}},
+            },
+        });
+        state.channels[9]!.subscriber_count = 2;
+        const {container, update} = await render_pane("#channels/9/Denmark/personal", state);
+        const names = (): string[] =>
+            [...pane(container).querySelectorAll(":scope .channel-people-name")].map(
+                (name) => name.textContent,
+            );
+        // The current user first.
+        expect(names()).toEqual(["Iago(you)", "King Hamlet"]);
+        const all = pane(container).querySelector<HTMLAnchorElement>(
+            ":scope .channel-people .channel-overview-link",
+        )!;
+        expect(all.getAttribute("href")).toBe("#channels/9/Denmark/subscribers");
+        expect(all.textContent).toContain("2 subscribers");
+        const permissions = (): string[] =>
+            [...pane(container).querySelectorAll(":scope .channel-overview-permission")].map(
+                (permission) => permission.textContent,
+            );
+        expect(permissions()).toContain("PostEveryone including guests");
+        update((draft) => {
+            draft.channels[9]!.can_send_message_group = 11;
+            draft.channel_subscribers[9]!.subscribed[12] = true;
+        });
+        expect(permissions()).toContain("PostAdministrators");
+        expect(names()).toEqual(["Iago(you)", "King Hamlet", "Othello"]);
+
+        expect(pane(container).querySelector(".channel-settings-creation")?.textContent).toBe(
+            "Created by King Hamlet on Nov 14, 2023. Channel ID: 9.",
+        );
+        update((draft) => {
+            draft.channels[9]!.creator_id = 11;
+        });
+        expect(pane(container).querySelector(".channel-settings-creation")?.textContent).toBe(
+            "Created by Iago(you) on Nov 14, 2023. Channel ID: 9.",
+        );
+        all.click();
+        await settle();
+        expect(
+            pane(container).querySelector(".segmented-tab[aria-current='page']")?.textContent,
+        ).toBe("Subscribers 2");
+        remember_channel_settings_tab("personal");
+    });
+
+    it("shows the description and folder", async () => {
         const state = admin_state({
             channel_folders: {
                 1: make_channel_folder({id: 1, name: "Countries", order: 2}),
@@ -244,15 +304,6 @@ describe("ChannelSettingsPane", () => {
         const {container} = await render_pane("#channels/9/Denmark/general", state);
         expect(pane(container).querySelector(".channel-settings-description")?.textContent).toBe(
             "A country",
-        );
-        expect(pane(container).querySelector(".channel-settings-creation")?.textContent).toBe(
-            "Created by King Hamlet on Nov 14, 2023. Channel ID: 9.",
-        );
-        rendered!.update((draft) => {
-            draft.channels[9]!.creator_id = 11;
-        });
-        expect(pane(container).querySelector(".channel-settings-creation")?.textContent).toBe(
-            "Created by Iago(you) on Nov 14, 2023. Channel ID: 9.",
         );
         const button = dropdown_button(pane(container), "channel_folder_id");
         open_dropdown(button);
@@ -612,23 +663,31 @@ describe("ChannelSettingsPane", () => {
         const state = admin_state();
         state.user_settings.enable_stream_desktop_notifications = true;
         state.user_settings.wildcard_mentions_notify = false;
-        const {container, actions} = await render_pane("#channels/9/Denmark/personal", state);
+        const {container, actions, update} = await render_pane(
+            "#channels/9/Denmark/personal",
+            state,
+        );
         checkbox_with_label(pane(container), "Pin channel to top").click();
+        find_by_name(pane(container), "Change color").click();
+        flush();
         pane(container)
-            .querySelector<HTMLButtonElement>(
-                '.channel-settings-color-swatch[data-tooltip="#e4523d"]',
-            )!
+            .querySelector<HTMLButtonElement>('.channel-color-tile[data-tooltip="#e4523d"]')!
             .click();
         // The desktop setting follows the global one.
         const desktop = checkbox_with_label(pane(container), "Visual desktop notifications");
         expect(desktop.checked).toBe(true);
         desktop.click();
         await settle();
-        expect(actions.calls.filter(([name]) => name === "set_subscription_property")).toEqual([
-            ["set_subscription_property", 9, {property: "pin_to_top", value: true}],
-            ["set_subscription_property", 9, {property: "color", value: "#e4523d"}],
-            ["set_subscription_property", 9, {property: "desktop_notifications", value: false}],
+        expect(actions.calls.filter(([name]) => name === "set_subscription_properties")).toEqual([
+            ["set_subscription_properties", 9, [{property: "pin_to_top", value: true}]],
+            ["set_subscription_properties", 9, [{property: "color", value: "#e4523d"}]],
+            ["set_subscription_properties", 9, [{property: "desktop_notifications", value: false}]],
         ]);
+        // Nothing to go back to yet.
+        expect(pane(container).textContent).not.toContain("Reset to default notifications");
+        update((draft) => {
+            draft.channels[9]!.desktop_notifications = false;
+        });
 
         button_with_text(pane(container), "Reset to default notifications").click();
         await settle();
@@ -644,6 +703,48 @@ describe("ChannelSettingsPane", () => {
                 {property: "wildcard_mentions_notify", value: false},
             ],
         ]);
+    });
+
+    it("notifies of every message, of mentions, or of nothing", async () => {
+        const state = admin_state();
+        state.user_settings.enable_stream_desktop_notifications = true;
+        const {container, actions, update} = await render_pane(
+            "#channels/9/Denmark/personal",
+            state,
+        );
+        const choice = (label: string): HTMLInputElement =>
+            [
+                ...pane(container).querySelectorAll<HTMLElement>(
+                    ":scope .channel-notify-choices label",
+                ),
+            ]
+                .find((element) => element.textContent === label)!
+                .querySelector("input")!;
+        const ways = (): number =>
+            pane(container).querySelectorAll(":scope .channel-notify-way").length;
+        expect(choice("Every message").checked).toBe(true);
+        expect(ways()).toBe(4);
+        choice("Mentions").click();
+        await settle();
+        expect(actions.calls.at(-1)).toEqual([
+            "set_subscription_properties",
+            9,
+            [
+                {property: "is_muted", value: false},
+                {property: "desktop_notifications", value: false},
+            ],
+        ]);
+        update((draft) => {
+            draft.channels[9]!.desktop_notifications = false;
+        });
+        expect(choice("Mentions").checked).toBe(true);
+        expect(ways()).toBe(0);
+        update((draft) => {
+            draft.channels[9]!.is_muted = true;
+        });
+        expect(choice("Muted").checked).toBe(true);
+        expect(pane(container).textContent).toContain("Topics that you unmute");
+        expect(ways()).toBe(4);
     });
 
     it("lists, adds and removes subscribers", async () => {
