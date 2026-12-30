@@ -2,8 +2,7 @@
    opposite one. */
 
 .date-divider {
-    --date-divider-line-color: var(--color-border-date-divider);
-
+    position: relative;
     display: flex;
     align-items: center;
     margin: 12px var(--message-row-padding-inline) 0;
@@ -12,16 +11,16 @@
     &::after {
         content: "";
         flex: 1;
-        border-bottom: 1px solid var(--date-divider-line-color);
+        border-bottom: 1px solid var(--color-border-date-divider);
     }
 
-    /* A line of its own would come right below. */
-    &.date-divider-new-messages {
-        --date-divider-line-color: var(--color-new-messages-line);
-
-        > .new-messages-label {
-            order: 1;
-        }
+    /* A tag of its own would come right below. This one covers the
+       start of the line. */
+    > .new-messages-label {
+        inset-inline-start: calc(
+            var(--message-unread-bar-inline-start) -
+                var(--message-row-padding-inline)
+        );
     }
 }
 
