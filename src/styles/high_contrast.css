@@ -83,9 +83,11 @@
         border-inline-end: 2px solid currentcolor;
     }
 
-    /* The bar beside a quote and the dots of who is typing are
-       backgrounds, and so is the ground of a quoted message. */
+    /* The bars beside a quote and unread messages, and the dots of who
+       is typing, are backgrounds, and so is the ground of a quoted
+       message. */
     .rendered-markdown blockquote:not(.quoted-message)::before,
+    .message-row::before,
     .typing-notifications-dot {
         background-color: CanvasText;
     }

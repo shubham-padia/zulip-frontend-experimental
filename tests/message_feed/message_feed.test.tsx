@@ -1430,6 +1430,23 @@ it("reads the messages the selection moves past, and all of them at the end", as
     vi.restoreAllMocks();
 });
 
+it("joins the bar of unread messages where a long conversation is cut, but not at its end", async () => {
+    const ids = [4, 5, 6, 7, 8, 9, 10];
+    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {
+        state: make_unread_feed_state(lunch, ids, [6, 7, 8, 9, 10]),
+    });
+    await settle();
+    const joins = [...app.container.querySelectorAll(".recipient-block")].map((block) => [
+        block.classList.contains("recipient-block-bar-from-above"),
+        block.classList.contains("recipient-block-bar-goes-below"),
+    ]);
+    expect(joins).toEqual([
+        [false, true],
+        [true, false],
+    ]);
+    app.dispose();
+});
+
 it("leaves messages unread in a search when the selection moves", async () => {
     const search: Narrow = {
         kind: "filter",
