@@ -1,0 +1,17 @@
+/* In the time's place, which is hidden until the message is sent. */
+.message-sending-notice {
+    font-size: calc(var(--scaled-px) * 12);
+    color: var(--color-text-muted);
+    user-select: none;
+    white-space: nowrap;
+
+    .message-row > & {
+        grid-area: time;
+        place-self: baseline end;
+        line-height: var(--message-line-height-px);
+    }
+
+    .message-left-column > & {
+        display: flex;
+    }
+}

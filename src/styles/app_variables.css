@@ -216,6 +216,11 @@
 
     /* Text. */
     --color-text-message-default: var(--color-text-default);
+    /* Until the server has the message. */
+    --color-text-message-sending: light-dark(
+        hsl(223deg 9% 42%),
+        hsl(222deg 12% 66%)
+    );
 
     /* Behind the pages without a frame, such as the login page. */
     --color-background-canvas: light-dark(
