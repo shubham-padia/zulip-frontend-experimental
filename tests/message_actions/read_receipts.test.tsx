@@ -326,11 +326,11 @@ describe("who has read a message", () => {
         await open_list(app, 1);
         expect(names()).toHaveLength(10);
         const field = list()!.querySelector<HTMLInputElement>(".filter-field-input")!;
+        expect(document.activeElement).toBe(field);
         field.value = "person 7";
         field.dispatchEvent(new InputEvent("input", {bubbles: true}));
         flush();
         expect(names()).toEqual(["Person 7"]);
-        field.focus();
         press("ArrowDown", {}, field);
         expect(document.activeElement).toBe(readers()[0]);
         field.value = "nobody";
@@ -338,6 +338,19 @@ describe("who has read a message", () => {
         flush();
         expect(names()).toEqual([]);
         expect(list()!.querySelector(".readers-note")!.textContent).toBe("No matching users.");
+        app.dispose();
+    });
+
+    it("does not open the keyboard of a touch screen for a long list", async () => {
+        const app = await render_feed(read_by(Array.from({length: 10}, (_, k) => 100 + k)));
+        vi.stubGlobal("matchMedia", (query: string) => ({
+            matches: query.includes("hover: none"),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        }));
+        await open_list(app, 1);
+        expect(list()!.querySelector(".filter-field-input")).not.toBeNull();
+        expect(document.activeElement).toBe(readers()[0]);
         app.dispose();
     });
 
@@ -427,6 +440,19 @@ describe("who has read a message", () => {
             await settle();
             expect(names()).toEqual(["King Hamlet"]);
         }
+        app.dispose();
+    });
+
+    it("focuses the names once they are there", async () => {
+        const receipts = Promise.withResolvers<number[]>();
+        const app = await render_feed({get_read_receipts: async () => receipts.promise});
+        subscribe(app, [8, 11, 12]);
+        press("V", {shiftKey: true});
+        await settle();
+        expect(document.activeElement).toBe(list());
+        receipts.resolve([8, 12]);
+        await settle();
+        expect(document.activeElement).toBe(readers()[0]);
         app.dispose();
     });
 

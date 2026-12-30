@@ -14,7 +14,7 @@ import {LoadError, LoadingIndicator} from "../controls/load_status.tsx";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, ChevronRightIcon} from "../icons.tsx";
-import {create_media_query} from "../layout/media_query.ts";
+import {create_media_query, is_touch_screen} from "../layout/media_query.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {name_matches_search_term} from "../left_sidebar/channel_sort.ts";
 import type {PopoverAnchor} from "../popovers/popover.tsx";
@@ -108,6 +108,18 @@ function Readers(props: {
             : props.users,
     );
     let list: HTMLDivElement | undefined;
+    let filter_input: HTMLInputElement | undefined;
+    onSettled(() => {
+        // After the popover has moved the focus into itself, where the
+        // names may come later.
+        queueMicrotask(() => {
+            if (list?.closest(".readers-popover")?.contains(document.activeElement) === true) {
+                // On a touch screen, the field would open the keyboard.
+                const field = is_touch_screen() ? undefined : filter_input;
+                (field ?? list.querySelector<HTMLElement>(":scope .reader"))?.focus();
+            }
+        });
+    });
     return (
         <>
             <Show when={is_long()}>
@@ -124,6 +136,9 @@ function Readers(props: {
                         value={filter()}
                         placeholder={$t({defaultMessage: "Filter users"})}
                         label={$t({defaultMessage: "Filter users"})}
+                        input_ref={(element) => {
+                            filter_input = element;
+                        }}
                         on_input={set_filter}
                     />
                 </div>
