@@ -5,7 +5,7 @@
 import "./folder_channels.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
 import {ChannelTile} from "../../channels/channel_tile.tsx";
@@ -21,6 +21,7 @@ import type {ChannelInfo} from "../../state/types.ts";
 import {channels_by_name, set_channel_folder} from "../api/channels.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
+import {keep_focus_in_rows} from "../removed_row_focus.ts";
 import type {SaveStatus} from "../save_status.tsx";
 import {create_save_status, error_message} from "../save_status.tsx";
 import {SettingsButton, SettingsEmptyState, SettingsFilterInput} from "../settings_controls.tsx";
@@ -81,7 +82,8 @@ export function get_channels_without_folder(channels: readonly ChannelInfo[]): C
 
 function MoveChannelMenu(props: {
     channel: ChannelInfo;
-    disabled: boolean;
+    // While a move is on its way.
+    busy: boolean;
     on_move: (folder_id: number) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -95,10 +97,13 @@ function MoveChannelMenu(props: {
                 class="settings-icon-button"
                 label={$t({defaultMessage: "Move to another folder"})}
                 icon={ForwardIcon}
-                disabled={props.disabled}
+                aria-disabled={props.busy ? "true" : undefined}
                 aria-haspopup="menu"
                 aria-expanded={anchor() === undefined ? "false" : "true"}
                 onClick={(event) => {
+                    if (props.busy) {
+                        return;
+                    }
                     const button = event.currentTarget;
                     set_anchor((current) => (current === undefined ? button : undefined));
                 }}
@@ -196,6 +201,8 @@ export function FolderChannels(props: {
             ? get_channels_without_folder(channels()).slice(0, MAX_OFFERED_CHANNELS)
             : [],
     );
+    let lists: HTMLDivElement | undefined;
+    onSettled(() => (lists === undefined ? undefined : keep_focus_in_rows(lists)));
     return (
         <>
             <div class="folder-channels-header">
@@ -217,7 +224,7 @@ export function FolderChannels(props: {
                         value={undefined}
                         text_if_value_not_in_options={$t({defaultMessage: "Add channel"})}
                         no_options_text={$t({defaultMessage: "No channels to add"})}
-                        disabled={props.moves.moving() !== undefined}
+                        busy={props.moves.moving() !== undefined}
                         options={candidates().map((channel) => ({
                             value: channel.stream_id,
                             name: channel.name,
@@ -241,58 +248,69 @@ export function FolderChannels(props: {
                     {$t({defaultMessage: "No matching channels."})}
                 </SettingsEmptyState>
             </Show>
-            <ul class="folder-channel-list">
-                <For each={shown_channels()} keyed={(channel) => channel.stream_id}>
-                    {(channel) => (
-                        <ChannelRow
-                            channel={channel()}
-                            drag_props={props.drag_props?.(channel().stream_id)}
-                        >
-                            <Show when={can_manage()}>
-                                <MoveChannelMenu
-                                    channel={channel()}
-                                    disabled={props.moves.moving() === channel().stream_id}
-                                    on_move={(folder_id) => {
-                                        void props.moves.move(channel().stream_id, folder_id);
-                                    }}
-                                />
-                                <SettingsIconButton
-                                    label={$t({defaultMessage: "Remove channel"})}
-                                    icon={CloseIcon}
-                                    disabled={props.moves.moving() === channel().stream_id}
-                                    on_click={() => {
-                                        void props.moves.move(channel().stream_id, null);
-                                    }}
-                                />
-                            </Show>
-                        </ChannelRow>
-                    )}
-                </For>
-            </ul>
-            <Show when={offered_channels().length > 0}>
-                <p class="folder-channels-note">{$t({defaultMessage: "Not in a folder yet"})}</p>
+            <div
+                ref={(element) => {
+                    lists = element;
+                }}
+            >
                 <ul class="folder-channel-list">
-                    <For each={offered_channels()} keyed={(channel) => channel.stream_id}>
+                    <For each={shown_channels()} keyed={(channel) => channel.stream_id}>
                         {(channel) => (
                             <ChannelRow
                                 channel={channel()}
                                 drag_props={props.drag_props?.(channel().stream_id)}
                             >
-                                <SettingsButton
-                                    variant="quiet"
-                                    size="compact"
-                                    disabled={props.moves.moving() === channel().stream_id}
-                                    on_click={() => {
-                                        void props.moves.move(channel().stream_id, props.folder_id);
-                                    }}
-                                >
-                                    {$t({defaultMessage: "Add"})}
-                                </SettingsButton>
+                                <Show when={can_manage()}>
+                                    <MoveChannelMenu
+                                        channel={channel()}
+                                        busy={props.moves.moving() === channel().stream_id}
+                                        on_move={(folder_id) => {
+                                            void props.moves.move(channel().stream_id, folder_id);
+                                        }}
+                                    />
+                                    <SettingsIconButton
+                                        label={$t({defaultMessage: "Remove channel"})}
+                                        icon={CloseIcon}
+                                        busy={props.moves.moving() === channel().stream_id}
+                                        on_click={() => {
+                                            void props.moves.move(channel().stream_id, null);
+                                        }}
+                                    />
+                                </Show>
                             </ChannelRow>
                         )}
                     </For>
                 </ul>
-            </Show>
+                <Show when={offered_channels().length > 0}>
+                    <p class="folder-channels-note">
+                        {$t({defaultMessage: "Not in a folder yet"})}
+                    </p>
+                    <ul class="folder-channel-list">
+                        <For each={offered_channels()} keyed={(channel) => channel.stream_id}>
+                            {(channel) => (
+                                <ChannelRow
+                                    channel={channel()}
+                                    drag_props={props.drag_props?.(channel().stream_id)}
+                                >
+                                    <SettingsButton
+                                        variant="quiet"
+                                        size="compact"
+                                        busy={props.moves.moving() === channel().stream_id}
+                                        on_click={() => {
+                                            void props.moves.move(
+                                                channel().stream_id,
+                                                props.folder_id,
+                                            );
+                                        }}
+                                    >
+                                        {$t({defaultMessage: "Add"})}
+                                    </SettingsButton>
+                                </ChannelRow>
+                            )}
+                        </For>
+                    </ul>
+                </Show>
+            </div>
         </>
     );
 }

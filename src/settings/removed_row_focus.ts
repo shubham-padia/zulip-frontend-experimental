@@ -1,18 +1,28 @@
-// Keeps the focus in a settings table when the row that has it is
-// removed, which would leave it nowhere: it goes to the same button of
-// the next row, else of the one before, else to what is above the
-// table.
+// Keeps the focus in a settings table or list when the row that has it
+// is removed, which would leave it nowhere: it goes to the same button
+// of the next row, else of the one before, else to what is above the
+// rows.
 
 import {focusable_elements} from "../focus_trap.ts";
 
-const ROW_SELECTOR = ".settings-table-row";
+const ROW_SELECTOR = ".settings-table-row, .folder-channel";
+// What is above the rows, and the controls in it that take the focus,
+// the best first.
+const HEADER_SELECTOR = ".settings-list-header-controls, .folder-channels-header";
+const HEADER_CONTROL_SELECTORS = [
+    ".settings-add-button",
+    ".settings-filter-input",
+    ".settings-dropdown-button",
+];
 // What opens over a row and gives the focus back to it.
 const LAYER_SELECTOR = "dialog, [role='dialog'], [popover], .popover-menu";
 
 type FocusPlace = {
     control: HTMLElement;
-    row: HTMLTableRowElement;
-    // The row's place in the table, which the next one takes over.
+    row: HTMLElement;
+    // What the row is directly in.
+    rows_parent: HTMLElement;
+    // The row's place in there, which the next one takes over.
     row_index: number;
     // The control's place among those of its row, from the last one, as
     // rows differ in what comes before their buttons.
@@ -37,34 +47,34 @@ function focus_in_row(row: HTMLElement, place_from_end: number): boolean {
 }
 
 // The button that adds to the list, or its filter.
-function focus_above(table: HTMLElement): void {
-    for (let part = table.parentElement; part !== null; part = part.parentElement) {
-        const header = part.querySelector(".settings-list-header-controls");
+function focus_above(container: HTMLElement): void {
+    for (let part = container.parentElement; part !== null; part = part.parentElement) {
+        const header = part.querySelector(HEADER_SELECTOR);
         if (header !== null) {
-            const control =
-                header.querySelector<HTMLElement>(".settings-add-button") ??
-                header.querySelector<HTMLElement>(".settings-filter-input");
-            control?.focus();
+            HEADER_CONTROL_SELECTORS.map((selector) => header.querySelector<HTMLElement>(selector))
+                .find((control) => control !== null)
+                ?.focus();
             return;
         }
     }
 }
 
-// Watches the table's rows until the function it returns is called.
-export function keep_focus_in_rows(table: HTMLElement): () => void {
-    const root = table.ownerDocument;
+// Watches the rows in an element until the function it returns is called.
+export function keep_focus_in_rows(container: HTMLElement): () => void {
+    const root = container.ownerDocument;
     let place: FocusPlace | undefined;
 
     function on_focusin(event: FocusEvent): void {
         const control = event.target;
         if (
             !(control instanceof HTMLElement) ||
-            control.closest(LAYER_SELECTOR)?.contains(table) === false
+            control.closest(LAYER_SELECTOR)?.contains(container) === false
         ) {
             return;
         }
-        const row = control.closest("tr");
-        if (row === null || !table.contains(row)) {
+        const row = control.closest<HTMLElement>("tr, .folder-channel");
+        const rows_parent = row?.parentElement;
+        if (row === null || !rows_parent || !container.contains(row)) {
             place = undefined;
             return;
         }
@@ -72,7 +82,8 @@ export function keep_focus_in_rows(table: HTMLElement): () => void {
         place = {
             control,
             row,
-            row_index: row.rowIndex,
+            rows_parent,
+            row_index: [...rows_parent.children].indexOf(row),
             place_from_end: controls.indexOf(control) - controls.length,
         };
     }
@@ -90,9 +101,9 @@ export function keep_focus_in_rows(table: HTMLElement): () => void {
         if (place === undefined) {
             return;
         }
-        const {control, row, place_from_end} = place;
+        const {control, row, rows_parent, place_from_end} = place;
         if (row.isConnected) {
-            place.row_index = row.rowIndex;
+            place.row_index = [...rows_parent.children].indexOf(row);
         }
         // While a dialog is open, the focus is to come back.
         if (control.isConnected || !has_no_focus(root)) {
@@ -104,21 +115,22 @@ export function keep_focus_in_rows(table: HTMLElement): () => void {
         if (row.isConnected && focus_in_row(row, 0)) {
             return;
         }
-        const rows = [...table.querySelectorAll<HTMLTableRowElement>(ROW_SELECTOR)];
-        const after = rows.filter((other) => other.rowIndex >= row_index);
-        const before = rows.filter((other) => other.rowIndex < row_index).toReversed();
-        const has_moved = [...after, ...before].some((other) =>
-            focus_in_row(other, place_from_end),
+        const rows = rows_parent.isConnected ? [...rows_parent.children] : [];
+        const has_moved = [...rows.slice(row_index), ...rows.slice(0, row_index).toReversed()].some(
+            (other) =>
+                other instanceof HTMLElement &&
+                other.matches(ROW_SELECTOR) &&
+                focus_in_row(other, place_from_end),
         );
         if (!has_moved) {
-            focus_above(table);
+            focus_above(container);
         }
     });
 
     root.addEventListener("focusin", on_focusin);
     root.addEventListener("focusout", on_focusout);
     // All of the page, as the dialogs that ask before a row goes are
-    // outside the table.
+    // outside the rows.
     observer.observe(root.body, {childList: true, subtree: true});
     return () => {
         root.removeEventListener("focusin", on_focusin);

@@ -344,6 +344,59 @@ describe("ChannelFoldersSection", () => {
         expect(container.textContent).not.toContain("Nope");
     });
 
+    it("keeps the focus when a channel leaves the list", async () => {
+        const answers: ((response: Response) => void)[] = [];
+        stub_fetch_routes({
+            "/json/streams/10": async () =>
+                new Promise((resolve) => {
+                    answers.push(resolve);
+                }),
+        });
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
+        const {container} = rendered;
+        choose_folder(container, 1);
+        const remove_button = (stream_id: number): HTMLButtonElement =>
+            container.querySelector<HTMLButtonElement>(
+                `:scope [data-stream-id='${CSS.escape(String(stream_id))}'] [aria-label='Remove channel']`,
+            )!;
+        remove_button(10).focus();
+        remove_button(10).click();
+        flush();
+        // It takes no second click, nor does what would send another
+        // request, but none of them loses the focus.
+        expect(document.activeElement).toBe(remove_button(10));
+        remove_button(10).click();
+        const menu_button = container.querySelector<HTMLButtonElement>(
+            ":scope [data-stream-id='10'] [aria-label='Move to another folder']",
+        )!;
+        menu_button.click();
+        const add_button = container.querySelector<HTMLButtonElement>(
+            ":scope .folder-channels-add button",
+        )!;
+        add_button.click();
+        flush();
+        expect(document.querySelector(".folder-channel-menu, [role=option]")).toBeNull();
+        expect([remove_button(10), menu_button, add_button].map(({disabled}) => disabled)).toEqual([
+            false,
+            false,
+            false,
+        ]);
+        expect(answers).toHaveLength(1);
+        answers[0]!(success_response({}));
+        await settle();
+
+        const take_out = async (stream_id: number): Promise<void> => {
+            rendered!.update((draft) => {
+                draft.channels[stream_id]!.folder_id = null;
+            });
+            await settle();
+        };
+        await take_out(10);
+        expect(document.activeElement).toBe(remove_button(11));
+        await take_out(11);
+        expect(document.activeElement).toBe(add_button);
+    });
+
     it("moves a channel that is dragged onto another folder", async () => {
         const routes = stub_fetch_routes({"/json/streams/12": () => success_response({})});
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});

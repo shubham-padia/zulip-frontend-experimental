@@ -248,6 +248,9 @@ export function SettingsDropdown<T extends number | string>(props: {
     options: readonly SettingsDropdownOption<T>[];
     on_change: (value: T) => void;
     disabled?: boolean;
+    // While the last choice is on its way: it does not open, but keeps
+    // the focus, which a disabled button loses.
+    busy?: boolean;
     // Looks like a button that adds to a list, for a choice that adds
     // to one instead of staying in the field.
     adds_to_list?: boolean;
@@ -295,7 +298,7 @@ export function SettingsDropdown<T extends number | string>(props: {
     });
 
     function show(initial_query = ""): void {
-        if (props.disabled === true || open() || popover === undefined) {
+        if (props.disabled === true || props.busy === true || open() || popover === undefined) {
             return;
         }
         set_query(show_search() ? initial_query : "");
@@ -420,6 +423,7 @@ export function SettingsDropdown<T extends number | string>(props: {
                         : "field-input field-select",
                 ]}
                 disabled={props.disabled}
+                aria-disabled={props.busy === true ? "true" : undefined}
                 aria-label={props.label}
                 aria-haspopup="listbox"
                 aria-expanded={open() ? "true" : "false"}
