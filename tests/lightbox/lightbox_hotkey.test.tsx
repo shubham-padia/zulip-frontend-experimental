@@ -34,7 +34,7 @@ describe("the v key", () => {
         press("v");
         await settle();
         expect(document.querySelector(".lightbox")).not.toBeNull();
-        expect(document.querySelector(".lightbox-description")!.textContent).toContain("cat.png");
+        expect(document.querySelector(".lightbox-file")!.textContent).toBe("cat.png");
         app.dispose();
     });
 

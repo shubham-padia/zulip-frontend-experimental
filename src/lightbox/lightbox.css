@@ -1,17 +1,25 @@
-/* The lightbox: media on a dark page of its own, in both themes, so
-   that nothing of the app shows around it. */
+/* The lightbox: media on a navy page of its own, in both themes, so
+   that nothing of the app shows around it, and one line at its foot. */
 
 .lightbox {
-    --color-background-lightbox: hsl(224deg 38% 8%);
-    --color-background-lightbox-arrow: hsl(224deg 38% 8% / 72%);
-    --color-background-lightbox-arrow-hover: hsl(224deg 30% 24% / 92%);
+    --color-background-lightbox: light-dark(
+        hsl(226deg 53% 14%),
+        hsl(225deg 56% 7%)
+    );
+    --color-background-lightbox-arrow: hsl(226deg 41% 29%);
+    --color-background-lightbox-arrow-hover: hsl(226deg 36% 38%);
     --color-text-lightbox: hsl(0deg 0% 100%);
-    --color-text-lightbox-muted: hsl(222deg 30% 85%);
-    --color-border-lightbox: hsl(0deg 0% 100% / 22%);
+    --color-text-lightbox-muted: hsl(225deg 24% 77%);
+    --color-text-lightbox-words: hsl(225deg 30% 85%);
+    --color-line-lightbox: hsl(0deg 0% 100% / 18%);
     --color-background-lightbox-button-hover: hsl(0deg 0% 100% / 14%);
+    --color-background-lightbox-failure: hsl(0deg 0% 100% / 6%);
+
+    /* Beside the media, for the arrows. */
+    --lightbox-side-width: calc(var(--scaled-px) * 44 + 26px);
 
     display: grid;
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     width: 100vw;
     height: 100dvh;
     max-width: none;
@@ -32,53 +40,25 @@
     }
 }
 
-.lightbox-header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding-block: 10px 6px;
-    padding-inline: 20px 12px;
-}
+.lightbox-stage {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    min-height: 0;
 
-.lightbox-description {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    flex: 1 1 auto;
-}
-
-.lightbox-title {
-    overflow: hidden;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.lightbox-sender {
-    overflow: hidden;
-    color: var(--color-text-lightbox-muted);
-    font-size: 0.857em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.lightbox-actions {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    flex: 0 0 auto;
-}
-
-.lightbox-separator {
-    width: 1px;
-    height: 1.4em;
-    margin: 0 6px;
-    background: var(--color-border-lightbox);
+    /* Beside the arrows, so that nothing touches the media. A zoomed
+       image may go under them. */
+    & > :not(.lightbox-image-frame) {
+        max-width: calc(100% - 2 * var(--lightbox-side-width));
+        max-height: calc(100% - 28px);
+    }
 }
 
 .lightbox-button,
 .lightbox-arrow {
     display: grid;
+    flex: none;
     place-items: center;
     padding: 0;
     border: 0;
@@ -86,44 +66,53 @@
     background: transparent;
     cursor: pointer;
 
-    &:hover:not(:disabled) {
+    &:focus-visible {
+        outline-color: var(--color-text-lightbox);
+    }
+
+    &:hover:not(:disabled, [aria-disabled="true"]) {
         background: var(--color-background-lightbox-button-hover);
     }
 
-    &:disabled {
+    &:disabled,
+    &[aria-disabled="true"] {
         opacity: 0.35;
         cursor: default;
     }
 
     .lightbox-button-icon {
-        width: 1.3em;
-        height: 1.3em;
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
     }
 }
 
 .lightbox-button {
-    width: 2.2857em; /* 32px at 14px/1em */
-    height: 2.2857em;
+    width: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 34);
     border-radius: var(--border-radius-button);
+
+    &[aria-expanded="true"] {
+        background: var(--color-background-lightbox-button-hover);
+    }
 }
 
-.lightbox-stage {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    place-items: center center;
-    gap: 12px;
-    min-height: 0;
-    padding: 8px 12px;
+/* At the middle of the media, which is above the foot. */
+.lightbox-pager {
+    grid-area: 1 / 1;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 14px;
+    pointer-events: none;
 }
 
 .lightbox-arrow {
-    width: 2.8571em; /* 40px at 14px/1em */
-    height: 2.8571em;
-    /* It shows over a light picture too. */
-    border: 1px solid var(--color-border-lightbox);
+    width: calc(var(--scaled-px) * 44);
+    height: calc(var(--scaled-px) * 44);
     border-radius: 50%;
     background: var(--color-background-lightbox-arrow);
+    pointer-events: auto;
 
     &:disabled {
         visibility: hidden;
@@ -132,6 +121,28 @@
     &:hover:not(:disabled) {
         background: var(--color-background-lightbox-arrow-hover);
     }
+
+    /* High contrast themes take the circle's color. */
+    @media (forced-colors: active) {
+        border: 1px solid;
+    }
+}
+
+.lightbox-dots,
+.lightbox-pager-position {
+    display: none;
+}
+
+.lightbox-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentcolor;
+    opacity: 0.35;
+}
+
+.lightbox-dot-current {
+    opacity: 1;
 }
 
 .lightbox-image-frame {
@@ -140,9 +151,11 @@
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
     min-height: 0;
+    padding: 14px var(--lightbox-side-width);
     overflow: hidden;
     touch-action: none;
     cursor: grab;
@@ -156,8 +169,7 @@
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-    border-radius: var(--border-radius-button);
-    box-shadow: 0 18px 50px hsl(0deg 0% 0% / 35%);
+    border-radius: 10px;
     user-select: none;
     transition: transform 0.15s ease-out;
 
@@ -168,9 +180,7 @@
 }
 
 .lightbox-video {
-    max-width: 100%;
-    max-height: 100%;
-    border-radius: var(--border-radius-button);
+    border-radius: 10px;
 }
 
 .lightbox-player {
@@ -182,7 +192,7 @@
     width: 100%;
     height: 100%;
     border: 0;
-    border-radius: var(--border-radius-button);
+    border-radius: 10px;
 }
 
 .lightbox-spinner {
@@ -191,87 +201,268 @@
     color: inherit;
 }
 
-/* Above the lower edge of the media, as the app's own notices. */
-.lightbox-notice {
-    position: absolute;
-    bottom: 12px;
-    inset-inline: 16px;
-    pointer-events: none;
-}
+.lightbox-failure {
+    --color-button-text: var(--color-text-lightbox);
+    --color-button-line: var(--color-line-lightbox);
+    --color-button-line-hover: var(--color-text-lightbox-muted);
+    --color-background-button-pressed: var(
+        --color-background-lightbox-button-hover
+    );
 
-.lightbox-media-list {
     display: flex;
-    justify-content: safe center;
-    gap: 8px;
-    padding: 8px 12px 14px;
-    overflow-x: auto;
-    scrollbar-width: thin;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: calc(var(--scaled-px) * 640);
+    min-height: min(100%, var(--scaled-px) * 360);
+    padding: 24px;
+    border-radius: 10px;
+    background: var(--color-background-lightbox-failure);
+    color: var(--color-text-lightbox-muted);
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.4;
+    text-align: center;
 }
 
-.lightbox-media-list-item {
-    flex: 0 0 auto;
-    width: 3.4286em; /* 48px at 14px/1em */
-    height: 3.4286em;
-    padding: 0;
+.lightbox-failure-icon {
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
+}
+
+.lightbox-failure-title {
+    color: var(--color-text-lightbox);
+    font-size: calc(var(--scaled-px) * 15);
+    font-weight: 600;
+}
+
+.lightbox-retry {
+    margin-block-start: 10px;
+}
+
+.lightbox-retry-icon {
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+}
+
+.lightbox-foot {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-block: 0 14px;
+    padding-inline: 20px 16px;
+}
+
+.lightbox-sender {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    align-items: center;
+    max-width: min(40%, var(--scaled-px) * 320);
+}
+
+.lightbox-sender-picture {
+    flex: none;
+    width: calc(var(--scaled-px) * 30);
+    height: calc(var(--scaled-px) * 30);
+    border-radius: calc(var(--scaled-px) * 8);
+}
+
+.lightbox-sender-lines {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.lightbox-name,
+.lightbox-file,
+.lightbox-words-text {
+    min-width: 0;
     overflow: hidden;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    background: var(--color-background-lightbox-button-hover);
-    cursor: pointer;
-    opacity: 0.55;
-    transition: opacity 150ms;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-    &:hover {
-        opacity: 1;
-    }
+.lightbox-name {
+    font-size: calc(var(--scaled-px) * 13.5);
+    font-weight: 600;
+    line-height: 1.35;
+}
 
-    &.lightbox-media-list-item-selected {
-        opacity: 1;
+.lightbox-origin {
+    display: flex;
+    min-width: 0;
+    color: var(--color-text-lightbox-muted);
+    font-size: calc(var(--scaled-px) * 12.5);
+    line-height: 1.35;
+}
 
-        /* The focus ring takes the same place. */
-        &:not(:focus-visible) {
-            outline: 2px solid var(--color-text-lightbox);
-            outline-offset: 2px;
-        }
+.lightbox-time {
+    flex: none;
 
-        /* The picture covers the fill that high contrast themes give
-           to what is current. */
-        @media (forced-colors: active) {
-            outline: 2px solid CanvasText !important;
-            outline-offset: 2px !important;
-
-            .lightbox-media-list &:focus-visible {
-                outline: 3px solid Highlight !important;
-            }
-        }
-    }
-
-    .lightbox-media-list-image {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+    &::after {
+        content: "·";
+        margin-inline: 5px;
     }
 }
 
-/* On a phone, the media takes the whole width, under the arrows. */
+.lightbox-words {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-inline-start: 14px;
+    padding-block: 3px;
+    padding-inline-start: 14px;
+    border-inline-start: 1px solid var(--color-line-lightbox);
+    color: var(--color-text-lightbox-words);
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.45;
+}
+
+.lightbox-words-text {
+    margin: 0;
+}
+
+.lightbox-actions {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    align-items: center;
+    margin-inline-start: auto;
+    padding-inline-start: 14px;
+}
+
+.lightbox-position {
+    margin-inline-end: 10px;
+    color: var(--color-text-lightbox-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    font-variant-numeric: tabular-nums;
+}
+
+/* On a phone, the media takes the whole width, between the button that
+   closes it and the foot, and the words have lines of their own. */
 @media (width < 768px) {
+    .lightbox {
+        grid-template-rows: minmax(0, 1fr) auto auto;
+    }
+
     .lightbox-stage {
-        grid-template-columns: minmax(0, 1fr);
+        padding-block-start: calc(
+            var(--scaled-px) * 44 + 8px + env(safe-area-inset-top)
+        );
+
+        & > :not(.lightbox-image-frame) {
+            max-width: 100%;
+            max-height: 100%;
+        }
+    }
+
+    .lightbox-image-frame {
+        padding: 0;
+    }
+
+    .lightbox-image,
+    .lightbox-video,
+    .lightbox-player-frame,
+    .lightbox-failure {
+        border-radius: 0;
+    }
+
+    .lightbox-failure {
+        width: 100%;
+    }
+
+    .lightbox-pager {
+        grid-area: auto;
+        gap: 8px;
+        justify-content: center;
+        padding: 4px 0;
+        pointer-events: auto;
     }
 
     .lightbox-arrow {
+        background: none;
+        color: var(--color-text-lightbox-muted);
+    }
+
+    .lightbox-dots {
+        display: flex;
+        gap: 7px;
+    }
+
+    .lightbox-pager-position {
+        display: block;
+        color: var(--color-text-lightbox-muted);
+        font-size: calc(var(--scaled-px) * 13);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .lightbox-foot {
+        flex-wrap: wrap;
+        gap: 10px 0;
+        padding-block: 8px calc(12px + env(safe-area-inset-bottom));
+        padding-inline: 18px 8px;
+    }
+
+    .lightbox-sender {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .lightbox-words {
+        flex: 1 0 100%;
+        order: -1;
+        margin: 0;
+        padding: 0;
+        padding-inline-end: 10px;
+        border: 0;
+        font-size: calc(var(--scaled-px) * 16);
+        line-height: 1.375;
+    }
+
+    .lightbox-words-text {
+        display: -webkit-box;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+
+        /* A phone on its side has little room for the picture. */
+        @media (height < 480px) {
+            -webkit-line-clamp: 1;
+        }
+    }
+
+    .lightbox-actions {
+        gap: 0;
+        padding-inline-start: 8px;
+    }
+
+    .lightbox-button {
+        width: calc(var(--scaled-px) * 44);
+        height: calc(var(--scaled-px) * 44);
+    }
+
+    .lightbox-zoom {
+        display: none;
+    }
+
+    .lightbox-close {
         position: absolute;
-        z-index: 1;
-        top: calc(50% - 1.4286em);
+        inset-block-start: calc(4px + env(safe-area-inset-top));
+        inset-inline-end: 6px;
     }
 
-    .lightbox-arrow-prev {
-        inset-inline-start: 12px;
-    }
-
-    .lightbox-arrow-next {
-        inset-inline-end: 12px;
+    /* The dots show it; only screen readers still need it. */
+    .lightbox-position {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
 

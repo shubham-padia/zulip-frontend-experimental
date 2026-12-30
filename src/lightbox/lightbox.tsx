@@ -1,9 +1,8 @@
 // The lightbox: a full-window viewer for the images and videos of
-// messages, as in zulip/zulip's web/src/lightbox.ts (Apache-2.0), in
-// Frosted's glass. It is a modal <dialog>, so focus stays inside it
-// and returns to the message when it closes.
+// messages, as in zulip/zulip's web/src/lightbox.ts (Apache-2.0), on
+// the navy of the app's frame. It is a modal <dialog>, so focus stays
+// inside it and returns to the message when it closes.
 
-import "../controls/toast.css";
 import "./lightbox.css";
 
 import type {JSX} from "@solidjs/web";
@@ -12,27 +11,26 @@ import {Show, createMemo, createSignal, flush, onSettled} from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {ChevronLeftIcon, ChevronRightIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
+import type {AppContextValue} from "../state/app_context.ts";
+import {AppContext, use_app} from "../state/app_context.ts";
 
-import {LightboxButton} from "./lightbox_button.tsx";
-import {LightboxHeader} from "./lightbox_header.tsx";
+import {LightboxFoot} from "./lightbox_foot.tsx";
 import type {LightboxMedia} from "./lightbox_media.ts";
-import {file_name} from "./lightbox_media.ts";
-import {LightboxMediaList} from "./lightbox_media_list.tsx";
 import {LightboxMediaView} from "./lightbox_media_view.tsx";
+import {message_of_media, reply_to_message} from "./lightbox_message.ts";
+import {LightboxPager} from "./lightbox_pager.tsx";
 import {ZOOM_STEP, create_pan_zoom} from "./pan_zoom.ts";
 
 export type LightboxOptions = {
     media: LightboxMedia[];
     index: number;
-    // The name of who sent the message a preview is in.
-    sender_full_name: (element: Element) => string | undefined;
 };
 
 export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.Element {
+    const {state} = use_app();
     const [index, set_index] = createSignal(props.index);
     const pan_zoom = create_pan_zoom();
     let dialog: HTMLDialogElement | undefined;
@@ -41,10 +39,11 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
     const [failed_media, set_failed_media] = createSignal<LightboxMedia | undefined>();
 
     const current = createMemo(() => props.media[index()]);
-    const sender = createMemo(() => {
+    const message = createMemo(() => {
         const media = current();
-        return media === undefined ? undefined : props.sender_full_name(media.element);
+        return media === undefined ? undefined : message_of_media(media, state);
     });
+    const [menu_open, set_menu_open] = createSignal(false);
 
     function load_full_size(media: LightboxMedia): void {
         if (media.kind !== "image") {
@@ -59,8 +58,9 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         image.addEventListener("error", () => {
             // The preview of the image stays, if there is one.
             if (
-                media.preview_src === undefined ||
-                media.element.classList.contains("media-failed")
+                current() === media &&
+                (media.preview_src === undefined ||
+                    media.element.classList.contains("media-failed"))
             ) {
                 set_failed_media(media);
             }
@@ -80,6 +80,24 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         load_full_size(media);
     }
 
+    function retry(media: LightboxMedia): void {
+        set_failed_media(undefined);
+        load_full_size(media);
+    }
+
+    // A button may go or stop working as it is used, and the focus with
+    // it.
+    function keep_focus(): void {
+        flush();
+        const active = document.activeElement;
+        if (
+            dialog?.open === true &&
+            (!dialog.contains(active) || active?.matches(":disabled") === true)
+        ) {
+            dialog.querySelector<HTMLElement>(".lightbox-close")?.focus();
+        }
+    }
+
     function close(): void {
         dialog?.close();
     }
@@ -94,6 +112,14 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         window.open(media.url, "_blank", "noopener,noreferrer");
     }
 
+    function reply(): void {
+        const replied_to = message();
+        if (replied_to !== undefined) {
+            close();
+            reply_to_message(replied_to, state);
+        }
+    }
+
     // The lightbox's keys, as in Zulip's hotkey.ts, go to it before
     // any other handler while it is open.
     use_hotkeys({
@@ -101,6 +127,10 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         priority: hotkey_priority.overlay,
         overlay: () => dialog,
         run(key) {
+            // The menu has the keys.
+            if (menu_open()) {
+                return false;
+            }
             switch (reading_order_key(key)) {
                 case "ArrowLeft":
                     show(index() - 1);
@@ -119,9 +149,21 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                 default:
                     close();
             }
+            keep_focus();
             return true;
         },
     });
+
+    // Outside the media and controls.
+    const backdrop_click = create_backdrop_click(
+        close,
+        ({target}) =>
+            target === dialog ||
+            (target instanceof Element &&
+                (target.matches(".lightbox-stage, .lightbox-pager") ||
+                    // Beside the image, unless a drag moved it.
+                    (target.matches(".lightbox-image-frame") && pan_zoom.is_reset()))),
+    );
 
     onSettled(() => {
         if (typeof dialog?.showModal === "function") {
@@ -143,36 +185,17 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
             onClose={() => {
                 props.on_close();
             }}
-            // Outside the media and controls.
-            {...create_backdrop_click(
-                () => {
-                    close();
-                },
-                ({target}) =>
-                    target === dialog ||
-                    (target instanceof Element && target.classList.contains("lightbox-stage")),
-            )}
+            onPointerDown={backdrop_click.onPointerDown}
+            onPointerUp={backdrop_click.onPointerUp}
+            onClick={(event) => {
+                backdrop_click.onClick(event);
+                keep_focus();
+            }}
         >
             <Show when={current()}>
                 {(media) => (
                     <>
-                        <LightboxHeader
-                            media={media()}
-                            sender={sender()}
-                            pan_zoom={pan_zoom}
-                            on_open={open_original}
-                            on_close={close}
-                        />
                         <div class="lightbox-stage">
-                            <LightboxButton
-                                class="lightbox-arrow lightbox-arrow-prev"
-                                label={$t({defaultMessage: "Previous"})}
-                                icon={ChevronLeftIcon}
-                                disabled={index() === 0}
-                                on_click={() => {
-                                    show(index() - 1);
-                                }}
-                            />
                             <LightboxMediaView
                                 media={media()}
                                 loaded_src={loaded_src()}
@@ -180,39 +203,32 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                 on_video_error={() => {
                                     set_failed_media(media());
                                 }}
+                                on_retry={() => {
+                                    retry(media());
+                                }}
                                 pan_zoom={pan_zoom}
                             />
-                            <LightboxButton
-                                class="lightbox-arrow lightbox-arrow-next"
-                                label={$t({defaultMessage: "Next"})}
-                                icon={ChevronRightIcon}
-                                disabled={index() === props.media.length - 1}
-                                on_click={() => {
-                                    show(index() + 1);
-                                }}
-                            />
-                            {/* The app's own notices are behind the
-                                lightbox. */}
-                            <div class="toast-region lightbox-notice" role="status">
-                                <Show when={failed_media() === media()}>
-                                    <div class="toast">
-                                        <span class="toast-text">
-                                            {$t(
-                                                {defaultMessage: "Could not fetch {file_name}."},
-                                                {file_name: file_name(media().url)},
-                                            )}
-                                        </span>
-                                    </div>
-                                </Show>
-                            </div>
                         </div>
                         <Show when={props.media.length > 1}>
-                            <LightboxMediaList
-                                media={props.media}
+                            <LightboxPager
                                 index={index()}
+                                count={props.media.length}
                                 on_choose={show}
                             />
                         </Show>
+                        <LightboxFoot
+                            media={media()}
+                            message={message()}
+                            index={index()}
+                            count={props.media.length}
+                            failed={failed_media() === media()}
+                            pan_zoom={pan_zoom}
+                            menu_open={menu_open()}
+                            on_menu_toggle={set_menu_open}
+                            on_open={open_original}
+                            on_reply={reply}
+                            on_close={close}
+                        />
                     </>
                 )}
             </Show>
@@ -222,20 +238,22 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
 
 // Opens the lightbox over the whole app. It renders apart from the
 // app's tree and goes away when closed.
-export function open_lightbox(options: LightboxOptions): void {
+export function open_lightbox(options: LightboxOptions, app: AppContextValue): void {
     const container = document.createElement("div");
     document.body.append(container);
     const dispose = render(
         () => (
-            <Lightbox
-                {...options}
-                on_close={() => {
-                    queueMicrotask(() => {
-                        dispose();
-                        container.remove();
-                    });
-                }}
-            />
+            <AppContext value={app}>
+                <Lightbox
+                    {...options}
+                    on_close={() => {
+                        queueMicrotask(() => {
+                            dispose();
+                            container.remove();
+                        });
+                    }}
+                />
+            </AppContext>
         ),
         container,
     );

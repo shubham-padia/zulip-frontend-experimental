@@ -35,18 +35,20 @@ test("shows an uploaded image in its proportions, and opens it", async ({page, m
     await image.click();
     await expect(page.getByRole("dialog").getByText("wide.png").first()).toBeVisible();
 
-    // The current picture's mark makes way for the focus ring, also in
-    // a high contrast theme.
-    const current = page.locator(".lightbox-media-list-item[aria-current]");
-    for (const forcedColors of ["none", "active"] as const) {
-        await page.emulateMedia({forcedColors});
-        await current.evaluate((element: HTMLElement) => {
-            element.blur();
-        });
-        await expect(current).toHaveCSS("outline-style", "solid");
-        const mark = await current.evaluate((element) => getComputedStyle(element).outlineColor);
-        await page.keyboard.press("Shift+Tab");
-        await current.focus();
-        await expect(current).not.toHaveCSS("outline-color", mark);
-    }
+    const viewer = page.getByRole("dialog", {name: "Media viewer"});
+    await expect(viewer.getByText("1 of 2")).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(viewer.getByText("2 of 2")).toBeVisible();
+
+    // A press beside the menu closes only the menu.
+    await viewer.getByRole("button", {name: "More"}).click();
+    const open_item = page.getByRole("menuitem", {name: "Open"});
+    await expect(open_item).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(open_item).toBeHidden();
+    await expect(viewer).toBeVisible();
+
+    await viewer.getByRole("button", {name: "Reply"}).click();
+    await expect(viewer).toBeHidden();
+    await expect(page.getByRole("textbox", {name: "Message"})).toBeFocused();
 });
