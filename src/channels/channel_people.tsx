@@ -11,39 +11,15 @@ import {ChevronRightIcon} from "../icons.tsx";
 import {SettingsUserPill} from "../settings/controls/settings_user_pill.tsx";
 import {SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
-import type {AppState, ChannelInfo} from "../state/types.ts";
+import type {ChannelInfo} from "../state/types.ts";
 import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
+import {first_subscribers} from "./first_subscribers.ts";
 import {subscriber_count_text} from "./subscriber_count.tsx";
 
 const MAX_NAMES = 4;
 const MAX_PICTURES = 8;
-
-// The current user first, as in the list of all.
-function first_subscribers(
-    state: Pick<AppState, "channel_subscribers" | "users" | "current_user_id">,
-    channel_id: number,
-    count: number,
-): number[] {
-    const subscribed = state.channel_subscribers[channel_id]?.subscribed ?? {};
-    const ids = subscribed[state.current_user_id] === true ? [state.current_user_id] : [];
-    // Object.entries would read each of up to thousands of subscribers.
-    for (const key of Reflect.ownKeys(subscribed)) {
-        if (ids.length === count) {
-            break;
-        }
-        const user_id = Number(key);
-        if (
-            user_id !== state.current_user_id &&
-            subscribed[user_id] === true &&
-            state.users[user_id]?.is_active === true
-        ) {
-            ids.push(user_id);
-        }
-    }
-    return ids;
-}
 
 // Beside the user's own settings, a list of names. Where there is no
 // room for that, one row of pictures.
