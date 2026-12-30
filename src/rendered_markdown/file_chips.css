@@ -1,0 +1,71 @@
+/* Uploaded files on lines of their own: a row of chips with an icon,
+   the name and a sign that they download. */
+
+/* An inline block, as browsers copy a flex box with empty lines around
+   it. */
+.rendered-markdown .file-chip {
+    --file-chip-icon-size: calc(var(--scaled-px) * 15);
+
+    position: relative;
+    display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
+    margin-block: 3px;
+    margin-inline-end: 6px;
+    padding-block: calc(var(--scaled-px) * 6);
+    padding-inline: calc(var(--file-chip-icon-size) + 17px)
+        calc(var(--file-chip-icon-size) + 20px);
+    font-size: calc(var(--scaled-px) * 13.5);
+    font-weight: 500;
+    line-height: calc(var(--scaled-px) * 20);
+    overflow-wrap: anywhere;
+    vertical-align: top;
+    color: var(--color-text-default);
+    text-decoration: none;
+    background-color: var(--color-background-message-ground);
+    border-radius: 9px;
+    print-color-adjust: exact;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-message-ground-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    > .content-icon {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 9px;
+        width: var(--file-chip-icon-size);
+        height: var(--file-chip-icon-size);
+        margin-block: auto;
+        color: var(--color-text-muted);
+    }
+
+    > .content-icon:last-child {
+        inset-inline: auto 12px;
+    }
+
+    /* A finger needs more room. */
+    @media (hover: none) {
+        padding-block: max(12px, var(--scaled-px) * 12);
+    }
+}
+
+.rendered-markdown .file-chip-break {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    font-size: 0;
+    line-height: 0;
+    vertical-align: top;
+}

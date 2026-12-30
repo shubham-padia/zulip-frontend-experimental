@@ -69,6 +69,41 @@ export function download_icon(): SVGSVGElement {
     ]);
 }
 
+const FILE_OUTLINE =
+    "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4";
+
+export function file_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-file", [path(FILE_OUTLINE)]);
+}
+
+export function file_text_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-file-text", [
+        path(FILE_OUTLINE),
+        path("M10 9H8M16 13H8M16 17H8"),
+    ]);
+}
+
+export function file_spreadsheet_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-file-spreadsheet", [
+        path(FILE_OUTLINE),
+        path("M8 13h2M14 13h2M8 17h2M14 17h2"),
+    ]);
+}
+
+export function file_slides_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-file-slides", [
+        path("M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5"),
+    ]);
+}
+
+export function file_archive_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-file-archive", [
+        path(FILE_OUTLINE),
+        path("M10 12v-1M10 18v-2M10 7V6"),
+        {tag: "circle", attributes: {cx: "10", cy: "20", r: "2"}},
+    ]);
+}
+
 export function clock_icon(): SVGSVGElement {
     return lucide_icon("zulip-icon-clock", [
         {tag: "circle", attributes: {cx: "12", cy: "12", r: "10"}},
