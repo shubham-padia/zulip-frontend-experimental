@@ -19,14 +19,19 @@
 .compose-banners {
     display: flex;
     flex-direction: column;
+    flex: 0 1 auto;
     gap: 6px;
+    min-height: calc(var(--scaled-px) * 40);
     margin: 0 0 6px;
+    overflow-y: auto;
+    scrollbar-width: thin;
 }
 
 .compose-banner {
     --compose-banner-color: var(--color-compose-banner-info);
 
     display: flex;
+    flex: none;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 10px;
@@ -63,7 +68,6 @@
 @keyframes compose-banner-enter {
     from {
         opacity: 0;
-        transform: translateY(4px);
     }
 }
 
