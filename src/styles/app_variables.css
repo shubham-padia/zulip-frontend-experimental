@@ -491,6 +491,24 @@
         hsl(219deg 100% 94.5%),
         hsl(221deg 41% 25%)
     );
+    /* Messages that mention the user by name, and those that mention
+       their group or everyone. */
+    --color-background-direct-mention: light-dark(
+        hsl(243deg 100% 96.3%),
+        hsl(238deg 33% 22%)
+    );
+    --color-background-direct-mention-hover: light-dark(
+        hsl(243deg 100% 95%),
+        hsl(238deg 33% 25%)
+    );
+    --color-background-group-mention: light-dark(
+        hsl(180deg 43% 93%),
+        hsl(187deg 33% 16%)
+    );
+    --color-background-group-mention-hover: light-dark(
+        hsl(180deg 43% 91%),
+        hsl(187deg 33% 19%)
+    );
     --color-unread-marker: light-dark(
         hsl(216deg 70% 47%),
         hsl(208deg 100% 66%)
@@ -572,23 +590,29 @@
     );
     --color-text-message-blockquote-border: var(--color-line-strong);
     --color-text-other-mention: var(--color-accent-text);
-    --color-text-self-direct-mention: var(--color-mention-text);
-    --color-text-self-group-mention: var(--color-text-self-direct-mention);
+    --color-text-self-direct-mention: light-dark(
+        hsl(240deg 49% 50%),
+        hsl(239deg 100% 86%)
+    );
+    --color-text-self-group-mention: light-dark(
+        hsl(184deg 75% 22%),
+        hsl(184deg 59% 73%)
+    );
     --color-background-text-direct-mention: light-dark(
         hsl(210deg 94% 42% / 9%),
         hsl(208deg 100% 66% / 15%)
     );
     --color-background-text-self-direct-mention: light-dark(
-        hsl(45deg 100% 85%),
-        hsl(43deg 56% 27%)
+        hsl(243deg 100% 92%),
+        hsl(239deg 32% 38%)
+    );
+    --color-background-text-self-group-mention: light-dark(
+        hsl(182deg 45% 84%),
+        hsl(184deg 43% 25%)
     );
     --color-background-text-hover-direct-mention: light-dark(
         hsl(210deg 94% 42% / 17%),
         hsl(208deg 100% 66% / 28%)
-    );
-    --color-background-text-group-mention: light-dark(
-        hsl(183deg 60% 45% / 16%),
-        hsl(183deg 52% 40% / 20%)
     );
     --color-markdown-link: var(--color-accent-text);
     --color-markdown-link-decoration: color-mix(
@@ -690,9 +714,6 @@
     --color-accent-text: light-dark(hsl(210deg 94% 40%), hsl(208deg 100% 75%));
     --color-accent-hover: light-dark(hsl(210deg 94% 36%), hsl(208deg 100% 72%));
     --color-on-accent: light-dark(hsl(0deg 0% 100%), hsl(217deg 60% 12%));
-    /* Mentions of the user in a message, in the yellow that is used for
-       nothing else. */
-    --color-mention-text: light-dark(hsl(36deg 100% 23%), hsl(43deg 100% 74%));
     /* The "@" beside the unread counts that hold a mention. */
     --color-unread-mention: light-dark(
         hsl(349deg 62% 48%),

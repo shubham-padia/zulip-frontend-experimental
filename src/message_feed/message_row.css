@@ -37,112 +37,21 @@
         --message-row-padding-top: 4px;
     }
 
-    @media (hover: hover) {
-        &:hover {
-            background-color: var(--color-background-message-hover);
-        }
+    /* The colors that Zulip gives them, paler. */
+    &.message-row-direct-mention {
+        --color-background-message-hover: var(
+            --color-background-direct-mention-hover
+        );
+
+        background-color: var(--color-background-direct-mention);
     }
 
-    /* Zulip's unread marker: a bar on the left edge. It gets thin once
-       the message is read, and fades slowly, in one piece with those
-       that are read at the same time. */
-    &::before {
-        content: "";
-        position: absolute;
-        top: var(--message-unread-bar-top, 2px);
-        bottom: var(--message-unread-bar-bottom, 2px);
-        inset-inline-start: var(--message-unread-bar-inline-start);
-        width: calc(var(--scaled-px) * 4);
-        background-color: var(--color-unread-marker);
-        border-radius: var(--message-unread-bar-top-radius, 4px)
-            var(--message-unread-bar-top-radius, 4px)
-            var(--message-unread-bar-bottom-radius, 4px)
-            var(--message-unread-bar-bottom-radius, 4px);
-        opacity: 0;
-        transform: scaleX(0.5);
-        transform-origin: calc(50% - 50% * var(--inline-direction));
-        /* It keeps its length and ends until it is gone, and then takes
-           others at once, which is not an animation. */
-        /* stylelint-disable plugin/no-low-performance-animation-properties */
-        transition:
-            opacity 900ms ease,
-            transform 200ms ease,
-            top 0s 900ms,
-            bottom 0s 900ms,
-            border-radius 0s 900ms;
-        /* stylelint-enable plugin/no-low-performance-animation-properties */
-        pointer-events: none;
-    }
+    &.message-row-group-mention {
+        --color-background-message-hover: var(
+            --color-background-group-mention-hover
+        );
 
-    &.message-row-unread::before {
-        opacity: 1;
-        transform: none;
-        transition:
-            opacity 200ms ease,
-            transform 200ms ease;
-    }
-
-    /* The bars of messages that follow one another are one line, also
-       past the line for a new day, and where a long conversation is cut
-       into blocks. */
-    &:where(
-        :has(+ .message-row-unread, + .date-divider + .message-row-unread),
-        .recipient-block-bar-goes-below
-            > .recipient-block-messages
-            > :last-child
-    ) {
-        --message-unread-bar-bottom: 0;
-        --message-unread-bar-bottom-radius: 0;
-    }
-
-    &:where(
-        .message-row-unread + *,
-        .recipient-block-bar-from-above
-            > .recipient-block-messages
-            > :first-child
-    ) {
-        --message-unread-bar-top: -1px;
-        --message-unread-bar-top-radius: 0;
-    }
-
-    &:where(
-        .message-row-unread + .date-divider + *,
-        .recipient-block-bar-from-above
-            > .recipient-block-messages
-            > .date-divider:first-child
-            + *
-    ) {
-        /* The height of the line for a new day, and its margin. */
-        --message-unread-bar-top: calc(var(--scaled-px) * -24 - 13px);
-        --message-unread-bar-top-radius: 0;
-    }
-
-    /* Or it begins at the tag that says how many messages are new. */
-    &:where(.new-messages-tag + *) {
-        --message-unread-bar-top: 0;
-        --message-unread-bar-top-radius: 0;
-    }
-
-    &:where(.date-divider-new-messages + *) {
-        --message-unread-bar-top: calc(var(--scaled-px) * -12);
-        --message-unread-bar-top-radius: 0;
-    }
-
-    /* That tag reaches down into the message. */
-    .new-messages-tag + & {
-        --message-row-padding-top: calc(var(--scaled-px) * 9 + 3px);
-    }
-
-    /* The conversation's header would cover the controls any higher,
-       and they would cover the line for a new day. */
-    &:is(
-        .recipient-block:not(.recipient-block-continued)
-            > .recipient-block-messages
-            > :first-child,
-        .date-divider + *,
-        .new-messages-tag:first-child + *
-    ) {
-        --message-controls-raised-top: -2px;
+        background-color: var(--color-background-group-mention);
     }
 
     /* A message sent from here, not yet confirmed by the server. */
