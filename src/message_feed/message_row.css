@@ -185,6 +185,10 @@
     &:not(.message-row-includes-sender):has(.message-control-starred) {
         --message-star-room: calc(var(--message-control-size) * 2 + 2px);
 
+        @media (hover: none) and (width < 768px) {
+            --message-star-room: var(--message-control-size);
+        }
+
         /* The controls end before the column of the times there. */
         @media (width >= 768px) {
             --message-star-room: calc(
@@ -339,6 +343,11 @@
 /* Room for the star. */
 .message-row:has(.message-control-starred) > .message-sender {
     padding-inline-end: calc(var(--message-control-size) * 2 + 2px);
+
+    /* A phone keeps none for the menu, which a long press opens. */
+    @media (hover: none) and (width < 768px) {
+        padding-inline-end: var(--message-control-size);
+    }
 }
 
 .message-status-text {
