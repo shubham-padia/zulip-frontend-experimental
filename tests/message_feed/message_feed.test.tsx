@@ -1189,6 +1189,25 @@ it("makes the messages unread again after Undo, and leaves them so", async () =>
     vi.restoreAllMocks();
 });
 
+it("keeps the keyboard's focus in the strip after Undo", async () => {
+    const app = read_feed(topic, {policy: "never"});
+    await settle();
+    await see_rows(app, [1, 2, 3]);
+    app.container.querySelector<HTMLElement>(".mark-read-banner-button")!.focus();
+    click(app, ".mark-read-banner-button");
+    // The last one arrived after the click.
+    app.update((draft) => {
+        draft.unread_message_ids = {3: true};
+    });
+    click(app, ".mark-read-banner-undo");
+    await settle();
+    const button = app.container.querySelector(".mark-read-banner-button");
+    expect(button).not.toBeNull();
+    expect(document.activeElement).toBe(button);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
 it("says why the view could not be marked as read, and offers it again", async () => {
     const app = read_feed(topic, {policy: "never"});
     app.actions.mark_narrow_as_read = async () => {
