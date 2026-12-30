@@ -96,6 +96,10 @@ export function TypeaheadOption(props: {
     count?: number;
     navigation: TypeaheadNavigation;
     class: JSX.ClassValue;
+    // For a list that keeps what was chosen in it.
+    checked?: boolean | undefined;
+    // Why it can't be picked.
+    disabled_reason?: string | undefined;
     on_pick: () => void;
     children: JSX.Element;
 }): JSX.Element {
@@ -107,6 +111,9 @@ export function TypeaheadOption(props: {
             aria-setsize={props.count}
             aria-posinset={props.count === undefined ? undefined : props.index + 1}
             aria-selected={props.navigation.active_index() === props.index ? "true" : "false"}
+            aria-checked={props.checked === undefined ? undefined : `${props.checked}`}
+            aria-disabled={props.disabled_reason === undefined ? undefined : "true"}
+            data-tooltip={props.disabled_reason}
             onMouseMove={() => {
                 if (!props.navigation.mouse_moved()) {
                     props.navigation.set_mouse_moved(true);
@@ -177,6 +184,9 @@ export function TypeaheadList<T>(props: {
     heading?: (item: T) => string | undefined;
     // A note after the item, such as "New".
     option_label?: (item: T) => string | undefined;
+    // Whether an item is chosen, in a list that stays open.
+    is_checked?: (item: T) => boolean;
+    disabled_reason?: (item: T) => string | undefined;
     footer?: string | undefined;
     // Above the field, as the compose box's typeaheads open, under
     // it, in the flow of a popover that has its own frame, or where
@@ -228,6 +238,8 @@ export function TypeaheadList<T>(props: {
                 "typeahead-item",
                 {"current-option": props.navigation.active_index() === index()},
             ]}
+            checked={props.is_checked?.(item())}
+            disabled_reason={props.disabled_reason?.(item())}
             on_pick={() => {
                 props.on_select(item(), index());
             }}
