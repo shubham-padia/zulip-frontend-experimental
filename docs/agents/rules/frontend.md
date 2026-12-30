@@ -124,6 +124,7 @@ a shared place once a second part of the app needs it.
 | People or a channel by name                               | `src/state/find_by_name.ts`                                                      |
 | A list with many rows                                     | `LazyRows` in `src/views/lazy_rows.tsx`                                          |
 | What a view without anything to list shows                | `EmptyState` in `src/views/empty_state.tsx`                                      |
+| The person, channel or search that an empty view is about | `src/message_feed/empty_narrow_cards.tsx`                                        |
 | A picture, a title and the way on, in the middle          | `CenteredPage` in `src/views/centered_page.tsx`                                  |
 | What a link that leads nowhere, or a failure, shows       | `ErrorPage` in `src/views/error_page.tsx`                                        |
 | Keeping an error while a view is drawn to that view       | `ViewErrorBoundary` in `src/views/view_error_boundary.tsx`                       |

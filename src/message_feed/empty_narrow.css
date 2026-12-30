@@ -1,19 +1,86 @@
-/* The parts of an empty narrow's notice that message_feed.css does
-   not style. */
+/* The cards of empty views, in the middle of a CenteredPage. */
 
-.message-feed-empty-search-word,
-.message-feed-empty-stop-word {
-    overflow-wrap: break-word;
-}
-
-/* The people of a conversation without messages, above its title. */
-.message-feed-empty-pictures {
-    --conversation-picture-radius: calc(var(--scaled-px) * 14);
+/* As large as the icon of an EmptyState. */
+.empty-narrow-pictures {
+    --conversation-picture-radius: calc(var(--scaled-px) * 13);
     --conversation-group-picture-radius: calc(var(--scaled-px) * 10);
     --conversation-group-picture-gap: 2px;
 
-    width: calc(var(--scaled-px) * 56);
-    height: calc(var(--scaled-px) * 56);
-    margin-block-end: 6px;
-    margin-inline-start: 10px;
+    width: calc(var(--scaled-px) * 52);
+    height: calc(var(--scaled-px) * 52);
+    margin-block-end: 8px;
+}
+
+.empty-narrow-channel-sign {
+    display: grid;
+
+    /* As on the tiles of titles. */
+    > * {
+        color: var(--color-tile-icon);
+    }
+}
+
+.empty-narrow-fact {
+    margin: 2px 0 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+
+    /* Of a channel's description, which has its own. */
+    &.rendered-markdown {
+        color: inherit;
+    }
+}
+
+.empty-narrow-presence {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 12px;
+    margin: 2px 0 0;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.5;
+}
+
+.empty-narrow-presence-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.empty-narrow-presence-active .empty-narrow-presence-status {
+    color: var(--color-text-copied-quiet);
+}
+
+.empty-narrow-terms {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.empty-narrow-term {
+    /* As the pills of the search box. */
+    direction: ltr;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: calc(var(--scaled-px) * 28);
+    padding: 3px 10px;
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 600;
+    text-align: start;
+    color: var(--color-text-default);
+    background-color: var(--color-background-title-tile);
+    border-radius: 8px;
+}
+
+.empty-narrow-term :is(.empty-narrow-term-text, .search-pill-value) {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }

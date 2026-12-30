@@ -7,7 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 export function CenteredPage(props: {
-    // An EmptyStateIcon, or a picture of its size.
+    // An EmptyStateIcon, or a picture as large.
     picture: JSX.Element;
     title: JSX.Element;
     // Where the view has no other title.
@@ -15,6 +15,8 @@ export function CenteredPage(props: {
     // Whether it takes the place of what the user already sees, so that
     // screen readers tell of it at once.
     is_alert?: boolean | undefined;
+    // Facts right below the title.
+    details?: JSX.Element;
     description?: JSX.Element;
     // A CenteredPageSteps or a CenteredPageButtons.
     children?: JSX.Element;
@@ -33,6 +35,7 @@ export function CenteredPage(props: {
                     >
                         <h1 class="centered-page-title">{props.title}</h1>
                     </Show>
+                    {props.details}
                     <Show when={props.description}>
                         {(description) => <p class="centered-page-description">{description()}</p>}
                     </Show>
@@ -48,6 +51,19 @@ export function CenteredPageSteps(props: {children: JSX.Element}): JSX.Element {
     return <div class="centered-page-steps">{props.children}</div>;
 }
 
-export function CenteredPageButtons(props: {children: JSX.Element}): JSX.Element {
-    return <div class="centered-page-buttons">{props.children}</div>;
+export function CenteredPageButtons(props: {
+    // One below the other, for those with long labels.
+    stacked?: boolean;
+    children: JSX.Element;
+}): JSX.Element {
+    return (
+        <div
+            class={[
+                "centered-page-buttons",
+                {"centered-page-buttons-stacked": props.stacked === true},
+            ]}
+        >
+            {props.children}
+        </div>
+    );
 }
