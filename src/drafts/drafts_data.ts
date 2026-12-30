@@ -89,7 +89,8 @@ export function group_drafts(
 
 // The number of drafts to the compose box's recipient, as Zulip's
 // update_compose_draft_count shows beside the box's Drafts button:
-// none until the recipient is complete.
+// none until the recipient is complete. A message that is being sent
+// is not counted, so that the number does not change for a moment.
 export function compose_draft_count(
     drafts: Record<string, Draft>,
     compose: Pick<ComposeSnapshot, "open" | "recipient">,
@@ -104,8 +105,9 @@ export function compose_draft_count(
     ) {
         return 0;
     }
-    return Object.values(drafts).filter((draft) => is_draft_in_conversation(draft, conversation))
-        .length;
+    return Object.values(drafts).filter(
+        (draft) => !draft.is_sending_saving && is_draft_in_conversation(draft, conversation),
+    ).length;
 }
 
 // Where restoring a draft goes, as Zulip's restore_draft: the
