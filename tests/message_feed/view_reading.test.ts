@@ -61,8 +61,8 @@ function make_reading(
         on_mark() {
             calls.push("on_mark");
         },
-        on_undo() {
-            calls.push("on_undo");
+        on_undo(message_ids) {
+            calls.push(["on_undo", message_ids]);
         },
         on_mark_failed() {
             calls.push("on_mark_failed");
@@ -118,7 +118,10 @@ it("makes unread again what it marked, once the server has marked it", async () 
     await vi.waitFor(() => {
         expect(reading.marked()).toBeUndefined();
     });
-    expect(calls.slice(2)).toEqual(["on_undo", ["undo", messages]]);
+    expect(calls.slice(2)).toEqual([
+        ["on_undo", [1, 2]],
+        ["undo", messages],
+    ]);
 });
 
 it("leaves out deleted messages, and follows moved ones", async () => {

@@ -419,15 +419,21 @@ function NarrowFeed(props: {
         const narrow = narrow_messages();
         return narrow?.found_newest === true && (was_loaded === true || !narrow.loading);
     });
-    const {new_messages, is_new} = create_new_messages({
+    const {
+        new_messages,
+        is_new,
+        restore: restore_new_messages,
+    } = create_new_messages({
         state,
         message_ids,
         is_oldest_loaded: () => narrow_messages()?.found_oldest === true,
         is_newest_loaded: is_end_loaded,
         // What the user missed while the connection was lost does not
-        // arrive as they watch.
+        // arrive as they watch. Nor does watching read a message where
+        // the user marks them as read.
         is_watched: (last_id) =>
             at_bottom &&
+            not_marking() === undefined &&
             client_activity(state).is_active &&
             document.hasFocus() &&
             caught_up_from_id() !== last_id,
@@ -870,8 +876,9 @@ function NarrowFeed(props: {
             older_unreads.clear();
             message_actions.resume_reading();
         },
-        on_undo() {
+        on_undo(message_ids) {
             note_strip_focus();
+            restore_new_messages(message_ids);
             message_actions.prevent_reading();
         },
         on_mark_failed(error) {

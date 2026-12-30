@@ -1,5 +1,5 @@
 import type {Accessor} from "solid-js";
-import {createMemo, untrack} from "solid-js";
+import {createMemo, createSignal, untrack} from "solid-js";
 
 import type {AppState} from "../state/types.ts";
 
@@ -31,11 +31,17 @@ export function create_new_messages(options: {
 }): {
     new_messages: Accessor<NewMessages>;
     is_new: (message_id: number) => boolean;
+    // For when the user takes back that they read these messages: those
+    // that were new are so again.
+    restore: (message_ids: readonly number[]) => void;
 } {
     const is_unread = (message_id: number): boolean =>
         options.state.unread_message_ids[message_id] === true;
     const known_ids = new Set<number>();
     let new_ids = new Set<number>();
+    // Those before the user read to the end.
+    let earlier_new_ids: ReadonlySet<number> = new Set();
+    const [restored, set_restored] = createSignal(0);
     let last_id = -Infinity;
     let was_newest_loaded = false;
 
@@ -73,6 +79,7 @@ export function create_new_messages(options: {
                 arrived_ids = arrived_ids.filter((message_id) => message_id < last_id);
             }
             if (arrived_ids.length > 0) {
+                earlier_new_ids = new_ids;
                 new_ids = new Set();
             }
         }
@@ -124,6 +131,7 @@ export function create_new_messages(options: {
             const loaded_ids = options.message_ids();
             const is_oldest_loaded = options.is_oldest_loaded();
             const is_newest_loaded = options.is_newest_loaded();
+            restored();
             const has_all = is_oldest_loaded && is_newest_loaded;
             const unread_count = has_all ? undefined : options.unread_count();
             // Untracked, as a message stays new once it is read.
@@ -142,5 +150,16 @@ export function create_new_messages(options: {
         },
         {equals: (a, b) => a.first_id === b.first_id && a.count === b.count},
     );
-    return {new_messages, is_new: (message_id) => new_ids.has(message_id)};
+    return {
+        new_messages,
+        is_new: (message_id) => new_ids.has(message_id),
+        restore(message_ids) {
+            for (const message_id of message_ids) {
+                if (earlier_new_ids.has(message_id)) {
+                    new_ids.add(message_id);
+                }
+            }
+            set_restored((count) => count + 1);
+        },
+    };
 }
