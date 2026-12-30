@@ -3,6 +3,7 @@ import {render} from "@solidjs/web";
 import {createSignal, flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import {install_pointer_moved} from "../../src/pointer_moved.ts";
 import type {TooltipController} from "../../src/tooltips/tooltip.tsx";
 import {create_tooltip} from "../../src/tooltips/tooltip.tsx";
 import {compute_tooltip_position} from "../../src/tooltips/tooltip_position.ts";
@@ -83,6 +84,24 @@ describe("create_tooltip", () => {
         expect(tooltip()).not.toBeNull();
     });
 
+    it("waits for the move of a pointer that something came under", () => {
+        install_pointer_moved(window);
+        const {button, tooltip} = render_button({placement: "top", delay_ms: 0});
+        const send = (type: string, x: number): void => {
+            button.dispatchEvent(new PointerEvent(type, {bubbles: true, clientX: x}));
+            flush();
+        };
+        send("pointermove", 5);
+        send("pointerenter", 5);
+        expect(tooltip()).toBeNull();
+        send("pointerleave", 5);
+        send("pointermove", 6);
+        expect(tooltip()).toBeNull();
+        send("pointerenter", 6);
+        send("pointermove", 7);
+        expect(tooltip()).not.toBeNull();
+    });
+
     it("does not show if the pointer leaves before the delay", () => {
         vi.useFakeTimers();
         const {button, tooltip} = render_button({placement: "top"});
@@ -137,7 +156,7 @@ describe("create_tooltip", () => {
         expect(tooltip()).toBeNull();
     });
 
-    it("hides on a press, on Esc and on scroll", () => {
+    it("hides on a press, on a key and on scroll", () => {
         const {button, tooltip, controller} = render_button({placement: "top"});
         controller.show(button);
         flush();
@@ -153,6 +172,12 @@ describe("create_tooltip", () => {
         expect(tooltip()).toBeNull();
         // Esc still reaches the hotkeys.
         expect(escape.defaultPrevented).toBe(false);
+
+        controller.show(button);
+        flush();
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "j"}));
+        flush();
+        expect(tooltip()).toBeNull();
 
         controller.show(button);
         flush();

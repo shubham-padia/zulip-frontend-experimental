@@ -1,7 +1,7 @@
 // A tooltip, as the web app's tippy.js tooltips, in the look of
 // Frosted's #tip: a small dark label below what it describes. It
 // shows after a hover delay, or at once on keyboard focus, and hides
-// on a press, on Esc, on a scroll that moves what it describes, and
+// on a press, on any key, on a scroll that moves what it describes, and
 // when the pointer or focus leaves.
 // Its content is built each time it shows, so it is never stale.
 
@@ -14,6 +14,7 @@ import {LAYER_SELECTOR} from "../focus_trap.ts";
 import {is_keyboard_used, was_tab_pressed} from "../keyboard_used.ts";
 import {is_touch_screen, prefers_reduced_motion} from "../layout/media_query.ts";
 import {is_page_rtl} from "../layout/page_direction.ts";
+import {has_pointer_moved, on_next_pointer_move} from "../pointer_moved.ts";
 
 import type {TooltipPlacement} from "./tooltip_position.ts";
 import {compute_tooltip_position, mirrored_side} from "./tooltip_position.ts";
@@ -75,6 +76,16 @@ export function is_opening_focus(event: FocusEvent): boolean {
     );
 }
 
+// Calls back when the pointer that an event is for has moved, and not
+// while it is still, as when a press replaced what is under it.
+export function after_pointer_move(event: PointerEvent, callback: () => void): () => void {
+    if (!has_pointer_moved(event)) {
+        return on_next_pointer_move(callback);
+    }
+    callback();
+    return () => undefined;
+}
+
 export function create_tooltip(options: {
     placement?: TooltipPlacement;
     delay_ms?: number;
@@ -86,6 +97,7 @@ export function create_tooltip(options: {
     const [closing, set_closing] = createSignal(false);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let close_timer: ReturnType<typeof setTimeout> | undefined;
+    let stop_waiting: (() => void) | undefined;
 
     function stop_closing(): void {
         clearTimeout(close_timer);
@@ -114,6 +126,7 @@ export function create_tooltip(options: {
     }
     function hide(): void {
         clearTimeout(timer);
+        stop_waiting?.();
         if (close_timer !== undefined) {
             return;
         }
@@ -130,15 +143,8 @@ export function create_tooltip(options: {
     onCleanup(() => {
         clearTimeout(timer);
         clearTimeout(close_timer);
+        stop_waiting?.();
     });
-
-    function on_key_down(event: KeyboardEvent): void {
-        // Esc dismisses the tooltip, but stays with the hotkeys, which
-        // may also use it.
-        if (event.key === "Escape") {
-            hide();
-        }
-    }
 
     function Tooltip(props: {
         class?: string;
@@ -162,10 +168,10 @@ export function create_tooltip(options: {
                             capture: true,
                             passive: true,
                         });
-                        document.addEventListener("keydown", on_key_down, {capture: true});
+                        document.addEventListener("keydown", hide, {capture: true});
                         return () => {
                             window.removeEventListener("scroll", on_scroll, true);
-                            document.removeEventListener("keydown", on_key_down, true);
+                            document.removeEventListener("keydown", hide, true);
                             clearTimeout(show_timer);
                             observer?.disconnect();
                         };
@@ -239,7 +245,10 @@ export function create_tooltip(options: {
                 if (event.pointerType === "touch") {
                     return;
                 }
-                show_after_delay(event.currentTarget);
+                const anchor = event.currentTarget;
+                stop_waiting = after_pointer_move(event, () => {
+                    show_after_delay(anchor);
+                });
             },
             onPointerLeave: hide,
             onPointerDown(event) {
