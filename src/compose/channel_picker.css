@@ -23,18 +23,13 @@
     cursor: pointer;
     transition: border-color 150ms;
 
-    &:disabled {
-        cursor: not-allowed;
-        opacity: 0.6;
-    }
-
-    &:hover:not(:disabled),
+    &:hover,
     &[aria-expanded="true"] {
         border-color: var(--color-border-input-focus);
     }
 
     /* The tint is translucent, so it goes over the button's surface. */
-    &:active:not(:disabled) {
+    &:active {
         background-image: linear-gradient(
             var(--color-background-quiet-pressed) 0 0
         );

@@ -26,7 +26,6 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/channels/new_channel_preview.tsx",
     "src/channels/new_channel_settings.ts",
     "src/channels/new_channel_settings_fields.tsx",
-    "src/compose/channel_picker.tsx",
     "src/compose/compose_banner_text.tsx",
     "src/compose/compose_banners.tsx",
     "src/compose/compose_box.tsx",
