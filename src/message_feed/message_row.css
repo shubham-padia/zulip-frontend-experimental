@@ -37,6 +37,30 @@
         --message-row-padding-top: 4px;
     }
 
+    /* The colors that Zulip gives them, paler. */
+    &.message-row-direct-mention {
+        --color-background-message-hover: var(
+            --color-background-direct-mention-hover
+        );
+
+        background-color: var(--color-background-direct-mention);
+    }
+
+    &.message-row-group-mention {
+        --color-background-message-hover: var(
+            --color-background-group-mention-hover
+        );
+
+        background-color: var(--color-background-group-mention);
+    }
+
+    /* The pills stay off the edge of the tint. */
+    &:is(.message-row-direct-mention, .message-row-group-mention):has(
+            .message-reactions-row
+        ) {
+        padding-bottom: 9px;
+    }
+
     @media (hover: hover) {
         &:hover {
             background-color: var(--color-background-message-hover);
