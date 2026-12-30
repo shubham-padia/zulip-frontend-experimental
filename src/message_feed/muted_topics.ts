@@ -68,3 +68,12 @@ export function visible_message_ids(
         );
     });
 }
+
+// Of a feed's visible messages, the last one up to this message, which
+// may itself be hidden.
+export function last_visible_id_up_to(
+    visible_ids: readonly number[],
+    message_id: number | undefined,
+): number | undefined {
+    return message_id === undefined ? undefined : visible_ids.findLast((id) => id <= message_id);
+}

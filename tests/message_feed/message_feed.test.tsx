@@ -879,6 +879,7 @@ it("does not offer the next conversation above messages that the user missed", a
         const narrow_messages = draft.narrows[narrow_key(topic)]!;
         narrow_messages.message_ids.push(2);
         narrow_messages.caught_up_from_id = 1;
+        narrow_messages.caught_up_to_id = 2;
     });
     await settle();
     expect(is_shown()).toBe(false);
