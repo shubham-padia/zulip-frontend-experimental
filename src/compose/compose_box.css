@@ -68,6 +68,19 @@
     text-overflow: ellipsis;
 }
 
+/* On a right-to-left page, a name written left to right would lose its
+   start at the end of the line, so each name is cut at its own end. */
+.compose-reply-button-label-with-names {
+    display: flex;
+    white-space: pre;
+}
+
+.compose-reply-button-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .compose-bar-icon-button {
     display: grid;
     flex: none;

@@ -1,5 +1,5 @@
 import {Show, createSignal, flush} from "solid-js";
-import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, onTestFinished, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {reply_button_label} from "../../src/compose/compose_bar.tsx";
@@ -1172,6 +1172,25 @@ describe("keyboard shortcuts", () => {
         expect(label()).toBe("Message King Hamlet");
         click(container, ".compose-reply-button");
         expect(pills(container)).toEqual(["King Hamlet"]);
+    });
+
+    it("keeps each name in the bar apart on a right-to-left page", () => {
+        document.documentElement.dir = "rtl";
+        onTestFinished(() => {
+            document.documentElement.dir = "";
+        });
+        const {container, app} = mount({kind: "combined_feed"}, {open: false});
+        select_message(app, make_channel_message({id: 5, stream_id: 10, topic: "plays"}));
+        flush();
+        const label = container.querySelector(".compose-reply-button-label")!;
+        const names = (): (string | null)[] =>
+            [...label.querySelectorAll("bdi")].map((name) => name.textContent);
+        expect(names()).toEqual(["Verona", "plays"]);
+        expect(label.textContent).toBe("Message #Verona > plays");
+        feed_selection(app.state).set_selected_id(undefined);
+        flush();
+        expect(names()).toEqual([]);
+        expect(label.textContent).toBe("Compose message");
     });
 
     it("replies to the selected message with r and Enter", () => {
