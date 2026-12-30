@@ -96,7 +96,13 @@ function render_popover(request: PopoverRequest): JSX.Element {
                 <TopicPopover {...frame} channel_id={request.channel_id} topic={request.topic} />
             );
         case "user_group":
-            return <UserGroupPopover {...frame} group_id={request.group_id} />;
+            return (
+                <UserGroupPopover
+                    {...frame}
+                    group_id={request.group_id}
+                    message_id={request.message_id}
+                />
+            );
         case "scroll_to_time":
             return (
                 <ScrollToTimePopover
