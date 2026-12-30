@@ -1,12 +1,12 @@
 /* In a layer, so that a component's own class overrides these. */
 @layer shared {
-    /* As the message box. */
+    /* As the message box, with the corners of the other fields. */
     .text-area {
         box-sizing: border-box;
         width: 100%;
         background-color: var(--color-background-input);
         border: 1px solid var(--color-line-strong);
-        border-radius: 13px;
+        border-radius: var(--border-radius-field);
         box-shadow: var(--box-shadow-control);
         transition:
             border-color 150ms,
@@ -19,8 +19,8 @@
         }
 
         &&:has(.text-area-input:focus-visible) {
-            border-color: var(--color-border-text-area-focus);
-            box-shadow: 0 0 0 1px var(--color-border-text-area-focus);
+            border-color: var(--color-border-input-focus);
+            box-shadow: var(--box-shadow-input-focus);
         }
 
         /* It can be read as well as others, but not changed. */
