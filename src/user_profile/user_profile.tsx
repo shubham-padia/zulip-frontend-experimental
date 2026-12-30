@@ -229,7 +229,7 @@ function UserProfileDialog(props: {
             on_open={(element) => {
                 (
                     element.querySelector<HTMLElement>(
-                        ":scope .user-profile-buttons .action-button",
+                        ":scope :is(.user-profile-buttons, .user-profile-error-buttons) .action-button",
                     ) ?? element.querySelector<HTMLElement>(".user-profile-close")
                 )?.focus();
             }}

@@ -276,6 +276,7 @@ describe("UserProfileOverlay", () => {
         expect(dialog()?.querySelector(".user-profile-error-title")?.textContent).toBe(
             "No user found",
         );
+        expect(document.activeElement?.textContent).toBe("Close");
         await go_to("#user/x");
         expect(dialog()?.querySelector(".user-profile-error-title")).not.toBeNull();
         click(".user-profile-error-buttons button");
