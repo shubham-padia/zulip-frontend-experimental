@@ -190,6 +190,63 @@ it("sends the message again, and keeps the focus when that fails", async () => {
     dispose();
 });
 
+it("leaves the focus alone once the user has gone on", async () => {
+    const answer = Promise.withResolvers<undefined>();
+    const {field, send_button, dispose} = render_card({
+        message: make_direct_message({id: 1.01, is_local_echo: true, failed_request: true}),
+        actions: {
+            async send_message() {
+                field.blur();
+                await answer.promise;
+                throw new Error("offline");
+            },
+        },
+    });
+    field.focus();
+    field.form!.requestSubmit();
+    await vi.waitFor(() => {
+        expect(document.activeElement).toBe(document.body);
+    });
+    document.body.dispatchEvent(new KeyboardEvent("keydown", {key: "j", bubbles: true}));
+    answer.resolve(undefined);
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    expect(send_button.isConnected).toBe(true);
+    expect(document.activeElement).toBe(document.body);
+    dispose();
+});
+
+it("goes on in the open message box while the message is sent", async () => {
+    const answer = Promise.withResolvers<undefined>();
+    const send_message = vi.fn(async () => {
+        // The card goes while the message is sent.
+        field.closest(".message-row")!.remove();
+        await answer.promise;
+    });
+    const {field, dispose} = render_card({
+        message: make_direct_message({id: 1.01, is_local_echo: true, failed_request: true}),
+        actions: {send_message},
+    });
+    const box = document.createElement("textarea");
+    box.className = "compose-textarea";
+    document.body.append(box);
+    field.focus();
+    field.form!.requestSubmit();
+    expect(document.activeElement).toBe(box);
+    await vi.waitFor(() => {
+        expect(send_message).toHaveBeenCalledOnce();
+    });
+    // The user leaves the box before the server answers.
+    box.blur();
+    answer.resolve(undefined);
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    expect(document.activeElement).toBe(document.body);
+    dispose();
+});
+
 it("says why the server refused the message", async () => {
     const send_message = vi
         .fn<AppActions["send_message"]>()
