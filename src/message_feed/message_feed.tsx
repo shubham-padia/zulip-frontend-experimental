@@ -188,6 +188,10 @@ function BlockView(props: {
     // The server's search highlights, by message id.
     search_matches: Record<number, SearchMatch> | undefined;
     topic_edits: TopicEdits;
+    // The bar beside unread messages goes on from the block above, or
+    // into the one below.
+    bar_from_above: boolean;
+    bar_goes_below: boolean;
     // Watches the block's size, until the returned function runs.
     observe_size: (element: Element) => () => void;
 }): JSX.Element {
@@ -253,6 +257,8 @@ function BlockView(props: {
                     "recipient-block-continued": props.block.continued,
                     "recipient-block-continues": props.block.continues,
                     "recipient-block-faded": props.faded,
+                    "recipient-block-bar-from-above": props.bar_from_above,
+                    "recipient-block-bar-goes-below": props.bar_goes_below,
                 },
             ]}
         >
@@ -394,6 +400,22 @@ function NarrowFeed(props: {
         equals: array_compare,
     });
     const block_by_key = createMemo(() => new Map(blocks().map((block) => [block.key, block])));
+    // Whether the bar beside unread messages goes on from the block above,
+    // where a long conversation is cut.
+    const is_bar_continued = (key: number): boolean => {
+        const index = blocks().findIndex((block) => block.key === key);
+        const last_id_above = blocks()[index - 1]?.sender_runs.at(-1)?.message_ids.at(-1);
+        return (
+            last_id_above !== undefined &&
+            blocks()[index]?.continued === true &&
+            state.unread_message_ids[last_id_above] === true &&
+            state.unread_message_ids[key] === true
+        );
+    };
+    const is_bar_continued_below = (key: number): boolean => {
+        const key_below = block_keys()[block_keys().indexOf(key) + 1];
+        return key_below !== undefined && is_bar_continued(key_below);
+    };
     const channel_id = createMemo(() => narrow_place(props.narrow).channel_id);
     const list_items = createMemo(() => [
         ...block_keys(),
@@ -1782,6 +1804,8 @@ function NarrowFeed(props: {
                                                     search_matches={
                                                         narrow_messages()?.search_matches
                                                     }
+                                                    bar_from_above={is_bar_continued(key)}
+                                                    bar_goes_below={is_bar_continued_below(key)}
                                                     observe_size={observe_block_size}
                                                 />
                                             )}
