@@ -24,6 +24,18 @@
     initial-value: hsl(224deg 100% 95%);
 }
 
+@property --color-background-selected-row-on-paper {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(224deg 100% 95%);
+}
+
+@property --color-background-open-channel {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(0deg 0% 100%);
+}
+
 @property --color-text-selected-row {
     syntax: "<color>";
     inherits: true;
@@ -235,6 +247,16 @@
     --color-background-selected-row: light-dark(
         hsl(224deg 100% 95%),
         hsl(225deg 45% 76%)
+    );
+    /* The open channel in the sidebar: the sheet's paper, or in the dark
+       theme a lighter navy, and the current row on it. */
+    --color-background-open-channel: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(226deg 42% 32%)
+    );
+    --color-background-selected-row-on-paper: light-dark(
+        hsl(224deg 100% 95%),
+        hsl(225deg 100% 94%)
     );
     --color-text-selected-row: light-dark(
         hsl(224deg 51% 21%),
@@ -732,6 +754,8 @@
         hsl(222deg 9% 54%),
         hsl(0deg 0% 100% / 40%)
     );
+    /* Over the navy frame and over the open channel's paper. */
+    --color-sidebar-scrollbar-thumb: hsl(222deg 24% 60% / 55%);
     --color-scrollbar-thumb: light-dark(
         hsl(0deg 0% 0% / 18%),
         hsl(0deg 0% 100% / 18%)

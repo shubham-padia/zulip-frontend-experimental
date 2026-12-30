@@ -43,7 +43,8 @@
     box-sizing: border-box;
     min-height: 0;
     overflow: hidden;
-    padding-bottom: env(safe-area-inset-bottom);
+    /* Ends with the sheet beside it. */
+    padding-bottom: max(env(safe-area-inset-bottom), var(--sheet-margin));
 
     &:focus {
         outline: none;
