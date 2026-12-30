@@ -45,6 +45,7 @@ export function SettingsDialog(props: {
     // Where the focus goes, if not to the first field.
     on_open?: (dialog: HTMLDialogElement) => void;
     on_close: () => void;
+    on_drop_files?: (files: File[]) => void;
     // Only the submit button, for a dialog that has nothing to
     // cancel, such as one whose changes save at once.
     single_button?: boolean;
@@ -73,6 +74,7 @@ export function SettingsDialog(props: {
             }}
             on_open={props.on_open ?? focus_form}
             on_close={props.on_close}
+            {...(props.on_drop_files !== undefined && {on_drop_files: props.on_drop_files})}
         >
             {props.children}
         </FormDialog>

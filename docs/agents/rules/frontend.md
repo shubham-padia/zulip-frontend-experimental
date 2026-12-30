@@ -103,6 +103,7 @@ a shared place once a second part of the app needs it.
 | A channel to choose in a dialog, from an open list       | `ChannelChoiceList` in `src/channels/channel_choice_list.tsx`                    |
 | A dialog with a form, or to confirm an action            | `FormDialog` in `src/layout/dialog.tsx`                                          |
 | A dialog that shows something                            | `Dialog` in `src/layout/dialog.tsx`                                              |
+| Files dropped anywhere on a dialog                       | `on_drop_files` of `Modal` and the dialogs made with it                          |
 | A full-screen overlay                                    | `OverlayModal` in `src/layout/overlay_modal.tsx`                                 |
 | A click on the backdrop of an overlay without `Modal`    | `create_backdrop_click` in `src/layout/backdrop_click.ts`                        |
 | A menu or card beside a button                           | `Popover` in `src/popovers/popover.tsx`                                          |

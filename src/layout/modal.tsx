@@ -26,6 +26,9 @@ export type ModalProps = {
     // For a dialog that a stray click must not close for good.
     keep_open_on_backdrop_click?: boolean;
     on_key_down?: (event: KeyboardEvent) => void;
+    // Files dropped anywhere on the dialog. What is behind it gets
+    // none of them.
+    on_drop_files?: (files: File[]) => void;
     children: JSX.Element;
 };
 
@@ -68,6 +71,26 @@ export function Modal(props: ModalProps): JSX.Element {
             }}
             onKeyDown={(event) => {
                 props.on_key_down?.(event);
+            }}
+            onDragOver={(event) => {
+                if (
+                    props.on_drop_files !== undefined &&
+                    event.dataTransfer?.types.includes("Files") === true
+                ) {
+                    event.preventDefault();
+                }
+            }}
+            onDrop={(event) => {
+                if (props.on_drop_files === undefined) {
+                    return;
+                }
+                event.stopPropagation();
+                const files = [...(event.dataTransfer?.files ?? [])];
+                // Text may be dropped into a field.
+                if (files.length > 0) {
+                    event.preventDefault();
+                    props.on_drop_files(files);
+                }
             }}
             {...backdrop_click}
         >
