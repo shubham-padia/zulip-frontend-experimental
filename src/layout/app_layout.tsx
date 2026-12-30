@@ -55,7 +55,7 @@ import {create_app_sidebars} from "./app_sidebars.ts";
 import {ConversationPane} from "./conversation_pane.tsx";
 import {use_unread_favicon} from "./favicon.ts";
 import {create_has_room} from "./has_room.ts";
-import {user_font_size_px} from "./information_density.ts";
+import {scaled_px, user_font_size_px} from "./information_density.ts";
 import type {ChannelNarrow} from "./main_view.tsx";
 import {MainView} from "./main_view.tsx";
 import {narrow_document_title, narrow_name} from "./narrow_title.tsx";
@@ -67,6 +67,8 @@ import {PhoneBar} from "./phone_bar.tsx";
 import type {PhoneTab} from "./phone_tabs.tsx";
 import {PhoneTabs} from "./phone_tabs.tsx";
 import {PhoneYou} from "./phone_you.tsx";
+import {SidebarResizeEdge} from "./sidebar_resize_edge.tsx";
+import {create_sidebar_width} from "./sidebar_width.ts";
 import {UserListContext} from "./user_list_context.ts";
 
 // The Inbox and a conversation fit beside each other from this width of
@@ -229,6 +231,7 @@ export function AppLayout(): JSX.Element {
         has_user_list: show_user_list,
     });
     const {is_phone, overlay: open_overlay} = sidebars;
+    const sidebar_width = create_sidebar_width();
     const [phone_list, set_phone_list] = create_phone_list();
     // A user list that is hidden from the start, as on phones, is drawn
     // when it first shows. It takes long in a large organization.
@@ -306,6 +309,7 @@ export function AppLayout(): JSX.Element {
                     "app-layout-right-sidebar-hidden": sidebars.is_hidden("right"),
                 },
             ]}
+            style={{"--open-left-sidebar-width": sidebar_width.css()}}
         >
             <SkipLink target={() => main_element} />
             <NavbarAlerts />
@@ -443,6 +447,13 @@ export function AppLayout(): JSX.Element {
                         </Show>
                     </CloseSidebarContext>
                 </nav>
+                <Show when={!is_phone() && sidebars.is_shown("left")}>
+                    <SidebarResizeEdge
+                        width={sidebar_width}
+                        scale={scaled_px(user_font_size_px(state.settings_data))}
+                        sidebar_id={left_sidebar_id}
+                    />
+                </Show>
                 <Show when={is_phone() && !state.is_spectator}>
                     <PhoneYou
                         id={you_page_id}
