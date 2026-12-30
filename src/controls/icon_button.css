@@ -81,8 +81,9 @@
     .icon-button-strip {
         display: flex;
 
-        /* The field behind a button that uploads files is hidden. */
-        > :not([type="file"]) {
+        /* A button's menu, or its hidden field for files, may stand
+           beside it. */
+        > :is(button, a) {
             display: grid;
             flex: none;
             place-items: center;
@@ -119,7 +120,7 @@
                 outline-offset: -3px;
             }
 
-            &:is(:disabled, [aria-disabled="true"]) {
+            &:is([disabled], [aria-disabled="true"]) {
                 opacity: 0.65;
                 cursor: default;
             }
@@ -165,7 +166,7 @@
 
     @media (prefers-reduced-motion: reduce) {
         .icon-button,
-        .icon-button-strip > * {
+        .icon-button-strip > :is(button, a) {
             transition: none;
         }
     }

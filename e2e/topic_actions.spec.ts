@@ -47,6 +47,20 @@ test("resolves a topic from its header, and unresolves it from its menu", async 
         .toContain(message_id);
 });
 
+test("shows every choice in the menu of the header's bell", async ({page, me, othello}) => {
+    const topic = unique_topic("bell");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Worth following.");
+    await open_topic(page, me, topic);
+    const header = page.locator(".message-feed .recipient-header").first();
+    await header.locator(".visibility-policy-button").click();
+    const menu = header.getByRole("menuitemradio");
+    await expect(menu).toHaveCount(3);
+    const choices = await menu.all();
+    for (const choice of choices) {
+        await expect(choice).toBeInViewport({ratio: 1});
+    }
+});
+
 test("follows a topic from its menu, and mutes it out of the channel view", async ({
     page,
     me,
