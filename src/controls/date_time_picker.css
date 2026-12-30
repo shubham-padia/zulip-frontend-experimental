@@ -125,6 +125,25 @@
         font-variant-numeric: tabular-nums;
     }
 
+    .date-time-picker-end {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        /* A sheet shorter than the picker scrolls the days under it. It
+           covers the sheet's own padding too. */
+        .popover-sheet & {
+            --sheet-padding-end: calc(26px + env(safe-area-inset-bottom));
+
+            position: sticky;
+            inset-block-end: calc(-1 * var(--sheet-padding-end));
+            z-index: 1;
+            margin-block: -6px calc(-1 * var(--sheet-padding-end));
+            padding-block: 6px var(--sheet-padding-end);
+            background-color: var(--color-background-sheet);
+        }
+    }
+
     .date-time-picker-foot {
         display: flex;
         align-items: center;
@@ -139,6 +158,8 @@
 
     /* With the field for the time in place of the words. */
     .date-time-picker-foot-with-time {
+        /* Where large text leaves the button too little, it goes below. */
+        flex-wrap: wrap;
         padding-inline-start: 0;
         border-top: 0;
 
@@ -155,7 +176,7 @@
 
         /* What it says changes with each choice, so it keeps its place. */
         .date-time-picker-submit {
-            flex: 1;
+            flex: 1 1 calc(var(--scaled-px) * 100);
             min-width: 0;
             min-height: calc(var(--scaled-px) * 34);
 

@@ -214,6 +214,9 @@ export function DateTimePicker(props: {
             {foot_text()}
         </span>
     );
+    const details = (): JSX.Element => (
+        <Show when={can_choose() ? chosen() : undefined}>{(time) => props.details?.(time)}</Show>
+    );
     const time_controls = (): JSX.Element => (
         <div class="date-time-picker-time">
             <label for={time_id} class={{"visually-hidden": submit_says_when()}}>
@@ -350,29 +353,31 @@ export function DateTimePicker(props: {
                     )}
                 </For>
             </div>
-            <Show when={!submit_says_when()}>{time_controls()}</Show>
-            <Show when={can_choose() ? chosen() : undefined}>
-                {(time) => props.details?.(time)}
-            </Show>
-            <Show when={submit_says_when()}>{foot_status()}</Show>
-            <div
-                class={[
-                    "date-time-picker-foot",
-                    {"date-time-picker-foot-with-time": submit_says_when()},
-                ]}
-            >
-                <Show when={submit_says_when()} fallback={foot_status()}>
-                    {time_controls()}
+            <Show when={submit_says_when()}>{details()}</Show>
+            <div class="date-time-picker-end">
+                <Show when={submit_says_when()} fallback={time_controls()}>
+                    {foot_status()}
                 </Show>
-                <Button
-                    type="submit"
-                    variant="primary"
-                    size="small"
-                    class="date-time-picker-submit"
-                    disabled={!can_choose()}
+                <Show when={!submit_says_when()}>{details()}</Show>
+                <div
+                    class={[
+                        "date-time-picker-foot",
+                        {"date-time-picker-foot-with-time": submit_says_when()},
+                    ]}
                 >
-                    {submit_label()}
-                </Button>
+                    <Show when={submit_says_when()} fallback={foot_status()}>
+                        {time_controls()}
+                    </Show>
+                    <Button
+                        type="submit"
+                        variant="primary"
+                        size="small"
+                        class="date-time-picker-submit"
+                        disabled={!can_choose()}
+                    >
+                        {submit_label()}
+                    </Button>
+                </div>
             </div>
         </form>
     );
