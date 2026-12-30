@@ -1397,7 +1397,6 @@
     "Save draft and start a new message": "Guardar borrador y empezar un nuevo mensaje",
     "Saved": "Guardado",
     "Saved as draft": "Guardado como borrador",
-    "Saving": "Guardando",
     "Saving…": "Guardando…",
     "Schedule for {deliver_at}": "Agendar para {deliver_at}",
     "Schedule for {formatted_send_later_time}": "Agendar para el {formatted_send_later_time}",

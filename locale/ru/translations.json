@@ -1397,7 +1397,6 @@
     "Save draft and start a new message": "Сохранить черновик и начать новое сообщение",
     "Saved": "Сохранено",
     "Saved as draft": "Сохранено в черновики",
-    "Saving": "Сохранение",
     "Saving…": "Сохранение…",
     "Schedule for {deliver_at}": "Запланировать отправку на {deliver_at}",
     "Schedule for {formatted_send_later_time}": "Запланировать отправку на {formatted_send_later_time}",

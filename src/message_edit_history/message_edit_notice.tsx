@@ -47,9 +47,7 @@ export function MessageEditNotice(props: {message: Message}): JSX.Element {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const can_open = (): boolean => edit_history_access(state, props.message) !== undefined;
     const label = (): string =>
-        is_edited(props.message)
-            ? $t({defaultMessage: "(edited)"})
-            : $t({defaultMessage: "(moved)"});
+        is_edited(props.message) ? $t({defaultMessage: "Edited"}) : $t({defaultMessage: "Moved"});
 
     function show_later(element: HTMLElement): void {
         clearTimeout(timer);
@@ -87,7 +85,7 @@ export function MessageEditNotice(props: {message: Message}): JSX.Element {
             fallback={
                 // As the web app's "SAVING" notice, until the server
                 // confirms the edit.
-                <span class="message-edited-notice">({$t({defaultMessage: "Saving"})})</span>
+                <span class="message-edited-notice">{$t({defaultMessage: "Saving…"})}</span>
             }
         >
             <>
