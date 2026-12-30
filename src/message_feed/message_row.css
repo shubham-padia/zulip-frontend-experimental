@@ -19,7 +19,7 @@
        6px higher than its buttons. */
     --message-control-size: calc(var(--scaled-px) * 32);
     --message-controls-raised-top: calc(
-        var(--scaled-px) * 11 - var(--message-control-size)
+        var(--scaled-px) * 1 - var(--message-control-size)
     );
     padding-block: var(--message-row-padding-top)
         var(--message-row-padding-bottom);
@@ -36,11 +36,11 @@
             "left body body";
     }
 
-    /* Next to its conversation's header. */
-    .recipient-header
-        + .recipient-block-messages
-        > &.message-row-includes-sender:first-child {
-        --message-row-padding-top: 4px;
+    /* The text of a /me message is on the sender's line. */
+    &.message-row-status {
+        --message-controls-raised-top: calc(
+            var(--scaled-px) * 4 - var(--message-control-size)
+        );
     }
 
     /* The colors that Zulip gives them, paler. */
