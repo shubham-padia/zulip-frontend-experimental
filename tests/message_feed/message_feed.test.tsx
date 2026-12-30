@@ -530,6 +530,23 @@ it("loads older messages while the top of a short feed is in view", async () => 
     expect(app.actions.calls).toContainEqual(["load_older", combined_feed]);
     // The load is over, but its notice stays long enough to be read.
     expect(app.container.querySelector(".message-feed-loading-older")).not.toBeNull();
+
+    const load_count = (): number =>
+        app.actions.calls.filter(([name]) => name === "load_older").length;
+    const set_found_oldest = async (found_oldest: boolean): Promise<void> => {
+        app.update((state) => {
+            state.narrows[narrow_key(combined_feed)]!.found_oldest = found_oldest;
+        });
+        await vi.waitFor(() => {
+            expect(app.container.querySelector(".message-feed-loading-older")).toBeNull();
+        });
+        await settle();
+    };
+    await set_found_oldest(true);
+    expect(load_count()).toBe(1);
+    // Older ones may have come, such as by a move.
+    await set_found_oldest(false);
+    expect(load_count()).toBe(2);
     app.dispose();
 });
 
