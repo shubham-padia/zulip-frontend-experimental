@@ -355,9 +355,23 @@
     );
 
     display: flex;
+    /* In a low window, the text gives way before what is around it. */
+    flex: 0 5 auto;
     flex-direction: column;
     /* With the field's margin and border. */
     min-height: calc(var(--compose-text-min-height) + 5px);
+
+    /* With a phone's keyboard open, only one line fits below a banner. */
+    @media (height < 30rem) {
+        @container message-box (width < 32em) {
+            .compose-banners ~ & {
+                --compose-text-min-height: calc(
+                    var(--base-font-size-px) *
+                        var(--message-line-height-unitless) + 20px
+                );
+            }
+        }
+    }
 }
 
 .compose-content-field {

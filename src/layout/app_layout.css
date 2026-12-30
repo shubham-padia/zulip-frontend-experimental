@@ -92,6 +92,12 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
+
+    /* A message being written leaves the title in view. A phone's is in
+       the bar at the top. */
+    @container app (width >= 51.2em) {
+        min-height: var(--sheet-title-height);
+    }
 }
 
 /* The lists fit their filters to this width. The message feed is not
@@ -112,7 +118,7 @@
 
 .main-panes-split {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(var(--sheet-title-height), 1fr) minmax(0, auto);
     grid-template-columns:
         clamp(var(--scaled-px) * 340, 41%, var(--scaled-px) * 480)
         minmax(0, 1fr);
