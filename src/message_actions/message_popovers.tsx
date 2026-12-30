@@ -161,15 +161,19 @@ function MessageMenu(props: {
     // gone.
     const control = untrack(() => props.anchor);
     const message_actions = untrack(() => props.message_actions);
-    // Where the point is in the anchor, which the menu then moves with.
+    // The menu moves with the row, as the controls slide in as the
+    // pointer comes over it.
+    const row = (): HTMLElement =>
+        props.anchor.closest<HTMLElement>(".message-row") ?? props.anchor;
+    // Where the point is in the row.
     const offset = untrack(() => {
-        const corner = props.anchor.getBoundingClientRect();
+        const corner = row().getBoundingClientRect();
         return props.point === undefined
             ? undefined
             : {x: props.point.x - corner.left, y: props.point.y - corner.top};
     });
     const anchor = createMemo((): PopoverAnchor =>
-        offset === undefined ? props.anchor : {element: props.anchor, ...offset},
+        offset === undefined ? props.anchor : {element: row(), ...offset},
     );
     let content: HTMLDivElement | undefined;
 
