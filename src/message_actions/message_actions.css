@@ -237,6 +237,13 @@
     }
 }
 
+/* A phone shows only the star, which goes next to the time. */
+@media (hover: none) and (width < 768px) {
+    .message-control-starred {
+        order: 1;
+    }
+}
+
 /* The add reaction button follows a message's reactions, in the
    pills' size, and shows with the toolbar, or always on a
    touch screen. The row keeps room for it, so that it never wraps to
