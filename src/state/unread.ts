@@ -5,10 +5,12 @@
 // and conversation, so that reading the counts does not read every
 // unread message.
 
+import type {Narrow} from "../narrow_url.ts";
 import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {name_key} from "../util.ts";
 
 import type {MessagePlace} from "./narrow_filter.ts";
+import {message_matches_narrow, unread_place_is_in_narrow} from "./narrow_filter.ts";
 import type {AppState, Message} from "./types.ts";
 import {is_topic_visible_in_home} from "./user_topics.ts";
 
@@ -60,6 +62,23 @@ export function unread_place(
         type: "private",
         recipient_ids: [...conversation.split(",").map(Number), state.current_user_id],
     };
+}
+
+// The unread messages that the client knows to be in a narrow. For
+// some narrows, such as a sender's messages, it takes a loaded message
+// to tell.
+export function unread_messages_in_narrow(state: AppState, narrow: Narrow): ReadMessage[] {
+    return Object.keys(state.unread_message_ids)
+        .map(Number)
+        .filter((id) => {
+            const message = state.messages[id];
+            if (message !== undefined) {
+                return message_matches_narrow(message, narrow, state);
+            }
+            const place = unread_place(state, id);
+            return place !== undefined && unread_place_is_in_narrow(place, narrow, state);
+        })
+        .map((id) => ({id, entry: unread_entry(state, id)}));
 }
 
 // The unread count of each topic, keyed by channel id, then by topic
