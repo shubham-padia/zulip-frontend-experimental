@@ -51,9 +51,15 @@ describe("send_words", () => {
     });
 });
 
-it("says what saving leaves out", () => {
-    const words = (files: MessageFile[]): string => save_words({files: () => files});
+it("says what saving leaves out, or why it waits", () => {
+    const words = (files: MessageFile[], progress?: number): string =>
+        save_words({
+            files: () => files,
+            is_uploading: () => progress !== undefined,
+            progress: () => progress ?? 0,
+        });
     expect(words([])).toBe("Save");
     expect(words([file("plan.pdf")])).toBe("Save without plan.pdf");
     expect(words([file("a.txt"), file("b.txt")])).toBe("Save without 2 files");
+    expect(words([file("a.txt")], 0.646)).toBe("Uploading, 64%");
 });
