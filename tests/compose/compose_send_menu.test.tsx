@@ -4,7 +4,13 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {EnterSendsMenu} from "../../src/compose/compose_send_menu.tsx";
 import type {ScheduleChoice} from "../../src/scheduled_messages/schedule_options.tsx";
-import {picker_foot, picker_submit, time_field, type_time} from "../fixtures/date_time_picker.ts";
+import {
+    date_time_picker,
+    picker_foot,
+    picker_submit,
+    time_field,
+    type_time,
+} from "../fixtures/date_time_picker.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 
 let cleanup: (() => void) | undefined;
@@ -258,9 +264,7 @@ describe("EnterSendsMenu's schedule items", () => {
         const {button, menu_items, choices} = mount_with_schedule();
         click(button);
         click(menu_items()[0]!);
-        expect(document.querySelector(".compose-send-menu-header")?.textContent).toBe(
-            "Schedule message",
-        );
+        expect(document.querySelector(".send-later-heading")?.textContent).toBe("Schedule message");
         expect(labels(menu_items())).toEqual([
             "Today at 9:00 AM",
             "Today at 4:00 PM",
@@ -319,6 +323,17 @@ describe("EnterSendsMenu's schedule items", () => {
             choices[0],
             {timestamp: seconds(2026, 12, 1, 8) + 5 * 60, below_minimum: true},
         ]);
+    });
+
+    it("goes back from the custom time to the others", () => {
+        const {button, menu_items} = mount_with_schedule();
+        click(button);
+        click(menu_items()[0]!);
+        click(menu_items().at(-1)!);
+        expect(menu_items()).toEqual([]);
+        click(document.querySelector<HTMLElement>(".send-later-heading button")!);
+        expect(date_time_picker()).toBeNull();
+        expect(document.activeElement).toBe(menu_items().at(-1));
     });
 
     it("closes the custom time on Esc", () => {

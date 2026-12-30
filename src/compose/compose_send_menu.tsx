@@ -5,7 +5,7 @@
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Match, Show, Switch, createEffect, createMemo, createSignal, flush} from "solid-js";
+import {Show, createSignal, flush} from "solid-js";
 
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
@@ -13,16 +13,11 @@ import {MoreVerticalIcon} from "../icons.tsx";
 import type {PopoverAnchor} from "../popovers/popover.tsx";
 import {Popover, focus_first_item} from "../popovers/popover.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
-import {CustomTimeForm, ScheduleOptions} from "../scheduled_messages/schedule_options.tsx";
-import {get_filtered_send_opts} from "../scheduled_messages/scheduled_messages_data.ts";
+import {SendLaterPages} from "../scheduled_messages/schedule_options.tsx";
 
 import type {SendMenuSchedule} from "./send_menu_main_page.tsx";
 import {SendMenuMainPage, modifier_enter} from "./send_menu_main_page.tsx";
 import "./compose_send_menu.css";
-
-const TIMES_UPDATE_INTERVAL_MS = 60 * 1000;
-
-type MenuPage = "main" | "schedule" | "custom_time";
 
 export function EnterSendsMenu(props: {
     enter_sends: boolean;
@@ -37,21 +32,12 @@ export function EnterSendsMenu(props: {
     draft_count?: number | undefined;
 }): JSX.Element {
     const [anchor, set_anchor] = createSignal<PopoverAnchor | undefined>(undefined);
-    const [page, set_page] = createSignal<MenuPage>("main");
-    // For the times that the menu offers.
-    const [now, set_now] = createSignal(new Date());
-    const send_later_times = createMemo(
-        () => get_filtered_send_opts(now(), props.schedule?.twenty_four_hour_time === true),
-        // Their buttons, one of which may have the focus, stay until
-        // the times change.
-        {equals: (a, b) => JSON.stringify(a) === JSON.stringify(b)},
-    );
+    const [is_scheduling, set_is_scheduling] = createSignal(false);
     let button: HTMLButtonElement | undefined;
     let page_element: HTMLDivElement | undefined;
 
     function open_menu(): void {
-        set_now(new Date());
-        set_page("main");
+        set_is_scheduling(false);
         set_anchor(button);
     }
 
@@ -65,30 +51,6 @@ export function EnterSendsMenu(props: {
         }
     }
 
-    function show_page(new_page: MenuPage): void {
-        set_now(new Date());
-        set_page(new_page);
-        flush();
-        // The picker for a custom time takes the focus by itself.
-        if (new_page !== "custom_time") {
-            focus_first_item(() => page_element);
-        }
-    }
-
-    // While the menu is open, a time may become too near to schedule
-    // for, and midnight changes which days it offers.
-    createEffect(anchor, (current) => {
-        if (current === undefined) {
-            return undefined;
-        }
-        const timer = setInterval(() => {
-            set_now(new Date());
-        }, TIMES_UPDATE_INTERVAL_MS);
-        return () => {
-            clearInterval(timer);
-        };
-    });
-
     function schedule(choice: ScheduleChoice): void {
         close_menu();
         props.schedule?.on_schedule(choice);
@@ -98,7 +60,9 @@ export function EnterSendsMenu(props: {
     // message shows before the user chooses a time.
     function choose_time(): void {
         if (props.schedule?.can_schedule() === true) {
-            show_page("schedule");
+            set_is_scheduling(true);
+            flush();
+            focus_first_item(() => page_element);
         } else {
             close_menu();
         }
@@ -107,10 +71,6 @@ export function EnterSendsMenu(props: {
     function schedule_for(timestamp: number): void {
         schedule({timestamp, below_minimum: false});
     }
-
-    const schedule_choice = (choice: ScheduleChoice): void => {
-        schedule(choice);
-    };
 
     function start_new_message(): void {
         close_menu();
@@ -154,11 +114,11 @@ export function EnterSendsMenu(props: {
                                 anchor={current}
                                 placement="bottom-end"
                                 label={
-                                    page() === "main"
-                                        ? $t({defaultMessage: "Send options"})
-                                        : $t({defaultMessage: "Schedule message"})
+                                    is_scheduling()
+                                        ? $t({defaultMessage: "Schedule message"})
+                                        : $t({defaultMessage: "Send options"})
                                 }
-                                role="menu"
+                                role={is_scheduling() ? "dialog" : "menu"}
                                 class="compose-send-menu-list"
                                 on_close={close_menu}
                             >
@@ -168,8 +128,9 @@ export function EnterSendsMenu(props: {
                                     }}
                                     class="compose-send-menu-page"
                                 >
-                                    <Switch>
-                                        <Match when={page() === "main"}>
+                                    <Show
+                                        when={is_scheduling()}
+                                        fallback={
                                             <SendMenuMainPage
                                                 enter_sends={props.enter_sends}
                                                 is_mac={props.is_mac}
@@ -184,27 +145,17 @@ export function EnterSendsMenu(props: {
                                                 }
                                                 draft_count={props.draft_count}
                                             />
-                                        </Match>
-                                        <Match when={page() === "schedule"}>
-                                            <ScheduleOptions
-                                                options={send_later_times()}
-                                                on_choose={schedule_choice}
-                                                on_custom_time={() => {
-                                                    show_page("custom_time");
-                                                }}
-                                            />
-                                        </Match>
-                                        <Match when={page() === "custom_time"}>
-                                            <CustomTimeForm
-                                                now={now()}
-                                                twenty_four_hour_time={
-                                                    props.schedule?.twenty_four_hour_time === true
-                                                }
-                                                on_choose={schedule_choice}
-                                                reader_times={props.schedule?.reader_times}
-                                            />
-                                        </Match>
-                                    </Switch>
+                                        }
+                                    >
+                                        <SendLaterPages
+                                            heading={$t({defaultMessage: "Schedule message"})}
+                                            twenty_four_hour_time={
+                                                props.schedule?.twenty_four_hour_time === true
+                                            }
+                                            on_choose={schedule}
+                                            reader_times={props.schedule?.reader_times}
+                                        />
+                                    </Show>
                                 </div>
                             </Popover>
                         </Portal>

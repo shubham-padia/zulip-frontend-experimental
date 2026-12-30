@@ -41,14 +41,16 @@ function note(): HTMLTextAreaElement | null {
 }
 
 function option(key: string): HTMLButtonElement {
-    return document.querySelector<HTMLButtonElement>(`[data-remind-option="${CSS.escape(key)}"]`)!;
+    return document.querySelector<HTMLButtonElement>(
+        `[data-send-later-option="${CSS.escape(key)}"]`,
+    )!;
 }
 
 describe("Remind me about this", () => {
     it("offers the preset times and a custom time, after a note", async () => {
         const app = await render_feed();
         await open_remind_menu(app);
-        expect(document.querySelector(".remind-menu-header")!.textContent).toBe(
+        expect(document.querySelector(".send-later-heading")!.textContent).toBe(
             "Schedule reminder",
         );
         expect(document.activeElement).toBe(note());
@@ -131,9 +133,10 @@ describe("Remind me about this", () => {
         await settle();
         type_time("");
         expect(picker_submit().disabled).toBe(true);
-        document.querySelector<HTMLButtonElement>(".remind-menu-custom-time button")!.click();
+        document.querySelector<HTMLButtonElement>(".send-later-heading button")!.click();
         await settle();
         expect(menu_labels()).toContain("Custom time");
+        expect(document.activeElement).toBe(option("custom"));
         press("Escape", {}, note()!);
         expect(menu()).toBeNull();
         app.dispose();

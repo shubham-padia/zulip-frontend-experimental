@@ -1,11 +1,4 @@
-/* The message actions menu's reminder page, in the menu's frosted
-   glass, with its header as the compose send menu's. */
-
-.remind-menu,
-.remind-menu-options {
-    display: flex;
-    flex-direction: column;
-}
+/* The message actions menu's reminder page. */
 
 .remind-menu {
     width: calc(var(--scaled-px) * 240);
@@ -20,24 +13,9 @@
     }
 }
 
-.remind-menu-header,
-.remind-menu-label {
-    display: block;
-    padding: 4px 10px 2px;
-    font-size: calc(var(--scaled-px) * 13);
-    font-weight: 600;
-    color: var(--color-text-muted);
-}
-
 .remind-menu-note {
     width: calc(100% - 8px);
     margin: 6px 4px 2px;
-}
-
-.remind-menu-header {
-    padding-block-start: 6px;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-default);
 }
 
 /* It grows with its text, up to a third of the window. */
@@ -48,22 +26,8 @@
     max-height: 30vh;
 }
 
-/* On a sheet, the field is as wide as the cards below it, and the text
-   starts where theirs does. */
-.popover-sheet {
-    :is(.remind-menu-header, .remind-menu-label) {
-        padding-inline: 14px;
-    }
-
-    .remind-menu-note {
-        width: 100%;
-        margin-inline: 0;
-    }
-}
-
-.remind-menu-custom-time {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-inline-end: 6px;
+/* On a sheet, the field is as wide as the cards below it. */
+.popover-sheet .remind-menu-note {
+    width: 100%;
+    margin-inline: 0;
 }
