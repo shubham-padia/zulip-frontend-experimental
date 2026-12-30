@@ -291,7 +291,7 @@ export function ChannelDirectory(props: {
                 <FilterField
                     class="channel-directory-filter"
                     value={props.list.text()}
-                    placeholder={$t({defaultMessage: "Search by name or description"})}
+                    placeholder={$t({defaultMessage: "Filter"})}
                     label={$t({defaultMessage: "Filter channels"})}
                     input_ref={(element) => {
                         filter_input = element;

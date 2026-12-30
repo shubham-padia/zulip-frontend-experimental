@@ -385,7 +385,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
             create_button={
                 <Show when={can_create()}>
                     <ButtonLink
-                        variant="secondary"
+                        variant="primary"
                         class="channels-overlay-create"
                         href={new_group_hash}
                     >
