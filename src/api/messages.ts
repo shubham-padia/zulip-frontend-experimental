@@ -38,6 +38,13 @@ const web_public_term: NarrowTerm = {
     negated: false,
 };
 
+// How GET /messages sends each message.
+const message_format_params = {
+    apply_markdown: true,
+    client_gravatar: false,
+    allow_empty_topic_name: true,
+};
+
 export async function get_messages(options: {
     account: Account;
     narrow: NarrowTerm[];
@@ -65,11 +72,26 @@ export async function get_messages(options: {
             include_anchor: options.include_anchor ?? false,
             num_before: options.num_before,
             num_after: options.num_after,
-            apply_markdown: true,
-            client_gravatar: false,
-            allow_empty_topic_name: true,
+            ...message_format_params,
         },
         schema: get_messages_response_schema,
+        ...(options.signal !== undefined && {signal: options.signal}),
+    });
+}
+
+// The messages with these ids. Those that are gone, or that the user
+// may not see, are missing from the response.
+export async function get_messages_by_id(options: {
+    account: Account;
+    message_ids: readonly number[];
+    signal?: AbortSignal;
+}): Promise<Pick<GetMessagesResponse, "messages">> {
+    return api_request({
+        account: options.account,
+        method: "GET",
+        path: "/messages",
+        params: {message_ids: options.message_ids, ...message_format_params},
+        schema: z.object({messages: z.array(fetched_message_schema)}),
         ...(options.signal !== undefined && {signal: options.signal}),
     });
 }
