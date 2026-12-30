@@ -1,5 +1,8 @@
 .compose {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 /* The closed compose box: a field in one row, and what starts a
@@ -251,6 +254,7 @@
 .compose-box {
     display: flex;
     flex-direction: column;
+    min-height: 0;
     animation: compose-box-enter var(--duration-dialog) var(--easing-frosted);
     transition:
         border-color 150ms,
@@ -344,15 +348,25 @@
 }
 
 .compose-main {
+    /* Two lines of text and the padding around them. */
+    --compose-text-min-height: calc(
+        var(--base-font-size-px) * var(--message-line-height-unitless) * 2 +
+            20px
+    );
+
     display: flex;
+    flex-direction: column;
+    /* With the field's margin and border. */
+    min-height: calc(var(--compose-text-min-height) + 5px);
 }
 
 .compose-content-field {
     /* The typeahead opens above the field. */
     position: relative;
     display: flex;
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
     /* With the field's border and the text's padding, the text starts
        14px from the box's side and 10px below the row above. */
     margin: 3px 4px 0;
@@ -378,11 +392,7 @@
     flex: 1 1 auto;
     box-sizing: border-box;
     min-width: 0;
-    /* Two lines of text and the padding around them. */
-    min-height: calc(
-        var(--base-font-size-px) * var(--message-line-height-unitless) * 2 +
-            20px
-    );
+    min-height: var(--compose-text-min-height);
     max-height: 38vh;
     margin: 0;
     padding: 6px 9px 14px;
