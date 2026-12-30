@@ -241,7 +241,6 @@
     "Failed: {time}": "실패함: {time}",
     "Field choices": "분야 선택",
     "File": "파일",
-    "File and image uploads have been disabled for this organization.": "파일과 이미지 업로드가 이 조직에서는 불가능 합니다.",
     "File size must be at most {max_file_size} MiB.": "파일 크기는 최대 {max_file_size} MiB입니다.",
     "File type is not supported.": "파일 유형이 지원되지 않습니다.",
     "Filter": "필터",

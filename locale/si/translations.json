@@ -135,7 +135,6 @@
     "Failed: {error}": "අසමත් විය: {error}",
     "Failed: {time}": "අසමත් විය: {time}",
     "File": "ගොනුව",
-    "File and image uploads have been disabled for this organization.": "මෙම සංවිධානය සඳහා ගොනු සහ රූප උඩුගත කිරීම් අබල කර ඇත.",
     "File size must be at most {max_file_size} MiB.": "ගොනුවේ ප්‍රමාණය බොහෝ විට මෙ.බ. {max_file_size} විය යුතුය.",
     "File type is not supported.": "ගොනු වර්ගයට සහාය නොදක්වයි.",
     "Filter": "පෙරහන",

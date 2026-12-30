@@ -144,7 +144,6 @@
     "Failed: {time}": "Thất bại: {time}",
     "Field choices": "Lựa chọn lĩnh vực",
     "File": "File",
-    "File and image uploads have been disabled for this organization.": "Việc tải lên tệp và hình ảnh đã bị vô hiệu hóa đối với tổ chức này.",
     "File name: {filename}": "Tên tệp: {filename}",
     "File size must be at most {max_file_size} MiB.": "Kích thước tệp tối đa phải là {max_file_size} MiB.",
     "File type is not supported.": "Loại tệp không được hỗ trợ.",

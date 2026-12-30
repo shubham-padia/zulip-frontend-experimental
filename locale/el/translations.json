@@ -169,6 +169,5 @@
     "Username": "Όνομα χρήστη",
     "Users": "Χρήστες",
     "We recommend creating bots and using the bots' accounts and API keys to access the Zulip API, unless the task requires access to your account.": "Προτείνουμε τη δημιουργία bots και τη χρήση λογαριασμών bots και των σχετιζόμενων κλειδιών API για πρόσβαση στο API του Zulip, εκτός κι αν η εργασία που επιδιώκετε απαιτεί πρόσβαση στον προσωπικό σας λογαριασμό.",
-    "Welcome to Zulip!": "Καλώς ήρθατε στο Zulip!",
-    "{file} exceeds the maximum file size for attachments ({variable} MB).": "Το {file} υπερβαίνει το μέγιστο μέγεθος αρχείων ({variable} MB) για επισυναπτόμενα."
+    "Welcome to Zulip!": "Καλώς ήρθατε στο Zulip!"
 }

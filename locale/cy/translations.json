@@ -254,7 +254,6 @@
     "Failed: {time}": "Wedi methu: {time}",
     "Field choices": "Dewisiadau maes",
     "File": "Ffeil",
-    "File and image uploads have been disabled for this organization.": "Mae uwchlwytho ffeiliau a delweddau wed'u hanalluogi ar gyfer y sefydliad hwn.",
     "File name: {filename}": "Enw ffeil: {filename}",
     "File size must be at most {max_file_size} MiB.": "Rhaid i faint y ffeil fod ar y mwyaf {max_file_size} MiB.",
     "File type is not supported.": "Ni chefnogir y math o ffeil.",

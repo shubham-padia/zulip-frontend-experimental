@@ -252,7 +252,6 @@
     "Failed: {time}": "Sikertelen: {time}",
     "Field choices": "Sikertelen választások",
     "File": "Fájl",
-    "File and image uploads have been disabled for this organization.": "Az állomány- és képfeltöltés ebben a szervezetben le van tiltva.",
     "File size must be at most {max_file_size} MiB.": "Az állomány mérete maximum {max_file_size} MiB lehet.",
     "File type is not supported.": "A fájltípus nem támogatott.",
     "Filter": "Szűrő",
