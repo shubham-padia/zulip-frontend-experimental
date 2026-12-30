@@ -11,6 +11,13 @@
         hsl(218deg 48% 37%)
     );
 
+    /* The grays of a poll take on the row's color. */
+    --color-background-poll-option: var(--color-background-message-ground);
+    --color-background-poll-option-pressed: var(
+        --color-background-message-ground-hover
+    );
+    --color-background-poll-share: var(--color-background-message-ground);
+
     background-color: var(--color-background-message-selected);
 }
 
