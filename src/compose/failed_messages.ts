@@ -4,7 +4,7 @@
 // there after a reload and in the user's other tabs too, until one of
 // them sends or deletes it.
 
-import {createEffect, untrack} from "solid-js";
+import {createEffect, createSignal, untrack} from "solid-js";
 
 import {announce} from "../a11y/live_announcer.tsx";
 import {ApiError} from "../api/client.ts";
@@ -46,6 +46,28 @@ const delivered_late = new Map<string, string>();
 
 // The drafts that this tab is sending again.
 const resending = new Set<string>();
+
+// Why the server refused messages, by draft, until they are sent again.
+const [refusals, set_refusals] = createSignal<ReadonlyMap<string, string>>(new Map(), {
+    ownedWrite: true,
+});
+
+function set_refusal(draft_id: string, reason: string | undefined): void {
+    set_refusals((current) => {
+        const changed = new Map(current);
+        if (reason === undefined) {
+            changed.delete(draft_id);
+        } else {
+            changed.set(draft_id, reason);
+        }
+        return changed;
+    });
+}
+
+// Reactive.
+export function refusal_text(draft_id: string): string | undefined {
+    return refusals().get(draft_id);
+}
 
 async function wait(duration_ms: number): Promise<void> {
     await new Promise((resolve) => {
@@ -138,6 +160,7 @@ async function send_draft(
 ): Promise<void> {
     const {state, actions} = app;
     const drafts = compose_drafts(state);
+    set_refusal(draft_id, undefined);
     try {
         await actions.send_message(to, content, {
             draft_id,
@@ -180,6 +203,9 @@ async function send_draft(
             },
         });
     } catch (error) {
+        if (error instanceof ApiError) {
+            set_refusal(draft_id, error_text(error));
+        }
         void (async () => {
             await wait(FEED_SETTLES_MS);
             tell_if_out_of_sight(app, draft_id, error);
