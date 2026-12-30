@@ -237,6 +237,33 @@
         }
     }
 
+    /* The person and the name of a conversation share the line, and are
+       each cut short where there is no room for both. */
+    @container app (width >= 40em) {
+        & .quote-source-elsewhere:not(.quote-source-open) {
+            display: flex;
+            gap: 4px;
+            align-items: baseline;
+
+            & > .quote-link {
+                flex: none;
+            }
+
+            & > :is(.quote-author, a:not(.quote-link)) {
+                min-width: 0;
+            }
+
+            /* After the gaps before and after the hidden colon. */
+            &::after {
+                flex: 1 1 0;
+                min-width: 0;
+                margin-inline-start: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+        }
+    }
+
     /* On phones, a line of its own for the first words. */
     @container app (width < 40em) {
         & .quote-source.quote-source {
