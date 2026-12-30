@@ -5,29 +5,31 @@
    follows the system or the user's setting. */
 
 /* As colors, these keep the page's theme on the frame, which is always
-   dark. */
+   dark. The initial value is never seen, as :root sets them all, but
+   where it is the same as the light color, Firefox can take that one in
+   the dark theme too. */
 @property --color-background-frame {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(225deg 51% 21%);
+    initial-value: transparent;
 }
 
 @property --color-background-frame-top {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(224deg 50% 28%);
+    initial-value: transparent;
 }
 
 @property --color-background-selected-row {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(224deg 100% 95%);
+    initial-value: transparent;
 }
 
 @property --color-background-selected-row-on-paper {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(224deg 100% 95%);
+    initial-value: transparent;
 }
 
 /* Changed as the sidebar scrolls, which must not restyle its rows. */
@@ -46,25 +48,25 @@
 @property --color-background-open-channel {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(0deg 0% 100%);
+    initial-value: transparent;
 }
 
 @property --color-text-selected-row {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(224deg 51% 21%);
+    initial-value: transparent;
 }
 
 @property --color-text-selected-row-muted {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(223deg 30% 36%);
+    initial-value: transparent;
 }
 
 @property --color-text-selected-row-mention {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(349deg 62% 42%);
+    initial-value: transparent;
 }
 
 :root {
