@@ -486,9 +486,12 @@
         min-height: calc(var(--scaled-px) * 44);
     }
 
-    /* With nothing to send yet, it waits for a message. */
+    /* It waits, for a message or until this one can be sent. If it says
+       why, that has to be readable. */
+    &.compose-send-button-disabled,
     .compose-box:has(.compose-textarea:placeholder-shown) & {
-        opacity: 0.5;
+        color: var(--color-text-muted);
+        background-color: var(--color-background-button-pressed);
     }
 }
 
