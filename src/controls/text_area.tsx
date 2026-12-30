@@ -113,10 +113,12 @@ export function TextArea(props: {
                     <Show when={props.maxlength}>
                         {(limit) => (
                             <span class="text-area-length">
-                                {$t(
-                                    {defaultMessage: "{length} of {limit}"},
-                                    {length: length(), limit: limit()},
-                                )}
+                                <bdi>
+                                    {$t(
+                                        {defaultMessage: "{length} of {limit}"},
+                                        {length: length(), limit: limit()},
+                                    )}
+                                </bdi>
                             </span>
                         )}
                     </Show>
