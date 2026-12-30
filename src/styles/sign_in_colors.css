@@ -1,8 +1,8 @@
-/* The colors of the pages for signing in and up, the app's and the
-   Zulip server's. Everything stands on the navy itself, which is dark
-   in both themes, so the main button is white. */
+/* The colors of what stands on the navy itself, which is dark in both
+   themes: around the app's form for signing in, and on the Zulip
+   server's pages for signing in and up, whose main button is white. */
 
-.login-page,
+.login-on-navy,
 /* The server's, whose names are Zulip's. */
 /* stylelint-disable selector-class-pattern */
 body:has(> .new-style),

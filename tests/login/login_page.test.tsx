@@ -176,6 +176,28 @@ describe("LoginPage", () => {
         expect(username!.value.trim()).toBe("iago@zulip.com");
         expect(password!.value).toBe("");
         expect(document.activeElement).toBe(password);
+        // The fields are marked as wrong, with the reason.
+        const reason_id = container.querySelector("[role=alert]")!.id;
+        for (const field of [username!, password!]) {
+            expect(field.getAttribute("aria-invalid")).toBe("true");
+            expect(field.getAttribute("aria-describedby")).toBe(reason_id);
+        }
+    });
+
+    it("sends a password once, and shows that it waits for the server", async () => {
+        const {promise, resolve} = Promise.withResolvers<Response>();
+        const submit = vi.fn(async () => promise);
+        const {container} = await render_page({submit});
+        submit_password(container);
+        await vi.waitFor(() => {
+            expect(submit).toHaveBeenCalledOnce();
+        });
+        const button = container.querySelector<HTMLButtonElement>("[type=submit]")!;
+        expect(button.getAttribute("aria-busy")).toBe("true");
+        expect(button.disabled).toBe(true);
+        resolve(login_page_response({errors: ["Incorrect email or password."]}));
+        await expect_alert(container, "Incorrect email or password.");
+        expect(button.hasAttribute("aria-busy")).toBe(false);
     });
 
     it.each<[string, FetchRoute, string]>([
@@ -215,6 +237,8 @@ describe("LoginPage", () => {
         submit_password(container);
         await expect_alert(container, message);
         expect(on_login).not.toHaveBeenCalled();
+        // Nothing is wrong with what the user typed.
+        expect(container.querySelector("[aria-invalid]")).toBeNull();
     });
 
     it.each([

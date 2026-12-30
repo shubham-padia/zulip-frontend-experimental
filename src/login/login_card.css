@@ -14,34 +14,59 @@
 
     @container app (width < 51.2em) {
         align-items: start;
-        padding-top: 64px;
+        padding: 56px 14px 32px;
     }
 }
 
+.login-column {
+    width: 100%;
+    max-width: calc(var(--scaled-px) * 380);
+}
+
+/* The card in the user's theme, with the blue of the app's links for
+   its one main button. */
 .login-card {
     --settings-field-width: 100%;
+    --color-line: light-dark(hsl(224deg 26% 92%), hsl(226deg 38% 35%));
+    --color-line-strong: light-dark(hsl(222deg 20% 82%), hsl(226deg 31% 46%));
+    --color-background-input: transparent;
+    --color-main-button: var(--color-action);
+    --color-main-button-hover: var(--color-action-hover);
+    --color-main-button-pressed: light-dark(
+        hsl(214deg 70% 36%),
+        hsl(217deg 66% 41%)
+    );
+    --color-on-main-button: var(--color-on-action);
 
-    width: 100%;
-    max-width: calc(var(--scaled-px) * 416);
+    padding: 24px;
+    font-size: calc(var(--scaled-px) * 15);
+    color: var(--color-text-default);
+    background-color: light-dark(hsl(0deg 0% 100%), hsl(226deg 45% 22%));
+    border-radius: 18px;
+    box-shadow: 0 24px 60px -20px hsl(230deg 78% 5% / 60%);
 
-    & .action-button,
-    & .settings-text-input {
-        min-height: calc(var(--scaled-px) * 50);
-        font-size: calc(var(--scaled-px) * 16);
-        border-radius: 12px;
+    /* Such as once an email is sent. */
+    &:empty {
+        display: none;
     }
 
-    & .settings-text-input {
-        padding-inline: 15px;
+    @media (forced-colors: active) {
+        border: 1px solid CanvasText;
     }
 
-    & .settings-password-input-field {
-        padding-inline-end: calc(var(--scaled-px) * 44);
+    @container app (width < 51.2em) {
+        padding: 22px 18px;
     }
 
-    & .settings-password-input-toggle {
-        inset-inline-end: calc(var(--scaled-px) * 10);
-        color: var(--color-text-faint);
+    & .action-button {
+        min-height: calc(var(--scaled-px) * 42);
+        font-size: calc(var(--scaled-px) * 15);
+        border-radius: 10px;
+
+        @container app (width < 51.2em) {
+            min-height: calc(var(--scaled-px) * 50);
+            font-size: calc(var(--scaled-px) * 16.5);
+        }
     }
 }
 
@@ -49,11 +74,6 @@
     margin-bottom: 32px;
     text-align: center;
     overflow-wrap: anywhere;
-
-    /* The description belongs to the title. */
-    &:has(+ .login-card-lead) {
-        margin-bottom: 0;
-    }
 
     @container app (width < 51.2em) {
         margin-bottom: 26px;
@@ -123,14 +143,6 @@ img.login-card-realm-icon {
     }
 }
 
-.login-card-lead {
-    margin-bottom: 32px;
-
-    @container app (width < 51.2em) {
-        margin-bottom: 26px;
-    }
-}
-
 .login-card-status {
     display: flex;
     flex-direction: column;
@@ -144,29 +156,33 @@ img.login-card-realm-icon {
     color: var(--color-text-muted);
 }
 
-.login-card-error {
-    margin: 0 0 18px;
+.login-card-status-failed {
     color: var(--color-danger);
+}
 
-    &:not(.login-card-status-message) {
-        padding: 12px 15px;
+.login-card-error {
+    display: flex;
+    gap: 7px;
+    margin: 0 0 14px;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: calc(20 / 14);
+    color: var(--color-danger);
+    overflow-wrap: anywhere;
+
+    @container app (width < 51.2em) {
         font-size: calc(var(--scaled-px) * 15);
-        font-weight: 500;
-        background-color: color-mix(
-            in srgb,
-            var(--color-danger) 12%,
-            transparent
-        );
-        border-radius: 12px;
-    }
-
-    .login-card-status > & {
-        margin: 0;
     }
 }
 
+.login-card-error-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    margin-block-start: calc(var(--scaled-px) * 2);
+}
+
 .login-card-footer {
-    margin: 28px 0 0;
+    margin: 24px 0 0;
     text-align: center;
     text-wrap: balance;
     color: var(--color-text-muted);

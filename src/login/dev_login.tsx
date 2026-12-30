@@ -128,6 +128,30 @@ export function DevLogin(props: {
                           {realm_name: props.realm.name},
                       )
             }
+            footer={
+                <>
+                    <Show when={props.on_spectate}>
+                        {(on_spectate) => (
+                            <SpectateLink
+                                on_spectate={() => {
+                                    on_spectate()();
+                                }}
+                            />
+                        )}
+                    </Show>
+                    <p class="login-card-footer">
+                        <button
+                            type="button"
+                            class="text-link login-card-link"
+                            onClick={() => {
+                                props.on_normal_login();
+                            }}
+                        >
+                            {$t({defaultMessage: "Go to the normal login page"})}
+                        </button>
+                    </p>
+                </>
+            }
         >
             <Switch>
                 <Match when={users_state().kind === "loading"}>
@@ -183,26 +207,6 @@ export function DevLogin(props: {
                     )}
                 </Match>
             </Switch>
-            <Show when={props.on_spectate}>
-                {(on_spectate) => (
-                    <SpectateLink
-                        on_spectate={() => {
-                            on_spectate()();
-                        }}
-                    />
-                )}
-            </Show>
-            <p class="login-card-footer">
-                <button
-                    type="button"
-                    class="text-link login-card-link"
-                    onClick={() => {
-                        props.on_normal_login();
-                    }}
-                >
-                    {$t({defaultMessage: "Go to the normal login page"})}
-                </button>
-            </p>
         </LoginCard>
     );
 }
