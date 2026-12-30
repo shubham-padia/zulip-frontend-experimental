@@ -13,7 +13,7 @@ import type {IconComponent} from "../icons.tsx";
 import {
     CheckIcon,
     CheckXIcon,
-    EditIcon,
+    EditLineIcon,
     Link2Icon,
     LinkIcon,
     MarkAsReadIcon,
@@ -93,7 +93,7 @@ function item_icon(item: TopicPopoverItem): IconComponent {
         case "move":
             return MoveIcon;
         case "rename":
-            return EditIcon;
+            return EditLineIcon;
         case "resolve":
             return CheckIcon;
         case "unresolve":

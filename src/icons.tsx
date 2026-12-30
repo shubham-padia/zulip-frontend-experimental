@@ -379,8 +379,9 @@ export function LinkIcon(props: IconProps): JSX.Element {
     );
 }
 
-// Buttons on headers, messages and in the compose box are line icons
-// of one weight.
+// Buttons on headers, messages, rows and in the compose box are line
+// icons of one weight. This one is for changing something, and the
+// solid EditIcon for writing.
 export function EditLineIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-edit">

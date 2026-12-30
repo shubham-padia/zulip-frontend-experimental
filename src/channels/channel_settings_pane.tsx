@@ -16,7 +16,7 @@ import {archive_channel, update_channel} from "../api/channels.ts";
 import {error_text} from "../api/error_text.ts";
 import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
-import {ArchiveIcon, CheckIcon, EditIcon, MoreVerticalIcon, UnarchiveIcon} from "../icons.tsx";
+import {ArchiveIcon, CheckIcon, EditLineIcon, MoreVerticalIcon, UnarchiveIcon} from "../icons.tsx";
 import {TabLinks} from "../layout/tabs.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {Popover, PopoverMenuItem} from "../popovers/popover.tsx";
@@ -229,7 +229,7 @@ export function ChannelSettingsPane(props: {
                         <Show when={can_edit()}>
                             <PopoverMenuItem
                                 class="channel-settings-edit-button"
-                                icon={EditIcon}
+                                icon={EditLineIcon}
                                 label={$t({defaultMessage: "Edit channel name and description"})}
                                 on_click={() => {
                                     set_dialog("edit_name");

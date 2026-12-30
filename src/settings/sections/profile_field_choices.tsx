@@ -10,7 +10,7 @@ import {For, Show, createMemo} from "solid-js";
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import type {FieldChoice} from "../../custom_profile_fields.ts";
 import {$t} from "../../i18n.ts";
-import {EditIcon, TrashIcon} from "../../icons.tsx";
+import {EditLineIcon, TrashIcon} from "../../icons.tsx";
 import {strcmp} from "../../util.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsButton, SettingsTextInput} from "../settings_controls.tsx";
@@ -93,7 +93,7 @@ function ChoicesEditor(props: {
                             />
                             <Show when={choice().existing && !choice().unlocked}>
                                 <SettingsIconButton
-                                    icon={EditIcon}
+                                    icon={EditLineIcon}
                                     label={$t({defaultMessage: "Edit choice"})}
                                     tooltip={$t({
                                         defaultMessage:

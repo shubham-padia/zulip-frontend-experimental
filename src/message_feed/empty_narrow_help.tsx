@@ -13,7 +13,7 @@ import {$t} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
 import {
     CloseIcon,
-    EditIcon,
+    EditLineIcon,
     LinkOffIcon,
     LockIcon,
     MessageSquareIcon,
@@ -129,7 +129,7 @@ function EditChannelStep(props: {channel_id: number; tab: "general" | "subscribe
         <Show when={find_channel(state, props.channel_id)}>
             {(channel) => (
                 <NextStepLink
-                    icon={props.tab === "subscribers" ? UserPlusIcon : EditIcon}
+                    icon={props.tab === "subscribers" ? UserPlusIcon : EditLineIcon}
                     href={channels_settings_edit_url(channel(), props.tab)}
                     prominent={props.tab === "subscribers"}
                 >

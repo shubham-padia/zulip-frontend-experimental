@@ -11,7 +11,7 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {$t} from "../../i18n.ts";
-import {EditIcon, TrashIcon} from "../../icons.tsx";
+import {EditLineIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {CustomProfileField} from "../../state/types.ts";
@@ -198,7 +198,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                 <td class="settings-table-cell settings-actions-column">
                                     <span class="settings-row-actions">
                                         <SettingsIconButton
-                                            icon={EditIcon}
+                                            icon={EditLineIcon}
                                             label={$t({defaultMessage: "Edit"})}
                                             on_click={() => {
                                                 set_dialog({kind: "edit", field_id: field().id});

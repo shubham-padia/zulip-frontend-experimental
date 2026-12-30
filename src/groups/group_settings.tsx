@@ -11,7 +11,7 @@ import {Match, Show, Switch, createSignal} from "solid-js";
 import {Button} from "../controls/button.tsx";
 import {create_request} from "../create_request.ts";
 import {$t} from "../i18n.ts";
-import {EditIcon} from "../icons.tsx";
+import {EditLineIcon} from "../icons.tsx";
 import {TabLinks} from "../layout/tabs.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {KeptChangesContext, create_kept_changes} from "../settings/pending_changes.tsx";
@@ -153,7 +153,7 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                                 set_editing(true);
                             }}
                         >
-                            <EditIcon class="channel-settings-button-icon" />
+                            <EditLineIcon class="channel-settings-button-icon" />
                         </button>
                     </Show>
                     <Show when={can_manage()}>

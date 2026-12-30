@@ -12,7 +12,7 @@ import {$t} from "../../i18n.ts";
 import {
     ArrowRightIcon,
     DownloadIcon,
-    EditIcon,
+    EditLineIcon,
     EyeIcon,
     EyeOffIcon,
     LinkIcon,
@@ -213,7 +213,7 @@ export function BotDetails(props: {
     const edit_button = (): JSX.Element => (
         <SettingsButton
             variant="neutral"
-            icon={<EditIcon class="settings-button-icon" />}
+            icon={<EditLineIcon class="settings-button-icon" />}
             on_click={() => {
                 show_user_profile(props.bot.user_id, "manage");
             }}

@@ -12,7 +12,7 @@ import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import {ButtonLink} from "../../controls/button.tsx";
 import {IconButton} from "../../controls/icon_button.tsx";
 import {$t} from "../../i18n.ts";
-import {EditIcon} from "../../icons.tsx";
+import {EditLineIcon} from "../../icons.tsx";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {use_app} from "../../state/app_context.ts";
 import {current_user_role, is_only_owner, is_organization_owner} from "../../state/permissions.ts";
@@ -111,7 +111,7 @@ function AccountSubsection(props: {
                             <IconButton
                                 class="account-email-edit"
                                 label={$t({defaultMessage: "Change your email"})}
-                                icon={EditIcon}
+                                icon={EditLineIcon}
                                 onClick={() => {
                                     props.open_dialog("email");
                                 }}

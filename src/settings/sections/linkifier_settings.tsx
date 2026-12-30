@@ -10,7 +10,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from
 
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {$t} from "../../i18n.ts";
-import {ChevronRightIcon, EditIcon, Link2Icon, LinkIcon, TrashIcon} from "../../icons.tsx";
+import {ChevronRightIcon, EditLineIcon, Link2Icon, LinkIcon, TrashIcon} from "../../icons.tsx";
 import {PopoverMenuItem} from "../../popovers/popover.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
@@ -266,7 +266,7 @@ export function LinkifierSettings(): JSX.Element {
                                             menu_label={$t({defaultMessage: "Linkifier actions"})}
                                         >
                                             <PopoverMenuItem
-                                                icon={EditIcon}
+                                                icon={EditLineIcon}
                                                 label={$t({defaultMessage: "Edit"})}
                                                 on_click={() => {
                                                     set_dialog({
