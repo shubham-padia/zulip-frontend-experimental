@@ -78,7 +78,9 @@ export function EditableWidgetTitle(props: {
                 when={editing() && props.can_edit}
                 fallback={
                     <>
-                        <h4 class="widget-title">{title()}</h4>
+                        <h4 class="widget-title" dir="auto">
+                            {title()}
+                        </h4>
                         <Show when={props.can_edit}>
                             <button
                                 type="button"

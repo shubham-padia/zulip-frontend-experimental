@@ -1,7 +1,7 @@
 // A poll, as in zulip/zulip's web/src/poll_widget.ts (Apache-2.0):
 // everyone may vote and add options, and the poll's author may
-// change its question. A bar behind each option shows its share of the
-// votes.
+// change its question. The row of each option is filled as far as the
+// people who voted chose it.
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, flush, untrack} from "solid-js";
@@ -12,14 +12,11 @@ import {CheckIcon, PlusIcon} from "../icons.tsx";
 import {get_display_full_name} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
-import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import {EditableWidgetTitle} from "./widget_controls.tsx";
 import type {Poll, WidgetOutboundData} from "./widget_data.ts";
 import {create_next_idx} from "./widget_data.ts";
 import {create_widget_text} from "./widget_text.ts";
-
-const MAX_PICTURES = 3;
 
 export function PollWidget(props: {
     poll: Poll;
@@ -39,8 +36,9 @@ export function PollWidget(props: {
         props.poll.options.some(({option}) => option === new_option().trim()),
     );
 
-    const vote_count = createMemo(() =>
-        props.poll.options.reduce((sum, {voter_ids}) => sum + voter_ids.length, 0),
+    // Those who chose at least one option, as everyone may choose several.
+    const voter_count = createMemo(
+        () => new Set(props.poll.options.flatMap(({voter_ids}) => voter_ids)).size,
     );
     // Whether the field for a new option is open.
     const [adding, set_adding] = createSignal(untrack(new_option) !== "");
@@ -58,13 +56,6 @@ export function PollWidget(props: {
         set_adding(false);
         flush();
         start_adding_button?.focus();
-    }
-
-    // The first few, whose pictures show.
-    function shown_voters(voter_ids: number[]): number[] {
-        return voter_ids
-            .filter((user_id) => state.users[user_id] !== undefined)
-            .slice(0, MAX_PICTURES);
     }
 
     function voter_names(voter_ids: number[]): string {
@@ -135,25 +126,25 @@ export function PollWidget(props: {
                                         });
                                     }}
                                 >
-                                    <span
-                                        class="poll-share"
-                                        style={{
-                                            width: `${(option().voter_ids.length / Math.max(vote_count(), 1)) * 100}%`,
-                                        }}
-                                    />
-                                    <span class="poll-check">
+                                    <Show when={option().voter_ids.length > 0}>
+                                        <span
+                                            class="poll-share"
+                                            style={{
+                                                width: `${(option().voter_ids.length / voter_count()) * 100}%`,
+                                            }}
+                                        />
+                                    </Show>
+                                    <span class="poll-option-name">
+                                        <bdi class="poll-option-text">{option().option}</bdi>
                                         <Show when={voted()}>
-                                            <CheckIcon class="app-icon" />
+                                            <CheckIcon class="app-icon poll-check" />
                                         </Show>
-                                    </span>
-                                    <span class="poll-option-text">{option().option}</span>{" "}
-                                    <span class="poll-voters">
-                                        <For each={shown_voters(option().voter_ids)}>
-                                            {(user_id) => (
-                                                <UserPicture class="poll-voter" user_id={user_id} />
-                                            )}
-                                        </For>
-                                    </span>
+                                        <Show when={option().voter_ids.length > 0}>
+                                            <span class="poll-voters">
+                                                {voter_names(option().voter_ids)}
+                                            </span>
+                                        </Show>
+                                    </span>{" "}
                                     <span class="poll-count">{option().voter_ids.length}</span>
                                 </button>
                             </li>
@@ -164,8 +155,11 @@ export function PollWidget(props: {
             <div class="poll-footer">
                 <span>
                     {$t(
-                        {defaultMessage: "{count, plural, one {# vote} other {# votes}}"},
-                        {count: vote_count()},
+                        {
+                            defaultMessage:
+                                "{count, plural, =0 {No votes yet} one {# person voted} other {# people voted}}",
+                        },
+                        {count: voter_count()},
                     )}
                 </span>{" "}
                 <Show when={!adding()}>
