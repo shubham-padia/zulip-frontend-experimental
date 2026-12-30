@@ -31,10 +31,10 @@ test("mentions a group and a user, and opens their popovers", async ({page, me, 
     const group_popover = page.getByRole("dialog", {name: "hamletcharacters"});
     await expect(group_popover).toBeVisible();
     await expect(group_popover.locator(".user-group-popover-count")).toHaveText("2 members");
-    await expect(group_popover.locator(".user-group-popover-member")).toHaveText([
-        "Cordelia, Lear's daughter",
-        "King Hamlet",
-    ]);
+    await expect(group_popover.locator(".user-group-popover-picture")).toHaveCount(2);
+    await expect(group_popover.locator(".user-group-popover-names")).toHaveText(
+        "Cordelia and King",
+    );
     await page.keyboard.press("Escape");
     await expect(group_popover).toBeHidden();
 

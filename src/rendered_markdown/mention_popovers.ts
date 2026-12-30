@@ -11,6 +11,12 @@ import {
 import type {AppState} from "../state/types.ts";
 import {is_numeric_string} from "../util.ts";
 
+// The message that a mention is in, if any.
+function mention_message_id(mention: HTMLElement): number | undefined {
+    const message_id = mention.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"];
+    return message_id === undefined ? undefined : Number(message_id);
+}
+
 // Whether the click was on a mention that opens a popover.
 export function open_mention_popover(
     target: Element,
@@ -27,12 +33,10 @@ export function open_mention_popover(
         // A user the client does not know gets the "Unknown user"
         // card. The message is the card's context, for "Reply
         // mentioning user".
-        const message_id =
-            user_mention.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"];
         toggle_popover({
             kind: "user_card",
             user_id: Number(user_id),
-            message_id: message_id === undefined ? undefined : Number(message_id),
+            message_id: mention_message_id(user_mention),
             anchor: user_mention,
             placement: "right-start",
         });
@@ -48,6 +52,7 @@ export function open_mention_popover(
         toggle_popover({
             kind: "user_group",
             group_id: Number(group_id),
+            message_id: mention_message_id(group_mention),
             anchor: group_mention,
             placement: "right-start",
         });
