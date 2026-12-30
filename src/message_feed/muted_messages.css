@@ -65,12 +65,10 @@
     transition:
         opacity 150ms,
         color 150ms,
-        background-color 150ms,
         border-color 150ms;
 
     &:hover {
         color: var(--color-accent-text);
-        background-color: var(--color-message-reaction-background-hover);
         border-color: var(--color-message-reaction-border-hover);
     }
 

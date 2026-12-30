@@ -34,7 +34,6 @@
     }
 
     &:hover:not(:disabled) {
-        background-color: var(--color-message-reaction-background-hover);
         border-color: var(--color-message-reaction-border-hover);
     }
 
@@ -45,7 +44,11 @@
     &.message-reaction-reacted {
         color: var(--color-message-reaction-text-reacted);
         background-color: var(--color-message-reaction-background-reacted);
+        font-weight: 600;
         border-color: var(--color-message-reaction-border-reacted);
+        /* With the border, a line of 1.5px. */
+        box-shadow: inset 0 0 0 0.5px
+            var(--color-message-reaction-border-reacted);
 
         &:hover:not(:disabled) {
             background-color: var(
@@ -69,14 +72,14 @@
     .message-reaction.message-reaction,
     .message-add-reaction.message-add-reaction {
         position: relative;
-        height: calc(var(--scaled-px) * 30);
-        margin-block-start: 7px;
-        padding-inline: 10px;
+        height: calc(var(--scaled-px) * 34);
+        padding-inline: 11px;
 
         &::after {
             content: "";
             position: absolute;
-            inset: -8px -3px;
+            /* 44px high: it is measured from inside the border. */
+            inset: -6px -3px;
         }
     }
 }

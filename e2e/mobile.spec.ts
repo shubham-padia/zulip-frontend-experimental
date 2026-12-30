@@ -119,6 +119,11 @@ test("a long press opens a message's actions as a sheet, a tap does not", async 
     await thumbs_up.tap();
     await expect(menu).toBeHidden();
     await expect(reaction).toHaveCount(1);
+    // It is large enough to tap.
+    const tap_height = await reaction.evaluate((pill) =>
+        Number.parseFloat(getComputedStyle(pill, "::after").height),
+    );
+    expect(tap_height).toBeGreaterThanOrEqual(44);
     await long_press(page, row.locator(".message-content"));
     await expect(thumbs_up).toBeChecked();
     await thumbs_up.tap();

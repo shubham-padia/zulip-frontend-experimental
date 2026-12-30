@@ -209,20 +209,18 @@
     margin-inline-end: calc(-1 * var(--message-add-reaction-room));
     padding: 0 8px;
     color: var(--color-text-muted);
-    background-color: var(--color-message-reaction-background);
-    border: 1px solid var(--color-message-reaction-border);
+    background: none;
+    border: 0;
     border-radius: var(--border-radius-message-reaction);
     cursor: pointer;
     opacity: 0;
     transition:
         opacity 80ms,
-        background-color 150ms,
-        border-color 150ms;
+        background-color 150ms;
 
     &:hover {
-        color: var(--color-accent-text);
-        background-color: var(--color-message-reaction-background-hover);
-        border-color: var(--color-message-reaction-border-hover);
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:active {

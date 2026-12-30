@@ -161,7 +161,7 @@
     }
 
     --border-radius-message: 6px;
-    --border-radius-message-reaction: 9px;
+    --border-radius-message-reaction: 99px;
     /* Pictures of people. */
     --border-radius-avatar: calc(var(--scaled-px) * 8);
     --border-radius-avatar-small: 27%;
@@ -507,21 +507,18 @@
         light-dark(hsl(0deg 0% 0% / 14%), hsl(0deg 0% 0% / 40%));
     --color-star: light-dark(hsl(39deg 89% 52%), hsl(42deg 95% 60%));
 
-    /* Reactions. */
-    --color-message-reaction-border: transparent;
-    --color-message-reaction-border-hover: transparent;
+    /* Reactions: outlined pills in the sheet's color, blue where the
+       user reacted. */
+    --color-message-reaction-border: var(--color-line-strong);
+    --color-message-reaction-border-hover: light-dark(
+        hsl(222deg 9% 43%),
+        hsl(222deg 15% 64%)
+    );
     --color-message-reaction-border-reacted: light-dark(
         hsl(216deg 70% 47%),
-        hsl(214deg 77% 60%)
+        hsl(208deg 100% 66%)
     );
-    --color-message-reaction-background: light-dark(
-        hsl(220deg 25% 95%),
-        hsl(221deg 20% 19%)
-    );
-    --color-message-reaction-background-hover: light-dark(
-        hsl(215deg 30% 91%),
-        hsl(222deg 20% 25%)
-    );
+    --color-message-reaction-background: var(--color-background-sheet);
     --color-message-reaction-background-reacted: light-dark(
         hsl(219deg 100% 95%),
         hsl(218deg 48% 24%)
