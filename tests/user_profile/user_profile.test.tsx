@@ -387,6 +387,20 @@ describe("Channels", () => {
         );
     });
 
+    it("keeps the row of a channel that the current user joins", async () => {
+        const app = await render_profile("#user/8");
+        app.update((draft) => {
+            draft.user_subscriptions[8] = {status: "loaded", subscribed: {20: true}};
+        });
+        const row = part("channels").querySelector(".user-profile-row-link");
+        expect(row).not.toBeNull();
+        app.update((draft) => {
+            draft.channels[20] = make_channel({stream_id: 20, name: "Scotland"});
+            delete draft.unsubscribed_channels[20];
+        });
+        expect(part("channels").querySelector(".user-profile-row-link")).toBe(row);
+    });
+
     it("filters a long list, and shows its first channels", async () => {
         const state = make_app_state();
         const subscribed: Record<number, true> = {};

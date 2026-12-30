@@ -150,48 +150,53 @@ export function UserChannelsSection(props: {user: User; on_close: () => void}): 
                             class="user-profile-list"
                             aria-label={$t({defaultMessage: "Subscribed channels"})}
                         >
-                            <For each={shown()}>
+                            {/* A new object takes a channel's place when the current
+                                user joins it, maybe from its card. */}
+                            <For each={shown()} keyed={(channel) => channel.stream_id}>
                                 {(channel) => (
-                                    <li class="user-profile-row" data-stream-id={channel.stream_id}>
+                                    <li
+                                        class="user-profile-row"
+                                        data-stream-id={channel().stream_id}
+                                    >
                                         <CardButton
                                             class="user-profile-row-link"
                                             card={{
                                                 kind: "channel_card",
-                                                channel_id: channel.stream_id,
+                                                channel_id: channel().stream_id,
                                             }}
                                         >
                                             <span
                                                 class="user-profile-row-icon"
                                                 style={{
                                                     "--color-channel": vivid_channel_color(
-                                                        state.channels[channel.stream_id]?.color,
+                                                        state.channels[channel().stream_id]?.color,
                                                     ),
                                                 }}
                                             >
                                                 <ChannelIcon
                                                     class="channel-sign"
-                                                    channel={channel}
+                                                    channel={channel()}
                                                 />
                                             </span>
                                             <span class="user-profile-row-text">
                                                 <span dir="auto" class="user-profile-row-name">
-                                                    {channel.name}
+                                                    {channel().name}
                                                 </span>
-                                                <Show when={channel.rendered_description !== ""}>
+                                                <Show when={channel().rendered_description !== ""}>
                                                     <RenderedText
                                                         class="user-profile-row-description"
-                                                        html={channel.rendered_description}
+                                                        html={channel().rendered_description}
                                                     />
                                                 </Show>
                                             </span>
                                         </CardButton>
-                                        <Show when={can_unsubscribe_user(state, user(), channel)}>
+                                        <Show when={can_unsubscribe_user(state, user(), channel())}>
                                             <RemoveButton
                                                 label={$t({defaultMessage: "Unsubscribe"})}
-                                                title={settings_only_reason(channel)}
-                                                pending={removals.is_pending(channel.stream_id)}
+                                                title={settings_only_reason(channel())}
+                                                pending={removals.is_pending(channel().stream_id)}
                                                 on_click={() => {
-                                                    void unsubscribe(channel);
+                                                    void unsubscribe(channel());
                                                 }}
                                             />
                                         </Show>
