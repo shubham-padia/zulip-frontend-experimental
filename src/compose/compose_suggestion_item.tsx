@@ -19,8 +19,6 @@ export function ComposeSuggestionItem(props: {
     item: ComposeSuggestion;
     // Whether the message is a direct message.
     is_dm: boolean;
-    // What was typed after the character that opened the suggestions.
-    query: string | undefined;
 }): JSX.Element {
     const {state} = use_app();
     return (
@@ -34,9 +32,7 @@ export function ComposeSuggestionItem(props: {
                 )}
             </Match>
             <Match when={props.item.type === "mention" ? props.item.item : undefined}>
-                {(person) => (
-                    <PersonTypeaheadItem item={person()} is_dm={props.is_dm} query={props.query} />
-                )}
+                {(person) => <PersonTypeaheadItem item={person()} is_dm={props.is_dm} />}
             </Match>
             <Match when={props.item.type === "slash" ? props.item.command : undefined}>
                 {(command) => (

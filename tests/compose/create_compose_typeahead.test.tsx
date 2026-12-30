@@ -203,7 +203,7 @@ describe("create_compose_typeahead", () => {
         app.dispose();
     });
 
-    it("finds people by a profile field, and shows its value", async () => {
+    it("finds people by a profile field, but does not show it", async () => {
         const {app, textarea} = await setup();
         app.update((draft) => {
             draft.custom_profile_fields = [
@@ -212,7 +212,7 @@ describe("create_compose_typeahead", () => {
             draft.users[8]!.profile_data = {3: {value: "prince_of_denmark", rendered_value: null}};
         });
         type(textarea, "hi @prince");
-        expect(options(app)).toEqual(["King Hamletprince_of_denmark"]);
+        expect(options(app)).toEqual(["King Hamlet"]);
         app.dispose();
     });
 
