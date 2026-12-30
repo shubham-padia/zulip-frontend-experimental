@@ -30,6 +30,7 @@ import {MessageMenuItem} from "./message_menu_item.tsx";
 import {menu_items} from "./message_menu_items.tsx";
 import {MessageSheet} from "./message_sheet.tsx";
 import {ReactionPicker} from "./reaction_picker.tsx";
+import {ReportMenu} from "./report_menu.tsx";
 
 // Where popovers are sheets, as in popover_sheet.ts.
 const PHONE_QUERY = "(width < 768px)";
@@ -103,6 +104,9 @@ function MenuContent(props: {
             </Match>
             <Match when={props.view.kind === "remind"}>
                 <RemindMenu message_id={props.message.id} message_actions={props.message_actions} />
+            </Match>
+            <Match when={props.view.kind === "report"}>
+                <ReportMenu message={props.message} message_actions={props.message_actions} />
             </Match>
             <Match when={props.view.kind === "confirm_delete"}>
                 <PopoverConfirm

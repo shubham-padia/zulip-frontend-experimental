@@ -1,0 +1,167 @@
+/* The message menu's page to report a message: as wide as its longest
+   reason needs with "Send" beside it, so that choosing one moves
+   nothing. Longer texts wrap. */
+.report-menu {
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    min-width: calc(var(--scaled-px) * 238);
+    max-width: 100%;
+
+    .popover-sheet & {
+        width: auto;
+        max-width: none;
+    }
+
+    .popover-menu-item-label {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+.report-menu-back {
+    font-weight: 600;
+    color: var(--color-text-default);
+}
+
+.report-menu-reason[aria-checked="true"],
+.report-menu-reason[aria-checked="true"]:is(:hover, :focus-visible) {
+    color: var(--color-accent-text);
+    background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+
+    .popover-menu-item-icon {
+        color: inherit;
+    }
+}
+
+.report-menu-reason[aria-busy="true"] {
+    opacity: 0.7;
+}
+
+/* It has its place before the reason is chosen. */
+.report-menu-send {
+    flex: none;
+    visibility: hidden;
+    margin-block: -3px;
+    margin-inline: auto -5px;
+    padding: 3px 10px;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
+    color: var(--color-on-main-button);
+    background-color: var(--color-main-button);
+    border-radius: 6px;
+
+    [aria-checked="true"] > & {
+        visibility: visible;
+    }
+}
+
+/* These take the width that the reasons have. */
+.report-menu-details,
+.report-menu-note,
+.report-menu-error,
+.report-menu-sent {
+    box-sizing: border-box;
+    width: 0;
+    min-width: 100%;
+}
+
+.report-menu-details {
+    display: grid;
+    gap: 6px;
+    padding: 6px 4px 2px;
+}
+
+.report-menu-details .text-area-input {
+    resize: none;
+}
+
+.report-menu-note,
+.report-menu-error {
+    margin: 0;
+    padding: 6px 10px 5px;
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.35;
+    color: var(--color-text-faint);
+}
+
+.report-menu-error {
+    color: var(--color-danger);
+    overflow-wrap: anywhere;
+}
+
+/* The text keeps room for the icon at its end, which so never wraps to
+   a line of its own. */
+.report-menu-note-text {
+    padding-inline-end: calc(var(--scaled-px) * 20);
+}
+
+.report-menu-note .help-link {
+    margin-inline-start: calc(var(--scaled-px) * -15);
+    vertical-align: -2px;
+}
+
+.report-menu-sent {
+    display: flex;
+    gap: 10px;
+    padding: 9px 10px;
+}
+
+.report-menu-sent-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    margin-block-start: 2px;
+    color: var(--color-text-copied-quiet);
+}
+
+.report-menu-sent-title {
+    font-weight: 600;
+    color: var(--color-text-default);
+}
+
+.report-menu-sent-detail {
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.35;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+/* On a sheet, all of it is in line with the cards, and the chosen
+   reason's color lies on its card. */
+.popover-sheet {
+    .report-menu-reason[aria-checked="true"] {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 12%,
+            var(--color-background-dialog)
+        );
+    }
+
+    .report-menu-send {
+        margin-block: -6px;
+        padding: 6px 14px;
+        font-size: calc(var(--scaled-px) * 15);
+    }
+
+    .report-menu-details {
+        padding-inline: 0;
+    }
+
+    :is(.report-menu-note, .report-menu-error, .report-menu-sent) {
+        padding-inline: 14px;
+    }
+
+    .report-menu-sent {
+        gap: 14px;
+    }
+
+    .report-menu-sent-title {
+        font-size: calc(var(--scaled-px) * 16);
+    }
+
+    .report-menu-sent-icon {
+        width: calc(var(--scaled-px) * 20);
+        height: calc(var(--scaled-px) * 20);
+    }
+}

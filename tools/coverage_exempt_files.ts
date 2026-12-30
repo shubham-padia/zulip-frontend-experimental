@@ -117,7 +117,6 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/message_actions/move_destination.ts",
     "src/message_actions/move_messages_dialog.tsx",
     "src/message_actions/reaction_picker.tsx",
-    "src/message_actions/report_message_dialog.tsx",
     "src/message_edit_history/message_edit_history.tsx",
     "src/message_edit_history/message_edit_notice.tsx",
     "src/message_feed/condensed_content.tsx",
