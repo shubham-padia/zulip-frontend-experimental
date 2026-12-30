@@ -85,19 +85,28 @@ function type(input: HTMLInputElement, text: string): void {
     flush();
 }
 
+// What the suggestions say they find.
 function options(): string[] {
-    return [...document.querySelectorAll("[role=option]")].map((option) => option.textContent);
+    return [...document.querySelectorAll("[role=option] > .search-suggestion")].map(
+        (option) => option.textContent,
+    );
+}
+
+// The filters to type for each suggestion.
+function filters(): string[] {
+    return [...document.querySelectorAll("[role=option]")].map(
+        (option) => option.querySelector(".search-suggestion-filter")?.textContent ?? "",
+    );
+}
+
+function highlighted(): string {
+    return document.querySelector("[role=option][aria-selected=true] > .search-suggestion")!
+        .textContent;
 }
 
 function pills(container: ParentNode | null = search_window()): string[] {
     return [...container!.querySelectorAll(":scope .search-box-pills .search-pill")].map(
         (pill) => pill.textContent,
-    );
-}
-
-function group_titles(): string[] {
-    return [...document.querySelectorAll(".search-results-heading")].map(
-        (heading) => heading.textContent,
     );
 }
 
@@ -147,7 +156,7 @@ describe("SearchBox", () => {
         const input = field();
         expect(rendered!.actions.calls).toContainEqual(["load_recent_view_history"]);
         type(input, "picni");
-        expect(options()).toEqual(["Search all messages for “picni”"]);
+        expect(options()).toEqual(["Search for picni"]);
 
         rendered!.update((draft) => {
             draft.messages[40] = make_channel_message({id: 40, stream_id: 9, topic: "picnic"});
@@ -156,8 +165,7 @@ describe("SearchBox", () => {
         // Nothing moves until the user types on.
         expect(options()).toHaveLength(1);
         type(input, "picnic");
-        expect(options()[0]).toContain("picnic");
-        expect(options()).toHaveLength(2);
+        expect(options()).toEqual(["Search for picnic", "Denmark › picnic"]);
     });
 
     it("keeps the highlight on its topic when a message arrives", async () => {
@@ -174,13 +182,12 @@ describe("SearchBox", () => {
         );
         type(input, "plan");
         press(input, "ArrowDown");
-        const highlighted = (): string =>
-            document.querySelector("[role=option][aria-selected=true]")!.textContent;
-        expect(highlighted()).toBe("plan bDenmark");
+        press(input, "ArrowDown");
+        expect(highlighted()).toBe("Denmark › plan b");
         rendered!.update((draft) => {
             draft.topics[9] = [{topic: "plan c", max_message_id: 110}, ...draft.topics[9]!];
         });
-        expect(highlighted()).toBe("plan bDenmark");
+        expect(highlighted()).toBe("Denmark › plan b");
         // The channel's list of topics, once it is fetched, adds to them.
         rendered!.update((draft) => {
             draft.fetched_topics[9] = true;
@@ -322,9 +329,10 @@ describe("SearchWindow", () => {
         await settle();
         const input = field();
         expect(document.activeElement).toBe(input);
-        expect(options()).toContain("is:starredStarred messages");
+        expect(options()).toContain("Starred messages");
         type(input, "is:st");
-        expect(options()).toEqual(["is:starredStarred messages"]);
+        expect(options()).toEqual(["Starred messages"]);
+        expect(filters()).toEqual(["is:starred"]);
         expect(input.getAttribute("aria-activedescendant")).toBe(
             document.querySelector("[role=option]")!.id,
         );
@@ -338,9 +346,9 @@ describe("SearchWindow", () => {
     it("keeps what it drew of the suggestions that stay as the user types", async () => {
         const input = await open_empty({kind: "combined_feed"});
         const drawn = (): Element | undefined =>
-            [...document.querySelectorAll("[role=option]")].find((option) =>
-                option.textContent.startsWith("sender:"),
-            )?.firstElementChild?.firstElementChild ?? undefined;
+            [...document.querySelectorAll("[role=option]")]
+                .find((option) => option.textContent.startsWith("Sent by"))
+                ?.querySelector(".search-suggestion") ?? undefined;
         type(input, "se");
         const before = drawn();
         expect(before).toBeDefined();
@@ -348,7 +356,7 @@ describe("SearchWindow", () => {
         expect(drawn()).toBe(before);
     });
 
-    it("groups what a word may lead to, places first and messages last", async () => {
+    it("suggests in the order of the web app, with the text itself first", async () => {
         const state = make_app_state({
             topics: {9: [{topic: "Lunch for Hamlet", max_message_id: 5}]},
         });
@@ -357,28 +365,50 @@ describe("SearchWindow", () => {
         await settle();
         const input = field();
         type(input, "ham");
-        expect(group_titles()).toEqual(["Topics", "People", "Messages"]);
         expect(options()).toEqual([
-            "Lunch for HamletDenmark",
-            "King HamletDirect messages",
-            "King HamletMessages sent",
-            "King HamletDirect messages including them",
-            "King HamletMessages mentioning them",
-            "Search all messages for “ham”",
+            "Search for ham",
+            "Direct messages with King Hamlet",
+            "Sent by King Hamlet",
+            "Direct messages including King Hamlet",
+            "Messages mentioning King Hamlet",
+            "Denmark › Lunch for Hamlet",
+        ]);
+        expect(filters()).toEqual([
+            "",
+            "dm:King Hamlet",
+            "sender:King Hamlet",
+            "dm-including:King Hamlet",
+            "mentions:King Hamlet",
+            "channel:Denmark topic:Lunch for Hamlet",
         ]);
         expect(
-            [...document.querySelectorAll(".search-result-match")].map(
+            [...document.querySelectorAll(".search-suggestion-match")].map(
                 (match) => match.textContent,
             ),
         ).toEqual(["Ham", "Ham", "Ham", "Ham", "Ham"]);
         press(input, "Enter");
-        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/Lunch.20for.20Hamlet");
+        expect(window.location.hash).toBe("#narrow/search/ham");
+    });
+
+    it("names what an excluded filter leaves out", async () => {
+        const input = await open_empty({kind: "combined_feed"});
+        for (const [typed, said] of [
+            ["-channel:Denm", "Exclude messages in #Denmark"],
+            ["-topic:lunch", "Exclude topic lunch"],
+            ["-sender:King Hamlet", "Exclude messages sent by King Hamlet"],
+            ["-dm:King Hamlet", "Exclude direct messages with King Hamlet"],
+            ["-dm-including:King Hamlet", "Exclude direct messages including King Hamlet"],
+            ["-mentions:King Hamlet", "Exclude messages mentioning King Hamlet"],
+        ] as const) {
+            type(input, typed);
+            expect(options()).toContain(said);
+        }
     });
 
     it("follows channels that are added or renamed while it is open", async () => {
         const input = await open_empty({kind: "combined_feed"});
         const channels = (): string[] =>
-            options().filter((option) => option.startsWith("Elsinore"));
+            options().filter((option) => option.startsWith("Messages in #"));
         type(input, "elsinore");
         expect(channels()).toEqual([]);
         rendered!.update((draft) => {
@@ -392,50 +422,15 @@ describe("SearchWindow", () => {
         // Nothing moves until the user types on.
         expect(channels()).toEqual([]);
         type(input, "elsinor");
-        expect(channels()).toEqual(["Elsinore"]);
+        expect(channels()).toEqual(["Messages in #Elsinore"]);
         rendered!.update((draft) => {
             draft.channels[90]!.name = "Elsinore castle";
         });
         type(input, "elsinore");
-        expect(channels()).toEqual(["Elsinore castle"]);
+        expect(channels()).toEqual(["Messages in #Elsinore castle"]);
+        press(input, "ArrowDown");
         press(input, "Enter");
         expect(window.location.hash).toBe("#narrow/channel/90-Elsinore-castle");
-    });
-
-    it("shows a few of each kind, and the rest when asked", async () => {
-        const state = make_app_state({
-            topics: {
-                9: Array.from({length: 8}, (_, index) => ({
-                    topic: `plan ${index}`,
-                    max_message_id: 100 - index,
-                })),
-            },
-        });
-        render_box({kind: "combined_feed"}, state);
-        press(window, "/");
-        await settle();
-        const input = field();
-        type(input, "plan");
-        expect(options()).toEqual([
-            "plan 0Denmark",
-            "plan 1Denmark",
-            "plan 2Denmark",
-            "plan 3Denmark",
-            "Show 4 more",
-            "Search all messages for “plan”",
-        ]);
-        for (let presses = 0; presses < 4; presses += 1) {
-            press(input, "ArrowDown");
-        }
-        press(input, "Enter");
-        await settle();
-        expect(options()).toHaveLength(9);
-        // On the first of those it added.
-        expect(document.querySelector("[role=option][aria-selected=true]")!.textContent).toBe(
-            "plan 4Denmark",
-        );
-        type(input, "pla");
-        expect(options()).toHaveLength(6);
     });
 
     it("searches all messages for the text", async () => {
@@ -447,7 +442,7 @@ describe("SearchWindow", () => {
         await settle();
         expect(field().value).toBe("");
         type(field(), "lunch plans");
-        expect(options()).toEqual(["Search all messages for “lunch plans”"]);
+        expect(options()).toEqual(["Search for lunch plans"]);
         press(field(), "Enter");
         expect(window.location.hash).toBe("#narrow/search/lunch.20plans");
     });
@@ -455,6 +450,7 @@ describe("SearchWindow", () => {
     it("searches for the text with Shift+Enter, whatever is highlighted", async () => {
         const input = await open_empty({kind: "combined_feed"});
         type(input, "ham");
+        press(input, "ArrowDown");
         input.dispatchEvent(
             new KeyboardEvent("keydown", {key: "Enter", shiftKey: true, bubbles: true}),
         );
@@ -464,8 +460,7 @@ describe("SearchWindow", () => {
     it("suggests the current view first, to search in it", async () => {
         const input = await open_empty(denmark_lunch);
         expect(pills()).toEqual([]);
-        expect(group_titles()[0]).toBe("Search in");
-        expect(options().slice(0, 2)).toEqual([expect.stringMatching(/^Denmark/), "lunchDenmark"]);
+        expect(options().slice(0, 2)).toEqual(["Messages in #Denmark", "Denmark › lunch"]);
         press(input, "ArrowDown");
         press(input, "ArrowDown");
         press(input, "Enter");
@@ -480,8 +475,8 @@ describe("SearchWindow", () => {
         expect(pills()).toEqual(["channel:Denmark"]);
         expect(document.activeElement).toBe(input);
         type(input, "lu");
-        // With a filter, the search comes first, as in the web app.
-        expect(options()[0]).toBe("channel:Denmarksearch for lu");
+        // The suggestions leave out what the pills already say.
+        expect(options()[0]).toBe("Search for lu");
         type(input, "");
         // With nothing typed or highlighted, Enter searches the pills.
         press(input, "Enter");
@@ -645,12 +640,12 @@ describe("SearchWindow", () => {
         const input = await open_empty({kind: "combined_feed"});
         type(input, "sen");
         const sender = [...document.querySelectorAll<HTMLElement>("[role=option]")].find((option) =>
-            option.textContent.startsWith("sender:Sent by"),
+            option.textContent.startsWith("Sent by"),
         );
         sender!.click();
         flush();
         expect(input.value).toBe("sender:");
-        expect(group_titles()).toEqual(["People"]);
+        expect(options()).toContain("Sent by King Hamlet");
         expect(window.location.hash).toBe("");
     });
 

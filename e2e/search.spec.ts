@@ -116,10 +116,8 @@ test("the suggestions describe themselves and match names with spaces", async ({
     await page.keyboard.press("/");
     await expect(search).toHaveValue("");
     await expect(options.first()).toContainText(CHANNEL);
-    await expect(options.filter({hasText: "Channel type"})).toHaveText("channels:Channel type");
-    await expect(options.filter({hasText: "Starred messages"})).toHaveText(
-        "is:starredStarred messages",
-    );
+    await expect(options.filter({hasText: "Channel type"})).toContainText("channels:");
+    await expect(options.filter({hasText: "Starred messages"})).toContainText("is:starred");
 
     // Typing the whole topic, spaces and all, finds it.
     await search.fill(`topic:${topic}`);
@@ -133,15 +131,16 @@ test("explains every filter in full on a phone", async ({page}) => {
     await page.setViewportSize({width: 390, height: 750});
     await page.goto("/#feed");
     await page.getByRole("button", {name: "Search", exact: true}).click();
-    const descriptions = page.locator(".search-results .search-suggestion-description");
+    const descriptions = page.locator(".search-suggestions .search-suggestion");
     await expect(descriptions.filter({hasText: "Messages in a specific channel"})).toBeVisible();
-    // Those that go past the end of their row.
+    // Those that end in an ellipsis, or past the end of their row.
     const cut = await descriptions.evaluateAll((elements) =>
         elements
             .filter(
                 (element) =>
+                    element.scrollWidth > element.clientWidth ||
                     element.getBoundingClientRect().right >
-                    element.closest(".search-result")!.getBoundingClientRect().right - 12,
+                        element.closest(".search-suggestion-row")!.getBoundingClientRect().right,
             )
             .map((element) => element.textContent),
     );

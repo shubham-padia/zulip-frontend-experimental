@@ -183,7 +183,7 @@ it("shows what a search without results looked for, and how to widen it", () => 
         [...app.container.querySelectorAll(".empty-narrow-term")].map((chip) => chip.textContent),
     ).toEqual(["summer party", "channel:design", "-dm-including:King HamletUnknown user"]);
     expect(app.button_labels()).toEqual([
-        "Remove “-dm-including: King Hamlet and Unknown user”",
+        "Remove “-dm-including: King Hamlet, Unknown user”",
         "Search all messages for “summer party”",
     ]);
     expect(app.container.querySelector("a.action-button-secondary")!.getAttribute("href")).toBe(

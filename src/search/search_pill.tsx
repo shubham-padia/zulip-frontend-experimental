@@ -14,7 +14,7 @@ import {use_app} from "../state/app_context.ts";
 import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
-import {term_names, term_operand_label, term_user_ids} from "./term_labels.ts";
+import {display_names, term_operand_label, term_user_ids} from "./term_labels.ts";
 
 // The term without one of the people of a group direct message pill,
 // as the web app's on_pill_exit removes one person from such a pill.
@@ -101,7 +101,7 @@ export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Eleme
                             },
                         ]}
                     >
-                        {term_operand_label(props.term, term_names(state))}
+                        {term_operand_label(props.term, display_names(state))}
                     </span>
                 }
             >

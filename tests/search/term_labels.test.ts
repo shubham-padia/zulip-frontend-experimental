@@ -6,6 +6,7 @@ import {term_operand_label} from "../../src/search/term_labels.ts";
 function label(term: NarrowCanonicalTerm): string {
     return term_operand_label(term, {
         channel: (id) => `channel ${id}`,
+        person: (id) => `person ${id}`,
         empty_topic: "general chat",
     });
 }
@@ -18,8 +19,10 @@ describe("term_operand_label", () => {
         vi.useRealTimers();
     });
 
-    it("names channels and topics", () => {
+    it("names channels, people and topics", () => {
         expect(label({operator: "channel", operand: 9, negated: false})).toBe("channel 9");
+        expect(label({operator: "dm", operand: [1, 2], negated: false})).toBe("person 1, person 2");
+        expect(label({operator: "sender", operand: 1, negated: true})).toBe("person 1");
         expect(label({operator: "topic", operand: "lunch", negated: false})).toBe("lunch");
         expect(label({operator: "topic", operand: "", negated: false})).toBe("general chat");
         expect(label({operator: "near", operand: 5, negated: false})).toBe("5");
