@@ -8,9 +8,9 @@ test("an empty topic offers to start the conversation", async ({page, me}) => {
     const topic = unique_topic("empty");
     await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}`);
 
-    const empty = page.locator(".error-page");
-    await expect(empty.locator(".error-page-title")).toHaveText("There are no messages here.");
-    await expect(empty.locator(".error-page-description")).toHaveText(
+    const empty = page.locator(".centered-page");
+    await expect(empty.locator(".centered-page-title")).toHaveText("There are no messages here.");
+    await expect(empty.locator(".centered-page-description")).toHaveText(
         "Why not start the conversation?",
     );
     await empty.getByRole("link", {name: "start the conversation"}).click();

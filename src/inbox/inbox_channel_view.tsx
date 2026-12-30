@@ -15,8 +15,9 @@ import {use_app} from "../state/app_context.ts";
 import {find_channel, subscribed_channel} from "../state/channel_info.ts";
 import type {ChannelInfo, TopicSummary} from "../state/types.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
+import {CenteredPageSteps} from "../views/centered_page.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
-import {ErrorPage, ErrorPageSteps} from "../views/error_page.tsx";
+import {ErrorPage} from "../views/error_page.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
 import {LoadingRows} from "../views/loading_rows.tsx";
 import {
@@ -152,10 +153,10 @@ export function InboxChannelView(props: {channel_id: number}): JSX.Element {
                             "This channel doesn't exist, or you are not allowed to view it.",
                     })}
                 >
-                    <ErrorPageSteps>
+                    <CenteredPageSteps>
                         <BrowseChannelsStep />
                         <RecentConversationsStep />
-                    </ErrorPageSteps>
+                    </CenteredPageSteps>
                 </ErrorPage>
             }
         >

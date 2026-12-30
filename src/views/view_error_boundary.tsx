@@ -14,7 +14,8 @@ import {$t} from "../i18n.ts";
 import {TriangleAlertIcon} from "../icons.tsx";
 import {$t_jsx} from "../t_jsx.tsx";
 
-import {ErrorPage, ErrorPageButtons} from "./error_page.tsx";
+import {CenteredPageButtons} from "./centered_page.tsx";
+import {ErrorPage} from "./error_page.tsx";
 
 function BrokenView(props: {title_is_heading: boolean; on_retry: () => void}): JSX.Element {
     return (
@@ -37,7 +38,7 @@ function BrokenView(props: {title_is_heading: boolean; on_retry: () => void}): J
                 },
             )}
         >
-            <ErrorPageButtons>
+            <CenteredPageButtons>
                 <Button
                     variant="secondary"
                     onClick={() => {
@@ -46,7 +47,7 @@ function BrokenView(props: {title_is_heading: boolean; on_retry: () => void}): J
                 >
                     {$t({defaultMessage: "Retry"})}
                 </Button>
-            </ErrorPageButtons>
+            </CenteredPageButtons>
         </ErrorPage>
     );
 }

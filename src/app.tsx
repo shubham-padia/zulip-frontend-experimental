@@ -33,7 +33,8 @@ import {type Session, start_session} from "./state/session.ts";
 import {request_login_page, take_login_page_request} from "./storage/login_page_storage.ts";
 import {signed_out_language} from "./storage/spectator_settings_storage.ts";
 import {clear_stored_api_key} from "./storage/stored_api_key.ts";
-import {ErrorPage, ErrorPageButtons} from "./views/error_page.tsx";
+import {CenteredPageButtons} from "./views/centered_page.tsx";
+import {ErrorPage} from "./views/error_page.tsx";
 
 type SessionState =
     | {kind: "loading"}
@@ -277,7 +278,7 @@ function SessionView(props: {
                             title_is_heading
                             description={failure().message.description}
                         >
-                            <ErrorPageButtons>
+                            <CenteredPageButtons>
                                 <Button
                                     variant="primary"
                                     onClick={() => {
@@ -294,7 +295,7 @@ function SessionView(props: {
                                 >
                                     {$t({defaultMessage: "Log out"})}
                                 </Button>
-                            </ErrorPageButtons>
+                            </CenteredPageButtons>
                         </ErrorPage>
                     </div>
                 )}

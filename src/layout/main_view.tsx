@@ -13,7 +13,8 @@ import type {Narrow} from "../narrow_url.ts";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {RemindersView} from "../reminders/reminders_view.tsx";
 import {ScheduledMessagesView} from "../scheduled_messages/scheduled_messages_view.tsx";
-import {ErrorPage, ErrorPageSteps} from "../views/error_page.tsx";
+import {CenteredPageSteps} from "../views/centered_page.tsx";
+import {ErrorPage} from "../views/error_page.tsx";
 import {NextStepLink} from "../views/next_steps.tsx";
 import {ViewErrorBoundary} from "../views/view_error_boundary.tsx";
 import type {ViewKind} from "../views/view_title.tsx";
@@ -77,11 +78,11 @@ export function MainView(props: {
                             title={$t({defaultMessage: "Invalid URL"})}
                             title_is_heading
                         >
-                            <ErrorPageSteps>
+                            <CenteredPageSteps>
                                 <NextStepLink icon={navigation_icons.combined_feed} href="#feed">
                                     {$t({defaultMessage: "Go to combined feed"})}
                                 </NextStepLink>
-                            </ErrorPageSteps>
+                            </CenteredPageSteps>
                         </ErrorPage>
                     }
                 >

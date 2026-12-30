@@ -245,7 +245,7 @@ describe("InboxChannelView", () => {
     it("says when the channel cannot be found", () => {
         for (const channel_id of [-1, 404]) {
             const {container, dispose} = render_view(channel_id);
-            expect(container.querySelector(".error-page-title")?.textContent).toBe(
+            expect(container.querySelector(".centered-page-title")?.textContent).toBe(
                 "This channel doesn't exist, or you are not allowed to view it.",
             );
             dispose();

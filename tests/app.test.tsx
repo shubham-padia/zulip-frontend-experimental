@@ -220,13 +220,15 @@ describe("App", () => {
         };
         session.options.on_end("log_out");
         await vi.waitFor(() => {
-            expect(text(container, "[role=alert] .error-page-title")).toBe(
+            expect(text(container, "[role=alert] .centered-page-title")).toBe(
                 "Could not log out. You may still be logged in.",
             );
         });
         log_out_reply = log_out;
         container
-            .querySelector<HTMLButtonElement>(":scope .error-page-buttons .action-button-primary")!
+            .querySelector<HTMLButtonElement>(
+                ":scope .centered-page-buttons .action-button-primary",
+            )!
             .click();
         await wait_for_login(container);
     });
@@ -357,14 +359,14 @@ describe("App", () => {
         const error = new ApiError({msg: "", code: "BAD_RESPONSE", http_status: 502});
         first.reject(error);
         await vi.advanceTimersByTimeAsync(0);
-        expect(text(container, ".error-page-description")).toBe(
+        expect(text(container, ".centered-page-description")).toBe(
             "Something went wrong. Sorry about that! Zulip will load automatically once it is working again.",
         );
 
         // The message stays while it tries.
         await vi.advanceTimersByTimeAsync(1500);
         expect(sessions).toHaveLength(2);
-        expect(text(container, "[role=alert] .error-page-title")).toBe("Internal server error");
+        expect(text(container, "[role=alert] .centered-page-title")).toBe("Internal server error");
         sessions[1]!.reject(error);
         await vi.advanceTimersByTimeAsync(2000);
         expect(sessions).toHaveLength(3);
@@ -393,13 +395,15 @@ describe("App", () => {
         const container = render_app();
         (await wait_for_session()).reject(new TypeError("Failed to fetch"));
         await vi.waitFor(() => {
-            expect(text(container, "[role=alert] .error-page-title")).toBe(
+            expect(text(container, "[role=alert] .centered-page-title")).toBe(
                 "Could not reach the Zulip server.",
             );
         });
 
         container
-            .querySelector<HTMLButtonElement>(":scope .error-page-buttons .action-button-primary")!
+            .querySelector<HTMLButtonElement>(
+                ":scope .centered-page-buttons .action-button-primary",
+            )!
             .click();
         const retry = await wait_for_session(2);
         await vi.waitFor(() => {
@@ -437,9 +441,10 @@ describe("App", () => {
         const container = render_app();
         (await wait_for_session()).reject(error);
         await vi.waitFor(() => {
-            expect(text(container, "[role=alert] .error-page-title")).toBe(title);
+            expect(text(container, "[role=alert] .centered-page-title")).toBe(title);
         });
-        const description = container.querySelector(".error-page-description")?.textContent ?? "";
+        const description =
+            container.querySelector(".centered-page-description")?.textContent ?? "";
         expect(
             description.endsWith("Zulip will load automatically once it is working again."),
         ).toBe(loads_itself);
@@ -454,7 +459,9 @@ describe("App", () => {
         });
 
         const log_out = [
-            ...container.querySelectorAll<HTMLButtonElement>(":scope .error-page-buttons button"),
+            ...container.querySelectorAll<HTMLButtonElement>(
+                ":scope .centered-page-buttons button",
+            ),
         ].find((button) => button.textContent === "Log out")!;
         log_out.click();
         await wait_for_login(container);
