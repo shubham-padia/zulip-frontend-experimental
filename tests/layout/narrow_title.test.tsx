@@ -171,6 +171,11 @@ describe("NarrowTitle", () => {
         expect(text(container, ".narrow-title-channel-name")).toBe("Denmark");
         expect(text(container, ".narrow-title-topic")).toBe("lunch");
         expect(container.querySelector(".narrow-title-description")).toBeNull();
+        expect(
+            container
+                .querySelector<HTMLElement>(".narrow-title-conversation")!
+                .style.getPropertyValue("--color-recipient-channel"),
+        ).not.toBe("");
     });
 
     it("shows the empty topic by the organization's name for it", () => {
