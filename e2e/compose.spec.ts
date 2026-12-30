@@ -453,3 +453,43 @@ test("Tab stays in the open compose box", async ({page, me}) => {
         expect(await focus_in_box()).toBe(true);
     }
 });
+
+test("the closed box says what starts something new where it has room", async ({page, me}) => {
+    await page.setViewportSize({width: 1280, height: 800});
+    const topic = unique_topic("start buttons");
+    await open_topic(page, me, topic);
+    const compose = page.getByRole("region", {name: "Compose message"});
+    const start = compose.locator(".compose-new-conversation-button");
+    const direct_message = compose.locator(".compose-new-dm-button");
+    const plus = compose.locator(".compose-new-message-button");
+    await expect(start.getByText("Start new conversation")).toBeVisible();
+    await expect(direct_message.getByText("New direct message")).toBeVisible();
+    await expect(plus).toBeHidden();
+
+    const labels = await compose.locator(".compose-bar-start-button-label").all();
+    for (const label of labels) {
+        expect(
+            await label.evaluate((element) => element.scrollWidth - element.clientWidth),
+        ).toBeLessThanOrEqual(0);
+    }
+
+    const recipient = await compose.locator(".compose-reply-button").boundingBox();
+    expect(recipient!.width).toBeGreaterThan(200);
+
+    // Beside the Inbox's list, both stay, as icons.
+    await page.setViewportSize({width: 1440, height: 800});
+    await page.goto("/#inbox");
+    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
+    await expect(start).toBeVisible();
+    await expect(start.getByText("Start new conversation")).toBeHidden();
+    await expect(direct_message).toBeVisible();
+    await expect(direct_message.getByText("New direct message")).toBeHidden();
+
+    // On a narrow screen, one plus.
+    await open_topic(page, me, topic);
+    await page.setViewportSize({width: 800, height: 800});
+    await expect(start).toBeHidden();
+    await expect(direct_message).toBeHidden();
+    await plus.click();
+    await expect(page.locator(".compose-box")).toBeVisible();
+});
