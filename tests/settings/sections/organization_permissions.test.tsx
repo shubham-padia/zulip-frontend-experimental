@@ -4,6 +4,18 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {OrganizationPermissions} from "../../../src/settings/sections/organization_permissions.tsx";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import {
+    can_change_rule,
+    choose_holder,
+    chooser_options,
+    open_chooser,
+    permission_rule,
+    press_in_chooser,
+    rule_names,
+    rule_text,
+    type_in_chooser,
+} from "../../fixtures/permission_rule.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
+import {
     DESDEMONA,
     HAMLET,
     IAGO,
@@ -24,6 +36,7 @@ import {render_with_app} from "../../fixtures/render_with_app.tsx";
 let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
+    stub_popover_api();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -48,22 +61,8 @@ function render(user_id: number, fields: Record<string, unknown> = {}): Rendered
     return rendered;
 }
 
-function picker(section: HTMLElement, label: string): HTMLElement {
-    const field = [...section.querySelectorAll<HTMLElement>(".realm-group-setting")].find(
-        (element) => element.querySelector("label")?.textContent === label,
-    );
-    if (field === undefined) {
-        throw new Error(`No picker ${label}`);
-    }
-    return field;
-}
-
 function select(container: HTMLElement, id: string): HTMLSelectElement {
     return container.querySelector<HTMLSelectElement>(`#${id}`)!;
-}
-
-function pill_texts(field: HTMLElement): string[] {
-    return [...field.querySelectorAll(".pill")].map((pill) => pill.textContent ?? "");
 }
 
 // The recorded server is older than can_create_calls_group.
@@ -88,30 +87,27 @@ describe("OrganizationPermissions", () => {
             "Other permissions",
         ]);
         const join = subsection(container, "Joining the organization");
-        expect(pill_texts(picker(join, "Who can send email invitations to new users"))).toEqual([
-            "Everyone except guests(16)",
-        ]);
+        expect(
+            rule_text(permission_rule(join, "Who can send email invitations to new users")),
+        ).toBe("Everyone except guests can send email invitations to new users. / 10 people");
         expect(
             join.querySelector<HTMLSelectElement>("#id_realm_org_join_restrictions")!.value,
         ).toBe("no_disposable_email");
         const channels = subsection(container, "Channel permissions");
-        expect(
-            channels.querySelector<HTMLSelectElement>(
-                "#id_realm_can_create_web_public_channel_group",
-            )!.value,
-        ).toBe("10");
-        expect(
-            [
-                ...channels.querySelectorAll<HTMLOptionElement>(
-                    ":scope #id_realm_can_create_web_public_channel_group option",
-                ),
-            ].map((option) => option.textContent),
-        ).toEqual(["Admins and moderators", "Admins", "Owners", "Nobody"]);
-        const label = picker(
+        const web_public = permission_rule(channels, "Who can create web-public channels");
+        expect(rule_text(web_public)).toBe("Owners can create web-public channels. / 1 person");
+        open_chooser(web_public);
+        expect(chooser_options(web_public)).toEqual([
+            "Moderators",
+            "Administrators",
+            "Owners ✓",
+            "Nobody",
+        ]);
+        const topics_policy = permission_rule(
             channels,
             "Who can configure the per-channel general chat topic configuration (also requires being a channel administrator)",
         );
-        expect(label.querySelectorAll(":scope label i")).toHaveLength(2);
+        expect(topics_policy.querySelectorAll("i")).toHaveLength(2);
         expect(container.querySelector(".settings-banner")).toBeNull();
     });
 
@@ -119,13 +115,9 @@ describe("OrganizationPermissions", () => {
         const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(DESDEMONA);
         const groups = subsection(container, "Group permissions");
-        const field = picker(groups, "Who can create user groups");
-        field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
-        flush();
-        expect(pill_texts(field)).toEqual([]);
-        expect(field.querySelector("input")!.placeholder).toBe(
-            "Nobody. Add roles, groups or users",
-        );
+        const rule = permission_rule(groups, "Who can create user groups");
+        choose_holder(rule, "Nobody");
+        expect(rule_text(rule)).toBe("Nobody can create user groups.");
         button(groups, "Save changes").click();
         await settle();
         expect(fetch_mock.mock.calls[0]![1]!.method).toBe("PATCH");
@@ -135,22 +127,18 @@ describe("OrganizationPermissions", () => {
         expect(has_button(groups, "Save changes")).toBe(false);
     });
 
-    it("adds groups and users from the suggestions", async () => {
+    it("adds groups and users to a role", async () => {
         const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(DESDEMONA);
         const section = subsection(container, "Other permissions");
-        const field = picker(section, "Who can add custom emoji");
-        const input = field.querySelector("input")!;
-        input.focus();
-        flush();
-        type_into(input, "hamlet");
-        expect(input.getAttribute("aria-expanded")).toBe("true");
-        input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
-        flush();
-        type_into(input, "Zoe");
-        input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
-        flush();
-        expect(pill_texts(field)).toHaveLength(3);
+        const rule = permission_rule(section, "Who can add custom emoji");
+        choose_holder(rule, "hamletcharacters");
+        open_chooser(rule);
+        type_in_chooser(rule, "Zoe");
+        press_in_chooser(rule, "Enter");
+        expect(rule_text(rule)).toBe(
+            "Everyone except guests, hamletcharacters, and Zoe can add custom emoji. / 10 people",
+        );
         button(section, "Save changes").click();
         await settle();
         expect(JSON.parse(request_params(fetch_mock)["can_add_custom_emoji_group"]!)).toEqual({
@@ -159,69 +147,44 @@ describe("OrganizationPermissions", () => {
         });
     });
 
-    it("keeps unmatched text from being saved, and removes pills with Backspace", () => {
-        const {container} = render(IAGO);
-        const section = subsection(container, "Other permissions");
-        const field = picker(section, "Who can create any bot");
-        const input = field.querySelector("input")!;
-        input.focus();
-        type_into(input, "zzzz");
-        input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
-        flush();
-        expect(input.getAttribute("aria-invalid")).toBe("true");
-        type_into(input, "");
-        input.dispatchEvent(new KeyboardEvent("keydown", {key: "Backspace", bubbles: true}));
-        flush();
-        expect(pill_texts(field)).toHaveLength(1);
-        const pill = field.querySelector(".pill");
-        expect(document.activeElement).toBe(pill);
-        pill!.dispatchEvent(new KeyboardEvent("keydown", {key: "Backspace", bubbles: true}));
-        flush();
-        expect(pill_texts(field)).toEqual([]);
-        expect(document.activeElement).toBe(input);
-        expect(button(section, "Save changes").disabled).toBe(false);
-        type_into(input, "a");
-        expect(button(section, "Save changes").disabled).toBe(true);
-        expect(input.getAttribute("aria-expanded")).toBe("true");
-        input.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
-        flush();
-        expect(input.getAttribute("aria-expanded")).toBe("false");
-        expect(document.activeElement).toBe(input);
+    it("tells who has a permission that administrators always have", () => {
+        const {container} = render(IAGO, {
+            realm_can_add_subscribers_group: 9,
+            realm_can_create_write_only_bots_group: 9,
+        });
+        const subscribers = permission_rule(container, "Who can subscribe others to channels");
+        expect(rule_text(subscribers)).toBe(
+            "Administrators can subscribe others to channels. / 2 people",
+        );
+        open_chooser(subscribers);
+        expect(chooser_options(subscribers)).toContain("Administrators ✓");
+        expect(chooser_options(subscribers)).not.toContain("Nobody");
+        expect(
+            rule_text(
+                permission_rule(container, "Who can create bots that send messages into Zulip"),
+            ),
+        ).toBe("Only those who can create any bot can create bots that send messages into Zulip.");
     });
 
     it("shows another client's change", () => {
         const app = render(IAGO);
-        const field = picker(
-            subsection(app.container, "Moving messages"),
-            "Who can resolve topics",
-        );
-        expect(pill_texts(field)[0]).toContain("Everyone including guests");
+        const rule = permission_rule(app.container, "Who can resolve topics");
+        expect(rule_names(rule)).toEqual(["Everyone including guests"]);
         app.update((draft) => {
             draft.settings_data["realm_can_resolve_topics_group"] = 12;
         });
-        expect(pill_texts(field)[0]).toContain("Moderators");
+        expect(rule_names(rule)).toEqual(["Moderators"]);
     });
 
     it("lets administrators change all but owners' settings", () => {
         const {container} = render(IAGO);
         const join = subsection(container, "Joining the organization");
         expect(checkbox(join, "Invitations are required").disabled).toBe(true);
-        expect(
-            picker(join, "Who can send email invitations to new users").querySelector("input")!
-                .disabled,
-        ).toBe(true);
-        expect(
-            picker(
-                subsection(container, "Group permissions"),
-                "Who can create user groups",
-            ).querySelector("input")!.disabled,
-        ).toBe(true);
-        expect(
-            picker(
-                subsection(container, "Channel permissions"),
-                "Who can create public channels",
-            ).querySelector("input")!.disabled,
-        ).toBe(false);
+        const can_change = (label: string): boolean =>
+            can_change_rule(permission_rule(container, label));
+        expect(can_change("Who can send email invitations to new users")).toBe(false);
+        expect(can_change("Who can create user groups")).toBe(false);
+        expect(can_change("Who can create public channels")).toBe(true);
         // No [Configure] link, which is for owners.
         change_select(
             join.querySelector("#id_realm_org_join_restrictions")!,
@@ -240,8 +203,7 @@ describe("OrganizationPermissions", () => {
                 (element) => element.disabled,
             ),
         ).toBe(true);
-        const field = picker(subsection(container, "Other permissions"), "Who can create any bot");
-        expect(field.querySelector(".pill-remove")).toBeNull();
+        expect(container.querySelector(":scope .permission-rule button")).toBeNull();
     });
 
     it("saves the join restriction and waiting period", async () => {
@@ -383,15 +345,17 @@ describe("OrganizationPermissions", () => {
         });
     });
 
-    it("disables the initiator picker while no one may authorize", () => {
+    it("keeps the initiator rule from changing while no one may authorize", () => {
         const app = render(IAGO);
-        const dms = subsection(app.container, "Direct message permissions");
-        const initiator = picker(dms, "Who can start a direct message conversation");
-        expect(initiator.querySelector("input")!.disabled).toBe(false);
+        const initiator = permission_rule(
+            app.container,
+            "Who can start a direct message conversation",
+        );
+        expect(can_change_rule(initiator)).toBe(true);
         app.update((draft) => {
             draft.settings_data["realm_direct_message_permission_group"] = 9;
         });
-        expect(initiator.querySelector("input")!.disabled).toBe(true);
+        expect(can_change_rule(initiator)).toBe(false);
     });
 
     it("saves identity settings, and follows the server's own limits", async () => {
@@ -417,14 +381,13 @@ describe("OrganizationPermissions", () => {
         const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
         const guests = subsection(container, "Guests");
-        const access = guests.querySelector<HTMLSelectElement>(
-            "#id_realm_can_access_all_users_group",
-        )!;
-        expect([...access.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
-            "Admins, moderators, members and guests",
-            "Admins, moderators and members",
+        const access = permission_rule(guests, "Who can view all other users in the organization");
+        open_chooser(access);
+        expect(chooser_options(access)).toEqual([
+            "Everyone including guests ✓",
+            "Everyone except guests",
         ]);
-        change_select(access, "14");
+        choose_holder(access, "Everyone except guests");
         toggle(checkbox(guests, "Warn when composing a DM to a guest"));
         toggle(checkbox(guests, "Display “(guest)”"));
         button(guests, "Save changes").click();
@@ -437,24 +400,24 @@ describe("OrganizationPermissions", () => {
     });
 
     it("needs Zulip Cloud Plus to limit what guests see, on Zulip Cloud", () => {
-        const access = (container: HTMLElement): HTMLSelectElement =>
-            container.querySelector<HTMLSelectElement>("#id_realm_can_access_all_users_group")!;
+        const access = (container: HTMLElement): HTMLElement =>
+            permission_rule(container, "Who can view all other users in the organization");
         const {container} = render(IAGO, {realm_plan_type: 3, realm_can_manage_billing_group: 13});
-        expect(access(container).disabled).toBe(true);
-        expect(
-            access(container).closest<HTMLElement>("[data-tooltip]")!.dataset["tooltip"],
-        ).toMatch(/^This feature is available on Zulip Cloud Plus\./);
+        expect(can_change_rule(access(container))).toBe(false);
+        expect(access(container).dataset["tooltip"]).toMatch(
+            /^This feature is available on Zulip Cloud Plus\./,
+        );
         rendered?.dispose();
-        expect(access(render(IAGO, {realm_plan_type: 10}).container).disabled).toBe(false);
+        expect(can_change_rule(access(render(IAGO, {realm_plan_type: 10}).container))).toBe(true);
     });
 
     it("saves web-public channel settings", async () => {
         const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
         const channels = subsection(container, "Channel permissions");
-        change_select(
-            channels.querySelector("#id_realm_can_create_web_public_channel_group")!,
-            "11",
+        choose_holder(
+            permission_rule(channels, "Who can create web-public channels"),
+            "Administrators",
         );
         button(channels, "Save changes").click();
         await settle();
@@ -462,7 +425,7 @@ describe("OrganizationPermissions", () => {
             can_create_web_public_channel_group: JSON.stringify({new: 11, old: 10}),
         });
         toggle(checkbox(channels, "Allow creating web-public channels"));
-        expect(channels.querySelector("#id_realm_can_create_web_public_channel_group")).toBeNull();
+        expect(channels.textContent).not.toContain("can create web-public channels.");
     });
 
     it("limits plan features on the free plan", () => {
@@ -472,17 +435,14 @@ describe("OrganizationPermissions", () => {
             "Available on Zulip Cloud Standard.",
         );
         expect(checkbox(channels, "Allow creating web-public channels").disabled).toBe(true);
-        expect(
-            picker(
-                subsection(container, "Group permissions"),
-                "Who can create user groups",
-            ).querySelector("input")!.disabled,
-        ).toBe(true);
+        expect(can_change_rule(permission_rule(container, "Who can create user groups"))).toBe(
+            false,
+        );
     });
 
     it("hides AI summaries where the server has none", () => {
         const {container} = render(IAGO, {server_can_summarize_topics: false});
-        expect(container.textContent).not.toContain("Who can use AI summaries");
+        expect(container.textContent).not.toContain("can use AI summaries");
     });
 
     it("shows the server's error", async () => {
@@ -492,9 +452,7 @@ describe("OrganizationPermissions", () => {
         });
         const {container} = render(IAGO);
         const other = subsection(container, "Other permissions");
-        const field = picker(other, "Who can create any bot");
-        field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
-        flush();
+        choose_holder(permission_rule(other, "Who can create any bot"), "Nobody");
         button(other, "Save changes").click();
         await settle();
         expect(other.querySelector("[role=alert]")!.textContent).toBe("Invalid group");
@@ -546,7 +504,6 @@ describe("OrganizationPermissions", () => {
 
     it("saves who may create calls, unless calls are disabled", async () => {
         const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
-        const label = "Who can create voice and video call links";
         const permission_settings = dev_state(IAGO).realm.server_supported_permission_settings;
         const {container} = render(IAGO, {
             realm_can_create_calls_group: 11,
@@ -559,9 +516,8 @@ describe("OrganizationPermissions", () => {
             },
         });
         const section = subsection(container, "Call settings");
-        expect(pill_texts(picker(section, label))).toHaveLength(1);
-        picker(section, label).querySelector<HTMLElement>(":scope .pill button")!.click();
-        flush();
+        const rule = permission_rule(section, "Who can create voice and video call links");
+        choose_holder(rule, "Nobody");
         button(section, "Save changes").click();
         await settle();
         expect(request_params(fetch_mock)).toEqual({
@@ -569,6 +525,6 @@ describe("OrganizationPermissions", () => {
             can_create_calls_group: JSON.stringify({new: 9, old: 11}),
         });
         change_select(select(section, "id_realm_video_chat_provider"), "0");
-        expect(picker(section, label).querySelector("input")!.disabled).toBe(true);
+        expect(can_change_rule(rule)).toBe(false);
     });
 });

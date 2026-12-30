@@ -154,6 +154,10 @@ export function $t(
     return active_intl().formatMessage(message, values);
 }
 
+function is_english(locale: string): boolean {
+    return locale.split("-", 1)[0] === "en";
+}
+
 // A short name for where there is little room. Zulip has no
 // translations of these, so other languages show the longer name that
 // Zulip has translated, if they have it.
@@ -162,8 +166,16 @@ export function $t_short(
     longer: {defaultMessage: string},
 ): string {
     const {locale, messages} = active_intl();
-    const is_english = locale.split("-", 1)[0] === "en";
-    return !is_english && Object.hasOwn(messages, longer.defaultMessage) ? $t(longer) : $t(short);
+    return !is_english(locale) && Object.hasOwn(messages, longer.defaultMessage)
+        ? $t(longer)
+        : $t(short);
+}
+
+// Whether a message shows in the user's language, for a new text that
+// can fall back to one of Zulip's.
+export function is_translated(message: string): boolean {
+    const {locale, messages} = active_intl();
+    return is_english(locale) || Object.hasOwn(messages, message);
 }
 
 // A message with tags, such as "<z-link>Learn more</z-link>", as the

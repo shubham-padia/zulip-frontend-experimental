@@ -32,12 +32,16 @@ export type TypeaheadNavigation = {
 };
 
 // Navigation over a list that is shown while it has items. The
-// highlight returns to the first item when the items change.
-export function create_typeahead_navigation(items: () => readonly unknown[]): TypeaheadNavigation {
+// highlight returns to the first item when the items change, or to none
+// where start_index gives -1.
+export function create_typeahead_navigation(
+    items: () => readonly unknown[],
+    start_index: () => number = () => 0,
+): TypeaheadNavigation {
     const current_items = createMemo(items);
     const [active_index, set_active_index] = createSignal(() => {
         current_items();
-        return 0;
+        return start_index();
     });
     const [mouse_moved, set_mouse_moved] = createSignal(() => {
         current_items();
@@ -59,7 +63,7 @@ export function create_typeahead_navigation(items: () => readonly unknown[]): Ty
                     set_active_index((active_index() + 1) % n);
                     return "moved";
                 case "ArrowUp":
-                    set_active_index((active_index() - 1 + n) % n);
+                    set_active_index(active_index() <= 0 ? n - 1 : active_index() - 1);
                     return "moved";
                 case "Enter":
                     return event.shiftKey || event.ctrlKey || event.metaKey || event.altKey
@@ -96,6 +100,10 @@ export function TypeaheadOption(props: {
     count?: number;
     navigation: TypeaheadNavigation;
     class: JSX.ClassValue;
+    // For a list that keeps what was chosen in it.
+    checked?: boolean | undefined;
+    // Why it can't be picked.
+    disabled_reason?: string | undefined;
     on_pick: () => void;
     children: JSX.Element;
 }): JSX.Element {
@@ -107,6 +115,9 @@ export function TypeaheadOption(props: {
             aria-setsize={props.count}
             aria-posinset={props.count === undefined ? undefined : props.index + 1}
             aria-selected={props.navigation.active_index() === props.index ? "true" : "false"}
+            aria-checked={props.checked === undefined ? undefined : `${props.checked}`}
+            aria-disabled={props.disabled_reason === undefined ? undefined : "true"}
+            data-tooltip={props.disabled_reason}
             onMouseMove={() => {
                 if (!props.navigation.mouse_moved()) {
                     props.navigation.set_mouse_moved(true);
@@ -177,6 +188,9 @@ export function TypeaheadList<T>(props: {
     heading?: (item: T) => string | undefined;
     // A note after the item, such as "New".
     option_label?: (item: T) => string | undefined;
+    // Whether an item is chosen, in a list that stays open.
+    is_checked?: (item: T) => boolean;
+    disabled_reason?: (item: T) => string | undefined;
     footer?: string | undefined;
     // Above the field, as the compose box's typeaheads open, under
     // it, in the flow of a popover that has its own frame, or where
@@ -228,6 +242,8 @@ export function TypeaheadList<T>(props: {
                 "typeahead-item",
                 {"current-option": props.navigation.active_index() === index()},
             ]}
+            checked={props.is_checked?.(item())}
+            disabled_reason={props.disabled_reason?.(item())}
             on_pick={() => {
                 props.on_select(item(), index());
             }}
