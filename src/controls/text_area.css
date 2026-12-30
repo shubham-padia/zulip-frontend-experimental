@@ -67,17 +67,18 @@
     }
 
     .text-area-foot {
-        --toolbar-button-size: calc(var(--scaled-px) * 30);
-
         display: flex;
         align-items: center;
         gap: 2px;
         padding: 2px 12px 7px 9px;
 
         @media (hover: none) {
-            --toolbar-button-size: calc(var(--scaled-px) * 44);
-
             padding-block-end: 2px;
+
+            .compose-toolbar-button {
+                width: max(44px, var(--scaled-px) * 36);
+                height: max(44px, var(--scaled-px) * 44);
+            }
         }
     }
 
