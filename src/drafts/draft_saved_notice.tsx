@@ -5,7 +5,7 @@
 import "./draft_saved_notice.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, onSettled} from "solid-js";
+import {Show, createEffect, createSignal, onSettled} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
@@ -63,9 +63,23 @@ export function DraftSavedNotice(): JSX.Element {
     const [position, set_position] = createSignal<
         {edge: "left" | "right"; distance: number; top: number} | undefined
     >(undefined);
+    let show_timer: ReturnType<typeof setTimeout> | undefined;
+    let hide_timer: ReturnType<typeof setTimeout> | undefined;
+    function hide(): void {
+        clearTimeout(show_timer);
+        clearTimeout(hide_timer);
+        set_position(undefined);
+    }
+    // The notice may lie over the box, which the user is now looking at.
+    createEffect(
+        () => compose_controller(state).snapshot().open,
+        (is_open) => {
+            if (is_open) {
+                hide();
+            }
+        },
+    );
     onSettled(() => {
-        let show_timer: ReturnType<typeof setTimeout> | undefined;
-        let hide_timer: ReturnType<typeof setTimeout> | undefined;
         const remove_listener = compose_controller(state).on_saved_as_draft(() => {
             clearTimeout(show_timer);
             // After the count shows the new draft.
@@ -82,9 +96,7 @@ export function DraftSavedNotice(): JSX.Element {
                         : {edge: "left", distance: rect.right + gap_px, top},
                 );
                 clearTimeout(hide_timer);
-                hide_timer = setTimeout(() => {
-                    set_position(undefined);
-                }, draft_saved_notice_ms);
+                hide_timer = setTimeout(hide, draft_saved_notice_ms);
             }, 0);
         });
         return () => {

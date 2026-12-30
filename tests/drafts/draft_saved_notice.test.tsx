@@ -70,6 +70,18 @@ it("says Saved as draft beside the number of drafts, for a moment", () => {
     expect(rendered.container.querySelector(".draft-saved-notice")).toBeNull();
 });
 
+it("goes away when the message box opens again", () => {
+    const rendered = mount(new DOMRect(200, 100, 20, 16));
+    save_draft(rendered);
+    expect(rendered.container.querySelector(".draft-saved-notice")).not.toBeNull();
+    compose_controller(rendered.state).start(
+        {message_type: "channel", trigger: "reply_button"},
+        {kind: "topic", channel_id: 9, topic: "lunch"},
+    );
+    flush();
+    expect(rendered.container.querySelector(".draft-saved-notice")).toBeNull();
+});
+
 it("points at the row of the less used views while it hides the drafts", () => {
     const rendered = mount(new DOMRect(200, 100, 20, 16));
     const fold_toggle = document.createElement("button");
