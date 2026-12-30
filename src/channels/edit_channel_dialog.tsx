@@ -4,16 +4,17 @@
 
 import "./channel_settings.css";
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal} from "solid-js";
+import {Show, createSignal, createUniqueId} from "solid-js";
 
 import {update_channel} from "../api/channels.ts";
 import {ApiError} from "../api/client.ts";
 import {UserError} from "../api/error_text.ts";
+import {NotedField} from "../controls/noted_field.tsx";
 import {TextArea, one_line_formats} from "../controls/text_area.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {SettingsDialog, focus_text_end} from "../settings/controls/settings_dialog.tsx";
-import {SettingsField, SettingsFieldError} from "../settings/settings_controls.tsx";
+import {SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_sub} from "../state/find_by_name.ts";
 import type {ChannelInfo} from "../state/types.ts";
@@ -68,6 +69,7 @@ function EditChannelForm(props: {
 }): JSX.Element {
     const {state, account} = use_app();
     const [name, set_name] = create_form_value(() => props.channel.name);
+    const name_error_id = createUniqueId();
     const [description, set_description] = create_form_value(() => props.channel.description);
     // The name that the server refused because another channel has it.
     const [taken_name, set_taken_name] = createSignal<string>();
@@ -111,38 +113,46 @@ function EditChannelForm(props: {
             on_close={props.on_close}
         >
             <SettingsField label={$t({defaultMessage: "Channel name"})} for_id="change_stream_name">
-                <input
-                    id="change_stream_name"
-                    class="field-input settings-text-input channel-settings-dialog-input"
-                    type="text"
-                    value={name()}
-                    maxlength={state.realm.max_stream_name_length}
-                    onInput={(event) => {
-                        set_name(event.currentTarget.value);
-                    }}
-                />
-                <Show when={taken_name()}>
-                    {(taken) => (
-                        <SettingsFieldError>
-                            <Show
-                                when={get_sub(taken(), state)}
-                                fallback={$t({
-                                    defaultMessage: "A channel with this name already exists.",
-                                })}
-                            >
-                                {(channel) => (
-                                    <ChannelNameConflict
-                                        channel={channel()}
-                                        on_follow={props.on_close}
-                                        on_rename={() => {
-                                            props.on_rename(channel());
-                                        }}
-                                    />
-                                )}
-                            </Show>
-                        </SettingsFieldError>
-                    )}
-                </Show>
+                <NotedField
+                    kind="error"
+                    note_id={name_error_id}
+                    has_note={taken_name() !== undefined}
+                    note={
+                        <Show when={taken_name()}>
+                            {(taken) => (
+                                <Show
+                                    when={get_sub(taken(), state)}
+                                    fallback={$t({
+                                        defaultMessage: "A channel with this name already exists.",
+                                    })}
+                                >
+                                    {(channel) => (
+                                        <ChannelNameConflict
+                                            channel={channel()}
+                                            on_follow={props.on_close}
+                                            on_rename={() => {
+                                                props.on_rename(channel());
+                                            }}
+                                        />
+                                    )}
+                                </Show>
+                            )}
+                        </Show>
+                    }
+                >
+                    <input
+                        id="change_stream_name"
+                        aria-invalid={taken_name() === undefined ? undefined : "true"}
+                        aria-describedby={taken_name() === undefined ? undefined : name_error_id}
+                        class="field-input settings-text-input channel-settings-dialog-input"
+                        type="text"
+                        value={name()}
+                        maxlength={state.realm.max_stream_name_length}
+                        onInput={(event) => {
+                            set_name(event.currentTarget.value);
+                        }}
+                    />
+                </NotedField>
             </SettingsField>
             <SettingsField
                 label={$t({defaultMessage: "Description"})}

@@ -147,7 +147,8 @@
 }
 
 /* Over the full width of the app's fields. */
-.settings-text-input {
+.settings-text-input,
+.settings-noted-field {
     width: var(--settings-field-width);
     max-width: 100%;
 }

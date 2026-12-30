@@ -19,6 +19,7 @@ import {
 
 import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
+import {NotedField} from "../controls/noted_field.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
@@ -219,49 +220,54 @@ export function CreateGroupForm(): JSX.Element {
                                     <label class="create-channel-label" for={name_id}>
                                         {$t({defaultMessage: "User group name"})}
                                     </label>
-                                    <input
-                                        ref={(element) => {
-                                            name_input = element;
-                                        }}
-                                        id={name_id}
-                                        class="field-input"
-                                        type="text"
-                                        autocomplete="off"
-                                        maxlength={max_user_group_name_length}
-                                        value={name()}
-                                        aria-invalid={
-                                            name_error() === undefined ? undefined : "true"
+                                    <NotedField
+                                        kind="error"
+                                        note_id={name_error_id}
+                                        has_note={name_error() !== undefined}
+                                        note={name_error()}
+                                        action={
+                                            <Show when={renamable_group()}>
+                                                {(group) => (
+                                                    <button
+                                                        type="button"
+                                                        class="text-link create-group-rename"
+                                                        onClick={() => {
+                                                            set_renaming(group());
+                                                        }}
+                                                    >
+                                                        {$t({
+                                                            defaultMessage:
+                                                                "Rename deactivated user group",
+                                                        })}
+                                                    </button>
+                                                )}
+                                            </Show>
                                         }
-                                        aria-describedby={
-                                            name_error() === undefined ? undefined : name_error_id
-                                        }
-                                        onInput={(event) => {
-                                            set_name(event.currentTarget.value);
-                                            set_show_empty_error(false);
-                                        }}
-                                    />
-                                    <Show when={name_error()}>
-                                        {(message) => (
-                                            <p id={name_error_id} class="create-channel-error">
-                                                {message()}
-                                            </p>
-                                        )}
-                                    </Show>
-                                    <Show when={renamable_group()}>
-                                        {(group) => (
-                                            <button
-                                                type="button"
-                                                class="text-link create-group-rename"
-                                                onClick={() => {
-                                                    set_renaming(group());
-                                                }}
-                                            >
-                                                {$t({
-                                                    defaultMessage: "Rename deactivated user group",
-                                                })}
-                                            </button>
-                                        )}
-                                    </Show>
+                                    >
+                                        <input
+                                            ref={(element) => {
+                                                name_input = element;
+                                            }}
+                                            id={name_id}
+                                            class="field-input"
+                                            type="text"
+                                            autocomplete="off"
+                                            maxlength={max_user_group_name_length}
+                                            value={name()}
+                                            aria-invalid={
+                                                name_error() === undefined ? undefined : "true"
+                                            }
+                                            aria-describedby={
+                                                name_error() === undefined
+                                                    ? undefined
+                                                    : name_error_id
+                                            }
+                                            onInput={(event) => {
+                                                set_name(event.currentTarget.value);
+                                                set_show_empty_error(false);
+                                            }}
+                                        />
+                                    </NotedField>
                                 </div>
                                 <div class="create-channel-field">
                                     <label class="create-channel-label" for={description_id}>

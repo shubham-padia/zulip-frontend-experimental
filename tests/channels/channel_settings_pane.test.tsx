@@ -612,8 +612,7 @@ describe("ChannelSettingsPane", () => {
             name.dispatchEvent(new Event("input", {bubbles: true}));
             flush();
         };
-        const error = (): Element | null =>
-            settings_dialog().querySelector(".settings-field-error");
+        const error = (): Element | null => settings_dialog().querySelector(".field-note-text");
 
         choose_in_menu(container, ".channel-settings-edit-button");
         flush();

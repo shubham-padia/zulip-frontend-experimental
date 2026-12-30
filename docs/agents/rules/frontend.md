@@ -99,6 +99,7 @@ a shared place once a second part of the app needs it.
 | Waiting, or how far something with a known length is     | `Spinner`, `ProgressRing` in `src/controls/`                                     |
 | A link to an article in the help center                  | `HelpLink` in `src/controls/help_link.tsx`                                       |
 | A form field and its label                               | the classes in `src/controls/field.css`                                          |
+| What is wrong with a field, or follows from its value    | `NotedField` in `src/controls/noted_field.tsx`                                   |
 | A dialog with a form, or to confirm an action            | `FormDialog` in `src/layout/dialog.tsx`                                          |
 | A dialog that shows something                            | `Dialog` in `src/layout/dialog.tsx`                                              |
 | A full-screen overlay                                    | `OverlayModal` in `src/layout/overlay_modal.tsx`                                 |

@@ -3,16 +3,12 @@
 // web/templates/stream_settings/channel_permissions.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo} from "solid-js";
+import {Show, createMemo, createUniqueId} from "solid-js";
 
 import {channel_topics_policy_schema} from "../api/register.ts";
+import {NotedField} from "../controls/noted_field.tsx";
 import {$t} from "../i18n.ts";
-import {
-    SettingsField,
-    SettingsFieldError,
-    SettingsSelect,
-    SettingsTextInput,
-} from "../settings/settings_controls.tsx";
+import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings/settings_controls.tsx";
 import {UpgradeBanner} from "../settings/upgrade_banner.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelTopicsPolicy} from "../state/types.ts";
@@ -140,6 +136,7 @@ export function MessageRetentionField(props: {
 }): JSX.Element {
     const {state} = use_app();
     const custom_id = (): string => `${props.id}_custom`;
+    const error_id = createUniqueId();
     const realm_retention_text = (): string => {
         const days = realm_message_retention_days(state);
         return days === -1
@@ -188,15 +185,21 @@ export function MessageRetentionField(props: {
                     label={$t({defaultMessage: "Retention period (days)"})}
                     for_id={custom_id()}
                 >
-                    <SettingsTextInput
-                        id={custom_id()}
-                        value={props.custom_days}
-                        disabled={props.disabled}
-                        on_input={props.on_custom_days_change}
-                    />
-                    <Show when={is_invalid()}>
-                        <SettingsFieldError>{retention_days_error()}</SettingsFieldError>
-                    </Show>
+                    <NotedField
+                        class="settings-noted-field"
+                        kind="error"
+                        note_id={error_id}
+                        has_note={is_invalid()}
+                        note={retention_days_error()}
+                    >
+                        <SettingsTextInput
+                            id={custom_id()}
+                            error_id={is_invalid() ? error_id : undefined}
+                            value={props.custom_days}
+                            disabled={props.disabled}
+                            on_input={props.on_custom_days_change}
+                        />
+                    </NotedField>
                 </SettingsField>
             </Show>
         </>

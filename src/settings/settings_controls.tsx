@@ -251,6 +251,8 @@ export function SettingsTextInput(props: {
     inputmode?: "numeric" | "text";
     autofocus?: boolean;
     required?: boolean;
+    // The id of the note that says what is wrong with the value.
+    error_id?: string | undefined;
 }): JSX.Element {
     return (
         <input
@@ -273,6 +275,8 @@ export function SettingsTextInput(props: {
             inputmode={props.inputmode}
             required={props.required}
             aria-label={props.label}
+            aria-invalid={props.error_id === undefined ? undefined : "true"}
+            aria-describedby={props.error_id}
             onInput={(event) => {
                 props.on_input?.(event.currentTarget.value);
             }}
