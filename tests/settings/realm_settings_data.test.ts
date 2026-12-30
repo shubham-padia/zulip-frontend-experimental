@@ -21,13 +21,11 @@ import {
     org_join_restriction,
     org_join_restriction_params,
     org_type_options,
-    pills_from_value,
     time_limit_input,
     time_limit_options,
     time_limit_param,
     time_limit_seconds,
     topics_policy_options,
-    value_from_pills,
     waiting_period_days,
     waiting_period_input,
     waiting_period_options,
@@ -62,53 +60,24 @@ function config(fields: Partial<GroupPermissionSettingConfig> = {}): GroupPermis
 
 describe("group setting configuration", () => {
     it("allows system groups by the server's rules", () => {
-        const picker = {for_picker: true, waiting_period_threshold: 3};
-        const dropdown = {for_picker: false, waiting_period_threshold: 0};
-        expect(check_system_user_group_allowed_for_setting("role:internet", config(), picker)).toBe(
-            false,
-        );
-        expect(
+        const is_allowed = (
+            name: string,
+            fields: Partial<GroupPermissionSettingConfig> = {},
+            waiting_period_threshold = 3,
+        ): boolean =>
             check_system_user_group_allowed_for_setting(
-                "role:internet",
-                config({allow_internet_group: true}),
-                picker,
-            ),
-        ).toBe(true);
-        expect(check_system_user_group_allowed_for_setting("role:nobody", config(), picker)).toBe(
-            false,
-        );
-        expect(check_system_user_group_allowed_for_setting("role:nobody", config(), dropdown)).toBe(
-            true,
-        );
-        expect(
-            check_system_user_group_allowed_for_setting(
-                "role:nobody",
-                config({allow_nobody_group: false}),
-                dropdown,
-            ),
-        ).toBe(false);
-        expect(check_system_user_group_allowed_for_setting("role:everyone", config(), picker)).toBe(
-            false,
-        );
-        expect(
-            check_system_user_group_allowed_for_setting(
-                "role:owners",
-                config({allowed_system_groups: ["role:members"]}),
-                picker,
-            ),
-        ).toBe(false);
-        expect(
-            check_system_user_group_allowed_for_setting("role:fullmembers", config(), picker),
-        ).toBe(true);
-        expect(
-            check_system_user_group_allowed_for_setting("role:fullmembers", config(), {
-                for_picker: true,
-                waiting_period_threshold: 0,
-            }),
-        ).toBe(false);
-        expect(
-            check_system_user_group_allowed_for_setting("role:fullmembers", config(), dropdown),
-        ).toBe(true);
+                name,
+                config(fields),
+                waiting_period_threshold,
+            );
+        expect(is_allowed("role:internet")).toBe(false);
+        expect(is_allowed("role:internet", {allow_internet_group: true})).toBe(true);
+        expect(is_allowed("role:nobody")).toBe(false);
+        expect(is_allowed("role:everyone")).toBe(false);
+        expect(is_allowed("role:everyone", {allow_everyone_group: true})).toBe(true);
+        expect(is_allowed("role:owners", {allowed_system_groups: ["role:members"]})).toBe(false);
+        expect(is_allowed("role:fullmembers")).toBe(true);
+        expect(is_allowed("role:fullmembers", {}, 0)).toBe(false);
     });
 
     it("finds groups by name", () => {
@@ -118,46 +87,10 @@ describe("group setting configuration", () => {
     });
 });
 
-describe("group setting pills", () => {
+describe("group setting values", () => {
     const state = dev_state();
 
-    it("shows a value as pills, groups first", () => {
-        expect(pills_from_value(11, state)).toEqual([{type: "user_group", group_id: 11}]);
-        expect(pills_from_value(9, state)).toEqual([]);
-        expect(
-            pills_from_value({direct_members: [8, 10], direct_subgroups: [24, 9]}, state),
-        ).toEqual([
-            {type: "user_group", group_id: 24},
-            {type: "user", user_id: 8},
-            {type: "user", user_id: 10},
-        ]);
-    });
-
-    it("turns pills into the value the API takes", () => {
-        expect(value_from_pills([], state)).toBe(9);
-        expect(value_from_pills([], {user_groups: {}})).toEqual({
-            direct_members: [],
-            direct_subgroups: [],
-        });
-        expect(value_from_pills([{type: "user_group", group_id: 12}], state)).toBe(12);
-        expect(
-            value_from_pills(
-                [
-                    {type: "user", user_id: 10},
-                    {type: "user_group", group_id: 24},
-                    {type: "user_group", group_id: 12},
-                    {type: "user", user_id: 8},
-                ],
-                state,
-            ),
-        ).toEqual({direct_subgroups: [12, 24], direct_members: [8, 10]});
-        expect(value_from_pills([{type: "user", user_id: 8}], state)).toEqual({
-            direct_subgroups: [],
-            direct_members: [8],
-        });
-    });
-
-    it("normalizes values that show the same pills", () => {
+    it("normalizes values that name the same people", () => {
         expect(
             normalize_group_setting_value({direct_members: [], direct_subgroups: [11]}, state),
         ).toBe(11);
@@ -190,29 +123,25 @@ describe("get_group_setting_suggestions", () => {
             item.type === "user_group" ? `group:${item.group.name}` : item.user.full_name,
         );
 
-    it("suggests allowed groups first, then people, without those already chosen", () => {
+    it("suggests allowed groups first, then people", () => {
         const items = get_group_setting_suggestions("", {
             state,
             config: config(),
-            pills: [
-                {type: "user_group", group_id: 11},
-                {type: "user", user_id: 6},
-            ],
             waiting_period_threshold: 0,
         });
         const listed = names(items);
-        expect(listed.slice(0, 5)).toEqual([
+        expect(listed.slice(0, 7)).toEqual([
+            "group:role:administrators",
             "group:role:members",
             "group:role:moderators",
             "group:role:owners",
             "group:hamletcharacters",
             // Then people, by name, with bots last.
+            "aaron",
             "Cordelia, Lear's daughter",
         ]);
-        expect(listed).not.toContain("group:role:administrators");
         expect(listed).not.toContain("group:role:fullmembers");
         expect(listed).not.toContain("group:role:everyone");
-        expect(listed).not.toContain("aaron");
         // Guests only where everyone may have the permission.
         expect(listed).not.toContain("Polonius");
         expect(listed.at(-1)).toBe("Zulip Webhook Bot");
