@@ -1,13 +1,15 @@
-/* Quotes, after a bar. The line that says who wrote a quoted message
-   is the quote's first row. */
+/* Quotes, after a bar. A quote that says whose message it quotes is
+   one line, which opens in place. */
 
 .rendered-markdown {
-    & blockquote,
-    & .quote-source {
+    & blockquote {
         position: relative;
+        margin: 0 0 var(--markdown-interelement-space-px);
+        padding-block: 1px;
         padding-inline-start: 14px;
+        color: var(--color-text-muted);
 
-        &::before {
+        &:not(.quoted-message)::before {
             content: "";
             position: absolute;
             inset-block: 0;
@@ -19,38 +21,72 @@
         }
     }
 
-    & blockquote {
-        margin: 0 0 var(--markdown-interelement-space-px);
-        padding-block: 1px;
+    & .quote-source.quote-source {
+        --quote-line-padding: calc(var(--scaled-px) * 5);
+        --quote-text-inset: calc(8px + var(--scaled-px) * 18 + 7px);
+
+        position: relative;
+        box-sizing: border-box;
+        max-width: var(--content-card-max-width);
+        margin: 4px 0 6px;
+        padding-block: var(--quote-line-padding);
+        padding-inline: var(--quote-text-inset) calc(var(--scaled-px) * 34);
+        overflow: hidden;
+        font-size: calc(var(--scaled-px) * 13.5);
+        line-height: calc(var(--scaled-px) * 22);
+        text-overflow: ellipsis;
+        white-space: nowrap;
         color: var(--color-text-muted);
-    }
+        background-color: var(--color-background-message-ground);
+        border-radius: 9px;
+        cursor: pointer;
+        print-color-adjust: exact;
 
-    & .quote-source {
-        margin-bottom: 0;
-        padding-block: 1px;
-        padding-inline-start: calc(14px + var(--scaled-px) * 18 + 7px);
-        /* Hides the colon, which stays for copying. */
-        font-size: 0;
-        line-height: 0;
-
-        &::before {
-            border-end-start-radius: 0;
-            border-end-end-radius: 0;
+        /* Such as the name of a topic, which keeps its spaces. */
+        &:not(.quote-source-open) * {
+            white-space: pre;
         }
 
-        &::after {
+        &:not(.quote-source-open):hover {
+            background-color: var(--color-background-message-ground-hover);
+        }
+
+        /* Where the message is from, which leaves room for its words. */
+        & > a:not(.quote-link) {
+            box-sizing: border-box;
+            max-width: 40%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: bottom;
+        }
+
+        &:not(.quote-source-open) > a:not(.quote-link) {
+            display: inline-block;
+            /* As high as the line. */
+            height: calc(var(--scaled-px) * 22);
+            padding-block: 0;
+        }
+
+        &:has(> .quote-toggle:focus-visible) {
+            outline: var(--focus-ring-outline);
+            outline-offset: 1px;
+        }
+
+        &::before {
             content: "";
             position: absolute;
-            inset-block-start: calc(1px + var(--scaled-px) * 1);
-            inset-inline-start: 14px;
+            inset-block-start: calc(
+                var(--quote-line-padding) + var(--scaled-px) * 2
+            );
+            inset-inline-start: 8px;
             width: calc(var(--scaled-px) * 18);
             height: calc(var(--scaled-px) * 18);
             background: var(--color-background-image-thumbnail)
                 var(--quote-picture, none) center / cover;
-            border-radius: 5px;
+            border-radius: 50%;
         }
 
-        &.quote-source-initials::after {
+        &.quote-source-initials::before {
             content: attr(data-initials);
             /* Not read out, where a browser knows how to say so, since
                the name follows. */
@@ -63,25 +99,84 @@
             background: var(--color-user-initials);
         }
 
-        & + blockquote::before {
-            border-start-start-radius: 0;
-            border-start-end-radius: 0;
+        &::after {
+            content: attr(data-preview);
+            margin-inline-start: 8px;
+        }
+    }
+
+    & .quote-source.quote-source-open {
+        margin-bottom: 0;
+        white-space: normal;
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+
+        &::after {
+            content: none;
+        }
+    }
+
+    & .quoted-message.quoted-message {
+        display: flow-root;
+        box-sizing: border-box;
+        max-width: var(--content-card-max-width);
+        margin: 0;
+        padding-block: 0 9px;
+        padding-inline: calc(8px + var(--scaled-px) * 18 + 7px) 12px;
+        color: inherit;
+        background-color: var(--color-background-message-ground);
+        print-color-adjust: exact;
+
+        &:not(:has(+ .quoted-message)) {
+            margin-bottom: 6px;
+            border-end-start-radius: 9px;
+            border-end-end-radius: 9px;
+        }
+
+        & > :first-child {
+            margin-top: 0;
+        }
+
+        & > .quote-source.quote-source:first-child {
+            margin-top: 6px;
+        }
+
+        & > :last-child {
+            margin-bottom: 0;
+        }
+
+        /* Another message of the same person. */
+        & + .quoted-message::before {
+            content: "";
+            display: block;
+            height: 1px;
+            margin-bottom: 9px;
+            background-color: var(--color-line-strong);
+        }
+    }
+
+    @media not print {
+        & .quoted-message:not(.quoted-message-open, .quoted-message-copied) {
+            display: none;
         }
     }
 
     & .quote-author.quote-author {
+        /* A long name ends in an ellipsis. */
+        display: inline;
         padding: 0;
-        font-size: calc(var(--scaled-px) * 13);
-        line-height: calc(var(--scaled-px) * 20);
         font-weight: 600;
         color: var(--color-text-default);
         background: none;
     }
 
     & .quote-link.quote-link {
-        margin-inline-start: 7px;
+        margin-inline-start: 3px;
+        /* Smaller letters would make the line higher. */
+        line-height: 0;
+        white-space: nowrap;
         font-size: calc(var(--scaled-px) * 12);
-        color: var(--color-text-faint);
+        color: var(--color-text-muted);
         text-decoration: none;
 
         &:hover {
@@ -98,6 +193,98 @@
                 content: attr(data-time);
                 font-size: calc(var(--scaled-px) * 12);
             }
+        }
+    }
+
+    & .quote-colon {
+        font-size: 0;
+        line-height: 0;
+    }
+
+    & .quote-toggle {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        display: flex;
+        justify-content: center;
+        width: calc(var(--scaled-px) * 34);
+        padding: calc(var(--quote-line-padding) + var(--scaled-px) * 3.5) 0 0;
+        color: var(--color-text-faint);
+        background: none;
+        border: 0;
+        outline: none;
+        cursor: pointer;
+
+        & .content-icon {
+            flex: none;
+            width: calc(var(--scaled-px) * 15);
+            height: calc(var(--scaled-px) * 15);
+        }
+
+        .quote-source:hover > & {
+            color: var(--color-text-default);
+        }
+
+        &[aria-expanded="true"] .content-icon {
+            transform: rotate(180deg);
+        }
+    }
+
+    /* On phones, a line of its own for the first words. */
+    @container app (width < 40em) {
+        & .quote-source.quote-source {
+            --quote-line-padding: calc(var(--scaled-px) * 9);
+
+            &:not(.quote-source-open) {
+                --quote-line-padding: calc(var(--scaled-px) * 5);
+
+                /* The name of a conversation has a line too. */
+                &.quote-source-elsewhere {
+                    white-space: normal;
+
+                    & > a:not(.quote-link) {
+                        max-width: 100%;
+                    }
+
+                    & > .quote-author {
+                        display: inline-block;
+                        /* Room for the time. */
+                        max-width: calc(100% - var(--scaled-px) * 80);
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        vertical-align: bottom;
+                    }
+                }
+
+                &::after {
+                    display: block;
+                    margin: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+            }
+        }
+
+        & .quote-toggle {
+            width: calc(var(--scaled-px) * 44);
+        }
+    }
+
+    /* Paper shows every quote open. */
+    @media print {
+        & .quote-source.quote-source {
+            margin-bottom: 0;
+            border-end-start-radius: 0;
+            border-end-end-radius: 0;
+
+            &::after {
+                content: none;
+            }
+        }
+
+        & .quote-toggle {
+            display: none;
         }
     }
 }

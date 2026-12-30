@@ -286,6 +286,32 @@ describe("create_message_condense", () => {
         expect(changed).toEqual([1, 1, 1, 3]);
     });
 
+    it("shows a message in full once the user opens a quote in it", async () => {
+        const {condense} = setup();
+        const changed: [number, Element | undefined][] = [];
+        condense.on_user_change((message_id, still) => {
+            changed.push([message_id, still]);
+        });
+        const line = document.createElement("p");
+        const message = make_channel_message({id: 1});
+        await show(condense, message, SHORT);
+        condense.toggle_quote(message, line);
+        await show(condense, message, TALL);
+        expect(condense.length(message)).toBe("expanded");
+        expect(changed).toEqual([[1, line]]);
+
+        // A quote in a message that is cut off changes nothing.
+        condense.condense(message);
+        flush();
+        condense.toggle_quote(message, line);
+        flush();
+        expect(condense.length(message)).toBe("condensed");
+        expect(changed).toEqual([
+            [1, line],
+            [1, undefined],
+        ]);
+    });
+
     it("measures nothing without ResizeObserver", () => {
         vi.unstubAllGlobals();
         vi.stubGlobal("ResizeObserver", undefined);
