@@ -2,7 +2,8 @@
 // form "(width >= 768px)" or "(width < 576px)", also joined with "and"
 // in parentheses and "or", against a window width the test sets, the
 // system's theme, which is light, and reduced motion, which is on so
-// that tooltips hide at once.
+// that tooltips hide at once. A test may also say that the screen is a
+// touch screen.
 
 import {vi} from "vitest";
 
@@ -10,17 +11,18 @@ import {vi} from "vitest";
 type Listener = (event: {matches: boolean}) => void;
 
 let window_width = 1024;
+let has_touch_screen = false;
 const lists: {query: string; listeners: Set<Listener>}[] = [];
 
 function matches(query: string): boolean {
     if (query === "(prefers-reduced-motion: reduce)") {
         return true;
     }
-    if (
-        query === "(prefers-color-scheme: dark)" ||
-        query === "(hover: none) and (pointer: coarse)"
-    ) {
+    if (query === "(prefers-color-scheme: dark)") {
         return false;
+    }
+    if (query === "(hover: none) and (pointer: coarse)") {
+        return has_touch_screen;
     }
     if (query.includes(" or ")) {
         return query.split(" or ").some((part) => matches(part));
@@ -37,8 +39,13 @@ function matches(query: string): boolean {
     return match[1] === ">=" ? is_wide : !is_wide;
 }
 
+export function set_touch_screen(is_touch_screen: boolean): void {
+    has_touch_screen = is_touch_screen;
+}
+
 export function stub_media_queries(width: number): void {
     window_width = width;
+    has_touch_screen = false;
     lists.length = 0;
     vi.stubGlobal("matchMedia", (query: string) => {
         const list = {query, listeners: new Set<Listener>()};

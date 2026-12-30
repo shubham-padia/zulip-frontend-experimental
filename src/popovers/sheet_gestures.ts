@@ -1,6 +1,8 @@
 // How a phone closes a sheet, besides a tap outside it: a swipe down,
 // which the sheet follows, and Android's Back button or gesture.
 
+import {is_touch_screen} from "../layout/media_query.ts";
+
 import {is_sheet_mode} from "./popover_sheet.ts";
 
 // A finger that moves less may still be a tap.
@@ -107,11 +109,12 @@ function watch_swipe_down(sheet: HTMLElement, close: () => void): () => void {
     };
 }
 
-// Watches for Android's Back while something is open on a phone, which
-// otherwise closes the dialog around it, or leaves the view. Returns a
+// Watches for Android's Back while something is open, which otherwise
+// closes the dialog around it, or leaves the view. On a tablet or a
+// phone held sideways, what is open may be no sheet. Returns a
 // function that stops watching.
 export function watch_back(close: () => void): () => void {
-    if (typeof CloseWatcher === "undefined" || !is_sheet_mode()) {
+    if (typeof CloseWatcher === "undefined" || !(is_sheet_mode() || is_touch_screen())) {
         return () => undefined;
     }
     const watcher = new CloseWatcher();

@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {watch_sheet_closing} from "../../src/popovers/sheet_gestures.ts";
 import {stub_close_watcher} from "../fixtures/close_watcher.ts";
-import {set_window_width, stub_media_queries} from "../fixtures/media_query.ts";
+import {set_touch_screen, set_window_width, stub_media_queries} from "../fixtures/media_query.ts";
 
 let sheet: HTMLElement;
 let closes = 0;
@@ -112,10 +112,15 @@ describe("watch_sheet_closing", () => {
         expect(watchers[0]!.destroyed).toBe(true);
         stop = undefined;
 
-        // Only a sheet, as a menu by its anchor has never taken Back.
+        // A wide window has a menu by its anchor. A tablet or a phone
+        // held sideways has Back all the same.
         set_window_width(1024);
         watch();
         expect(watchers).toHaveLength(1);
+        stop!();
+        set_touch_screen(true);
+        watch();
+        expect(watchers).toHaveLength(2);
         Reflect.deleteProperty(globalThis, "CloseWatcher");
     });
 
