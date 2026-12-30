@@ -11,7 +11,7 @@ import type {Narrow} from "../narrow_url.ts";
 import type {ActionContext, DataActions} from "./action_types.ts";
 import {get_channel_info} from "./channel_info.ts";
 import {refresh_narrows} from "./messages.ts";
-import {narrow_terms, place_matches_narrow} from "./narrow_filter.ts";
+import {narrow_terms} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
 import {is_rate_limit, is_transient_error, wait_to_retry} from "./retry.ts";
 import type {AppActions, AppState, MarkAllAsReadScope, Message} from "./types.ts";
@@ -23,7 +23,7 @@ import {
     remove_unread,
     set_unread_mention,
     unread_entry,
-    unread_place,
+    unread_messages_in_narrow,
     unread_place_of,
 } from "./unread.ts";
 
@@ -304,20 +304,14 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
         }
     }
 
-    // Marks the unread messages of a narrow the client can apply as
-    // read, at once and on the server, which may know of more. A
+    // Marks the unread messages of a narrow as read: at once those that
+    // the client knows to be in it, and all of them on the server. A
     // failed request makes those it did not reach unread again.
     async function read_narrow_at_once(
         narrow: Narrow,
         terms: ReturnType<typeof narrow_terms>,
     ): Promise<void> {
-        const marked = Object.keys(state.unread_message_ids)
-            .map(Number)
-            .filter((id) => {
-                const place = unread_place(state, id);
-                return place !== undefined && place_matches_narrow(place, narrow, state);
-            })
-            .map((id) => ({id, entry: unread_entry(state, id)}));
+        const marked = unread_messages_in_narrow(state, narrow);
         update((draft) => {
             for (const {id} of marked) {
                 remove_unread(draft, id);

@@ -7,6 +7,7 @@ import type {ServerEvent, UpdateMessageEvent} from "../../src/api/server_events.
 import {server_event_schema} from "../../src/api/server_events.ts";
 import {server_message_schema} from "../../src/api/server_message.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
+import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {DataActions} from "../../src/state/action_types.ts";
 import {create_actions} from "../../src/state/actions.ts";
@@ -2668,6 +2669,15 @@ describe("mark_narrow_as_read", () => {
         expect(state.unread_mention_ids).toEqual({});
         await marking;
         expect(state.unread_message_ids).toEqual({53: true});
+    });
+
+    it("shows only the messages it is sure of as read", async () => {
+        const by_hamlet = make_channel_message({id: 50, sender_id: 8});
+        const terms: NarrowCanonicalTerm[] = [{operator: "sender", operand: 8, negated: false}];
+        stub_fetch_sequence([flags_reply(50, true)]);
+        const {state, actions} = setup({...make_unread_state(), messages: {50: by_hamlet}});
+        await actions.mark_narrow_as_read({kind: "filter", terms});
+        expect(state.unread_message_ids).toEqual({51: true, 52: true, 53: true});
     });
 
     it("makes the messages that a failed request did not reach unread again", async () => {

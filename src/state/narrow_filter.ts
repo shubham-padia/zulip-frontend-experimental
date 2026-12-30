@@ -332,6 +332,24 @@ export function place_matches_narrow(
     return filter_matches(narrow_to_terms(narrow, state.current_user_id), place, state);
 }
 
+// Whether an unread message in this place surely belongs to a narrow.
+// False where that depends on more than its place, such as its sender.
+export function unread_place_is_in_narrow(
+    place: MessagePlace,
+    narrow: Narrow,
+    state: FilterState,
+): boolean {
+    return (
+        place_matches_narrow(place, narrow, state) &&
+        (narrow.kind !== "filter" ||
+            narrow.terms.every(
+                (term) =>
+                    (term.operator === "is" && term.operand === "unread" && !term.negated) ||
+                    term_matches(term, place, state) !== undefined,
+            ))
+    );
+}
+
 // Whether a message belongs to a narrow. False for a narrow the
 // client cannot apply, whose messages only the server can tell.
 export function message_matches_narrow(
