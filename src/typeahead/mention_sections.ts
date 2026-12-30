@@ -52,16 +52,14 @@ export type SectionedMention = {
 };
 
 function get_names(item: PersonItem | GroupItem): string[] {
-    switch (item.type) {
-        case "user":
-            // "adam" also finds "Ądam".
-            return [item.user.full_name, remove_diacritics(item.user.full_name)];
-        case "broadcast":
-            return [item.name];
-        case "user_group":
-            return group_matching_names(item.group);
+    if (item.type === "user_group") {
+        return group_matching_names(item.group);
     }
-    return [];
+    if (item.type === "broadcast") {
+        return [item.name];
+    }
+    // "adam" also finds "Ądam".
+    return [item.user.full_name, remove_diacritics(item.user.full_name)];
 }
 
 // The people of the conversation, as far as they are known.
@@ -149,38 +147,29 @@ export function section_mentions(
     }));
 }
 
-export function mention_section_title(
-    section: MentionSection,
-    options: {
-        channel_name: string | undefined;
-        // Whether a section with the people of the conversation is shown.
-        has_conversation: boolean;
-    },
-): string {
-    const channel_name = options.channel_name ?? "";
-    switch (section) {
-        case "exact":
-            return $t({defaultMessage: "Exact match"});
-        case "topic":
-            return $t({defaultMessage: "In this topic"});
-        case "conversation":
-            return $t({defaultMessage: "In this conversation"});
-        case "subscribers":
-            return options.has_conversation
-                ? $t({defaultMessage: "Others in #{channel_name}"}, {channel_name})
-                : $t({defaultMessage: "In #{channel_name}"}, {channel_name});
-        case "people":
-            return options.has_conversation
-                ? $t({defaultMessage: "Others"})
-                : $t({defaultMessage: "People"});
-        case "groups":
-            return $t({defaultMessage: "Groups"});
-        case "bots":
-            return $t({defaultMessage: "Bots"});
-        case "other_matches":
-            return $t({defaultMessage: "Other matches"});
-        case "not_subscribed":
-            return $t({defaultMessage: "Not in #{channel_name}"}, {channel_name});
-    }
-    return "";
+type TitleOptions = {
+    channel_name: string | undefined;
+    // Whether a section with the people of the conversation is shown.
+    has_conversation: boolean;
+};
+
+const section_titles: Record<MentionSection, (options: TitleOptions) => string> = {
+    exact: () => $t({defaultMessage: "Exact match"}),
+    topic: () => $t({defaultMessage: "In this topic"}),
+    conversation: () => $t({defaultMessage: "In this conversation"}),
+    subscribers: ({channel_name, has_conversation}) =>
+        has_conversation
+            ? $t({defaultMessage: "Others in #{channel_name}"}, {channel_name})
+            : $t({defaultMessage: "In #{channel_name}"}, {channel_name}),
+    people: ({has_conversation}) =>
+        has_conversation ? $t({defaultMessage: "Others"}) : $t({defaultMessage: "People"}),
+    not_subscribed: ({channel_name}) =>
+        $t({defaultMessage: "Not in #{channel_name}"}, {channel_name}),
+    groups: () => $t({defaultMessage: "Groups"}),
+    bots: () => $t({defaultMessage: "Bots"}),
+    other_matches: () => $t({defaultMessage: "Other matches"}),
+};
+
+export function mention_section_title(section: MentionSection, options: TitleOptions): string {
+    return section_titles[section](options);
 }
