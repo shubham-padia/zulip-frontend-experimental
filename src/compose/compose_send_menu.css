@@ -1,4 +1,4 @@
-/* Text, since the menu that changes it is Send's arrow. A phone has no
+/* Text, since the menu that changes it is beside Send. A phone has no
    such keys, and a narrow box no room for it. */
 .compose-send-hint {
     /* Before Send, which comes first for Tab. */
@@ -29,57 +29,14 @@
     display: flex;
 }
 
-/* Joined to the Send button. */
+/* As tall as the button beside it. */
 .compose-send-options {
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: calc(var(--scaled-px) * 26);
     height: calc(var(--scaled-px) * 32);
-    margin: 0;
-    margin-inline-start: 1px;
-    padding: 0;
-    color: var(--color-on-main-button);
-    background-color: var(--color-main-button);
-    border: 0;
-    border-start-end-radius: 8px;
-    border-end-end-radius: 8px;
-    cursor: pointer;
-    transition: background-color 150ms;
 
     @media (hover: none) {
-        width: calc(var(--scaled-px) * 34);
-        height: calc(var(--scaled-px) * 40);
+        width: calc(var(--scaled-px) * 36);
+        height: calc(var(--scaled-px) * 44);
     }
-
-    &:hover,
-    &[aria-expanded="true"] {
-        background-color: var(--color-main-button-hover);
-    }
-
-    &:active {
-        background-color: var(--color-main-button-pressed);
-    }
-
-    /* As Send, while there is nothing to send. */
-    .compose-box:has(.compose-textarea:placeholder-shown) & {
-        color: var(--color-text-muted);
-        background-color: transparent;
-
-        &:hover,
-        &[aria-expanded="true"] {
-            background-color: var(--color-background-quiet-hover);
-        }
-
-        &:active {
-            background-color: var(--color-background-quiet-pressed);
-        }
-    }
-}
-
-.compose-send-options-icon {
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
 }
 
 .compose-send-menu-list {
