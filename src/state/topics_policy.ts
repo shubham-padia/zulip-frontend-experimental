@@ -25,6 +25,12 @@ export function is_empty_topic_only_channel(
     return channel_topics_policy(channel, realm) === "empty_topic_only";
 }
 
+// Whether messages may go to the empty topic, for those who may start
+// topics.
+export function allows_empty_topic(channel: ChannelInfo, realm: Realm): boolean {
+    return channel_topics_policy(channel, realm) !== "disable_empty_topic";
+}
+
 // As stream_data.can_create_new_topics_in_stream.
 export function can_create_new_topics_in_channel(
     state: GroupsState,
@@ -42,21 +48,19 @@ export type TopicsPolicyState = GroupsState & Pick<AppState, "realm" | "topics">
 
 // As Zulip's stream_data.can_use_empty_topic. Without permission to
 // start topics, the empty topic is there to use only once it has
-// messages.
+// messages. The state has the topics of only the channels that the user
+// is subscribed to.
 export function can_use_empty_topic(
     state: TopicsPolicyState,
     channel: ChannelInfo | undefined,
+    channel_topics?: readonly string[],
 ): boolean {
-    if (
-        channel === undefined ||
-        channel_topics_policy(channel, state.realm) === "disable_empty_topic"
-    ) {
+    if (channel === undefined || !allows_empty_topic(channel, state.realm)) {
         return false;
     }
-    return (
-        can_create_new_topics_in_channel(state, channel) ||
-        (state.topics[channel.stream_id] ?? []).some(({topic}) => topic === "")
-    );
+    const topics =
+        channel_topics ?? state.topics[channel.stream_id]?.map((summary) => summary.topic);
+    return can_create_new_topics_in_channel(state, channel) || topics?.includes("") === true;
 }
 
 // Whether a message to this topic would start a topic that the user

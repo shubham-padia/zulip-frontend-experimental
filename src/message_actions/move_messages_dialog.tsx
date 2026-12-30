@@ -279,6 +279,15 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
             : $t({defaultMessage: "Move topic"});
     };
     const topic_note = (): string | undefined => {
+        if (blocker() === "empty_topic") {
+            return $t(
+                {
+                    defaultMessage:
+                        "Sending messages to the {empty_topic_display_name} topic is not allowed in this channel.",
+                },
+                {empty_topic_display_name: get_final_topic_display_name("", state.realm)},
+            );
+        }
         if (blocker() === "new_topic_not_allowed") {
             return $t({
                 defaultMessage:
@@ -299,6 +308,8 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
         can_change_channel && channels().every((channel) => channel.stream_id !== channel_id());
     const new_channel_id = (): number | undefined =>
         channel_id() === from.stream_id ? undefined : channel_id();
+    const is_topic_wrong = (): boolean =>
+        blocker() === "empty_topic" || blocker() === "new_topic_not_allowed";
 
     // As the web app, a message whose place the view on screen
     // cannot tell is placed by the server.
@@ -495,7 +506,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                             </span>
                             <NotedField
                                 class="message-move-topic-field"
-                                kind={blocker() === "new_topic_not_allowed" ? "error" : "warning"}
+                                kind={is_topic_wrong() ? "error" : "warning"}
                                 note_id={topic_note_id}
                                 has_note={topic_note() !== undefined}
                                 note={topic_note()}
@@ -510,15 +521,11 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                                         topics={channel_topics()}
                                         disabled={!can_change_topic()}
                                         placeholder={
-                                            can_use_empty_topic(state, channel())
+                                            can_use_empty_topic(state, channel(), channel_topics())
                                                 ? get_final_topic_display_name("", state.realm)
                                                 : $t({defaultMessage: "Topic"})
                                         }
-                                        error_id={
-                                            blocker() === "new_topic_not_allowed"
-                                                ? topic_note_id
-                                                : undefined
-                                        }
+                                        error_id={is_topic_wrong() ? topic_note_id : undefined}
                                         note_id={
                                             topic_note() === undefined ? undefined : topic_note_id
                                         }

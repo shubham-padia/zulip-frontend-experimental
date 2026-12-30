@@ -217,5 +217,11 @@ describe("move_blocker", () => {
         expect(
             move_blocker(state, {...to_rome, typed_topic: undefined, channel_topics: ["lunch"]}),
         ).toBeUndefined();
+        // General chat too, which the user may use once it is there.
+        const to_general_chat = {...to_rome, typed_topic: ""};
+        expect(move_blocker(state, {...to_general_chat, channel_topics: [""]})).toBeUndefined();
+        expect(move_blocker(state, {...to_general_chat, channel_topics: []})).toBe(
+            "new_topic_not_allowed",
+        );
     });
 });

@@ -305,6 +305,10 @@ describe("the destination", () => {
         type_topic(app, "");
         expect(topic_input(app).placeholder).toBe("Topic");
         expect(confirm_button(app).disabled).toBe(true);
+        expect(text_of(app, ".field-note-text")).toBe(
+            "Sending messages to the general chat topic is not allowed in this channel.",
+        );
+        expect(topic_input(app).getAttribute("aria-invalid")).toBe("true");
         app.dispose();
         const allowed = await render_form();
         type_topic(allowed, "");
@@ -327,6 +331,37 @@ describe("the destination", () => {
             expect.objectContaining({topic: "", stream_id: 20}),
         ]);
         app.dispose();
+    });
+
+    it("moves to general chat that is there, where the user may not start topics", async () => {
+        const state = make_state();
+        state.unsubscribed_channels[20]!.topics_policy = "empty_topic_only";
+        state.unsubscribed_channels[20]!.can_create_topic_group = {
+            direct_members: [],
+            direct_subgroups: [],
+        };
+        const render_with_topics = async (topics: string[]): Promise<Rendered> => {
+            const app = await render_form({
+                state,
+                actions: {
+                    async fetch_channel_topic_names() {
+                        await Promise.resolve();
+                        return topics;
+                    },
+                },
+            });
+            pick_channel(app, "Rome");
+            await settle();
+            return app;
+        };
+        const app = await render_with_topics([""]);
+        expect(topic_input(app).placeholder).toBe("general chat");
+        expect(confirm_button(app).disabled).toBe(false);
+        app.dispose();
+        const empty = await render_with_topics([]);
+        expect(confirm_button(empty).disabled).toBe(true);
+        expect(text_of(empty, ".field-note-text")).toContain("not allowed to start new topics");
+        empty.dispose();
     });
 
     it("focuses the topic after choosing a channel, or the filter if it is fixed", async () => {

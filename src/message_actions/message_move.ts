@@ -7,8 +7,8 @@ import type {Narrow} from "../narrow_url.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {
+    allows_empty_topic,
     can_create_new_topics_in_channel,
-    can_use_empty_topic,
     is_empty_topic_only_channel,
 } from "../state/topics_policy.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
@@ -258,7 +258,6 @@ export function move_blocker(
         | "realm"
         | "channels"
         | "unsubscribed_channels"
-        | "topics"
         | "archived_channels"
         | "users"
         | "user_groups"
@@ -277,7 +276,7 @@ export function move_blocker(
     const channel = get_channel_info(state, options.channel_id);
     const typed = options.typed_topic?.trim();
     if (
-        !can_use_empty_topic(state, channel) &&
+        (channel === undefined || !allows_empty_topic(channel, state.realm)) &&
         typed !== undefined &&
         is_topic_name_considered_empty(typed, state.realm)
     ) {
