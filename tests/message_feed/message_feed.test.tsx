@@ -1631,10 +1631,9 @@ it("opens the compose box from an empty narrow", async () => {
     const stop = compose_controller(app.state).handle_requests((request) => {
         requests.push(request);
     });
-    const empty = app.container.querySelector(".empty-state")!;
-    const step = empty.querySelector<HTMLButtonElement>("button.next-step")!;
-    expect(step.textContent).toBe("Start new conversation");
-    step.click();
+    const page = app.container.querySelector(".error-page")!;
+    expect(page.textContent).toBe("There are no messages here.Why not start the conversation?");
+    page.querySelector("a")!.click();
     expect(requests).toEqual([
         {kind: "start", options: {message_type: "channel", trigger: "empty_feed_message"}},
     ]);
