@@ -172,7 +172,8 @@ function UserList(props: {
         table: () => props.kind,
     });
     const role_options = createMemo(() => {
-        const all = users();
+        // Also those who were deactivated while the list shows.
+        const all = listed_users();
         return [
             {
                 value: "",

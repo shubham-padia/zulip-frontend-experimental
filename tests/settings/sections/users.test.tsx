@@ -265,7 +265,8 @@ describe("UsersSection", () => {
         const row = container.querySelector(".users-row-changed")!;
         expect(row.textContent).toContain("King Hamlet");
         expect(menu_item(open_menu(container, "King Hamlet"), "Reactivate user")).toBeDefined();
-        expect(role_options()).toContain("All roles (3)");
+        // It counts everyone in the list.
+        expect(role_options()).toContain("All roles (4)");
 
         window.location.hash = "#organization/users/deactivated";
         window.dispatchEvent(new HashChangeEvent("hashchange"));
