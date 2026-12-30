@@ -19,11 +19,12 @@ export function focus_text_end(dialog: HTMLDialogElement, input_id: string): voi
 }
 
 export function SettingsDialog(props: {
+    class?: string;
     title: string;
     // The help center article, as a (?) beside the title.
     help_url?: string;
     // Without it, the dialog only shows information.
-    submit_label?: string;
+    submit_label?: string | undefined;
     // Rejects with the error to show in the dialog; resolves to
     // close, unless keep_open_on_submit is set.
     // Without it, the submit button only closes, as "Got it" does.
@@ -39,7 +40,7 @@ export function SettingsDialog(props: {
     // submit_label, such as for users who may not change it.
     hide_submit?: boolean;
     // Such as "Close", for a dialog with nothing to cancel.
-    cancel_label?: string;
+    cancel_label?: string | undefined;
     // More buttons or links, before the cancel button.
     footer_extra?: JSX.Element;
     // Where the focus goes, if not to the first field.
@@ -53,7 +54,7 @@ export function SettingsDialog(props: {
 }): JSX.Element {
     return (
         <FormDialog
-            class="settings-dialog"
+            class={["settings-dialog", props.class]}
             title={props.title}
             help_url={props.help_url}
             submit_label={props.hide_submit === true ? undefined : props.submit_label}

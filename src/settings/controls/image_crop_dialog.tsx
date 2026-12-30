@@ -17,9 +17,9 @@ import {SettingsDialog} from "./settings_dialog.tsx";
 // The image that an upload widget has open to crop.
 export function create_image_crop(): {
     image: Accessor<CroppableImage | undefined>;
-    // Whether the file opened. It does not if the browser cannot show
-    // it; the server may still take it as it is.
-    open: (file: File) => Promise<boolean>;
+    // The server may still take a file that the browser cannot show.
+    // "closed" if what shows it was gone before the file had opened.
+    open: (file: File) => Promise<"open" | "cannot_show" | "closed">;
     close: () => void;
 } {
     const [image, set_image] = createSignal<CroppableImage | undefined>(undefined);
@@ -33,13 +33,25 @@ export function create_image_crop(): {
         release();
         set_image(undefined);
     };
-    onCleanup(release);
+    let is_disposed = false;
+    onCleanup(() => {
+        is_disposed = true;
+        release();
+    });
     return {
         image,
         async open(file) {
             const loaded = await load_croppable_image(file);
+            if (is_disposed) {
+                if (loaded !== undefined) {
+                    URL.revokeObjectURL(loaded.url);
+                }
+                return "closed";
+            }
+            // Another image may have been open.
+            release();
             set_image(loaded);
-            return loaded !== undefined;
+            return loaded === undefined ? "cannot_show" : "open";
         },
         close,
     };

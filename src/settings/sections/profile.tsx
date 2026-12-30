@@ -18,15 +18,7 @@ import {use_app} from "../../state/app_context.ts";
 import {current_user_role} from "../../state/permissions.ts";
 import type {CustomProfileField} from "../../state/types.ts";
 import {role_name} from "../../user_roles.ts";
-import {
-    clear_profile_field,
-    delete_avatar,
-    update_profile_field,
-    update_user_settings,
-    upload_avatar,
-} from "../api/account.ts";
-import {ImageUploadWidget} from "../controls/image_upload_widget.tsx";
-import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {clear_profile_field, update_profile_field, update_user_settings} from "../api/account.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
 import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
@@ -41,12 +33,12 @@ import {
 import {read_setting, read_user_setting} from "../settings_data.ts";
 
 import {
-    can_change_avatar,
     can_change_name,
     can_edit_profile_field,
     format_date_joined,
     time_zone_options,
 } from "./account_data.ts";
+import {ProfilePicture} from "./profile_picture.tsx";
 import {ProfilePreviewDialog} from "./profile_preview_dialog.tsx";
 
 // As the web app's people.MAX_USER_NAME_LENGTH.
@@ -242,8 +234,6 @@ export function ProfileSection(): JSX.Element {
     const {state, account} = use_app();
     const name_status = create_save_status();
     const time_zone_status = create_save_status();
-    const [confirm_delete, set_confirm_delete] = createSignal(false);
-    const [deleting, set_deleting] = createSignal(false);
     const [previewing, set_previewing] = createSignal(false);
     const name_id = createUniqueId();
     const time_zone_id = createUniqueId();
@@ -356,25 +346,7 @@ export function ProfileSection(): JSX.Element {
                 </SettingsSubsection>
             </div>
             <aside class="profile-side-panel">
-                <ImageUploadWidget
-                    class="profile-avatar"
-                    image_url={avatar_url()}
-                    user_id={state.current_user_id}
-                    editable={can_change_avatar(state)}
-                    upload_text={$t({defaultMessage: "Upload new profile picture"})}
-                    delete_text={$t({defaultMessage: "Delete profile picture"})}
-                    disabled_text={$t({
-                        defaultMessage: "Avatar changes are disabled in this organization.",
-                    })}
-                    can_delete={avatar_source() === "U"}
-                    max_size_mib={read_setting(data(), "max_avatar_file_size_mib", z.number()) ?? 5}
-                    crop_target="user_avatar"
-                    busy={deleting()}
-                    on_upload={async (file) => upload_avatar(account, file)}
-                    on_delete={() => {
-                        set_confirm_delete(true);
-                    }}
-                />
+                <ProfilePicture image_url={avatar_url()} />
                 {/* Beside the picture, on a phone. */}
                 <p class="profile-side-name">{state.users[state.current_user_id]?.full_name}</p>
                 <Show when={avatar_source() === "G"}>
@@ -410,30 +382,6 @@ export function ProfileSection(): JSX.Element {
                     {$t({defaultMessage: "Preview profile"})}
                 </SettingsButton>
             </aside>
-            <Show when={confirm_delete()}>
-                <SettingsDialog
-                    title={$t({defaultMessage: "Delete profile picture"})}
-                    submit_label={$t({defaultMessage: "Confirm"})}
-                    submit_variant="danger"
-                    on_submit={async () => {
-                        set_deleting(true);
-                        try {
-                            await delete_avatar(account);
-                        } finally {
-                            set_deleting(false);
-                        }
-                    }}
-                    on_close={() => {
-                        set_confirm_delete(false);
-                    }}
-                >
-                    <p class="settings-dialog-text">
-                        {$t({
-                            defaultMessage: "Are you sure you want to delete your profile picture?",
-                        })}
-                    </p>
-                </SettingsDialog>
-            </Show>
             <Show when={previewing()}>
                 <ProfilePreviewDialog
                     on_close={() => {
