@@ -86,8 +86,12 @@ function PollExample(props: {markdown: string}): JSX.Element {
                 <For each={options}>
                     {(option) => (
                         <li class="poll-option">
-                            <span class="poll-vote">0</span>
-                            <span class="poll-option-text">{option}</span>
+                            <div class="poll-vote">
+                                <span class="poll-option-name">
+                                    <span class="poll-option-text">{option}</span>
+                                </span>
+                                <span class="poll-count">0</span>
+                            </div>
                         </li>
                     )}
                 </For>
