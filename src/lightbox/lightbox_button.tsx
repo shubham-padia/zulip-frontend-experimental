@@ -2,11 +2,13 @@
 
 import type {JSX} from "@solidjs/web";
 
+import type {IconComponent} from "../icons.tsx";
+
 export function LightboxButton(props: {
     class: string;
     label: string;
     hotkey?: string;
-    icon: () => JSX.Element;
+    icon: IconComponent;
     disabled?: boolean;
     autofocus?: boolean;
     on_click: () => void;
@@ -24,7 +26,7 @@ export function LightboxButton(props: {
                 props.on_click();
             }}
         >
-            {props.icon()}
+            {props.icon({class: "lightbox-button-icon"})}
         </button>
     );
 }

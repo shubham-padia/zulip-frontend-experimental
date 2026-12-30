@@ -32,7 +32,7 @@ Comment: The icons are Lucide's (https://lucide.dev): hash, lock,
  globe, text, message-circle, chevron-down, chevron-right,
  panel-left, send, log-out, eye, eye-off, circle-help, settings,
  monitor, git-pull-request, file-text, file, file-spreadsheet,
- file-archive, film and music.
+ file-archive, film, music, zoom-in, zoom-out and rotate-ccw.
 
 Files: src/icons.tsx
 Copyright: 2020-2024 Phosphor Icons
@@ -45,8 +45,7 @@ Files: src/rendered_markdown/dom_icons.ts
 Copyright: 2013-2022 Cole Bemis, 2022-2025 Lucide Contributors
 License: ISC License
 Comment: The icons are Lucide's (https://lucide.dev): copy, check, x,
- chevron-left, chevron-right, zoom-in, zoom-out, rotate-ccw,
- external-link, download, clock and pencil.
+ chevron-right, external-link, download, clock and pencil.
 
 Files: src/channels/channels_overlay_icons.tsx
 Copyright: 2013-2022 Cole Bemis, 2022-2025 Lucide Contributors
