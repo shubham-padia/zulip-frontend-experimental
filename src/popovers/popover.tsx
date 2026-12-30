@@ -179,7 +179,8 @@ export function Popover(
     }
 
     function place_anchored(): void {
-        if (popover === undefined) {
+        // Without its anchor, it stays where it is.
+        if (popover === undefined || !anchor_element(untrack(() => props.anchor)).isConnected) {
             return;
         }
         const placement = untrack(() => props.placement);
@@ -302,6 +303,10 @@ export function Popover(
         // The anchor may scroll or be redrawn; a popover whose anchor
         // left the page or is out of view closes.
         const on_layout_change = (event: Event): void => {
+            // Its own content scrolled.
+            if (event.target instanceof Node && element.contains(event.target)) {
+                return;
+            }
             if (
                 !anchor_element(props.anchor).isConnected ||
                 is_scrolled_away(props.anchor, event)

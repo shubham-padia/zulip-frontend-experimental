@@ -334,6 +334,36 @@ describe("Popover", () => {
         expect(closes).toEqual(["outside"]);
     });
 
+    it("stays in place when its size changes after its anchor is gone", () => {
+        let report_size: (() => void) | undefined;
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                observe = vi.fn<() => void>();
+                disconnect = vi.fn<() => void>();
+
+                constructor(callback: () => void) {
+                    report_size = callback;
+                }
+            },
+        );
+        const {anchor, popover} = setup();
+        vi.unstubAllGlobals();
+        anchor.getBoundingClientRect = () => rect(0, 0, 0, 0);
+        anchor.remove();
+        report_size!();
+        expect(popover()!.style.top).toBe("126px");
+        expect(popover()!.style.left).toBe("100px");
+    });
+
+    it("stays when its own content scrolls, though the anchor is gone", () => {
+        const {anchor, popover, closes} = setup();
+        anchor.remove();
+        popover()!.dispatchEvent(new Event("scroll"));
+        flush();
+        expect(closes).toEqual([]);
+    });
+
     it("closes when the user goes elsewhere", () => {
         const {closes} = setup();
         window.history.replaceState(null, "", "#settings/topics");
