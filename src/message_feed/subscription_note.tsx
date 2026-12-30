@@ -53,7 +53,7 @@ export function SubscriptionNote(props: {
         <p class="subscription-note">
             <SubscriptionChangeText change={props.change} channel={props.channel} />{" "}
             <a
-                class="text-link"
+                class="text-link text-link-alone"
                 href={channels_settings_edit_url(
                     props.channel,
                     props.change === "subscribed" ? "personal" : "general",

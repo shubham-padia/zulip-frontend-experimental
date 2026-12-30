@@ -100,16 +100,14 @@
     }
 
     .action-button-quiet {
-        color: var(--color-button-text);
-        text-decoration: underline 1px;
-        text-underline-offset: 4px;
+        color: var(--color-accent-text);
 
         &:hover:not(:disabled, [aria-disabled="true"]) {
-            text-decoration-thickness: 2px;
+            background-color: var(--color-background-quiet-hover);
         }
 
         &:active:not(:disabled, [aria-disabled="true"]) {
-            background-color: var(--color-background-button-pressed);
+            background-color: var(--color-background-quiet-pressed);
         }
     }
 

@@ -1,17 +1,28 @@
-/* A link in the text, or a button that reads as one. */
+/* A link in a sentence, or a button that reads as one. As the color
+   alone does not tell it from the text around it, it has a line. */
 @layer shared {
     .text-link {
         padding: 0;
         font: inherit;
         color: var(--color-accent-text);
-        text-decoration: none;
+        text-decoration: underline 1px;
+        text-underline-offset: 0.2em;
         background: none;
         border: 0;
         border-radius: 3px;
         cursor: pointer;
 
         &:hover {
-            text-decoration: underline;
+            text-decoration-thickness: 2px;
+        }
+    }
+
+    /* One that stands by itself. */
+    .text-link-alone {
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline 1px;
         }
     }
 

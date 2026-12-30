@@ -7,8 +7,8 @@ import type {JSX} from "@solidjs/web";
 import {merge, omit} from "solid-js";
 
 // "primary" for what the user came to do, at most one in a view;
-// "secondary" for other actions, and Cancel; "quiet", an underlined
-// word, for actions beside those or inside a banner; "danger" to
+// "secondary" for other actions, and Cancel; "quiet", a blue word,
+// for actions beside those or inside a banner; "danger" to
 // confirm what destroys something, and "danger-quiet", a red word, for
 // what opens a dialog to confirm.
 export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "danger-quiet";

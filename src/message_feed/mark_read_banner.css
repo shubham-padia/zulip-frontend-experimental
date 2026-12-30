@@ -67,9 +67,4 @@
 
 .mark-read-banner-reason {
     margin: 0 0 12px;
-
-    /* In a sentence, the color alone does not tell a link. */
-    .text-link {
-        text-decoration: underline;
-    }
 }

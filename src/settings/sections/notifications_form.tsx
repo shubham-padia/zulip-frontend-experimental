@@ -289,7 +289,7 @@ function MobileNotificationsSubsection(props: {source: SettingsSource}): JSX.Ele
                             })}
                         </span>
                         <a
-                            class="notifications-settings-banner-link"
+                            class="text-link text-link-alone notifications-settings-banner-link"
                             href={MOBILE_HELP_URL}
                             target="_blank"
                             rel="noopener noreferrer"

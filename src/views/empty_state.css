@@ -33,11 +33,6 @@
     line-height: 1.5;
 }
 
-/* In a sentence, the color alone does not tell a link. */
-.empty-state-description .text-link {
-    text-decoration: underline;
-}
-
 .empty-state-steps {
     align-self: stretch;
     margin-top: 12px;

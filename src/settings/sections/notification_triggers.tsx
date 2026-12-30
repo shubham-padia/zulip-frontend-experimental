@@ -197,7 +197,7 @@ export function NotificationTriggersSubsection(props: {source: SettingsSource}):
                             {push_unavailable_text()}
                         </span>
                         <a
-                            class="notifications-settings-banner-link"
+                            class="text-link text-link-alone notifications-settings-banner-link"
                             href={MOBILE_HELP_URL}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -337,7 +337,7 @@ export function NotificationTriggersSubsection(props: {source: SettingsSource}):
                                 <Show when={!binding.read_only()}>
                                     <button
                                         type="button"
-                                        class="text-link notification-all-mentions-split"
+                                        class="text-link text-link-alone notification-all-mentions-split"
                                         onClick={() => {
                                             set_all_mentions_chosen(true);
                                         }}

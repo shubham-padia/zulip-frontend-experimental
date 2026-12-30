@@ -107,7 +107,7 @@ function UserCardFieldValue(props: {field: ProfileFieldValue}): JSX.Element {
             {(url) => (
                 <>
                     <a
-                        class="text-link user-card-meta-text"
+                        class="text-link text-link-alone user-card-meta-text"
                         href={url()}
                         target="_blank"
                         rel="noopener noreferrer"

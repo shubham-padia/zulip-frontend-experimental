@@ -142,7 +142,7 @@ export function DevLogin(props: {
                     <p class="login-card-footer">
                         <button
                             type="button"
-                            class="text-link login-card-link"
+                            class="text-link text-link-alone login-card-link"
                             onClick={() => {
                                 props.on_normal_login();
                             }}

@@ -96,7 +96,7 @@ function PasswordLogin(props: {
             <Show when={props.options.can_reset_password}>
                 <button
                     type="button"
-                    class="text-link login-card-link login-form-forgot"
+                    class="text-link text-link-alone login-card-link login-form-forgot"
                     onClick={() => {
                         props.on_forgot_password(username());
                     }}
@@ -190,7 +190,10 @@ export function LoginForm(props: {
                     <Show when={props.options.sign_up_url}>
                         {(url) => (
                             <p class="login-card-footer">
-                                <a class="text-link login-card-link" href={url().href}>
+                                <a
+                                    class="text-link text-link-alone login-card-link"
+                                    href={url().href}
+                                >
                                     {$t({defaultMessage: "Sign up"})}
                                 </a>
                             </p>

@@ -168,7 +168,7 @@ export function JoinSettings(): JSX.Element {
                         <Show when={permissions.is_owner()}>
                             <button
                                 type="button"
-                                class="text-link"
+                                class="text-link text-link-alone"
                                 onClick={() => {
                                     set_domains_dialog_open(true);
                                 }}

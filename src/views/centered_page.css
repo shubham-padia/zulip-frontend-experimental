@@ -52,11 +52,6 @@
     margin-block-start: 14px;
 }
 
-/* In a sentence, the color alone does not tell a link. */
-.centered-page-description .text-link {
-    text-decoration: underline;
-}
-
 /* As wide as their longest text, so that they stand in the middle. */
 .centered-page-steps {
     max-width: 100%;

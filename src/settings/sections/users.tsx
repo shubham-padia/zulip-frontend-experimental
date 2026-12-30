@@ -519,7 +519,7 @@ function InviteRow(props: {
                 name={
                     props.invite.is_multiuse ? (
                         <a
-                            class="text-link"
+                            class="text-link text-link-alone"
                             href={props.invite.link_url}
                             target="_blank"
                             rel="noopener noreferrer"

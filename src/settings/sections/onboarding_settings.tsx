@@ -224,7 +224,10 @@ export function OnboardingSettings(): JSX.Element {
                         </Show>
                         <Show when={test_message_hash()}>
                             {(href) => (
-                                <a class="text-link realm-welcome-message-view" href={href()}>
+                                <a
+                                    class="text-link text-link-alone realm-welcome-message-view"
+                                    href={href()}
+                                >
                                     {$t({defaultMessage: "View message"})}
                                 </a>
                             )}
