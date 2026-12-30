@@ -182,7 +182,7 @@ describe("MemberFinder", () => {
     it("shows more than the first five that match", async () => {
         const container = render_finder();
         type_in_finder(container, "be");
-        await click(container, "Show more");
+        await click(container, "Show 2 more");
         expect(finder_names(container, "Not in").slice(5)).toEqual(["Beth Elm", "beekeepers"]);
         // Up goes to the last from none.
         type_in_finder(container, "bee");
@@ -369,6 +369,22 @@ describe("MemberFinder", () => {
             "Anna Alder(you) | (hidden) | Can manage | Remove",
         ]);
         expect(document.activeElement?.ariaLabel).toBe("Remove");
+    });
+
+    it("counts who is listed below the heading, without those removed", async () => {
+        const container = render_finder();
+        const heading = (): string | undefined =>
+            [...container.querySelectorAll("h3")].at(-1)?.textContent;
+        rendered!.update((draft) => {
+            draft.user_groups[5]!.members = [1, 2];
+        });
+        expect(heading()).toBe("In21 can manage");
+        type_in_finder(container, "ben");
+        await press_in_finder(container, "Enter");
+        type_in_finder(container, "");
+        expect(heading()).toBe("In21 can manage");
+        await click(container, "Remove Anna Alder");
+        expect(heading()).toBe("In1");
     });
 
     it("keeps the row and its focus when the server is slow to say who is back", async () => {

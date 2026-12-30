@@ -20,7 +20,7 @@ import {
 
 import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
-import {$t, intl} from "../i18n.ts";
+import {$t, intl, is_translated} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {item_key, items_from_text} from "../pills/pill_text.ts";
 import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
@@ -236,10 +236,6 @@ export function MemberFinder(props: {
     const members = createMemo(() => make_members(props, state));
     const member_keys = createMemo(() => new Set(members().map((member) => member_key(member))));
 
-    const managers_count = createMemo(
-        () => members().filter(({type, id}) => type === "user" && props.manager_ids.has(id)).length,
-    );
-
     // Several names or emails between commas, as pasted from a list. Each
     // goes through everyone, so it is looked up only once.
     const suggestions_by_name = new Map<string, readonly GroupPillSuggestion[]>();
@@ -382,6 +378,11 @@ export function MemberFinder(props: {
             )
             .toSorted(compare_rows);
     });
+    // Without those listed as added just now.
+    const rows_in = createMemo(() => rows().filter((member) => !is_removed(member)));
+    const managers_count = createMemo(
+        () => rows_in().filter(({type, id}) => type === "user" && props.manager_ids.has(id)).length,
+    );
 
     function change_text(new_text: string): void {
         set_text(new_text);
@@ -723,7 +724,12 @@ export function MemberFinder(props: {
                                 input?.focus();
                             }}
                         >
-                            {$t({defaultMessage: "Show more"})}
+                            {is_translated("Show {count} more")
+                                ? $t(
+                                      {defaultMessage: "Show {count} more"},
+                                      {count: candidates().length - shown_candidates().length},
+                                  )
+                                : $t({defaultMessage: "Show more"})}
                         </RowButton>
                     </Show>
                     <Show when={named()}>
@@ -759,7 +765,7 @@ export function MemberFinder(props: {
                         <h3 class="member-finder-heading">
                             {props.in_text}
                             <Show when={query() === ""}>
-                                <span>{intl.formatNumber(members().length)}</span>
+                                <span>{intl.formatNumber(rows_in().length)}</span>
                                 <Show when={managers_count()}>
                                     {(count) => (
                                         <span class="member-finder-managers">
