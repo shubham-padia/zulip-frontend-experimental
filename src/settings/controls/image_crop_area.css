@@ -1,0 +1,171 @@
+/* The image being cropped. Cropper.js replaces it with its own
+   elements, sized to the area. */
+
+:root {
+    --box-shadow-image-crop-thumb:
+        0 0 0 1px hsl(222deg 30% 20% / 22%), 0 1px 3px hsl(222deg 30% 20% / 35%);
+}
+
+.image-crop-area {
+    height: min(var(--scaled-px) * 360, 50vh);
+    overflow: hidden;
+    border-radius: var(--border-radius-button);
+    background-color: var(--color-background-input);
+}
+
+.image-crop-source {
+    display: block;
+    max-width: 100%;
+    opacity: 0;
+}
+
+/* The image behind the crop box is dimmed the same in both themes. */
+.image-crop-area .cropper-modal {
+    background-color: hsl(0deg 0% 0%);
+    opacity: 0.6;
+}
+
+/* Around the image, in place of a checkerboard. */
+.image-crop-area .cropper-bg {
+    background-color: hsl(220deg 13% 18%);
+    background-image: none;
+}
+
+/* A white frame shows on any photo, dimmed or not. */
+.image-crop-area .cropper-view-box {
+    outline: 2px solid hsl(0deg 0% 100%);
+}
+
+.image-crop-area
+    :is(.cropper-face, .cropper-line, .cropper-center, .cropper-dashed) {
+    opacity: 0;
+}
+
+.image-crop-area .cropper-point:is(.point-n, .point-e, .point-s, .point-w) {
+    opacity: 0;
+}
+
+/* The corners, each moved from Cropper.js's place for a smaller point
+   to the middle of the corner. */
+.image-crop-area .cropper-point:is(.point-ne, .point-nw, .point-se, .point-sw) {
+    width: 12px;
+    height: 12px;
+    background-color: hsl(0deg 0% 100%);
+    border-radius: 50%;
+    box-shadow: 0 0 2px hsl(0deg 0% 0% / 40%);
+    opacity: 1;
+
+    /* Room for a finger. */
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -12px;
+        width: auto;
+        height: auto;
+    }
+}
+
+.image-crop-area .cropper-point.point-ne {
+    translate: 3px -3px;
+}
+
+.image-crop-area .cropper-point.point-nw {
+    translate: -3px -3px;
+}
+
+.image-crop-area .cropper-point.point-se {
+    translate: 3px 3px;
+}
+
+.image-crop-area .cropper-point.point-sw {
+    translate: -3px 3px;
+}
+
+/* A picture is shown with round corners. */
+.image-crop-user-avatar :is(.cropper-view-box, .cropper-face) {
+    border-radius: 27%;
+}
+
+.image-crop-controls {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding-top: 8px;
+}
+
+.image-crop-zoom {
+    --image-crop-track: linear-gradient(
+        to right,
+        var(--color-action) calc(var(--image-crop-zoom) * 100%),
+        var(--color-line-strong) 0
+    );
+
+    flex: 1;
+    min-width: 0;
+    height: calc(var(--scaled-px) * 32);
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: pointer;
+
+    &:dir(rtl) {
+        --image-crop-track: linear-gradient(
+            to left,
+            var(--color-action) calc(var(--image-crop-zoom) * 100%),
+            var(--color-line-strong) 0
+        );
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    &:focus-visible {
+        border-radius: 8px;
+        outline: var(--focus-ring-outline);
+    }
+
+    @media (hover: none) {
+        height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
+/* Firefox and the others each drop a rule with a name they don't
+   know, so the two can't be one. */
+.image-crop-zoom::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--image-crop-track);
+    border-radius: 2px;
+}
+
+.image-crop-zoom::-moz-range-track {
+    height: 4px;
+    background: var(--image-crop-track);
+    border-radius: 2px;
+}
+
+.image-crop-zoom::-webkit-slider-thumb {
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    margin-top: calc(2px - var(--scaled-px) * 9);
+    background-color: hsl(0deg 0% 100%);
+    border: 0;
+    border-radius: 50%;
+    box-shadow: var(--box-shadow-image-crop-thumb);
+    appearance: none;
+}
+
+.image-crop-zoom::-moz-range-thumb {
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    background-color: hsl(0deg 0% 100%);
+    border: 0;
+    border-radius: 50%;
+    box-shadow: var(--box-shadow-image-crop-thumb);
+}
+
+.image-crop-error {
+    margin: 8px 0 0;
+    color: var(--color-danger);
+}
