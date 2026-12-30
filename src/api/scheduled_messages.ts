@@ -62,6 +62,23 @@ export async function create_scheduled_message(
     return response.scheduled_message_id;
 }
 
+// The server's scheduled_messages event changes it in the state.
+export async function reschedule_message(
+    account: Account,
+    scheduled_message_id: number,
+    scheduled_delivery_timestamp: number,
+    signal?: AbortSignal,
+): Promise<void> {
+    await api_request({
+        account,
+        method: "PATCH",
+        path: `/scheduled_messages/${scheduled_message_id}`,
+        params: {scheduled_delivery_timestamp},
+        schema: z.object({}),
+        ...(signal !== undefined && {signal}),
+    });
+}
+
 export async function delete_scheduled_message(
     account: Account,
     scheduled_message_id: number,

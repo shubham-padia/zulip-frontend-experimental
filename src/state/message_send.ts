@@ -5,7 +5,11 @@ import {flush} from "solid-js";
 
 import {send_message} from "../api/messages.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
-import {create_scheduled_message, delete_scheduled_message} from "../api/scheduled_messages.ts";
+import {
+    create_scheduled_message,
+    delete_scheduled_message,
+    reschedule_message,
+} from "../api/scheduled_messages.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {get_topic_links} from "../markdown/linkifiers.ts";
 import type {LocalEcho} from "../markdown/local_echo.ts";
@@ -99,6 +103,7 @@ export function create_message_send(
     | "resend_message"
     | "dismiss_failed_message"
     | "schedule_message"
+    | "reschedule_message"
     | "delete_scheduled_message"
 > &
     Pick<DataActions, "note_delivered"> {
@@ -275,6 +280,10 @@ export function create_message_send(
                 {to: api_recipient(to), content, scheduled_delivery_timestamp},
                 signal,
             );
+        },
+
+        async reschedule_message(id, scheduled_delivery_timestamp) {
+            await reschedule_message(account, id, scheduled_delivery_timestamp, signal);
         },
 
         async delete_scheduled_message(id) {
