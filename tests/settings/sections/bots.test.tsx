@@ -277,6 +277,31 @@ describe("OrganizationBotsSection", () => {
         expect(details.querySelector("code")!.textContent).toBe("NEWKEY");
     });
 
+    it("fetches the key again after that failed", async () => {
+        let response = (): Response =>
+            json_response(400, {result: "error", msg: "Try later", code: "BAD_REQUEST"});
+        stub_fetch_routes({"/json/bots/30/api_key": () => response()});
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
+        const details = open_row(rendered.container, "Commit Bot");
+        await settle();
+        expect(details.querySelector("[role=alert]")!.textContent).toBe("Try later");
+        expect(button(details, "New key")).toBeUndefined();
+        const retry = button(details, "Retry")!;
+        retry.focus();
+        retry.click();
+        flush();
+        expect(retry.ariaDisabled).toBe("true");
+        await settle();
+        expect(retry.isConnected).toBe(true);
+
+        response = () => success_response({api_key: "SECRET"});
+        retry.click();
+        await settle();
+        expect(details.querySelector("[role=alert]")).toBeNull();
+        expect(button(details, "New key")!.disabled).toBe(false);
+        expect(document.activeElement).toBe(button(details, "Show API key"));
+    });
+
     it("edits a bot's owner in the profile's form", async () => {
         const fetch_mock = stub_fetch_routes({
             "/json/bots/31": () => success_response({}),

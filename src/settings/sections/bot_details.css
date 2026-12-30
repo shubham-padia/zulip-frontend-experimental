@@ -12,6 +12,10 @@
     line-height: 1.45;
 }
 
+.bot-details-error {
+    color: var(--color-danger);
+}
+
 .bot-details + .bot-details-text {
     margin-top: 12px;
 }

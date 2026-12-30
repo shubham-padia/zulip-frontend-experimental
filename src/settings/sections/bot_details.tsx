@@ -43,7 +43,7 @@ function ErrorText(props: {children: string | undefined}): JSX.Element {
     return (
         <Show when={props.children}>
             {(message) => (
-                <p class="bot-details-text settings-text-failed" role="alert">
+                <p class="bot-details-text bot-details-error" role="alert">
                     {message()}
                 </p>
             )}
@@ -136,6 +136,7 @@ function OwnerKey(props: {
     children: JSX.Element;
 }): JSX.Element {
     const key = create_bot_api_key(() => props.bot.user_id);
+    const cannot_fetch = (): boolean => key.api_key() === undefined && key.failure() !== undefined;
     const [asking, set_asking] = createSignal(false);
     let element: HTMLDivElement | undefined;
     // Asking puts the focus on Cancel, so that pressing Enter twice
@@ -170,23 +171,39 @@ function OwnerKey(props: {
                     />
                 }
             >
-                <Show when={key.api_key() !== undefined || key.failure() === undefined}>
-                    <div class="bot-key-label">{$t({defaultMessage: "API key"})}</div>
+                <div class="bot-key-label">{$t({defaultMessage: "API key"})}</div>
+                <Show when={!cannot_fetch()}>
                     <KeyField api_key={key.api_key()} />
                 </Show>
                 <ErrorText>{key.failure()}</ErrorText>
                 <div class="bot-details-buttons">
-                    <SettingsButton
-                        class="bot-new-key"
-                        variant="neutral"
-                        disabled={key.api_key() === undefined}
-                        icon={<RetryIcon class="settings-button-icon" />}
-                        on_click={() => {
-                            set_asking(true);
-                        }}
+                    <Show
+                        when={cannot_fetch()}
+                        fallback={
+                            <SettingsButton
+                                class="bot-new-key"
+                                variant="neutral"
+                                disabled={key.api_key() === undefined}
+                                icon={<RetryIcon class="settings-button-icon" />}
+                                on_click={() => {
+                                    set_asking(true);
+                                }}
+                            >
+                                {$t({defaultMessage: "New key"})}
+                            </SettingsButton>
+                        }
                     >
-                        {$t({defaultMessage: "New key"})}
-                    </SettingsButton>
+                        <SettingsButton
+                            variant="neutral"
+                            busy={key.retrying()}
+                            icon={<RetryIcon class="settings-button-icon" />}
+                            on_click={() => {
+                                void key.retry();
+                            }}
+                        >
+                            {$t({defaultMessage: "Retry"})}
+                        </SettingsButton>
+                    </Show>
                     {props.children}
                 </div>
             </Show>

@@ -16,6 +16,9 @@ export type BotApiKey = {
     // Undefined until the server has sent it.
     api_key: Accessor<string | undefined>;
     failure: Accessor<string | undefined>;
+    // Whether the key is being fetched again after that failed.
+    retrying: Accessor<boolean>;
+    retry: () => Promise<void>;
     regenerating: Accessor<boolean>;
     regenerate: () => Promise<void>;
 };
@@ -26,18 +29,27 @@ export function create_bot_api_key(bot_id: () => number): BotApiKey {
     const [api_key, set_api_key] = createSignal<string | undefined>(undefined);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
     const [regenerating, set_regenerating] = createSignal(false);
+    const [retrying, set_retrying] = createSignal(false);
+    const load = async (): Promise<void> => {
+        try {
+            set_api_key(await fetch_api_key(state, account, bot_id()));
+            set_failure(undefined);
+        } catch (error) {
+            set_failure(error_text(error));
+        }
+    };
     onSettled(() => {
-        void (async () => {
-            try {
-                set_api_key(await fetch_api_key(state, account, bot_id()));
-            } catch (error) {
-                set_failure(error_text(error));
-            }
-        })();
+        void load();
     });
     return {
         api_key,
         failure,
+        retrying,
+        async retry() {
+            set_retrying(true);
+            await load();
+            set_retrying(false);
+        },
         regenerating,
         async regenerate() {
             set_regenerating(true);
