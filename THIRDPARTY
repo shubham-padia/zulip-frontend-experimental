@@ -31,7 +31,8 @@ License: ISC License
 Comment: The icons are Lucide's (https://lucide.dev): hash, lock,
  globe, text, message-circle, chevron-down, chevron-right,
  panel-left, send, log-out, eye, eye-off, circle-help, settings,
- monitor, git-pull-request and file-text.
+ monitor, git-pull-request, file-text, file, file-spreadsheet,
+ file-archive, film and music.
 
 Files: src/icons.tsx
 Copyright: 2020-2024 Phosphor Icons

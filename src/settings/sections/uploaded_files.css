@@ -1,0 +1,11 @@
+/* What warns about files that go, and about the room that is left. */
+.uploaded-files {
+    --color-background-file-warning: light-dark(
+        hsl(30deg 100% 93%),
+        hsl(28deg 39% 20%)
+    );
+    --color-text-file-warning: light-dark(
+        hsl(29deg 100% 21%),
+        hsl(27deg 100% 84%)
+    );
+}

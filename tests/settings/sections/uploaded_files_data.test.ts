@@ -4,6 +4,7 @@ import type {Attachment} from "../../../src/settings/sections/uploaded_files_dat
 import {
     bytes_to_size,
     current_attachments,
+    is_nearly_full,
     mib_to_bytes,
     percentage_used_space,
     sort_mentioned_in,
@@ -93,7 +94,9 @@ describe("sizes", () => {
 
     it("computes the share of the quota", () => {
         expect(mib_to_bytes(2)).toBe(2_097_152);
-        expect(percentage_used_space(mib_to_bytes(1), 8)).toBe("12.5");
+        expect(percentage_used_space(mib_to_bytes(1), mib_to_bytes(8))).toBe(12.5);
+        expect(is_nearly_full(94, 100)).toBe(false);
+        expect(is_nearly_full(95, 100)).toBe(true);
     });
 });
 
