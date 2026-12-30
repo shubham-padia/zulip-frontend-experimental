@@ -12,10 +12,21 @@ import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
-import {EditableWidgetTitle} from "./widget_controls.tsx";
+import {EditableWidgetTitle, StartAddingButton, create_widget_adding} from "./widget_controls.tsx";
 import type {TodoList, WidgetOutboundData} from "./widget_data.ts";
 import {create_next_idx} from "./widget_data.ts";
 import {create_widget_text} from "./widget_text.ts";
+
+// Stands on a line of its own. The colon before it shows in what is
+// copied, and to screen readers.
+export function TaskDescription(props: {desc: string}): JSX.Element {
+    return (
+        <>
+            <span class="todo-task-colon">: </span>
+            <bdi class="todo-task-desc">{props.desc}</bdi>
+        </>
+    );
+}
 
 export function TodoWidget(props: {
     todo_list: TodoList;
@@ -30,6 +41,16 @@ export function TodoWidget(props: {
     const [new_desc, set_new_desc] = create_widget_text(state, message_id, "description");
     const [show_exists_error, set_show_exists_error] = createSignal(false);
     let task_input: HTMLInputElement | undefined;
+    const adding = create_widget_adding({
+        has_text: () => new_task() !== "" || new_desc() !== "",
+        clear() {
+            set_new_task("");
+            set_new_desc("");
+            set_show_exists_error(false);
+        },
+    });
+    const open_count = (): number =>
+        props.todo_list.tasks.filter(({completed}) => !completed).length;
     const is_my_list = (): boolean => props.message.sender_id === state.current_user_id;
     const task_exists = createMemo(() =>
         props.todo_list.tasks.some(({task}) => task === new_task().trim()),
@@ -63,7 +84,7 @@ export function TodoWidget(props: {
             completed: false,
         });
         // To try again, unless the user went on.
-        if (!is_sent && new_task() === "" && new_desc() === "") {
+        if (!is_sent && adding.is_open() && new_task() === "" && new_desc() === "") {
             set_new_task(task);
             set_new_desc(desc);
         }
@@ -74,6 +95,8 @@ export function TodoWidget(props: {
         if (event.key === "Enter" && !event.isComposing) {
             event.preventDefault();
             void add_task();
+        } else if (event.key === "Escape") {
+            adding.stop();
         }
     }
 
@@ -111,9 +134,11 @@ export function TodoWidget(props: {
                                     }}
                                 />
                                 <span class="todo-task-text">
-                                    <strong class="todo-task-name">{task().task}</strong>
+                                    <strong class="todo-task-name" dir="auto">
+                                        {task().task}
+                                    </strong>
                                     <Show when={task().desc}>
-                                        {(desc) => <span class="todo-task-desc">: {desc()}</span>}
+                                        {(desc) => <TaskDescription desc={desc()} />}
                                     </Show>
                                 </span>
                             </label>
@@ -121,45 +146,64 @@ export function TodoWidget(props: {
                     )}
                 </For>
             </ul>
-            <div class="widget-add-bar">
-                <input
-                    ref={(element) => {
-                        task_input = element;
-                    }}
-                    type="text"
-                    class="widget-input todo-new-task"
-                    placeholder={$t({defaultMessage: "New task"})}
-                    aria-label={$t({defaultMessage: "New task"})}
-                    value={new_task()}
-                    onInput={(event) => {
-                        set_new_task(event.currentTarget.value);
-                    }}
-                    onKeyDown={on_input_key}
-                />
-                <input
-                    type="text"
-                    class="widget-input todo-new-desc"
-                    placeholder={$t({defaultMessage: "Description"})}
-                    aria-label={$t({defaultMessage: "Description"})}
-                    value={new_desc()}
-                    onInput={(event) => {
-                        set_new_desc(event.currentTarget.value);
-                    }}
-                    onKeyDown={on_input_key}
-                />
-                <Button
-                    variant="primary"
-                    size="small"
-                    class="todo-add-task"
-                    disabled={add_task_title() !== ""}
-                    data-tooltip={add_task_title()}
-                    onClick={() => {
-                        void add_task();
-                    }}
-                >
-                    {$t({defaultMessage: "Add task"})}
-                </Button>
-            </div>
+            <Show when={!adding.is_open()}>
+                <div class="widget-footer">
+                    <StartAddingButton label={$t({defaultMessage: "Add task"})} adding={adding} />
+                    <Show when={props.todo_list.tasks.length > 0}>
+                        <span class="todo-open-count">
+                            {$t(
+                                {
+                                    defaultMessage:
+                                        "{count, plural, =0 {All done} one {# open} other {# open}}",
+                                },
+                                {count: open_count()},
+                            )}
+                        </span>
+                    </Show>
+                </div>
+            </Show>
+            <Show when={adding.is_open()}>
+                <div class="widget-add-bar">
+                    <input
+                        ref={(element) => {
+                            task_input = element;
+                            adding.field_ref(element);
+                        }}
+                        type="text"
+                        class="widget-input todo-new-task"
+                        placeholder={$t({defaultMessage: "New task"})}
+                        aria-label={$t({defaultMessage: "New task"})}
+                        value={new_task()}
+                        onInput={(event) => {
+                            set_new_task(event.currentTarget.value);
+                        }}
+                        onKeyDown={on_input_key}
+                    />
+                    <input
+                        type="text"
+                        class="widget-input todo-new-desc"
+                        placeholder={$t({defaultMessage: "Description"})}
+                        aria-label={$t({defaultMessage: "Description"})}
+                        value={new_desc()}
+                        onInput={(event) => {
+                            set_new_desc(event.currentTarget.value);
+                        }}
+                        onKeyDown={on_input_key}
+                    />
+                    <Button
+                        variant="primary"
+                        size="small"
+                        class="todo-add-task"
+                        disabled={add_task_title() !== ""}
+                        data-tooltip={add_task_title()}
+                        onClick={() => {
+                            void add_task();
+                        }}
+                    >
+                        {$t({defaultMessage: "Add task"})}
+                    </Button>
+                </div>
+            </Show>
             <Show when={show_exists_error()}>
                 <p class="widget-error" role="alert">
                     {$t({defaultMessage: "Task already exists"})}
