@@ -288,11 +288,7 @@ export function AppLayout(): JSX.Element {
     // As in the web app, the closed compose box shows in these views
     // too, to start a new conversation.
     const has_compose_box = (): boolean =>
-        narrow() !== undefined ||
-        view() === "inbox" ||
-        view() === "recent" ||
-        view() === "drafts" ||
-        channel_topics_narrow() !== undefined;
+        narrow() !== undefined || view() !== undefined || channel_topics_narrow() !== undefined;
     return (
         <div
             class={[

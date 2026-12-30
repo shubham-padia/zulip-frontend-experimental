@@ -14,14 +14,9 @@ test("starts a group direct message from the sidebar", async ({page}) => {
     const dm_section = page.locator(".left-sidebar-section", {
         has: page.getByRole("heading", {name: "Direct messages"}),
     });
-    // A view without a compose box composes in the direct message
-    // feed.
+    // The view's own compose box opens.
     await dm_section.getByRole("button", {name: "Start a new DM"}).click();
-    await expect(page).toHaveURL(/#narrow\/is\/dm$/);
-    await expect(dm_section.getByRole("link", {name: "Direct message feed"})).toHaveAttribute(
-        "aria-current",
-        "page",
-    );
+    await expect(page).toHaveURL(/#scheduled$/);
     const recipients = page.getByRole("combobox", {name: "Add recipients"});
     await expect(recipients).toBeFocused();
 
