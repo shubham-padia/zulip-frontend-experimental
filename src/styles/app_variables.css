@@ -474,6 +474,10 @@
         hsl(225deg 29% 97%),
         hsl(222deg 20% 17%)
     );
+    --color-background-message-selected: light-dark(
+        hsl(219deg 100% 94.5%),
+        hsl(221deg 41% 25%)
+    );
     --color-unread-marker: light-dark(
         hsl(216deg 70% 47%),
         hsl(208deg 100% 66%)
