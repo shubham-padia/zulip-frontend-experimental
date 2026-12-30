@@ -13,7 +13,7 @@ import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 import {create_today} from "../clock.ts";
 import type {Draft} from "../compose/compose_drafts.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
-import {compose_controller, draft_compose_options} from "../compose/compose_state.ts";
+import {compose_controller} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
 import {ToastRegion} from "../controls/toast.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -22,11 +22,8 @@ import {CloseIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
-import {leave_card_view} from "../routing/history_depth.ts";
-import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
-import {can_use_empty_topic} from "../state/topics_policy.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import {move_card_focus} from "../views/card_list.ts";
 import {CardListHint} from "../views/card_list_hint.tsx";
@@ -36,12 +33,8 @@ import {StartConversationStep} from "../views/next_steps.tsx";
 
 import {DraftCard, SelectBox} from "./draft_card.tsx";
 import type {DraftEntry, DraftsConversation} from "./drafts_data.ts";
-import {
-    drafts_conversation,
-    group_drafts,
-    restorable_user_ids,
-    restore_narrow,
-} from "./drafts_data.ts";
+import {drafts_conversation, group_drafts} from "./drafts_data.ts";
+import {restore_draft} from "./restore_draft.ts";
 
 function DraftList(props: {
     entries: DraftEntry[];
@@ -207,32 +200,8 @@ export function DraftsView(props: {
         });
     }
 
-    // As Zulip's restore_draft: goes to the draft's conversation and
-    // opens the compose box with it.
     function restore(draft_id: string): void {
-        const draft = drafts.get(draft_id);
-        if (draft === undefined) {
-            return;
-        }
-        const narrow =
-            restore_narrow(draft, (channel_id) =>
-                can_use_empty_topic(state, find_channel(state, channel_id)),
-            ) ?? props.previous_narrow;
-        const options = draft_compose_options(
-            draft_id,
-            draft.kind === "channel"
-                ? draft
-                : {...draft, user_ids: restorable_user_ids(draft.user_ids, state)},
-        );
-        const field = compose.start(options, narrow);
-        if (field !== undefined) {
-            compose.request_when_shown({kind: "focus", field});
-        }
-        if (narrow === undefined) {
-            leave_card_view();
-        } else {
-            open_narrow(state, narrow);
-        }
+        restore_draft(state, draft_id, props.previous_narrow);
     }
 
     function is_in_list(target: EventTarget | null): boolean {
