@@ -163,6 +163,10 @@ it("keeps the messages that would forget what the user did in them", async () =>
     const state = long_topic_state();
     for (const [message_id, content] of [
         [1, '<div class="spoiler-block"><div class="spoiler-header"></div></div>'],
+        [
+            2,
+            '<p><span class="user-mention silent" data-user-id="12">Othello</span> <a href="/#narrow/channel/9-Denmark/topic/lunch/near/1">said</a>:</p><blockquote><p>Soup?</p></blockquote>',
+        ],
         [9, '<audio src="/user_uploads/2/ab/song.mp3"></audio>'],
     ] as const) {
         state.messages[message_id]!.content = content;
@@ -190,6 +194,10 @@ it("keeps the messages that would forget what the user did in them", async () =>
     await scroll_to(0);
     row(1).querySelector<HTMLElement>(".spoiler-header")!.click();
     expect(await scroll_to(2 * VIEWPORT_HEIGHT)).toContain(1);
+
+    await scroll_to(0);
+    row(2).querySelector<HTMLElement>(".quote-toggle")!.click();
+    expect(await scroll_to(2 * VIEWPORT_HEIGHT)).toContain(2);
 
     row(9).querySelector("audio")!.dispatchEvent(new Event("play"));
     const drawn = await scroll_to(0);
