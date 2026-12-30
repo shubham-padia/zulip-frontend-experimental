@@ -250,6 +250,7 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
                     <Popover
                         anchor={anchor()}
                         placement="bottom-start"
+                        keeps_anchor_in_view={true}
                         label={props.label}
                         role="dialog"
                         class="permission-chooser-popover"

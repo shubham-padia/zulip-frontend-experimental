@@ -13,7 +13,15 @@ import "./popover_sheet.css";
 const WIDE_SCREEN_QUERY = "(width >= 768px)";
 
 // The inline styles a popover sets to sit by its anchor.
-const ANCHORED_PROPERTIES = ["left", "top", "right", "bottom", "transform-origin"];
+const ANCHORED_PROPERTIES = [
+    "left",
+    "top",
+    "right",
+    "bottom",
+    "transform-origin",
+    "min-height",
+    "--popover-room",
+];
 
 // The open popovers, by what places each by its anchor.
 const open_popovers = new Map<HTMLElement, () => void>();

@@ -20,8 +20,12 @@ import {is_page_rtl} from "../layout/page_direction.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
 
 import {menu_focus_key, move_menu_focus, move_menu_grid_focus} from "./menu_keys.ts";
-import type {PopoverPlacement, Rect} from "./popover_position.ts";
-import {compute_popover_position, mirrored_placement} from "./popover_position.ts";
+import type {PopoverPlacement, PopoverSide, Rect} from "./popover_position.ts";
+import {
+    compute_popover_position,
+    mirrored_placement,
+    room_beside_anchor,
+} from "./popover_position.ts";
 import {
     end_popover,
     focus_popover,
@@ -145,6 +149,9 @@ export function Popover(
         // Starts at the checked item, for a menu that is one list of
         // choices.
         focus_checked?: boolean;
+        // Never covers the anchor, which says what is chosen here. Its
+        // content fits in the height --popover-room.
+        keeps_anchor_in_view?: boolean;
         // How many items stand in a row, where they are not one below
         // the other.
         columns?: number;
@@ -183,11 +190,38 @@ export function Popover(
               };
     }
 
+    // Limits the popover to the room on one side of its anchor, and tells
+    // which. Above it, what is typed in must not move down as the list
+    // below gets shorter.
+    function keep_anchor_in_view(element: HTMLElement): PopoverSide | undefined {
+        const room = room_beside_anchor(
+            anchor_rect(untrack(() => props.anchor)),
+            window.innerHeight,
+        );
+        if (room === undefined) {
+            element.style.removeProperty("--popover-room");
+        } else {
+            element.style.setProperty("--popover-room", `${room.height}px`);
+        }
+        if (room?.side === "above") {
+            element.style.setProperty(
+                "min-height",
+                `${Math.min(element.offsetHeight, room.height)}px`,
+            );
+        } else {
+            element.style.removeProperty("min-height");
+        }
+        return room?.side;
+    }
+
     function place_anchored(): void {
         // Without its anchor, it stays where it is.
         if (popover === undefined || !anchor_element(untrack(() => props.anchor)).isConnected) {
             return;
         }
+        const side = untrack(() => props.keeps_anchor_in_view === true)
+            ? keep_anchor_in_view(popover)
+            : undefined;
         const placement = untrack(() => props.placement);
         const position = compute_popover_position(
             // Untracked: an effect of its own moves the popover to a
@@ -196,6 +230,7 @@ export function Popover(
             {width: popover.offsetWidth, height: popover.offsetHeight},
             {width: window.innerWidth, height: window.innerHeight},
             is_page_rtl() ? mirrored_placement[placement] : placement,
+            side,
         );
         popover.style.setProperty("left", `${position.left}px`);
         popover.style.setProperty("top", `${position.top}px`);

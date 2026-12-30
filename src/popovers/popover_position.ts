@@ -16,6 +16,8 @@ export const mirrored_placement: Record<PopoverPlacement, PopoverPlacement> = {
 
 export type Rect = {left: number; top: number; right: number; bottom: number};
 
+export type PopoverSide = "above" | "below";
+
 export type PopoverPosition = {
     left: number;
     top: number;
@@ -30,11 +32,38 @@ export type PopoverPosition = {
 export const POPOVER_GAP_PX = 6;
 export const POPOVER_EDGE_PX = 8;
 
+// A side with this much room is good enough for a popover that shares
+// the window with its anchor, and one with less than the other shows
+// too little of it.
+const ENOUGH_ROOM_PX = 320;
+const LEAST_ROOM_PX = 200;
+
+// Where a popover goes that must not cover its anchor, and how high it
+// can be there. It does not depend on how high the popover is, so that
+// one that gets shorter stays on its side. Undefined in a window that is
+// too low for both.
+export function room_beside_anchor(
+    anchor: Rect,
+    viewport_height: number,
+): {side: PopoverSide; height: number} | undefined {
+    const taken = POPOVER_GAP_PX + POPOVER_EDGE_PX;
+    const below = viewport_height - anchor.bottom - taken;
+    const above = anchor.top - taken;
+    const room: {side: PopoverSide; height: number} =
+        below >= ENOUGH_ROOM_PX || below >= above
+            ? {side: "below", height: below}
+            : {side: "above", height: above};
+    return room.height < LEAST_ROOM_PX ? undefined : room;
+}
+
 export function compute_popover_position(
     anchor: Rect,
     size: {width: number; height: number},
     viewport: {width: number; height: number},
     placement: PopoverPlacement,
+    // The side of the anchor that room_beside_anchor chose, instead of
+    // one that the size fits in, which a part of a pixel can change.
+    chosen_side?: PopoverSide,
 ): PopoverPosition {
     const {width, height} = size;
     const fits_below = anchor.bottom + POPOVER_GAP_PX + height <= viewport.height - POPOVER_EDGE_PX;
@@ -49,7 +78,7 @@ export function compute_popover_position(
         case "bottom-end":
             left = placement === "bottom-start" ? anchor.left : anchor.right - width;
             top =
-                !fits_below && fits_above
+                (chosen_side ?? (!fits_below && fits_above ? "above" : "below")) === "above"
                     ? anchor.top - POPOVER_GAP_PX - height
                     : anchor.bottom + POPOVER_GAP_PX;
             break;

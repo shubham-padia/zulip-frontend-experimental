@@ -7,7 +7,7 @@ import {InfoIcon} from "../../src/icons.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "../../src/popovers/popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "../../src/popovers/popover.tsx";
 import type {PopoverPlacement} from "../../src/popovers/popover_position.ts";
-import {compute_popover_position} from "../../src/popovers/popover_position.ts";
+import {compute_popover_position, room_beside_anchor} from "../../src/popovers/popover_position.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 
 const viewport = {width: 1000, height: 800};
@@ -58,6 +58,18 @@ describe("compute_popover_position", () => {
     it("grows from the anchor's center", () => {
         expect(place(rect(100, 100), "bottom-start")).toMatchObject({origin_x: 10, origin_y: 0});
         expect(place(rect(100, 600), "bottom-start")).toMatchObject({origin_x: 10, origin_y: 300});
+    });
+});
+
+describe("room_beside_anchor", () => {
+    it("prefers the room below, unless it is little and there is more above", () => {
+        expect(room_beside_anchor(rect(0, 100), 800)).toEqual({side: "below", height: 666});
+        expect(room_beside_anchor(rect(0, 440), 800)).toEqual({side: "below", height: 326});
+        expect(room_beside_anchor(rect(0, 500), 800)).toEqual({side: "above", height: 486});
+    });
+
+    it("gives up in a window that is too low", () => {
+        expect(room_beside_anchor(rect(0, 150), 320)).toBeUndefined();
     });
 });
 
@@ -371,6 +383,54 @@ describe("Popover", () => {
         flush();
         expect(closes).toEqual(["outside"]);
         window.history.replaceState(null, "", "#");
+    });
+
+    it("leaves room for an anchor that stays in view", () => {
+        const anchor = document.createElement("button");
+        document.body.append(anchor);
+        let anchor_top = 700;
+        anchor.getBoundingClientRect = () => rect(100, anchor_top);
+        let height = 400;
+        vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => height);
+        const root = mount(() => (
+            <Popover
+                anchor={anchor}
+                placement="bottom-start"
+                keeps_anchor_in_view={true}
+                label="Things"
+                role="dialog"
+                class="test-popover"
+                on_close={vi.fn()}
+            >
+                Things
+            </Popover>
+        ));
+        const style = root.querySelector<HTMLElement>(".test-popover")!.style;
+        const place = (top: number, new_height: number): void => {
+            anchor_top = top;
+            height = new_height;
+            window.dispatchEvent(new Event("resize"));
+        };
+        vi.stubGlobal("innerHeight", 768);
+        place(700, 400);
+        // Above the anchor, it does not get lower again.
+        expect(style.getPropertyValue("--popover-room")).toBe("686px");
+        expect(style.minHeight).toBe("400px");
+        expect(style.top).toBe("294px");
+        // Not even where its rounded height is a part of a pixel too much.
+        place(440.4, 427);
+        expect(style.getPropertyValue("--popover-room")).toBe("426.4px");
+        expect(Number.parseFloat(style.top)).toBeLessThan(10);
+        place(100, 200);
+        expect(style.getPropertyValue("--popover-room")).toBe("634px");
+        expect(style.minHeight).toBe("");
+        expect(style.top).toBe("126px");
+        // Too low for both.
+        vi.stubGlobal("innerHeight", 300);
+        place(140, 200);
+        expect(style.getPropertyValue("--popover-room")).toBe("");
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
     });
 
     it("moves with the place it opened at", () => {
