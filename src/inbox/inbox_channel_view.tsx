@@ -189,6 +189,7 @@ export function InboxChannelView(props: {channel_id: number}): JSX.Element {
                                 value={search(channel_id())}
                                 placeholder={$t({defaultMessage: "Filter"})}
                                 label={$t({defaultMessage: "Filter topics"})}
+                                keeps_text_on_escape
                                 on_input={(value) => {
                                     change_search(channel_id(), value);
                                 }}

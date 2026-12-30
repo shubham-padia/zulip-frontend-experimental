@@ -393,6 +393,7 @@ export function RecentView(): JSX.Element {
                                 : $t({defaultMessage: "Filter topics (t)"})
                         }
                         label={$t({defaultMessage: "Filter topics"})}
+                        keeps_text_on_escape
                         on_input={change_search}
                     />
                 </div>

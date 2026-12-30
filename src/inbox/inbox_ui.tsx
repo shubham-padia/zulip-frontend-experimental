@@ -168,6 +168,7 @@ export function InboxView(props: {
                     value={search()}
                     placeholder={$t({defaultMessage: "Filter by name"})}
                     label={$t({defaultMessage: "Filter by name"})}
+                    keeps_text_on_escape
                     on_input={change_search}
                 />
                 <button

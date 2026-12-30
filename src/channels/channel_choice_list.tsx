@@ -229,13 +229,6 @@ export function ChannelChoiceList(props: {
                 if (active !== undefined) {
                     choose(active);
                 }
-                return;
-            case "Escape":
-                // The first one is for the filter, the next for the dialog.
-                if (query() !== "") {
-                    event.preventDefault();
-                    filter_by("");
-                }
         }
     }
 

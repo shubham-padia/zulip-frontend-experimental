@@ -1,5 +1,6 @@
 // The field that filters the list below it, as Inbox and Recent have
-// above theirs: a search icon, the text, and a button to clear it.
+// above theirs: a search icon, the text, and a button to clear it. Esc
+// clears it too, before a second one closes what it is in.
 
 import "./filter_field.css";
 
@@ -31,6 +32,8 @@ export function FilterField(props: {
     on_enter?: (() => void) | undefined;
     // For a list whose options the keys choose from here.
     listbox?: FilterFieldListbox | undefined;
+    // Where Esc leaves the field, and what the text found stays.
+    keeps_text_on_escape?: boolean;
     // Takes the text after a paste of several lines, which the field
     // itself would join without a space.
     on_paste_lines?: ((value: string) => void) | undefined;
@@ -73,6 +76,17 @@ export function FilterField(props: {
                     }
                 }}
                 onKeyDown={(event) => {
+                    if (
+                        event.key === "Escape" &&
+                        !event.isComposing &&
+                        props.value !== "" &&
+                        props.keeps_text_on_escape !== true
+                    ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        props.on_input("");
+                        return;
+                    }
                     props.listbox?.on_key_down(event);
                     if (
                         props.on_enter !== undefined &&
