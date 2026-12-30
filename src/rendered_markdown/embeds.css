@@ -1,49 +1,54 @@
-/* Link previews and video previews, as zulip/zulip's
-   web/styles/rendered_markdown.css (Apache-2.0) lays them out, on a
-   card. */
+/* Link previews and video previews, after zulip/zulip's
+   web/styles/rendered_markdown.css (Apache-2.0). */
 
 .rendered-markdown {
+    /* After a bar: the site, the title and two lines, and a small
+       picture at the end. */
     .message-embed {
+        --embed-image-width: calc(var(--scaled-px) * 92);
+
         display: grid;
-        grid-template-columns: calc(var(--scaled-px) * 128) minmax(0, 1fr);
-        max-width: calc(var(--scaled-px) * 560);
+        grid-template-columns: minmax(0, 1fr) auto;
+        box-sizing: border-box;
+        max-width: calc(var(--scaled-px) * 600);
         margin: 8px 0 var(--markdown-interelement-space-px);
-        overflow: hidden;
-        background-color: var(--color-background-content-card);
-        border: 1px solid var(--color-border-content-card);
-        border-radius: var(--border-radius-content-card);
-        box-shadow: var(--box-shadow-content-card);
+        padding-block: 1px 2px;
+        padding-inline-start: 13px;
+        border-inline-start: 3px solid var(--color-line-strong);
+        border-radius: 2px;
+        print-color-adjust: exact;
+
+        &:hover {
+            border-color: var(--color-accent);
+        }
 
         .message-embed-image {
-            grid-column: 1;
+            grid-area: 1 / 2;
+            width: var(--embed-image-width);
+            height: calc(var(--scaled-px) * 58);
+            margin-block-start: 2px;
+            margin-inline-start: 14px;
             background-color: var(--color-background-image-thumbnail);
             background-position: center;
             background-size: cover;
+            border-radius: 7px;
         }
 
         .data-container {
-            grid-column: 2;
-            align-self: center;
+            grid-area: 1 / 1;
             min-width: 0;
-            padding: 12px 16px 13px;
 
             /* The site, which is no text of the message's. */
             &[data-site]::before {
                 content: attr(data-site);
                 display: block;
-                margin-bottom: 2px;
                 overflow: hidden;
-                font-size: calc(var(--scaled-px) * 12);
-                line-height: calc(var(--scaled-px) * 16);
+                font-size: calc(var(--scaled-px) * 12.5);
+                line-height: calc(var(--scaled-px) * 18);
                 text-overflow: ellipsis;
                 white-space: nowrap;
                 color: var(--color-text-faint);
             }
-        }
-
-        /* Without an image, the text takes the whole width. */
-        &:not(:has(.message-embed-image)) .data-container {
-            grid-column: 1 / -1;
         }
 
         .message-embed-title,
@@ -56,12 +61,10 @@
         }
 
         .message-embed-title {
-            font-size: calc(var(--scaled-px) * 14);
             font-weight: 600;
             line-height: calc(var(--scaled-px) * 20);
 
             & a {
-                color: var(--color-text-default);
                 text-decoration-line: none;
 
                 &:hover {
@@ -71,9 +74,8 @@
         }
 
         .message-embed-description {
-            margin-top: 2px;
-            font-size: calc(var(--scaled-px) * 13);
-            line-height: calc(var(--scaled-px) * 18);
+            font-size: calc(var(--scaled-px) * 13.5);
+            line-height: calc(var(--scaled-px) * 19);
             color: var(--color-text-muted);
         }
     }
@@ -101,11 +103,7 @@
 
     @media (width < 500px) {
         .message-embed {
-            grid-template-columns: calc(var(--scaled-px) * 88) minmax(0, 1fr);
-        }
-
-        .message-embed .data-container {
-            padding-inline: 12px;
+            --embed-image-width: calc(var(--scaled-px) * 72);
         }
     }
 }
