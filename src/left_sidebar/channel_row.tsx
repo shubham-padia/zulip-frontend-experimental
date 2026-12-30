@@ -69,6 +69,11 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
             ),
         {equals: is_same_count_display},
     );
+    // On paper, as the page beside it, which a phone's list is already.
+    const is_open = (): boolean =>
+        channel().stream_id === list.current_channel_id() &&
+        props.zoomed !== true &&
+        !list.is_phone_screen();
     const shown_topics = createMemo(() => list.shown_topics(channel(), props.zoomed === true));
     return (
         <li
@@ -80,6 +85,7 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
                     "is-muted": channel().is_muted,
                     "has-unread": display().count > 0,
                     "channel-item-with-topics": shown_topics() !== undefined,
+                    "channel-item-open page-colors": is_open(),
                 },
             ]}
             style={{"--color-sidebar-channel": vivid_channel_color(channel().color)}}
