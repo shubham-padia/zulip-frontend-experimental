@@ -1,0 +1,226 @@
+/* The tiles of the organization's custom emoji. */
+
+.emoji-list {
+    /* A third of a tile and the space below it, as three share a row. */
+    --lazy-row-height: calc((var(--scaled-px) * 54 + 6px) / 3);
+
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+}
+
+.emoji-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.emoji-tile {
+    position: relative;
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    box-sizing: border-box;
+    height: calc(var(--scaled-px) * 54);
+    padding-inline: 12px;
+    border-radius: 11px;
+    color: var(--color-text-default);
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:focus-visible,
+    &:has(.emoji-tile-checkbox:focus-visible) {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+.emoji-tile.emoji-tile-chosen {
+    background-color: var(--color-background-new-value);
+}
+
+/* What the user can't choose. */
+.emoji-list-choosing .emoji-tile-fixed {
+    opacity: 0.5;
+}
+
+.emoji-tile-image {
+    flex: none;
+    width: calc(var(--scaled-px) * 32);
+    height: calc(var(--scaled-px) * 32);
+    object-fit: contain;
+}
+
+.emoji-tile-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.emoji-tile-heading {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.emoji-tile-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.emoji-name-colon {
+    color: var(--color-text-muted);
+    font-weight: 400;
+}
+
+.emoji-tile-author {
+    display: block;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 12.5);
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.emoji-tile-override {
+    display: inline-flex;
+    flex: none;
+    color: var(--color-text-muted);
+}
+
+.emoji-tile-override-icon {
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+}
+
+.emoji-tile-checkbox:focus-visible {
+    outline: 0;
+}
+
+/* Before the user chooses, the keyboard still reaches it. */
+.emoji-list:not(.emoji-list-choosing) .emoji-tile-checkbox {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+@container app (width < 38.4em) {
+    .emoji-list {
+        --lazy-row-height: calc(var(--scaled-px) * 56 + 2px);
+
+        gap: 2px;
+        padding: 6px;
+    }
+
+    .emoji-tiles {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+
+    .emoji-tile {
+        height: calc(var(--scaled-px) * 56);
+    }
+}
+
+.emoji-intro-touch {
+    display: none;
+}
+
+/* Nothing can be dropped with a finger. */
+@media (hover: none) {
+    .emoji-intro-mouse {
+        display: none;
+    }
+
+    .emoji-intro-touch {
+        display: inline;
+    }
+}
+
+/* The filter stays as wide when the buttons beside it go. */
+.emoji-settings .settings-list-header-controls > .settings-filter {
+    flex: 1 1 calc(var(--scaled-px) * 140);
+}
+
+/* What the user has chosen, and what to do with it. */
+.emoji-bar {
+    /* In view wherever a small screen has scrolled to. */
+    position: sticky;
+    inset-block-end: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 10px;
+    padding-block: 9px;
+    padding-inline: 18px 9px;
+    border-radius: 13px;
+
+    --color-button-text: hsl(0deg 0% 100%);
+    --color-button-line: hsl(0deg 0% 100% / 28%);
+    --color-button-line-hover: hsl(0deg 0% 100% / 50%);
+    --color-background-button-pressed: hsl(0deg 0% 100% / 14%);
+
+    background-color: var(--color-background-frame);
+    background-image: var(--background-image-frame);
+    /* An edge, which the dark theme's dark page needs. */
+    box-shadow: inset 0 0 0 1px hsl(0deg 0% 100% / 12%);
+}
+
+.emoji-bar-text {
+    flex: 1 1 calc(var(--scaled-px) * 200);
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.emoji-bar-count {
+    font-weight: 600;
+}
+
+.emoji-bar-note {
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+}
+
+/* The line breaks between the two, if it must. */
+.emoji-bar-sentence {
+    display: inline-block;
+}
+
+.emoji-bar-error {
+    color: var(--color-text-default);
+    font-size: calc(var(--scaled-px) * 13);
+}
+
+@container app (width < 38.4em) {
+    .emoji-bar {
+        padding-inline: 14px;
+    }
+
+    .emoji-bar-text {
+        flex-basis: 100%;
+    }
+
+    .emoji-bar .action-button {
+        flex: 1;
+    }
+
+    .emoji-settings .settings-list-header-controls {
+        flex-wrap: wrap;
+
+        & > .settings-filter {
+            flex-basis: 100%;
+        }
+
+        & > .action-button {
+            flex: 1;
+        }
+    }
+}
