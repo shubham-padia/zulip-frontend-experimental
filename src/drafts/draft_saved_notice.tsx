@@ -32,7 +32,11 @@ function anchor_element(): Element | undefined {
     const count = row.querySelector(".unread-count:not(:empty)") ?? row;
     const rect = count.getBoundingClientRect();
     const is_shown =
-        rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.left < window.innerWidth;
+        getComputedStyle(count).visibility !== "hidden" &&
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.right > 0 &&
+        rect.left < window.innerWidth;
     return is_shown ? count : undefined;
 }
 
