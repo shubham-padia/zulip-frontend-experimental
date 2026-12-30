@@ -134,6 +134,22 @@
     }
 }
 
+/* With large text on a narrow phone, the buttons would leave no room
+   for the name. */
+@container app (width < 20em) {
+    .draft-card .message-row.unsent-message-row {
+        grid-template-areas:
+            "left sender sender time"
+            "left body body body"
+            ". controls controls controls";
+    }
+
+    .draft-card .unsent-message-controls {
+        justify-self: end;
+        height: auto;
+    }
+}
+
 .draft-card-plain-text {
     margin: 0;
     white-space: pre-wrap;
