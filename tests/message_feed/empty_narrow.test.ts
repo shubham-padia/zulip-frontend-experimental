@@ -52,7 +52,9 @@ function text(parts: BannerPart[]): string {
                   ? "<star>"
                   : part.kind === "bold"
                     ? `**${part.text}**`
-                    : `[${part.text}](${part.path})`,
+                    : part.kind === "start_conversation"
+                      ? `[${part.text}](start_conversation)`
+                      : `[${part.text}](${part.path})`,
         )
         .join("");
 }
@@ -129,9 +131,11 @@ describe("channel narrows and the combined feed", () => {
             title: "There are no messages here.",
             steps: ["start_conversation channel", "add_subscribers 9"],
         });
-        expect(title({kind: "topic", channel_id: 9, topic: "x"})).toBe(
-            "There are no messages here.",
-        );
+        expect(banner({kind: "topic", channel_id: 9, topic: "x"})).toEqual({
+            error_page: "no_messages",
+            title: "There are no messages here.",
+            description: "Why not [start the conversation](start_conversation)?",
+        });
         expect(
             title(
                 {kind: "channel", channel_id: 20},
@@ -197,17 +201,16 @@ describe("channels the user is not subscribed to", () => {
     });
 
     it("explains private channels the user may not read", () => {
-        expect(
-            title(
-                {kind: "channel", channel_id: 21},
-                {
-                    ...state,
-                    unsubscribed_channels: {
-                        21: make_channel_info({stream_id: 21, invite_only: true}),
-                    },
-                },
-            ),
-        ).toBe("You are not allowed to view messages in this private channel.");
+        const with_private_channel = {
+            ...state,
+            unsubscribed_channels: {21: make_channel_info({stream_id: 21, invite_only: true})},
+        };
+        const not_allowed = "You are not allowed to view messages in this private channel.";
+        expect(title({kind: "channel", channel_id: 21}, with_private_channel)).toBe(not_allowed);
+        // Nor may the user start a conversation in one of its topics.
+        expect(title({kind: "topic", channel_id: 21, topic: "x"}, with_private_channel)).toBe(
+            not_allowed,
+        );
     });
 
     it("explains public channels a guest may not read", () => {
@@ -536,6 +539,10 @@ it("offers spectators nothing that takes an account", () => {
     expect(banner({kind: "channel", channel_id: 9}, spectator_state)).toEqual({
         title: "There are no messages here.",
         steps: ["start_conversation channel"],
+    });
+    expect(banner({kind: "topic", channel_id: 9, topic: "x"}, spectator_state)).toEqual({
+        error_page: "no_messages",
+        title: "There are no messages here.",
     });
     expect(banner({kind: "channel", channel_id: 99}, spectator_state)).toEqual({
         error_page: "not_allowed",

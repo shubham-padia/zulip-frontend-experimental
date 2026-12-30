@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
 import {channels_settings_edit_url} from "../channels/channels_route.ts";
+import {compose_controller} from "../compose/compose_state.ts";
 import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
@@ -16,6 +17,7 @@ import {
     EditIcon,
     LinkOffIcon,
     LockIcon,
+    MessageSquareIcon,
     SearchIcon,
     StarIcon,
     UserPlusIcon,
@@ -58,6 +60,27 @@ function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     );
 }
 
+// A link, as in the web app, since a button would not wrap with the
+// sentence around it.
+function StartConversationLink(props: {children: JSX.Element}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <a
+            href=""
+            class="text-link text-link-strong"
+            onClick={(event) => {
+                event.preventDefault();
+                compose_controller(state).request({
+                    kind: "start",
+                    options: {message_type: "channel", trigger: "empty_feed_message"},
+                });
+            }}
+        >
+            {props.children}
+        </a>
+    );
+}
+
 // The banner is recomputed as a whole when the state changes, so a
 // part renders once.
 function render_part(part: BannerPart): JSX.Element {
@@ -67,6 +90,8 @@ function render_part(part: BannerPart): JSX.Element {
     switch (part.kind) {
         case "help_link":
             return <HelpLink path={part.path}>{part.text}</HelpLink>;
+        case "start_conversation":
+            return <StartConversationLink>{part.text}</StartConversationLink>;
         case "bold":
             return <b>{part.text}</b>;
         default:
@@ -163,6 +188,7 @@ function EmptyNarrowDescription(props: {banner: EmptyNarrowBanner}): JSX.Element
 }
 
 const error_page_icons: Record<ErrorPageKind, IconComponent> = {
+    no_messages: MessageSquareIcon,
     not_found: LinkOffIcon,
     not_allowed: LockIcon,
 };
@@ -175,6 +201,11 @@ function ErrorPageNotice(props: {
         <ErrorPage
             icon={error_page_icons[props.error_page]}
             title={<BannerParts parts={props.banner.title} />}
+            description={
+                props.banner.description === undefined ? undefined : (
+                    <BannerParts parts={props.banner.description} />
+                )
+            }
         >
             <Show when={props.banner.steps.length > 0}>
                 <ErrorPageSteps>

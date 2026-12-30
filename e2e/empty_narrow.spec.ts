@@ -8,9 +8,12 @@ test("an empty topic offers to start the conversation", async ({page, me}) => {
     const topic = unique_topic("empty");
     await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}`);
 
-    const empty = page.locator(".empty-state");
-    await expect(empty.locator(".empty-state-title")).toHaveText("There are no messages here.");
-    await empty.getByRole("button", {name: "Start new conversation"}).click();
+    const empty = page.locator(".error-page");
+    await expect(empty.locator(".error-page-title")).toHaveText("There are no messages here.");
+    await expect(empty.locator(".error-page-description")).toHaveText(
+        "Why not start the conversation?",
+    );
+    await empty.getByRole("link", {name: "start the conversation"}).click();
     await expect(page.getByRole("combobox", {name: "Topic"})).toHaveValue(topic);
     await expect(page.getByRole("textbox", {name: "Message"})).toBeFocused();
 });

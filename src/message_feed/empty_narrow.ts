@@ -24,6 +24,8 @@ export type BannerPart =
     // A page that the server serves, such as of the help center.
     | {kind: "help_link"; path: string; text: string}
     | {kind: "bold"; text: string}
+    // Opens the compose box to the narrow's topic.
+    | {kind: "start_conversation"; text: string}
     | {kind: "star_icon"};
 
 // What the user could do next. The web app has these as links in the
@@ -45,7 +47,7 @@ export type EmptyNarrowStep =
 
 // Why there is nothing behind a link, which the view then says in the
 // middle, as an error page.
-export type ErrorPageKind = "not_found" | "not_allowed";
+export type ErrorPageKind = "no_messages" | "not_found" | "not_allowed";
 
 export type EmptyNarrowBanner = {
     error_page?: ErrorPageKind;
@@ -214,6 +216,21 @@ function default_banner(): PickedBanner {
     };
 }
 
+// A topic without messages mostly comes from a link to one that was
+// moved, renamed or deleted.
+function empty_topic_banner(state: AppState): PickedBanner {
+    return {
+        error_page: "no_messages",
+        title: [$t({defaultMessage: "There are no messages here."})],
+        ...(!state.is_spectator && {
+            description: $t_parts<BannerPart>(
+                {defaultMessage: "Why not <z-link>start the conversation</z-link>?"},
+                {"z-link": (chunks) => ({kind: "start_conversation", text: text_of(chunks)})},
+            ),
+        }),
+    };
+}
+
 // A channel without messages, as a new one has none, may still lack
 // its people and its description.
 function empty_channel_banner(channel: ChannelInfo, state: AppState): PickedBanner {
@@ -253,6 +270,29 @@ function channel_missing_banner(state: AppState): PickedBanner {
             $t({defaultMessage: "This channel doesn't exist, or you are not allowed to view it."}),
         ],
         steps: [{kind: "browse_channels"}, {kind: "recent_conversations"}],
+    };
+}
+
+// For a private channel that the user knows of but may not read, as an
+// organization administrator may.
+function private_channel_banner(
+    channel: ChannelInfo | undefined,
+    state: AppState,
+): PickedBanner | undefined {
+    if (
+        channel?.invite_only !== true ||
+        is_subscribed(state, channel.stream_id) ||
+        can_toggle_subscription(state, channel)
+    ) {
+        return undefined;
+    }
+    return {
+        error_page: "not_allowed",
+        title: [
+            $t({
+                defaultMessage: "You are not allowed to view messages in this private channel.",
+            }),
+        ],
     };
 }
 
@@ -328,11 +368,12 @@ function multi_term_banner(
     }
     const [channel] = channels;
     if (channels.length === 1 && channel !== undefined) {
-        if (find_channel(state, channel.operand) === undefined) {
+        const channel_info = find_channel(state, channel.operand);
+        if (channel_info === undefined) {
             return channel_missing_banner(state);
         }
         if (terms.length === 2 && positive_terms(terms, "topic").length === 1) {
-            return default_banner();
+            return private_channel_banner(channel_info, state) ?? empty_topic_banner(state);
         }
     }
     if (is_reactions_to_own_messages(terms, state)) {
@@ -489,23 +530,10 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
             // has them.
             const channel = find_channel(state, term.operand);
             if (!is_subscribed(state, term.operand)) {
-                if (channel !== undefined) {
-                    if (can_toggle_subscription(state, channel)) {
-                        return default_banner();
-                    }
-                    if (channel.invite_only) {
-                        return {
-                            error_page: "not_allowed",
-                            title: [
-                                $t({
-                                    defaultMessage:
-                                        "You are not allowed to view messages in this private channel.",
-                                }),
-                            ],
-                        };
-                    }
+                if (channel !== undefined && can_toggle_subscription(state, channel)) {
+                    return default_banner();
                 }
-                return channel_missing_banner(state);
+                return private_channel_banner(channel, state) ?? channel_missing_banner(state);
             }
             if (ctx.has_hidden_messages) {
                 return muted_topics_banner();
