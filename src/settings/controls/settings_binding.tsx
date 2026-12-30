@@ -59,19 +59,63 @@ export function create_settings_binding(
     return source === "user" ? create_user_binding() : create_realm_default_binding(subsection);
 }
 
+// A change that the server's events have not confirmed yet.
+type Override = {
+    value: SettingValue;
+    // The server's value when the change was made.
+    server_value: unknown;
+    // The unconfirmed changes that this one replaced, oldest first.
+    older_values: SettingValue[];
+    // The request that saves it.
+    request: Record<string, SettingValue>;
+    is_saving: boolean;
+};
+
+// What is left of an override at a value of the server. While it is
+// being saved, it wins. Then a newer value from the server wins, and
+// ends the override, which must not count again once the setting is
+// back to its old value. A value that the user has replaced since is
+// not newer.
+function override_at(override: Override, server_value: unknown): Override | undefined {
+    if (server_value === override.server_value) {
+        return override;
+    }
+    const position = override.older_values.findIndex((value) => value === server_value);
+    if (position !== -1) {
+        return {
+            ...override,
+            server_value,
+            older_values: override.older_values.slice(position + 1),
+        };
+    }
+    return override.is_saving ? override : undefined;
+}
+
+function map_overrides(
+    overrides: Record<string, Override>,
+    change: (override: Override, name: string) => Override | undefined,
+): Record<string, Override> {
+    return Object.fromEntries(
+        Object.entries(overrides).flatMap(([name, override]): [string, Override][] => {
+            const changed = change(override, name);
+            return changed === undefined ? [] : [[name, changed]];
+        }),
+    );
+}
+
 function create_user_binding(): SettingsBinding {
     const {state, account, actions} = use_app();
     const save_status = create_save_status();
-    // Changes not yet confirmed by the server, with the server's value
-    // when each was made: a newer server value, from an event, wins.
-    const [overrides, set_overrides] = createSignal<
-        Record<string, {value: SettingValue; server_value: unknown}>
-    >({});
     const server_value = (name: string): unknown =>
         settings_object(state.settings_data, "user")[name];
+    const [overrides, set_overrides] = createSignal(
+        (previous: Record<string, Override> = {}): Record<string, Override> => {
+            const values = {...settings_object(state.settings_data, "user")};
+            return map_overrides(previous, (override, name) => override_at(override, values[name]));
+        },
+    );
 
     async function set_all(values: Record<string, SettingValue>): Promise<boolean> {
-        const names = Object.keys(values);
         if (state.is_spectator) {
             for (const [name, value] of Object.entries(values)) {
                 actions.set_spectator_setting(name, value);
@@ -81,20 +125,38 @@ function create_user_binding(): SettingsBinding {
         set_overrides((all) => ({
             ...all,
             ...Object.fromEntries(
-                Object.entries(values).map(([name, value]) => [
-                    name,
-                    {value, server_value: server_value(name)},
-                ]),
+                Object.entries(values).map(([name, value]): [string, Override] => {
+                    const replaced = all[name];
+                    return [
+                        name,
+                        {
+                            value,
+                            server_value: server_value(name),
+                            older_values:
+                                replaced === undefined
+                                    ? []
+                                    : [...replaced.older_values, replaced.value],
+                            request: values,
+                            is_saving: true,
+                        },
+                    ];
+                }),
             ),
         }));
         const saved = await save_status.run(async () => {
             await update_user_settings(account, values);
         });
-        if (!saved) {
-            set_overrides((all) =>
-                Object.fromEntries(Object.entries(all).filter(([name]) => !names.includes(name))),
-            );
-        }
+        set_overrides((all) =>
+            map_overrides(all, (override, name) => {
+                // The user has changed it again since.
+                if (override.request !== values) {
+                    return override;
+                }
+                return saved
+                    ? override_at({...override, is_saving: false}, server_value(name))
+                    : undefined;
+            }),
+        );
         return saved;
     }
 
@@ -102,7 +164,7 @@ function create_user_binding(): SettingsBinding {
         source: "user",
         value<T>(name: string, schema: z.ZodMiniType<T>, fallback: T): T {
             const override = overrides()[name];
-            if (override !== undefined && override.server_value === server_value(name)) {
+            if (override !== undefined) {
                 const parsed = schema.safeParse(override.value);
                 if (parsed.success) {
                     return parsed.data;
