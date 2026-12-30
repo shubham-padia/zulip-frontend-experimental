@@ -157,9 +157,11 @@ export function PermissionChooser(props: {
         }
         return repeated;
     });
-    const navigation = create_typeahead_navigation(choices);
+    // Enter picks nothing before something is typed or the arrow keys
+    // are used, as it may be the Enter that opened the chooser.
+    const navigation = create_typeahead_navigation(choices, () => (query() === "" ? -1 : 0));
     const active_option = (): string | undefined =>
-        choices().length === 0
+        choices().length === 0 || navigation.active_index() < 0
             ? undefined
             : typeahead_option_id(list_id, navigation.active_index());
     // There are only a few roles.
@@ -211,6 +213,7 @@ export function PermissionChooser(props: {
         for (const item of added) {
             value = toggle_choice(value, item, state);
         }
+        was_enter_used = true;
         set_query(rest);
         props.on_change(value, choice_key(last));
     }
@@ -274,6 +277,9 @@ export function PermissionChooser(props: {
                 // Without the field, the list itself takes the keys.
                 tabindex={has_search() ? undefined : 0}
                 role={has_search() ? undefined : "group"}
+                aria-label={
+                    has_search() ? undefined : $t({defaultMessage: "Roles, groups and people"})
+                }
                 aria-activedescendant={has_search() ? undefined : active_option()}
                 class="permission-chooser-choices"
             >

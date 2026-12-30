@@ -84,7 +84,7 @@ function render_finder(refuse = false): HTMLElement {
                     await change(user_ids, []);
                     return {user_ids, group_ids: [], lines: []};
                 }}
-                can_undo_add
+                can_undo_add={() => true}
                 on_undo_add={async ({user_ids}) => change([], user_ids)}
                 remove_label="Remove"
                 can_remove={() => true}
@@ -218,6 +218,14 @@ describe("MemberFinder", () => {
         }
     });
 
+    it("keeps the rest of a list in which only one name was found", async () => {
+        const container = render_finder();
+        type_in_finder(container, "Ben Cedar, Sam");
+        await press_in_finder(container, "Enter");
+        expect(finder_names(container, "Added just now")).toEqual(["Ben Cedar"]);
+        expect(finder_field(container).value).toBe("Sam");
+    });
+
     it("marks who is deactivated", () => {
         const container = render_finder();
         rendered!.update((draft) => {
@@ -238,6 +246,18 @@ describe("MemberFinder", () => {
         expect(finder_names(container, "Added just now")).toEqual([]);
         type_in_finder(container, "");
         expect(finder_names(container, "Added just now")).toEqual(["Ben Cedar"]);
+    });
+
+    it("adds nobody left from a list with a second Enter", async () => {
+        const container = render_finder();
+        type_in_finder(container, "Ben Cedar, Beth Elm, Bernd");
+        await press_in_finder(container, "Enter");
+        expect(finder_field(container).value).toBe("Bernd");
+        expect(container.querySelector("[role=status]")?.textContent).toBe(
+            "Added: Ben Cedar and Beth Elm.",
+        );
+        await press_in_finder(container, "Enter");
+        expect(requests).toEqual([[[3, 5], []]]);
     });
 
     it("undoes an addition once, however often it is clicked", async () => {

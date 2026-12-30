@@ -5,6 +5,7 @@
 
 import "./user_card.css";
 import "./user_group_popover.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo} from "solid-js";
@@ -21,6 +22,7 @@ import {$t, intl} from "../i18n.ts";
 import {AtSignIcon, GearIcon, SendDirectMessageIcon, UserGroupIcon} from "../icons.tsx";
 import {isolated_name} from "../layout/page_direction.ts";
 import {first_names} from "../pills/first_names.ts";
+import {TaggedText, tag_marker} from "../settings/controls/settings_list.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import {plain_user_groups, plain_users} from "../state/plain_state.ts";
@@ -51,6 +53,8 @@ export type GroupCardMembers = {
     // Everyone in the group, through subgroups too.
     members_count: number;
     includes_current_user: boolean;
+    // Whether a system group has bots, which have a page of their own.
+    has_bots: boolean;
 };
 
 export function group_card_members(
@@ -77,6 +81,7 @@ export function group_card_members(
         hidden_count: active_ids.length - shown.length,
         members_count: active_ids.length,
         includes_current_user: current_user !== undefined,
+        has_bots: group.is_system_group && people.some((user) => user.is_bot),
     };
 }
 
@@ -133,6 +138,38 @@ function HiddenMembersLink(props: {group: UserGroup; count: number}): JSX.Elemen
         >
             {$t({defaultMessage: "+{count, number}"}, {count: props.count})}
         </a>
+    );
+}
+
+// Between a tagged link's URL and its text.
+const link_separator = "\u{2}";
+
+function UsersAndBotsLinks(): JSX.Element {
+    return (
+        <p class="user-group-popover-text user-group-popover-subgroups">
+            <TaggedText
+                text={$t(
+                    {
+                        defaultMessage:
+                            "View all <z-link-users>users</z-link-users> and <z-link-bots>bots</z-link-bots>",
+                    },
+                    {
+                        "z-link-users": (chunks) =>
+                            tag_marker(["#organization/users", link_separator, ...chunks]),
+                        "z-link-bots": (chunks) =>
+                            tag_marker(["#organization/bots", link_separator, ...chunks]),
+                    },
+                )}
+                render={(chunk) => {
+                    const [href, label] = chunk.split(link_separator);
+                    return (
+                        <a class="text-link text-link-strong" href={href}>
+                            {label}
+                        </a>
+                    );
+                }}
+            />
+        </p>
     );
 }
 
@@ -312,6 +349,9 @@ function GroupCardMembersRow(props: {group: UserGroup; members: GroupCardMembers
                         {group_names: intl.formatList(subgroup_names())},
                     )}
                 </p>
+            </Show>
+            <Show when={props.members.has_bots}>
+                <UsersAndBotsLinks />
             </Show>
         </>
     );

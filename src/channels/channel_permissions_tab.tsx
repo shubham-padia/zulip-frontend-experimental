@@ -148,7 +148,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                         ? topics_need_history_reason()
                         : undefined
                 }
-                is_private={shown_privacy(props.channel, pending) === "private"}
+                privacy={shown_privacy(props.channel, pending)}
                 is_allowed={(name) =>
                     person() === undefined ? undefined : allowed_names().has(name)
                 }

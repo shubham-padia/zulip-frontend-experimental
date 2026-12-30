@@ -41,6 +41,7 @@ import {AddMembersHint} from "./group_member_input.tsx";
 import {
     can_add_members_to_user_group,
     can_join_user_group,
+    can_manage_user_group,
     can_remove_members_from_user_group,
 } from "./group_permissions.ts";
 import {RequestError, create_request} from "./group_request.tsx";
@@ -225,7 +226,10 @@ export function GroupMembersTab(props: {group: UserGroup}): JSX.Element {
                     can_add={can_add()}
                     suggest={suggest}
                     on_add={add}
-                    can_undo_add={can_remove()}
+                    can_undo_add={({user_ids, group_ids}) =>
+                        (user_ids.length === 0 || can_remove()) &&
+                        (group_ids.length === 0 || can_manage_user_group(state, props.group))
+                    }
                     on_undo_add={undo_add}
                     remove_label={$t({defaultMessage: "Remove"})}
                     can_remove={can_remove}

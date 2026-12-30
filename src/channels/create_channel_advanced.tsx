@@ -85,7 +85,7 @@ export function CreateChannelAdvanced(props: {
                             value={(name) => group_settings()[name]}
                             is_disabled={(name) => disabled_reason(name) !== undefined}
                             disabled_reason={disabled_reason}
-                            is_private={props.settings.privacy() === "private"}
+                            privacy={props.settings.privacy() ?? "public"}
                             is_allowed={() => undefined}
                             on_change={(name, value) => {
                                 change({group_settings: {...group_settings(), [name]: value}});

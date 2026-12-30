@@ -1151,6 +1151,12 @@ describe("ChannelSettingsPane", () => {
         const {container} = await render_pane("#channels/9/Denmark/permissions", state);
         const text = (label: string): string => rule_text(permission_rule(pane(container), label));
         expect(text("Who can subscribe to this channel")).toMatch(/^Only those who are not guests/);
+        rendered!.update((draft) => {
+            draft.channels[9]!.is_web_public = true;
+        });
+        expect(text("Who can subscribe to this channel")).toBe(
+            "Everyone can subscribe to this channel.",
+        );
         await go_to("#channels/10/Verona/permissions");
         expect(text("Who can subscribe to this channel")).toBe(
             "Only those who can subscribe anyone can subscribe to this channel.",

@@ -222,7 +222,9 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                 })
                             }
                             on_add={add}
-                            can_undo_add={can_unsubscribe_others(state, props.channel)}
+                            can_undo_add={({user_ids}) =>
+                                user_ids.every((user_id) => may_remove(user_id))
+                            }
                             on_undo_add={async ({user_ids}) =>
                                 unsubscribe_users(account, props.channel.name, user_ids)
                             }

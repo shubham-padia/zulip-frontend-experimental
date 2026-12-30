@@ -5,6 +5,7 @@
 import {$t} from "../i18n.ts";
 import type {OtherHolders, PermissionSentence} from "../permission_rule/permission_rule.tsx";
 
+import type {ChannelPrivacy} from "./channel_permissions.ts";
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
 
 export type GroupSettingField = {
@@ -113,26 +114,40 @@ export function channel_permission_sections(): GroupSettingSection[] {
     ];
 }
 
+function other_subscribers(privacy: ChannelPrivacy): OtherHolders {
+    switch (privacy) {
+        case "private":
+            return {
+                only: $t({defaultMessage: "Only those who can subscribe anyone"}),
+                also: $t({defaultMessage: "Also those who can subscribe anyone"}),
+            };
+        case "public":
+            return {
+                only: $t({defaultMessage: "Only those who are not guests"}),
+                also: $t({
+                    defaultMessage: "Everyone except guests can subscribe to a public channel",
+                }),
+            };
+        case "web_public":
+            break;
+    }
+    return {
+        only: $t({defaultMessage: "Everyone"}),
+        also: $t({
+            defaultMessage: "Everyone can subscribe to a web-public channel",
+        }),
+    };
+}
+
 // Who has a permission through another setting or their role, as
 // person_may has it.
 export function other_holders_in_channel(
     name: ChannelGroupSettingName,
-    is_private: boolean,
+    privacy: ChannelPrivacy,
 ): OtherHolders | undefined {
     switch (name) {
         case "can_subscribe_group":
-            return is_private
-                ? {
-                      only: $t({defaultMessage: "Only those who can subscribe anyone"}),
-                      also: $t({defaultMessage: "Also those who can subscribe anyone"}),
-                  }
-                : {
-                      only: $t({defaultMessage: "Only those who are not guests"}),
-                      also: $t({
-                          defaultMessage:
-                              "Everyone except guests can subscribe to a public channel",
-                      }),
-                  };
+            return other_subscribers(privacy);
         case "can_remove_subscribers_group":
             return {
                 only: $t({defaultMessage: "Only those who can administer this channel"}),

@@ -3,6 +3,7 @@
 
 import type {GroupPermissionSettingConfig} from "../api/register.ts";
 import {$t} from "../i18n.ts";
+import {item_key} from "../pills/pill_text.ts";
 import type {GroupSettingSuggestionOptions} from "../settings/realm_settings_data.ts";
 import {
     get_group_setting_suggestions,
@@ -25,10 +26,7 @@ export type PermissionChoice = MemberItem | {type: "nobody"};
 export const NOBODY_KEY = "nobody";
 
 export function choice_key(choice: PermissionChoice): string {
-    if (choice.type === "nobody") {
-        return NOBODY_KEY;
-    }
-    return choice.type === "user" ? `user:${choice.user.user_id}` : `group:${choice.group.id}`;
+    return choice.type === "nobody" ? NOBODY_KEY : item_key(choice);
 }
 
 function role_order(group: UserGroup): number {
@@ -101,9 +99,13 @@ export function permission_choices(
     const typed = query.trim().toLowerCase();
     const suggestions = get_group_setting_suggestions(query, options);
     if (typed !== "") {
-        return config.allow_nobody_group && nobody_name.startsWith(typed)
+        if (!config.allow_nobody_group || !nobody_name.startsWith(typed)) {
+            return suggestions;
+        }
+        // "No" may start someone's name, and Enter takes the first.
+        return typed === nobody_name
             ? [{type: "nobody"}, ...suggestions]
-            : suggestions;
+            : [...suggestions, {type: "nobody"}];
     }
     const listed = new Set<string>();
     const choices = [...held_choices(value, state), ...suggestions].filter((choice) => {

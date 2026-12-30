@@ -172,6 +172,18 @@ export function other_holders(setting_name: string): OtherHolders | undefined {
         };
     }
     switch (setting_name) {
+        case "can_move_messages_between_topics_group":
+        case "can_move_messages_between_channels_group":
+            return {
+                only: $t({defaultMessage: "Only administrators and those a channel allows"}),
+                also: $t({defaultMessage: "Also administrators and those a channel allows"}),
+            };
+        case "can_resolve_topics_group":
+        case "can_delete_any_message_group":
+            return {
+                only: $t({defaultMessage: "Only those a channel allows"}),
+                also: $t({defaultMessage: "Also those a channel allows"}),
+            };
         case "can_delete_own_message_group":
             return {
                 only: $t({defaultMessage: "Only those who can delete any message"}),

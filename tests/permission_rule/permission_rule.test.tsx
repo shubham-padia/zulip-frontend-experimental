@@ -127,6 +127,10 @@ it("changes to another role, and takes groups and people in addition", () => {
         "Nobody",
         "hamletcharacters",
     ]);
+    // Such as the Enter that opened it, pressed once more.
+    press_in_chooser(rule, "Enter");
+    expect(value()).toBe(MODERATORS);
+    press_in_chooser(rule, "ArrowDown");
     press_in_chooser(rule, "ArrowDown");
     press_in_chooser(rule, "Enter");
     expect(value()).toBe(MEMBERS);
@@ -179,6 +183,18 @@ it("does not leave a permission to nobody where someone must have it", () => {
     expect(value()).toEqual({direct_members: [11], direct_subgroups: []});
 });
 
+it("lists nobody after people whose names begin like it", () => {
+    const state = dev_state(IAGO);
+    state.users[101] = make_user({user_id: 101, full_name: "Nora"});
+    const {rule, value} = render_rule(MODERATORS, {state});
+    open_chooser(rule);
+    type_in_chooser(rule, "no");
+    expect(chooser_options(rule)[0]).toBe("Nora");
+    expect(chooser_options(rule).at(-1)).toBe("Nobody");
+    press_in_chooser(rule, "Enter");
+    expect(value()).toEqual({direct_members: [101], direct_subgroups: [MODERATORS]});
+});
+
 it("takes nothing back with a second Enter, until something else is typed", () => {
     const {rule, value} = render_rule(9);
     open_chooser(rule);
@@ -214,6 +230,7 @@ it("offers only roles, without a field, for a setting of a role", () => {
     open_chooser(rule);
     expect(chooser_field(rule)).toBeNull();
     expect(chooser_options(rule)).toEqual(["Administrators", "Owners ✓"]);
+    press_in_chooser(rule, "ArrowDown");
     press_in_chooser(rule, "Enter");
     expect(value()).toBe(11);
 });
@@ -224,6 +241,10 @@ it("takes a pasted list of names", () => {
     paste_text(chooser_field(rule), "hamletcharacters\nIago\nNobody at all");
     expect(value()).toEqual({direct_members: [11], direct_subgroups: [HAMLET_CHARACTERS]});
     expect(chooser_field(rule).value).toBe("Nobody at all");
+    paste_text(chooser_field(rule), "Cordelia, Lear's daughter\n");
+    const pasted = value();
+    press_in_chooser(rule, "Enter");
+    expect(value()).toEqual(pasted);
 });
 
 it("takes a pasted id, and leaves other text to the field", () => {

@@ -11,7 +11,7 @@ import {is_numeric_string} from "../util.ts";
 export type NamedItem = MemberItem | {type: "channel"; channel: ChannelInfo};
 
 // The user's and the group's id can be the same.
-function item_key(item: NamedItem): string {
+export function item_key(item: NamedItem): string {
     if (item.type === "user") {
         return `user:${item.user.user_id}`;
     }

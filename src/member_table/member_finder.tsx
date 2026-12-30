@@ -22,7 +22,7 @@ import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
 import {$t, intl} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
-import {items_from_text} from "../pills/pill_text.ts";
+import {item_key, items_from_text} from "../pills/pill_text.ts";
 import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import type {GroupPillSuggestion} from "../settings/group_pills.ts";
 import {SettingsFilterInput} from "../settings/settings_controls.tsx";
@@ -59,11 +59,6 @@ export type AddMembersResult = AddedMemberIds & {lines: string[]; notice?: strin
 
 // Something that was added, for the list of what was added just now.
 type Addition = AddedMemberIds & {key: string; item: GroupPillSuggestion; lines: string[]};
-
-function item_key(item: GroupPillSuggestion): string {
-    const entry = finder_entry(item);
-    return `${entry.type}:${entry.id}`;
-}
 
 function item_name(item: GroupPillSuggestion): string {
     return finder_entry_name(finder_entry(item));
@@ -192,7 +187,7 @@ export function MemberFinder(props: {
         options: {in_place_of_group: boolean},
     ) => Promise<AddMembersResult>;
     // Takes out again who was just added.
-    can_undo_add: boolean;
+    can_undo_add: (added: AddedMemberIds) => boolean;
     on_undo_add: (added: AddedMemberIds) => Promise<void>;
     remove_label: string;
     can_remove: (member: Member) => boolean;
@@ -382,7 +377,7 @@ export function MemberFinder(props: {
     // One request for people, and one for each group or channel.
     async function add(
         items: readonly GroupPillSuggestion[],
-        in_place_of_group = false,
+        {in_place_of_group = false, is_named_list = false} = {},
     ): Promise<void> {
         if (adding() || items.length === 0) {
             return;
@@ -415,8 +410,20 @@ export function MemberFinder(props: {
                         : {key: item_key(item), item, ...result},
                 );
                 const keys = new Set(new_additions.map((addition) => addition.key));
+                // Undo takes out all that came of a group added twice.
                 set_additions((current) => [
-                    ...new_additions,
+                    ...new_additions.map((addition) => {
+                        const earlier = current.find(({key}) => key === addition.key);
+                        return {
+                            ...addition,
+                            user_ids: [
+                                ...new Set([...(earlier?.user_ids ?? []), ...addition.user_ids]),
+                            ],
+                            group_ids: [
+                                ...new Set([...(earlier?.group_ids ?? []), ...addition.group_ids]),
+                            ],
+                        };
+                    }),
                     ...current.filter((addition) => !keys.has(addition.key)),
                 ]);
             }
@@ -425,12 +432,12 @@ export function MemberFinder(props: {
         // The user may have typed on meanwhile.
         if (text() === added_text) {
             if (error() === undefined) {
-                set_chosen_key("none");
-                if (items.length > 1) {
+                if (is_named_list) {
                     const shown_notice = notice();
                     change_text(rest);
                     set_notice(shown_notice);
                 }
+                set_chosen_key("none");
                 set_latest_keys(new Set(items.map((item) => item_key(item))));
             }
             flush();
@@ -440,12 +447,19 @@ export function MemberFinder(props: {
     }
 
     async function undo(key: string, request: () => Promise<void>): Promise<void> {
-        if (undoing().has(key)) {
-            return;
-        }
         set_undoing((current) => new Set([...current, key]));
         await run(request);
         set_undoing((current) => new Set([...current].filter((other) => other !== key)));
+    }
+
+    async function restore(member: Member): Promise<void> {
+        const key = member_key(member);
+        await undo(key, async () => {
+            await props.on_restore(member);
+            set_to_remove(
+                (current) => new Map([...current].filter(([other_key]) => other_key !== key)),
+            );
+        });
     }
 
     async function undo_addition(addition: Addition): Promise<void> {
@@ -454,6 +468,7 @@ export function MemberFinder(props: {
         await undo(addition.key, async () => {
             await props.on_undo_add({user_ids, group_ids});
             set_additions((current) => current.filter(({key}) => key !== addition.key));
+            set_latest_keys(new Set<string>());
         });
         input?.focus();
     }
@@ -487,13 +502,16 @@ export function MemberFinder(props: {
 
     const status = (): string => {
         const item = enter_item();
-        const latest = shown_additions()[0];
         if (item !== undefined) {
             return $t({defaultMessage: "Press Enter to add {name}."}, {name: item_name(item)});
         }
-        return latest === undefined || chosen_key() === undefined
+        const latest = shown_additions().filter(({key}) => latest_keys().has(key));
+        return latest.length === 0
             ? ""
-            : $t({defaultMessage: "Added: {names}."}, {names: item_name(latest.item)});
+            : $t(
+                  {defaultMessage: "Added: {names}."},
+                  {names: intl.formatList(latest.map((addition) => item_name(addition.item)))},
+              );
     };
 
     const member_row = (member: () => Member): JSX.Element => {
@@ -517,7 +535,7 @@ export function MemberFinder(props: {
                     can_restore={props.can_restore(member())}
                     is_restoring={undoing().has(member_key(member()))}
                     on_restore={() => {
-                        void undo(member_key(member()), async () => props.on_restore(member()));
+                        void restore(member());
                     }}
                 />
             </FinderRow>
@@ -543,7 +561,7 @@ export function MemberFinder(props: {
                             >
                                 <Show
                                     when={
-                                        props.can_undo_add &&
+                                        props.can_undo_add(addition()) &&
                                         addition().user_ids.length + addition().group_ids.length > 0
                                     }
                                 >
@@ -590,7 +608,10 @@ export function MemberFinder(props: {
                     }}
                     on_enter={() => {
                         const item = enter_item();
-                        void add(named()?.items ?? (item === undefined ? [] : [item]));
+                        const found = named();
+                        void (found === undefined
+                            ? add(item === undefined ? [] : [item])
+                            : add(found.items, {is_named_list: true}));
                     }}
                     input_ref={(element) => {
                         input = element;
@@ -643,7 +664,7 @@ export function MemberFinder(props: {
                                                 subject_id={name_id}
                                                 disabled={adding()}
                                                 on_click={() => {
-                                                    void add([item()], true);
+                                                    void add([item()], {in_place_of_group: true});
                                                 }}
                                             >
                                                 {$t({defaultMessage: "Add its members"})}
@@ -692,7 +713,7 @@ export function MemberFinder(props: {
                                     class="member-finder-more"
                                     disabled={adding()}
                                     on_click={() => {
-                                        void add(found().items);
+                                        void add(found().items, {is_named_list: true});
                                     }}
                                 >
                                     {$t(

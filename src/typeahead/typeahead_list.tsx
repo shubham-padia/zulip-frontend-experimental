@@ -32,12 +32,16 @@ export type TypeaheadNavigation = {
 };
 
 // Navigation over a list that is shown while it has items. The
-// highlight returns to the first item when the items change.
-export function create_typeahead_navigation(items: () => readonly unknown[]): TypeaheadNavigation {
+// highlight returns to the first item when the items change, or to none
+// where start_index gives -1.
+export function create_typeahead_navigation(
+    items: () => readonly unknown[],
+    start_index: () => number = () => 0,
+): TypeaheadNavigation {
     const current_items = createMemo(items);
     const [active_index, set_active_index] = createSignal(() => {
         current_items();
-        return 0;
+        return start_index();
     });
     const [mouse_moved, set_mouse_moved] = createSignal(() => {
         current_items();
@@ -59,7 +63,7 @@ export function create_typeahead_navigation(items: () => readonly unknown[]): Ty
                     set_active_index((active_index() + 1) % n);
                     return "moved";
                 case "ArrowUp":
-                    set_active_index((active_index() - 1 + n) % n);
+                    set_active_index(active_index() <= 0 ? n - 1 : active_index() - 1);
                     return "moved";
                 case "Enter":
                     return event.shiftKey || event.ctrlKey || event.metaKey || event.altKey

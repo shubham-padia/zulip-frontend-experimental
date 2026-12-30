@@ -19,6 +19,7 @@ import {
     channel_permission_sections,
     other_holders_in_channel,
 } from "./channel_permission_sections.ts";
+import type {ChannelPrivacy} from "./channel_permissions.ts";
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
 
 // Whether the person being checked has a permission.
@@ -53,7 +54,7 @@ export function ChannelPermissionRules(props: {
     is_disabled: (name: ChannelGroupSettingName) => boolean;
     // Why a setting is disabled, if there is more to say.
     disabled_reason: (name: ChannelGroupSettingName) => string | undefined;
-    is_private: boolean;
+    privacy: ChannelPrivacy;
     // Whether the person being checked has the permission, if there is
     // one.
     is_allowed: (name: ChannelGroupSettingName) => boolean | undefined;
@@ -94,7 +95,7 @@ export function ChannelPermissionRules(props: {
                                                     tooltip={props.disabled_reason(field.name)}
                                                     others={other_holders_in_channel(
                                                         field.name,
-                                                        props.is_private,
+                                                        props.privacy,
                                                     )}
                                                     mark={
                                                         <Show
