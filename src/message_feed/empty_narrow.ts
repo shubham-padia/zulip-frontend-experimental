@@ -24,8 +24,8 @@ export type BannerPart =
     // A page that the server serves, such as of the help center.
     | {kind: "help_link"; path: string; text: string}
     | {kind: "bold"; text: string}
-    // Opens the compose box to the narrow's topic.
-    | {kind: "start_conversation"; text: string}
+    // Opens the compose box to the narrow's conversation.
+    | {kind: "start_conversation"; message_type: "channel" | "dm"; text: string}
     | {kind: "star_icon"};
 
 // What the user could do next. The web app has these as links in the
@@ -40,6 +40,8 @@ export type EmptyNarrowStep =
     // late or never joined.
     | {kind: "search_public_channels"; hash: string}
     | {kind: "search_messages"; query: string}
+    // The search without the last of its filters.
+    | {kind: "remove_term"; term: NarrowCanonicalTerm; hash: string}
     | {kind: "view_public_channels"}
     | {kind: "browse_channels"}
     | {kind: "recent_conversations"}
@@ -49,14 +51,25 @@ export type EmptyNarrowStep =
 // middle, as an error page.
 export type ErrorPageKind = "no_messages" | "not_found" | "not_allowed";
 
+// What a view without messages is about, which it then shows as a card
+// in the middle: the people of a conversation, a channel, or what was
+// searched for.
+export type EmptyNarrowCard =
+    | {kind: "people"; user_ids: readonly number[]}
+    | {kind: "channel"; channel_id: number}
+    | {kind: "search"; terms: readonly NarrowCanonicalTerm[]};
+
+export type SearchWord = {word: string; is_stop_word: boolean};
+
 export type EmptyNarrowBanner = {
     error_page?: ErrorPageKind;
+    card?: EmptyNarrowCard;
     title: BannerPart[];
     description?: BannerPart[];
     steps: EmptyNarrowStep[];
     // The words of a search the server partly ignored, marking the
     // stop words it left out.
-    search_words?: {word: string; is_stop_word: boolean}[];
+    search_words?: SearchWord[];
 };
 
 // A banner as the web app picks it, before the narrow's search in all
@@ -161,18 +174,42 @@ function muted_topics_banner(): PickedBanner {
     };
 }
 
-// Outside the channel, person or view that a search is limited to,
-// there may be results. Most users come to a search of all public
-// channels from one of all messages.
-function no_search_results(terms: readonly NarrowCanonicalTerm[]): PickedBanner {
+// With fewer filters there may be results. Most users come to a search
+// of all public channels from one of all messages.
+function wider_searches(terms: readonly NarrowCanonicalTerm[], state: AppState): EmptyNarrowStep[] {
+    const filters = terms.filter(
+        (term) => term.operator !== "search" && term.operator !== "channels",
+    );
+    const last_filter = filters.at(-1);
+    if (last_filter === undefined || terms.length === 1) {
+        return [];
+    }
+    const steps: EmptyNarrowStep[] = [
+        {
+            kind: "remove_term",
+            term: last_filter,
+            hash: narrow_to_hash(
+                {kind: "filter", terms: terms.filter((term) => term !== last_filter)},
+                make_narrow_url_context(state),
+            ),
+        },
+    ];
     const [search] = positive_terms(terms, "search");
-    const is_limited = terms.length > 1 && terms.every((term) => term.operator !== "channels");
+    if (search !== undefined && filters.length > 1) {
+        steps.push({kind: "search_messages", query: search.operand});
+    }
+    return steps;
+}
+
+function no_search_results(
+    terms: readonly NarrowCanonicalTerm[],
+    ctx: BannerContext,
+): PickedBanner {
+    const steps = wider_searches(terms, ctx.state);
     return {
+        card: {kind: "search", terms},
         title: [$t({defaultMessage: "No search results."})],
-        steps:
-            search !== undefined && is_limited
-                ? [{kind: "search_messages", query: search.operand}]
-                : [{kind: "browse_channels"}],
+        steps: steps.length > 0 ? steps : [{kind: "browse_channels"}],
     };
 }
 
@@ -190,8 +227,13 @@ function no_search_results_title(
     ctx: BannerContext,
 ): PickedBanner {
     return ctx.show_search_shared_history
-        ? {title: no_search_results_from_history(), show_action: true}
-        : no_search_results(terms);
+        ? {
+              card: {kind: "search", terms},
+              title: no_search_results_from_history(),
+              steps: wider_searches(terms, ctx.state),
+              show_action: true,
+          }
+        : no_search_results(terms, ctx);
 }
 
 // Whether the terms are the search for reactions to the user's own
@@ -209,6 +251,19 @@ function is_reactions_to_own_messages(
     );
 }
 
+function why_not_start(message_type: "channel" | "dm"): BannerPart[] {
+    return $t_parts<BannerPart>(
+        {defaultMessage: "Why not <z-link>start the conversation</z-link>?"},
+        {
+            "z-link": (chunks) => ({
+                kind: "start_conversation",
+                message_type,
+                text: text_of(chunks),
+            }),
+        },
+    );
+}
+
 function default_banner(): PickedBanner {
     return {
         title: [$t({defaultMessage: "There are no messages here."})],
@@ -222,23 +277,21 @@ function empty_topic_banner(state: AppState): PickedBanner {
     return {
         error_page: "no_messages",
         title: [$t({defaultMessage: "There are no messages here."})],
-        ...(!state.is_spectator && {
-            description: $t_parts<BannerPart>(
-                {defaultMessage: "Why not <z-link>start the conversation</z-link>?"},
-                {"z-link": (chunks) => ({kind: "start_conversation", text: text_of(chunks)})},
-            ),
-        }),
+        ...(!state.is_spectator && {description: why_not_start("channel")}),
     };
 }
 
 // A channel without messages, as a new one has none, may still lack
 // its people and its description.
 function empty_channel_banner(channel: ChannelInfo, state: AppState): PickedBanner {
-    const banner = default_banner();
+    const banner: PickedBanner = {
+        card: {kind: "channel", channel_id: channel.stream_id},
+        title: [$t({defaultMessage: "There are no messages here."})],
+    };
     if (state.is_spectator) {
         return banner;
     }
-    const steps = [...(banner.steps ?? [])];
+    const steps: EmptyNarrowStep[] = [];
     if (!channel.is_archived && can_subscribe_others(state, channel)) {
         steps.push({kind: "add_subscribers", channel_id: channel.stream_id});
     }
@@ -248,7 +301,7 @@ function empty_channel_banner(channel: ChannelInfo, state: AppState): PickedBann
     ) {
         steps.push({kind: "describe_channel", channel_id: channel.stream_id});
     }
-    return {...banner, steps};
+    return {...banner, description: why_not_start("channel"), steps};
 }
 
 function channel_missing_banner(state: AppState): PickedBanner {
@@ -329,7 +382,7 @@ function multi_term_banner(
     const channels = positive_terms(terms, "channel");
     if (channels.length > 1) {
         return {
-            ...no_search_results(terms),
+            ...no_search_results(terms, ctx),
             description: $t_parts<BannerPart>(
                 {
                     defaultMessage:
@@ -341,7 +394,7 @@ function multi_term_banner(
     }
     if (positive_terms(terms, "topic").length > 1) {
         return {
-            ...no_search_results(terms),
+            ...no_search_results(terms, ctx),
             description: $t_parts<BannerPart>(
                 {
                     defaultMessage:
@@ -353,7 +406,7 @@ function multi_term_banner(
     }
     if (positive_terms(terms, "sender").length > 1) {
         return {
-            ...no_search_results(terms),
+            ...no_search_results(terms, ctx),
             description: $t_parts<BannerPart>(
                 {
                     defaultMessage:
@@ -414,11 +467,19 @@ function dm_error_banner(user_ids: readonly number[], state: AppState): PickedBa
     };
 }
 
+// Whom the conversation is with, and why it has no messages.
 function dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
     const error_banner = dm_error_banner(user_ids, state);
-    if (error_banner !== undefined) {
+    if (error_banner?.error_page !== undefined) {
         return error_banner;
     }
+    return {
+        card: {kind: "people", user_ids},
+        ...(error_banner ?? empty_dm_banner(user_ids, state)),
+    };
+}
+
+function empty_dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
     const users = user_ids.map((user_id) => state.users[user_id]);
     const [user] = users;
     if (users.length === 1 && user !== undefined) {
@@ -450,7 +511,7 @@ function dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
                     {person: user.full_name},
                 ),
             ],
-            steps: [{kind: "start_conversation", message_type: "dm"}],
+            description: why_not_start("dm"),
         };
     }
     if (users.some((other) => other?.is_active === false)) {
@@ -458,7 +519,7 @@ function dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
     }
     return {
         title: [$t({defaultMessage: "You have no direct messages with these users yet."})],
-        steps: [{kind: "start_conversation", message_type: "dm"}],
+        description: why_not_start("dm"),
     };
 }
 
@@ -520,6 +581,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
                     };
                 case "alerted":
                     return {
+                        card: {kind: "search", terms: [term]},
                         title: no_search_results_from_history(),
                         show_action: ctx.show_search_shared_history,
                     };
@@ -531,7 +593,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
             const channel = find_channel(state, term.operand);
             if (!is_subscribed(state, term.operand)) {
                 if (channel !== undefined && can_toggle_subscription(state, channel)) {
-                    return default_banner();
+                    return empty_channel_banner(channel, state);
                 }
                 return private_channel_banner(channel, state) ?? channel_missing_banner(state);
             }
@@ -545,10 +607,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
         case "search":
             return empty_search_query_banner([term], ctx);
         case "has":
-            return {
-                title: no_search_results_from_history(),
-                show_action: ctx.show_search_shared_history,
-            };
+            return no_search_results_title([term], ctx);
         case "mentions": {
             const user = state.users[term.operand];
             if (user === undefined) {

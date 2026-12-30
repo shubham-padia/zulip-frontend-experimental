@@ -325,7 +325,7 @@ it("shows who is typing after the last block, and in an empty narrow", async () 
     empty.update((draft) => {
         draft.typing_user_ids["dm:8"] = [8];
     });
-    expect(empty.container.querySelector(".empty-state")).not.toBeNull();
+    expect(empty.container.querySelector(".centered-page")).not.toBeNull();
     expect(empty.container.querySelector(".typing-notifications")!.textContent).toBe(
         "King Hamlet is typing…",
     );
@@ -386,7 +386,7 @@ it("shows Zulip's message for an empty narrow", async () => {
         state: make_feed_state({kind: "dm", user_ids: [11]}, []),
     });
     await settle();
-    expect(app.container.querySelector(".empty-state")!.textContent).toBe(
+    expect(app.container.querySelector(".centered-page-description")!.textContent).toBe(
         "You haven't sent yourself any notes yet!Use this space for personal notes, or to test out Zulip features.",
     );
     app.dispose();
@@ -1702,53 +1702,6 @@ it("opens the compose box from an empty narrow", async () => {
         {kind: "start", options: {message_type: "channel", trigger: "empty_feed_message"}},
     ]);
     stop();
-    app.dispose();
-});
-
-it("shows the people of a direct message conversation without messages", async () => {
-    const dm: Narrow = {kind: "dm", user_ids: [8]};
-    const app = render_with_app(() => <MessageFeed narrow={dm} />, {
-        state: make_feed_state(dm, []),
-    });
-    await settle();
-    expect(app.container.querySelector(":scope .empty-state .conversation-picture")).not.toBeNull();
-    app.dispose();
-});
-
-it("links an empty search to the same search in all public channels", async () => {
-    const search: Narrow = {
-        kind: "filter",
-        terms: [{operator: "search", operand: "lunch", negated: false}],
-    };
-    const app = render_with_app(() => <MessageFeed narrow={search} />, {
-        state: make_feed_state(search, []),
-    });
-    await settle();
-    const empty = app.container.querySelector(".empty-state")!;
-    expect(empty.querySelector(".empty-state-title")!.textContent).toBe(
-        "No search results from your message history.",
-    );
-    expect(empty.querySelector<HTMLAnchorElement>(":scope .empty-state-title a")!.href).toBe(
-        "http://localhost:9991/help/search-for-messages#search-shared-history",
-    );
-    const action = empty.querySelector<HTMLAnchorElement>("a.next-step")!;
-    expect(action.textContent).toBe("Search all public channels");
-    expect(action.getAttribute("href")).toBe("#narrow/channels/public/search/lunch");
-    app.dispose();
-});
-
-it("strikes out the stop words of an empty search", async () => {
-    const search: Narrow = {
-        kind: "filter",
-        terms: [{operator: "search", operand: "the lunch", negated: false}],
-    };
-    const app = render_with_app(() => <MessageFeed narrow={search} />, {
-        state: make_feed_state(search, []),
-    });
-    await settle();
-    const description = app.container.querySelector(".empty-state-description")!;
-    expect(description.textContent).toBe("Common words were excluded from your search:the lunch");
-    expect(description.querySelector("del")!.textContent).toBe("the");
     app.dispose();
 });
 

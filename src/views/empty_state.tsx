@@ -22,8 +22,6 @@ export function EmptyStateIcon(props: {
 }
 
 export function EmptyState(props: {
-    // Above the title, such as the people of a conversation.
-    picture?: JSX.Element;
     title: JSX.Element;
     description?: JSX.Element;
     // What to do next: rows from next_steps.tsx, or a button to try
@@ -32,7 +30,6 @@ export function EmptyState(props: {
 }): JSX.Element {
     return (
         <div class="empty-state">
-            {props.picture}
             <p class="empty-state-title">{props.title}</p>
             <Show when={props.description}>
                 {(description) => <p class="empty-state-description">{description()}</p>}

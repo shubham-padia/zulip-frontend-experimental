@@ -4,11 +4,12 @@
 import "./next_steps.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show} from "solid-js";
+import {Show, createContext, useContext} from "solid-js";
 
 import {channels_settings_section_url} from "../channels/channels_route.ts";
 import type {ComposeTrigger} from "../compose/compose_state.ts";
 import {compose_controller} from "../compose/compose_state.ts";
+import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
 import {
@@ -24,6 +25,10 @@ import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
+
+// How the steps look: as rows, or below a CenteredPage as buttons, of
+// which those that lead to a prominent step have an edge.
+export const StepLookContext = createContext<"row" | "button">("row");
 
 function StepContent(props: {icon: IconComponent; children: JSX.Element}): JSX.Element {
     return (
@@ -42,16 +47,29 @@ export function NextStepLink(props: {
     href: string;
     // For a page of the server, which opens in a new tab.
     external?: boolean;
+    prominent?: boolean;
     children: JSX.Element;
 }): JSX.Element {
+    const look = useContext(StepLookContext);
+    const target = (): JSX.AnchorHTMLAttributes<HTMLAnchorElement> =>
+        props.external === true ? {target: "_blank", rel: "noopener noreferrer"} : {};
     return (
-        <a
-            class="next-step"
-            href={props.href}
-            {...(props.external === true && {target: "_blank", rel: "noopener noreferrer"})}
+        <Show
+            when={look === "row"}
+            fallback={
+                <ButtonLink
+                    variant={props.prominent === true ? "secondary" : "quiet"}
+                    href={props.href}
+                    {...target()}
+                >
+                    <span dir="auto">{props.children}</span>
+                </ButtonLink>
+            }
         >
-            <StepContent icon={props.icon}>{props.children}</StepContent>
-        </a>
+            <a class="next-step" href={props.href} {...target()}>
+                <StepContent icon={props.icon}>{props.children}</StepContent>
+            </a>
+        </Show>
     );
 }
 
