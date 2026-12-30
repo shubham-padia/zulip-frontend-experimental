@@ -31,8 +31,14 @@ export function ComposeSuggestionItem(props: {
                     />
                 )}
             </Match>
-            <Match when={props.item.type === "mention" ? props.item.item : undefined}>
-                {(person) => <PersonTypeaheadItem item={person()} is_dm={props.is_dm} />}
+            <Match when={props.item.type === "mention" ? props.item : undefined}>
+                {(mention) => (
+                    <PersonTypeaheadItem
+                        item={mention().item}
+                        is_dm={props.is_dm}
+                        name_only={!mention().needs_email}
+                    />
+                )}
             </Match>
             <Match when={props.item.type === "slash" ? props.item.command : undefined}>
                 {(command) => (

@@ -50,6 +50,8 @@ export function PersonTypeaheadItem(props: {
     // Whether the message is a direct message, for the hint of a
     // wildcard mention.
     is_dm: boolean;
+    // Without a person's email or a group's description.
+    name_only?: boolean;
 }): JSX.Element {
     const {state} = use_app();
     return (
@@ -71,7 +73,11 @@ export function PersonTypeaheadItem(props: {
                             </>
                         }
                         pronouns={user_pronouns(user(), state)}
-                        secondary={user().delivery_email ?? undefined}
+                        secondary={
+                            props.name_only === true
+                                ? undefined
+                                : (user().delivery_email ?? undefined)
+                        }
                     />
                 )}
             </Match>
@@ -80,7 +86,7 @@ export function PersonTypeaheadItem(props: {
                     <TypeaheadItem
                         image={<UserGroupIcon class="typeahead-item-icon" />}
                         primary={<MatchedText text={get_display_group_name(group().name)} />}
-                        secondary={group().description}
+                        secondary={props.name_only === true ? undefined : group().description}
                     />
                 )}
             </Match>

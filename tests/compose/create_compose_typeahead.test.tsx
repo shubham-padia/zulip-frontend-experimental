@@ -18,6 +18,7 @@ import {
 } from "../fixtures/date_time_picker.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -213,6 +214,48 @@ describe("create_compose_typeahead", () => {
         });
         type(textarea, "hi @prince");
         expect(options(app)).toEqual(["King Hamlet"]);
+        app.dispose();
+    });
+
+    it("shows whom to mention under headings", async () => {
+        const {app, textarea} = await setup();
+        const groups = (): [string | undefined, (string | null)[]][] =>
+            [...app.container.querySelectorAll('[role="group"]')].map((group) => [
+                group.querySelector(`#${CSS.escape(group.getAttribute("aria-labelledby")!)}`)
+                    ?.textContent,
+                [...group.querySelectorAll('[role="option"]')].map((option) => option.textContent),
+            ]);
+        app.update((draft) => {
+            draft.users[8]!.delivery_email = "hamlet@zulip.com";
+            draft.user_groups[1] = make_user_group({
+                id: 1,
+                name: "hamlets",
+                description: "Characters",
+                members: [8, draft.current_user_id],
+                can_mention_group: 1,
+            });
+        });
+        type(textarea, "@ham");
+        expect(groups()).toEqual([
+            ["People", ["King Hamlet"]],
+            ["Groups", ["hamlets2 members"]],
+            ["Bots", ["Hamlet bot Bot"]],
+        ]);
+
+        app.update((draft) => {
+            draft.channel_subscribers[9] = {status: "loaded", subscribed: {8: true}};
+        });
+        type(textarea, "@haml");
+        expect(groups()[0]).toEqual(["In #Denmark", ["King Hamlet"]]);
+        app.update((draft) => {
+            draft.channel_subscribers[9] = {status: "loaded", subscribed: {}};
+        });
+        type(textarea, "@ham");
+        expect(groups()[0]).toEqual(["Not in #Denmark", ["King Hamlet"]]);
+
+        type(textarea, "@aml");
+        expect(groups()).toEqual([]);
+        expect(options(app)).toContain("King Hamlet");
         app.dispose();
     });
 

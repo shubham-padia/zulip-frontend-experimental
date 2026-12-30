@@ -229,6 +229,17 @@ it("shows people, groups and wildcards", () => {
     ]);
     expect(app.container.querySelector("img")!.getAttribute("src")).toBe("/avatar/5");
     app.dispose();
+
+    const names_only = render_with_app(() =>
+        [
+            {type: "user" as const, user: {...user, delivery_email: "polonius@zulip.com"}},
+            ...items.slice(2),
+        ].map((item) => <PersonTypeaheadItem item={item} is_dm={false} name_only />),
+    );
+    expect(names_only.container.textContent).toBe(
+        "PoloniussupporteveryoneNotify all channel subscribers",
+    );
+    names_only.dispose();
 });
 
 it("shows a guest's label and the email the user can see", () => {
