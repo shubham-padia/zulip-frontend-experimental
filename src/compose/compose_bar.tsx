@@ -3,7 +3,7 @@
 
 import type {JSX} from "@solidjs/web";
 import type {Component} from "solid-js";
-import {createMemo} from "solid-js";
+import {For, Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {AtSignIcon, PlusIcon, SendDirectMessageIcon, SmileIcon} from "../icons.tsx";
@@ -120,6 +120,9 @@ export function ComposeBar(props: {
 }): JSX.Element {
     const {state} = use_app();
     const reply_blocked = createMemo(() => reply_blocked_reason(props.reply_narrow, state));
+    // Every second part is a name (isolated_name).
+    const label_parts = (): string[] =>
+        reply_button_label(props.reply_narrow, state).split(/[\u{2068}\u{2069}]/u);
     // Inbox and Recent conversations select a conversation.
     const reply_tooltip = (): string =>
         props.narrow === undefined
@@ -151,8 +154,19 @@ export function ComposeBar(props: {
                         props.on_reply();
                     }}
                 >
-                    <span class="compose-reply-button-label">
-                        {reply_button_label(props.reply_narrow, state)}
+                    <span
+                        class={[
+                            "compose-reply-button-label",
+                            {"compose-reply-button-label-with-names": label_parts().length > 1},
+                        ]}
+                    >
+                        <For each={label_parts()} keyed={false}>
+                            {(part, index) => (
+                                <Show when={index % 2 === 1} fallback={part()}>
+                                    <bdi class="compose-reply-button-name">{part()}</bdi>
+                                </Show>
+                            )}
+                        </For>
                     </span>
                 </button>
                 <ComposeBarIconButton
