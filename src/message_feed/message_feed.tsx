@@ -63,6 +63,7 @@ import {array_compare} from "../util.ts";
 import {CenteredPageButtons} from "../views/centered_page.tsx";
 import {ErrorPage} from "../views/error_page.tsx";
 
+import {pass_on_clicks_while_scrolling} from "./clicks_while_scrolling.ts";
 import {message_condense} from "./condense.ts";
 import type {ConversationStart} from "./conversation_start.ts";
 import {conversation_start} from "./conversation_start.ts";
@@ -1881,7 +1882,15 @@ function NarrowFeed(props: {
             const scroller = has_list
                 ? root?.querySelector<HTMLElement>(".message-feed-list")
                 : undefined;
-            return scroller ? track_empty_space(scroller) : undefined;
+            if (!scroller) {
+                return undefined;
+            }
+            const stop_tracking = track_empty_space(scroller);
+            const stop_passing_on = pass_on_clicks_while_scrolling(scroller);
+            return () => {
+                stop_tracking();
+                stop_passing_on();
+            };
         },
     );
 
