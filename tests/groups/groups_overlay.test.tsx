@@ -336,6 +336,15 @@ describe("GroupsOverlay", () => {
         expect(container.querySelector("dialog")).toBeNull();
     });
 
+    it("closes on a click outside the panel", async () => {
+        const {container} = await render_overlay("#groups/24/hamletcharacters/general");
+        container.querySelector("dialog")!.click();
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#inbox");
+        expect(container.querySelector("dialog")).toBeNull();
+    });
+
     it("focuses the row of a group opened by its link", async () => {
         const {container} = await render_overlay("#groups/24/hamletcharacters/general");
         expect(document.activeElement).toBe(

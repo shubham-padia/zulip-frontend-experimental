@@ -7,10 +7,11 @@ import {remember_channel_settings_tab} from "../../src/channels/channel_settings
 import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
 import {request_folder_filter} from "../../src/channels/channels_route.ts";
 import {hotkey_priority, register_hotkeys} from "../../src/hotkeys/hotkey_dispatcher.ts";
+import {create_steps_to_view_before} from "../../src/routing/history_depth.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {find_by_name} from "../fixtures/accessible_name.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
-import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
@@ -146,6 +147,36 @@ describe("ChannelsOverlay", () => {
         flush();
         expect(window.location.hash).toBe("#feed");
         expect(container.querySelector(".channels-overlay")).toBeNull();
+    });
+
+    it("shows the page before on Android's Back, and closes on the last", async () => {
+        stub_dialog_api();
+        window.history.replaceState(null, "", "#feed");
+        rendered = render_with_app(
+            () => {
+                create_steps_to_view_before();
+                return <ChannelsOverlay />;
+            },
+            {state: overlay_state()},
+        );
+        const {container} = rendered;
+        await go_to("#channels/subscribed");
+        await go_to("#channels/9/Denmark/general");
+        const dialog = container.querySelector("dialog")!;
+        // The browser may close the dialog itself.
+        press_esc_in_dialog(dialog);
+        dialog.close();
+        await vi.waitFor(() => {
+            flush();
+            expect(window.location.hash).toBe("#channels/subscribed");
+            expect(dialog.open).toBe(true);
+        });
+        press_esc_in_dialog(dialog);
+        await vi.waitFor(() => {
+            flush();
+            expect(container.querySelector("dialog")).toBeNull();
+        });
+        expect(window.location.hash).toBe("#feed");
     });
 
     it("closes on Esc and on a click outside the panel", async () => {

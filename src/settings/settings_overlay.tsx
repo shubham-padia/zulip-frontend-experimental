@@ -23,6 +23,7 @@ import {create_media_query} from "../layout/media_query.ts";
 import {use_overlay_escape} from "../layout/overlay_escape.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {TabLinks} from "../layout/tabs.tsx";
+import {replace_hash} from "../routing/history_entry.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 
@@ -174,7 +175,7 @@ export function SettingsOverlay(props: {
                 : props.section_hash(current_section()),
         (hash) => {
             if (hash !== undefined) {
-                window.location.replace(hash);
+                replace_hash(hash);
             }
         },
     );

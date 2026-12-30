@@ -34,7 +34,7 @@ import {
     user_dm_hash,
 } from "../popovers/start_direct_message.ts";
 import {user_mention_syntax} from "../popovers/user_card_data.ts";
-import {close_overlay} from "../routing/narrow_route.ts";
+import {close_overlay} from "../routing/history_depth.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message, User} from "../state/types.ts";
 import {has_user_status} from "../user_status/status_emoji.ts";

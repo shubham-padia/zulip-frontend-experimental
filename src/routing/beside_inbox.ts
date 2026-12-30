@@ -5,6 +5,7 @@
 import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
 
+import {replace_hash} from "./history_entry.ts";
 import {stay_in_view} from "./on_leave_view.ts";
 
 const [link, set_link] = createSignal<string | undefined>(undefined);
@@ -43,7 +44,7 @@ export function follow_shown_view(hash: string, {replace}: {replace: boolean}): 
         return;
     }
     if (replace) {
-        window.location.replace(hash);
+        replace_hash(hash);
     } else {
         window.location.assign(hash);
     }

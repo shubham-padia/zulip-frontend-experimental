@@ -6,6 +6,7 @@
 
 import {type Accessor, createMemo, createSignal} from "solid-js";
 
+import {leave_overlay} from "../routing/history_depth.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
 
 import {
@@ -34,10 +35,6 @@ export type SettingsRouteState = {
 // Must be called in a reactive owner, as create_location_hash.
 export function create_settings_route(): SettingsRouteState {
     const hash = create_location_hash();
-    // The last hash that was not a settings hash: the view behind
-    // the overlay. Empty, for the home view, if the app opened at
-    // a settings hash.
-    let hash_before_overlay = "";
     // The section last shown of each tab, which a hash that names no
     // section opens again.
     const last_sections = new Map<SettingsTab, SettingsSection>();
@@ -46,7 +43,6 @@ export function create_settings_route(): SettingsRouteState {
             const current = hash();
             const settings_route = parse_settings_hash(current);
             if (settings_route === undefined) {
-                hash_before_overlay = current;
                 return undefined;
             }
             const {tab, section, section_given} = settings_route;
@@ -87,8 +83,6 @@ export function create_settings_route(): SettingsRouteState {
                     : (last_sections.get(tab) ?? first_section(tab)),
             );
         },
-        close() {
-            window.location.hash = hash_before_overlay;
-        },
+        close: leave_overlay,
     };
 }

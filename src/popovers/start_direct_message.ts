@@ -3,7 +3,7 @@
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {close_overlay} from "../routing/narrow_route.ts";
+import {close_overlay} from "../routing/history_depth.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 

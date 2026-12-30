@@ -11,6 +11,8 @@ import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {ChevronLeftIcon, CloseIcon, HashtagIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
+import {go_back_in_overlay} from "../routing/history_depth.ts";
+import {replace_hash} from "../routing/history_entry.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, is_subscribed} from "../state/channel_info.ts";
@@ -132,6 +134,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                 dialog = element;
             }}
             on_close={props.on_close}
+            on_back={go_back_in_overlay}
         >
             <Switch
                 fallback={
@@ -227,7 +230,7 @@ export function ChannelsOverlay(): JSX.Element {
         },
         (is_redirected) => {
             if (is_redirected) {
-                window.location.replace(channels_settings_section_url("subscribed"));
+                replace_hash(channels_settings_section_url("subscribed"));
             }
         },
     );

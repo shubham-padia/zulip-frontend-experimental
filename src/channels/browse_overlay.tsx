@@ -11,6 +11,7 @@ import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
+import {go_back_in_overlay} from "../routing/history_depth.ts";
 
 export function BrowseOverlay(props: {
     class?: string;
@@ -41,6 +42,7 @@ export function BrowseOverlay(props: {
                 props.on_open?.(dialog);
             }}
             on_close={props.on_close}
+            on_back={go_back_in_overlay}
         >
             <Show
                 when={props.creating}

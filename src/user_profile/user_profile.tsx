@@ -30,7 +30,8 @@ import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {user_last_seen_time_status} from "../popovers/user_card_data.ts";
-import {create_location_hash, view_hash_behind_overlay} from "../routing/narrow_route.ts";
+import {leave_overlay} from "../routing/history_depth.ts";
+import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
@@ -289,16 +290,10 @@ function UserProfileDialog(props: {
 }
 
 // Shows the profile while the location is a #user URL, or when
-// show_user_profile opened it over another overlay. It is always
-// mounted, to remember the view behind the profile.
+// show_user_profile opened it over another overlay.
 export function UserProfileOverlay(): JSX.Element {
     const hash = create_location_hash();
     const route_user_id = createMemo(() => parse_user_profile_hash(hash())?.user_id);
-    const view_hash = createMemo<string>((previous = view_hash_behind_overlay()) =>
-        parse_user_profile_hash(hash()) === undefined && !opens_profile_as_modal(hash())
-            ? hash()
-            : previous,
-    );
     // A modal profile closes when its overlay does.
     createEffect(
         () => !opens_profile_as_modal(hash()),
@@ -333,7 +328,7 @@ export function UserProfileOverlay(): JSX.Element {
                             set_modal_request(undefined);
                             return;
                         }
-                        window.location.hash = view_hash();
+                        leave_overlay();
                     }}
                 />
             )}

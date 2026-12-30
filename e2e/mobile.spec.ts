@@ -52,6 +52,31 @@ async function long_press(
     await cdp.detach();
 }
 
+// Android's Back, which closes what lies over the page before it goes
+// back in the history. The browser here has no such button, but closes
+// the same things on an Esc that the page does not see.
+async function press_android_back(page: Page): Promise<void> {
+    const closed = await page.evaluateHandle(() => {
+        const result = {something: false};
+        const hide = (event: Event): void => {
+            event.stopImmediatePropagation();
+        };
+        window.addEventListener("keydown", hide, {capture: true, once: true});
+        document.addEventListener(
+            "cancel",
+            () => {
+                result.something = true;
+            },
+            {capture: true, once: true},
+        );
+        return result;
+    });
+    await page.keyboard.press("Escape");
+    if (!(await closed.evaluate(({something}) => something))) {
+        await page.goBack();
+    }
+}
+
 // Pulls a sheet down by its grip, over most of its height.
 async function swipe_down(page: Page, sheet: Locator): Promise<void> {
     const box = (await sheet.boundingBox())!;
@@ -665,4 +690,28 @@ test("a long topic keeps its beginning in Arabic", async ({page, new_user}) => {
     // Its direction is the text's own, so that the ellipsis comes last.
     await expect(label).toHaveCSS("direction", "ltr");
     await archive_channel(new_user, stream_id);
+});
+
+test("Back on Android leaves an overlay for good", async ({page, me}) => {
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto("/#recent");
+    await page.evaluate(() => {
+        window.location.hash = "#feed";
+    });
+    await expect(page.locator(".message-feed")).toBeVisible();
+    await page.evaluate(() => {
+        window.location.hash = "#channels/subscribed";
+    });
+    const overlay = page.locator(".channels-overlay");
+    await overlay.locator(`[data-stream-id="${channel_id}"] a`).first().tap();
+    await expect(page).toHaveURL(new RegExp(`#channels/${channel_id}/`));
+
+    await press_android_back(page);
+    await expect(page).toHaveURL(/#channels\/subscribed$/);
+    await expect(overlay).toBeVisible();
+    await press_android_back(page);
+    await expect(page).toHaveURL(/#feed$/);
+    await expect(overlay).toBeHidden();
+    await press_android_back(page);
+    await expect(page).toHaveURL(/#recent$/);
 });

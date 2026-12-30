@@ -115,13 +115,15 @@ describe("the settings overlay", () => {
         expect(text(overlay, ".settings-header-title")).toBe("Notifications");
 
         overlay.querySelector<HTMLButtonElement>(".settings-close-button")!.click();
-        await next_task();
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/10-Verona");
+        });
         flush();
-        expect(window.location.hash).toBe("#narrow/channel/10-Verona");
         expect(container.querySelector(".settings-overlay")).toBeNull();
     });
 
     it("closes on Esc and on a click on the backdrop", async () => {
+        render_with_app(() => <AppLayout />).dispose();
         const {container} = await render_at("#settings");
         // The home view, as nothing was open before.
         expect(text(container, "h1")).toBe("Inbox");
@@ -139,9 +141,9 @@ describe("the settings overlay", () => {
         overlay.querySelector<HTMLElement>(".settings-page")!.click();
         expect(window.location.hash).toBe("#organization/organization-profile");
         overlay.click();
-        await next_task();
-        flush();
-        expect(window.location.hash).toBe("");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("");
+        });
     });
 
     it("goes back to the list from a section on a phone", async () => {

@@ -81,3 +81,13 @@ export function mark_entry({depth, depth_of_view_before}: EntryPosition): void {
         }),
     });
 }
+
+// Gives the current entry another hash. It keeps its place, unlike with
+// location.replace alone, whose entry looks new.
+export function replace_hash(hash: string): void {
+    const position = entry_position(window.history.state);
+    window.location.replace(hash);
+    if (position !== undefined) {
+        mark_entry(position);
+    }
+}

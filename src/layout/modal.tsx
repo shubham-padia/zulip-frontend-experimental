@@ -18,6 +18,8 @@ export type ModalProps = {
     // Asks to close the dialog. It closes when its component is
     // removed.
     on_close: () => void;
+    // What Android's Back does instead, in a dialog with several pages.
+    on_back?: (() => void) | undefined;
     // Moves the focus, once the dialog is open, from its first
     // control to a better one.
     on_open?: (dialog: HTMLDialogElement) => void;
@@ -67,7 +69,30 @@ export function Modal(props: ModalProps): JSX.Element {
                     return;
                 }
                 event.preventDefault();
-                props.on_close();
+                (props.on_back ?? props.on_close)();
+            }}
+            onClose={(event) => {
+                // The browser closes the dialog itself at the second Back
+                // in a row, where one of its pages may still have to show.
+                const element = event.currentTarget;
+                if (
+                    event.target !== element ||
+                    !element.isConnected ||
+                    props.on_back === undefined
+                ) {
+                    return;
+                }
+                window.addEventListener(
+                    "hashchange",
+                    () => {
+                        setTimeout(() => {
+                            if (element.isConnected && !element.open) {
+                                element.showModal();
+                            }
+                        }, 0);
+                    },
+                    {once: true},
+                );
             }}
             onKeyDown={(event) => {
                 props.on_key_down?.(event);
