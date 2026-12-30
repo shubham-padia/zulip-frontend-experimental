@@ -10,6 +10,8 @@ import {For} from "solid-js";
 
 import {clamp} from "../util.ts";
 
+import {move_resize_grip} from "./resize_grip.ts";
+
 type Handle = {
     name: string;
     // Which way the pointer moves to make the box larger: 1 for right
@@ -77,13 +79,21 @@ export function ResizeHandles(props: {box: () => HTMLElement | undefined}): JSX.
         start = undefined;
     }
 
+    function edge_class(handle: Handle): string {
+        if (handle.x !== 0 && handle.y !== 0) {
+            return "";
+        }
+        return handle.x === 0 ? "resize-edge-flat" : "resize-edge-upright";
+    }
+
     return (
         <For each={handles}>
             {(handle) => (
                 <div
-                    class={`resize-handle resize-handle-${handle.name}`}
+                    class={["resize-handle", `resize-handle-${handle.name}`, edge_class(handle)]}
                     onPointerDown={on_pointer_down}
                     onPointerMove={(event) => {
+                        move_resize_grip(event);
                         on_pointer_move(event, handle);
                     }}
                     onPointerUp={stop}
