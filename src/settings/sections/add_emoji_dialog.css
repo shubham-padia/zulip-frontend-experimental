@@ -88,6 +88,10 @@
     font-weight: 500;
     /* So that the second colon follows the name. */
     field-sizing: content;
+
+    @supports not (field-sizing: content) {
+        flex: 1;
+    }
 }
 
 .new-emoji-status {
