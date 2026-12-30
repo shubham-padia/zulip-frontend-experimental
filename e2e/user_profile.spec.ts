@@ -1,5 +1,12 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {dev_login, send_channel_message, set_user_full_name} from "./zulip_api.ts";
+import {
+    archive_channel,
+    create_channel,
+    dev_login,
+    get_subscriptions,
+    send_channel_message,
+    set_user_full_name,
+} from "./zulip_api.ts";
 
 test.use({user_email: "desdemona@zulip.com", viewport: {width: 1440, height: 900}});
 
@@ -83,4 +90,39 @@ test("an administrator renames a user from the profile", async ({page, me}) => {
         await set_user_full_name(me, user.user_id, user.full_name);
     }
     await expect(page.locator("dialog.user-profile .user-profile-name")).toHaveText(user.full_name);
+});
+
+test("a channel is joined from its card", async ({page, me, othello}) => {
+    const channel = unique_topic("channel card");
+    const channel_id = await create_channel(othello, channel);
+    try {
+        await page.goto(`/#user/${String(othello.user_id)}`);
+        const profile = page.locator("dialog.user-profile");
+        await profile.getByPlaceholder("Filter").first().fill(channel);
+        const name = profile.getByRole("button", {name: channel});
+        await name.click();
+
+        const card = page.getByRole("dialog", {name: channel});
+        await expect(card).toContainText("Othello");
+        await expect(card.getByRole("link", {name: "Look inside"})).toBeFocused();
+        await card.getByRole("button", {name: "Join channel"}).click();
+        const open_link = card.getByRole("link", {name: "Open channel"});
+        await expect(open_link).toBeFocused();
+        await expect(card.getByRole("button", {name: "Join channel"})).toBeHidden();
+        const subscriptions = await get_subscriptions(me);
+        expect(subscriptions.map(({stream_id}) => stream_id)).toContain(channel_id);
+
+        // Joining changes the channel's row, which the card stays beside.
+        await page.keyboard.press("Escape");
+        await expect(card).toBeHidden();
+        await expect(name).toBeFocused();
+        await name.press("Enter");
+        await expect(open_link).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(card).toBeHidden();
+        await expect(profile).toBeHidden();
+        await expect(page).toHaveURL(new RegExp(`#narrow/channel/${String(channel_id)}-`));
+    } finally {
+        await archive_channel(othello, channel_id);
+    }
 });

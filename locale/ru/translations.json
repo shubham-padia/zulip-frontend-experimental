@@ -214,6 +214,7 @@
     "App theme": "Режим приложения",
     "Archive #{channel_name}?": "Архивировать #{channel_name}?",
     "Archive channel": "Архивировать канал",
+    "Archived": "Архив",
     "Archived and non-archived": "Архивные и актуальные",
     "Archived channels": "Архивные каналы",
     "Archiving this channel will:": "Действия при архивировании этого канала:",

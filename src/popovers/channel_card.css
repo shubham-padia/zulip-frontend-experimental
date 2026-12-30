@@ -1,0 +1,180 @@
+/* A channel's card: its name, what belongs there, who is in it, and
+   what to do with it. */
+
+.channel-card {
+    width: calc(var(--scaled-px) * 304);
+    padding: 0;
+    border-radius: var(--border-radius-dialog);
+}
+
+.channel-card-content {
+    padding: 18px;
+
+    /* A sheet has some space of its own. */
+    .popover-sheet > & {
+        padding: 3px 8px 8px;
+    }
+}
+
+.channel-card-title {
+    --channel-card-title-line: calc(var(--scaled-px) * 22);
+
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: calc(var(--scaled-px) * 17);
+    font-weight: 600;
+    line-height: var(--channel-card-title-line);
+
+    /* Level with the first line of a long name. */
+    > .channel-sign {
+        margin-block-start: calc(
+            (var(--channel-card-title-line) - var(--channel-sign-size)) / 2
+        );
+    }
+
+    .person-label {
+        margin-inline-start: 4px;
+        vertical-align: 2px;
+    }
+
+    .popover-sheet & {
+        --channel-card-title-line: calc(var(--scaled-px) * 26);
+
+        font-size: calc(var(--scaled-px) * 20);
+    }
+}
+
+.channel-card-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.channel-card-description {
+    /* Leaves room for the buttons in a short window. */
+    box-sizing: border-box;
+    max-height: min(var(--scaled-px) * 200, 30dvh);
+    margin: 5px 0 14px;
+    overflow-y: auto;
+    font-size: calc(var(--scaled-px) * 13.5);
+    line-height: 1.4;
+    color: var(--color-text-muted);
+    /* On the card's side, whichever way the text runs. */
+    /* Chrome and Safari know match-parent only by this name. */
+    /* stylelint-disable-next-line declaration-property-value-no-unknown */
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    user-select: text;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+
+    &.is-cut {
+        padding-block-end: 20px;
+        mask-image: linear-gradient(
+            hsl(0deg 0% 0%) calc(100% - 24px),
+            transparent
+        );
+    }
+
+    .popover-sheet & {
+        font-size: calc(var(--scaled-px) * 15);
+    }
+}
+
+.channel-card-description-text {
+    line-height: inherit;
+    color: inherit;
+}
+
+.channel-card-people {
+    --channel-card-picture-size: calc(var(--scaled-px) * 24);
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    /* As high before the pictures have loaded. */
+    min-height: var(--channel-card-picture-size);
+    margin-block-end: 16px;
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: calc(18 / 13);
+    /* The faint color is too close to a card in the dark theme. */
+    color: light-dark(var(--color-text-faint), var(--color-text-muted));
+
+    .popover-sheet & {
+        --channel-card-picture-size: calc(var(--scaled-px) * 30);
+
+        font-size: calc(var(--scaled-px) * 14.5);
+    }
+}
+
+.channel-card-people-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+
+    /* The names mostly come at once. Only where they don't, the count
+       stands in for them. */
+    .is-loading > & {
+        animation: channel-card-count-enter 150ms 400ms backwards;
+    }
+}
+
+@keyframes channel-card-count-enter {
+    from {
+        opacity: 0;
+    }
+}
+
+.channel-card-pictures {
+    display: flex;
+    flex: none;
+    gap: 4px;
+}
+
+.channel-card-picture {
+    width: var(--channel-card-picture-size);
+    height: var(--channel-card-picture-size);
+    border-radius: var(--border-radius-avatar-small);
+    object-fit: cover;
+}
+
+.channel-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.channel-card-action {
+    flex: 1 0 0;
+
+    .popover-sheet & {
+        min-height: max(48px, var(--scaled-px) * 48);
+        font-size: calc(var(--scaled-px) * 16);
+    }
+}
+
+.channel-card-error {
+    margin: 10px 0 0;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-danger);
+    overflow-wrap: anywhere;
+}
+
+.channel-card-no-access {
+    margin: 0;
+
+    & + .channel-card-actions {
+        margin-block-start: 14px;
+    }
+
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-text-muted);
+}
