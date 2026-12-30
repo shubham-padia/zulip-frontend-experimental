@@ -113,6 +113,8 @@ a shared place once a second part of the app needs it.
 | A menu's choices, one of them checked                     | `PopoverChoices` in `src/popovers/popover_choices.tsx`                           |
 | A button that opens such a menu                           | `ChoiceMenuButton` in `src/popovers/choice_menu_button.tsx`                      |
 | Tabs, with or without URLs                                | `Tabs`, `TabLinks` in `src/layout/`                                              |
+| A number between a minus and a plus button                | the classes in `src/controls/stepper.css`                                        |
+| A pane whose fields and cards are white on gray           | the class `gray-ground` in `src/styles/app_variables.css`                        |
 | One of a few values, side by side                         | `SegmentedChoice` in `src/layout/`                                               |
 | A tooltip                                                 | the `data-tooltip` attributes of `src/tooltips/tooltip_layer.tsx`, never `title` |
 | A tooltip with more than text and keys                    | `create_tooltip` in `src/tooltips/tooltip.tsx`                                   |
