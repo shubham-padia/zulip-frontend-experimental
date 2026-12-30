@@ -16,6 +16,7 @@ import {ApiError} from "../api/client.ts";
 import type {ServerDraft, ServerDraftData} from "../api/drafts.ts";
 import type {ServerEvent} from "../api/server_events.ts";
 import type {ComposeDrafts, Draft, DraftChange} from "../compose/compose_drafts.ts";
+import {with_lock} from "../web_lock.ts";
 
 export type DraftSyncApi = {
     create: (drafts: ServerDraftData[]) => Promise<number[]>;
@@ -104,16 +105,6 @@ function is_not_found(error: unknown): boolean {
     return error instanceof ApiError && error.http_status === 404;
 }
 
-// Runs a task while no other tab of this user syncs drafts, so that
-// two tabs, which share the stored drafts, never create the same
-// draft twice.
-async function with_lock<T>(lock_name: string, task: () => Promise<T>): Promise<T> {
-    if (typeof navigator === "undefined" || !("locks" in navigator)) {
-        return task();
-    }
-    return navigator.locks.request(lock_name, task);
-}
-
 type Pending = {
     timer: ReturnType<typeof setTimeout> | undefined;
     running: boolean;
@@ -128,6 +119,8 @@ type DraftsEvent = Extract<ServerEvent, {type: "drafts"}>;
 export function start_draft_sync(options: {
     drafts: ComposeDrafts;
     api: DraftSyncApi;
+    // Held while a tab of this user syncs drafts, so that two tabs, which
+    // share the stored drafts, never create the same draft twice.
     lock_name: string;
 }): DraftSync {
     const {drafts, api, lock_name} = options;
