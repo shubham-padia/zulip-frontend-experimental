@@ -140,6 +140,10 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
               ? get_message_too_long_for_compose_error(state.realm.max_message_length)
               : undefined,
     );
+    const state_text = (): string =>
+        draft()?.is_maybe_sent === true
+            ? $t({defaultMessage: "This may have been sent. Check before you send it again."})
+            : failed_message_text();
     const can_send = (): boolean => reason_not_to_send() === undefined;
 
     async function send(): Promise<void> {
@@ -195,7 +199,7 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
         <form
             class="failed-message-card"
             data-draft-id={props.draft_id}
-            aria-label={failed_message_text()}
+            aria-label={state_text()}
             onSubmit={(event) => {
                 event.preventDefault();
                 void send();
@@ -233,7 +237,7 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
                 <span class="failed-message-reason">
                     <CircleAlertIcon class="failed-message-icon" />
                     <span id={reason_id} class="failed-message-text">
-                        {reason_not_to_send() ?? failed_message_text()}
+                        {reason_not_to_send() ?? state_text()}
                     </span>
                 </span>
                 <span class="failed-message-buttons">

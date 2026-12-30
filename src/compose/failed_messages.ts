@@ -141,6 +141,13 @@ async function send_draft(
     try {
         await actions.send_message(to, content, {
             draft_id,
+            on_start(newest_message_id) {
+                const draft = drafts.get(draft_id);
+                // An earlier try may have been sent already.
+                if (draft !== undefined && draft.is_maybe_sent !== true) {
+                    drafts.edit(draft_id, {...draft, sent_after_id: newest_message_id});
+                }
+            },
             on_failed() {
                 const saved = drafts.get(draft_id);
                 if (saved === undefined && delivered_late.get(draft_id) === content) {
@@ -220,6 +227,25 @@ function recipient_to_show(draft: Draft, state: AppState): MessageRecipient | un
         : {kind: "channel", channel_id, topic};
 }
 
+// Whether the conversation has the message of a draft that a closed tab
+// was sending. If not, it may still have been sent: the app may be
+// offline, or the message moved.
+async function is_known_to_be_sent(app: App, draft: Draft): Promise<boolean> {
+    const to = recipient_to_show(draft, app.state);
+    if (draft.is_scheduling === true || draft.sent_after_id === undefined || to === undefined) {
+        return false;
+    }
+    try {
+        return await app.actions.was_message_sent(
+            to,
+            content_to_send(draft.content),
+            draft.sent_after_id,
+        );
+    } catch {
+        return false;
+    }
+}
+
 // Sends a failed message again, with what its draft says now, unless
 // another tab did so already.
 export async function send_failed_draft(app: App, draft_id: string): Promise<void> {
@@ -288,7 +314,8 @@ function is_for_draft(message: Message, draft: Draft, current_user_id: number): 
 // Shows the drafts that failed to send as messages, and removes the
 // messages whose draft was sent, deleted, moved or taken to the message
 // box, here or in another tab.
-export function use_failed_messages({state, actions}: App): void {
+export function use_failed_messages(app: App): void {
+    const {state, actions} = app;
     const drafts = compose_drafts(state);
     createEffect(
         () => {
@@ -344,17 +371,26 @@ export function use_failed_messages({state, actions}: App): void {
             if (drafts.get(draft_id)?.is_sending_saving === true) {
                 await wait(TABS_SETTLE_MS);
             }
-            waiting.delete(draft_id);
+            const left = drafts.get(draft_id);
+            const is_sent = left !== undefined && (await is_known_to_be_sent(app, left));
             const draft = drafts.get(draft_id);
             if (draft?.is_sending_saving === true) {
-                drafts.edit(draft_id, {
-                    ...draft,
-                    is_sending_saving: false,
-                    is_scheduling: false,
+                // The user may have it open in another tab, and write on.
+                if (is_sent && draft.content === left?.content) {
+                    drafts.delete([draft_id]);
+                } else {
                     // One that was to be sent later is an ordinary draft.
-                    failed_to_send: draft.is_scheduling !== true,
-                });
+                    const was_sending = draft.is_scheduling !== true;
+                    drafts.edit(draft_id, {
+                        ...draft,
+                        is_sending_saving: false,
+                        is_scheduling: false,
+                        failed_to_send: was_sending,
+                        is_maybe_sent: was_sending && !is_sent,
+                    });
+                }
             }
+            waiting.delete(draft_id);
         });
     }
     createEffect(

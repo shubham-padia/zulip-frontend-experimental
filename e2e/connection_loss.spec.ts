@@ -220,6 +220,26 @@ test("a message that failed is kept over a reload and in other tabs", async ({
         .toEqual([]);
 });
 
+// Until the page loads again, it never hears whether its messages were
+// sent. A request that a route holds back would go out as the page
+// closes.
+async function keep_answers_back(page: Page, {is_sent}: {is_sent: boolean}): Promise<void> {
+    await page.evaluate((is_sent_now) => {
+        const original_fetch = window.fetch.bind(window);
+        const fetch_without_answers: typeof fetch = async (input, init) => {
+            const request = new Request(input, init);
+            if (request.method !== "POST" || !request.url.endsWith("/json/messages")) {
+                return original_fetch(request);
+            }
+            if (is_sent_now) {
+                await original_fetch(request);
+            }
+            return Promise.withResolvers<Response>().promise;
+        };
+        Object.defineProperty(window, "fetch", {value: fetch_without_answers});
+    }, is_sent);
+}
+
 test("a message that a closing tab was sending is not lost", async ({
     page,
     context,
@@ -231,21 +251,48 @@ test("a message that a closing tab was sending is not lost", async ({
     await open_topic(page, me, topic);
     const other_tab = await context.newPage();
     await other_tab.goto(page.url());
-    // The server never answers.
-    await context.route("**/json/messages", async (route) => {
-        if (route.request().method() !== "POST") {
-            await route.fallback();
-        }
-    });
+    await keep_answers_back(other_tab, {is_sent: false});
     await write_reply(other_tab, "On its way");
     await send(other_tab);
     await expect(feed_text(other_tab)).toHaveText(["Hello?", "On its way"]);
-    const card = page.getByRole("form", {name: "Not sent. Only you can see this."});
+    const card = page.getByRole("form", {name: /This may have been sent/});
     // Not while the tab that sends it is open.
     await page.waitForTimeout(1500);
     await expect(card).toHaveCount(0);
     await other_tab.close();
     await expect(card.getByRole("textbox")).toHaveValue("On its way");
+});
+
+test("a message that arrived as the page closed is not offered again", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("arrived");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Hello?");
+    await open_topic(page, me, topic);
+    await keep_answers_back(page, {is_sent: true});
+    await write_reply(page, "Made it");
+    await send(page);
+    await expect
+        .poll(async () => (await get_topic_message_ids(me, {channel: CHANNEL, topic})).length)
+        .toBe(2);
+    await page.reload();
+    await expect(feed_text(page)).toHaveText(["Hello?", "Made it"]);
+    await expect
+        .poll(async () => (await get_drafts(me)).filter((draft) => draft.topic === topic))
+        .toEqual([]);
+    // Longer than the app takes to find a message that a page left.
+    await page.waitForTimeout(2500);
+    await expect(page.locator(".failed-message-card")).toHaveCount(0);
+    await expect(feed_text(page)).toHaveText(["Hello?", "Made it"]);
+    expect(
+        await page.evaluate(() =>
+            Object.entries(localStorage)
+                .filter(([key]) => key.includes(".drafts."))
+                .some(([, text]) => String(text).includes("Made it")),
+        ),
+    ).toBe(false);
 });
 
 test("polls at once after the computer slept", async ({page, me, othello}) => {

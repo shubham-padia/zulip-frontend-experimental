@@ -375,6 +375,33 @@ export async function get_raw_message_contents(options: {
     return new Map(response.messages.map(({id, content}) => [id, content]));
 }
 
+// The Markdown of the first messages of a narrow after one.
+export async function get_raw_message_contents_after(options: {
+    account: Account;
+    narrow: NarrowTerm[];
+    message_id: number;
+    count: number;
+    signal: AbortSignal;
+}): Promise<string[]> {
+    const response = await api_request({
+        account: options.account,
+        method: "GET",
+        path: "/messages",
+        params: {
+            narrow: options.narrow,
+            anchor: options.message_id,
+            include_anchor: false,
+            num_before: 0,
+            num_after: options.count,
+            apply_markdown: false,
+            allow_empty_topic_name: true,
+        },
+        schema: z.object({messages: z.array(z.object({content: z.string()}))}),
+        signal: options.signal,
+    });
+    return response.messages.map(({content}) => content);
+}
+
 // One version of a message, as GET /messages/{id}/history sends
 // it: the message after an edit or move, or as first sent.
 const message_history_entry_schema = z.object({

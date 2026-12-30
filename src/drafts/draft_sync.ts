@@ -69,6 +69,7 @@ export function from_server_draft(server_draft: ServerDraft, local?: Draft): Dra
         updated_at: server_draft.timestamp * 1000,
         is_sending_saving: false,
         ...(local?.failed_to_send === true && {failed_to_send: true}),
+        ...(local?.is_maybe_sent === true && {is_maybe_sent: true}),
         server_id: server_draft.id,
     };
     const [channel_id] = server_draft.to;

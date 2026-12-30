@@ -1940,6 +1940,28 @@ describe("send_message", () => {
         expect(state.messages[42]?.draft_id).toBeUndefined();
     });
 
+    it("finds out whether a message was sent", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({messages: [{content: "hi"}, {content: "bye"}]}),
+            success({messages: [{content: "bye"}]}),
+        ]);
+        const {actions} = setup();
+        const lunch = {kind: "channel" as const, channel_id: 9, topic: "lunch"};
+        expect(await actions.was_message_sent(lunch, "hi", 40)).toBe(true);
+        expect(await actions.was_message_sent({kind: "dm", user_ids: [8]}, "hi", 40)).toBe(false);
+        const [in_channel, in_dm] = requests_of(fetch_mock).map(({params}) => params);
+        expect(in_channel).toMatchObject({anchor: "40", num_before: "0", apply_markdown: "false"});
+        const operators = (params: typeof in_channel): string[] =>
+            (params?.["narrow"] ?? "")
+                .matchAll(/"operator":"([^"]+)"/g)
+                .map(([, name]) => name!)
+                .toArray();
+        expect(operators(in_channel)).toEqual(["channel", "topic", "sender"]);
+        // The same text in another topic is another message.
+        expect(in_channel?.["narrow"]).toContain('"operand":"lunch"');
+        expect(operators(in_dm)).toEqual(["dm", "sender"]);
+    });
+
     it("shows messages that failed before", () => {
         const {state, actions} = setup();
         actions.add_failed_message({kind: "dm", user_ids: [8]}, "*first*", "a");
