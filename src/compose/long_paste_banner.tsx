@@ -4,7 +4,7 @@
 // file, and for a very long paste, to paste it at all.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, untrack} from "solid-js";
+import {Show, createSignal, flush, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
@@ -131,6 +131,11 @@ export function create_long_paste_banner(options: {
         const textarea = options.get_textarea();
         if (textarea !== undefined) {
             do_paste_text(textarea, paste.pasted_html, paste.pasted_text, options.paste_context());
+            // As for a new line, taking the focus again scrolls to the
+            // cursor, once the field has grown.
+            flush();
+            textarea.blur();
+            textarea.focus();
         }
     }
 
