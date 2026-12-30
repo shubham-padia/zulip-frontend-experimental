@@ -87,12 +87,17 @@
 .rail-sign-count {
     --color-unread-mention: hsl(350deg 100% 83%);
 
+    /* Over the end of the icon. A long one grows over the icon instead,
+       from the edge of the rail, where it would be cut off. */
     position: absolute;
     inset-block-start: 1px;
-    inset-inline-start: calc(50% + var(--scaled-px) * 9);
+    inset-inline-end: calc(
+        (var(--scaled-px) * 42 - var(--left-sidebar-width)) / 2 + 4px
+    );
     display: flex;
     align-items: center;
     gap: 1px;
+    min-width: calc(var(--left-sidebar-width) / 2 - var(--scaled-px) * 9 - 4px);
     color: var(--color-unread-count);
     font-size: calc(var(--scaled-px) * 12);
     font-weight: 600;
