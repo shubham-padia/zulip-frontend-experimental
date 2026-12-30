@@ -676,11 +676,7 @@
 
         &:is([aria-pressed="true"], [aria-expanded="true"]):not(:disabled) {
             color: var(--color-accent-text);
-            background-color: color-mix(
-                in srgb,
-                var(--color-accent) 12%,
-                transparent
-            );
+            background-color: var(--color-background-pale-blue);
         }
     }
 }
