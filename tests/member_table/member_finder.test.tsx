@@ -173,7 +173,7 @@ describe("MemberFinder", () => {
         expect(finder_names(container, "Not in").slice(5)).toEqual(["Beth Elm", "beekeepers"]);
         // Up goes to the last from none.
         type_in_finder(container, "bee");
-        expect(finder_rows(container, "Not in")).toEqual(["beekeepers | 2 members | Add"]);
+        expect(finder_rows(container, "Not in")).toEqual(["beekeepers | 2 people | Add"]);
         await press_in_finder(container, "ArrowUp");
         expect(finder_rows(container, "Not in")[0]).toContain("Enter");
     });

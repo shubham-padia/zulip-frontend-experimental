@@ -286,7 +286,7 @@ describe("GroupsOverlay", () => {
         expect(container.querySelector(".group-membership-status")?.textContent).toBe(
             "You are a member of this group because you are a member of a subgroup (leadership).",
         );
-        expect(finder_rows(container, "Added just now")).toEqual(["leadership | 1 member | Undo"]);
+        expect(finder_rows(container, "Added just now")).toEqual(["leadership | 1 person | Undo"]);
         find_by_name(container, "Undo leadership").click();
         await next_task();
         expect(actions.calls.at(-1)).toEqual([
@@ -661,7 +661,7 @@ describe("GroupsOverlay", () => {
         );
         type_in_finder(container, "leadership");
         expect(finder_rows(container, "Not in the group")).toEqual([
-            "leadership | 2 members | Enter | Add its members | Add",
+            "leadership | 2 people | Enter | Add its members | Add",
         ]);
         find_by_name(container, "Add its members leadership").click();
         await next_task();

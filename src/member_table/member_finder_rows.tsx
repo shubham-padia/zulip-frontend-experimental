@@ -9,6 +9,7 @@ import {KeyboardKey} from "../controls/keyboard_key.tsx";
 import {PersonLabel} from "../controls/person_label.tsx";
 import {GroupTile} from "../groups/group_tile.tsx";
 import {$t} from "../i18n.ts";
+import {count_people, people_count_text} from "../people.ts";
 import {CardButton} from "../popovers/card_button.tsx";
 import type {CardTarget} from "../popovers/popover_state.ts";
 import {UserEmail} from "../settings/controls/user_email.tsx";
@@ -48,19 +49,28 @@ function entry_card(entry: FinderEntry): CardTarget {
         : {kind: "channel_card", channel_id: entry.id};
 }
 
-// How many people a group or channel stands for, if known.
-function people_count_text(
+// Everyone whom a group or channel stands for, as far as known.
+export function finder_entry_user_ids(
+    entry: FinderEntry,
+    state: Pick<AppState, "user_groups" | "channel_subscribers">,
+): number[] {
+    if (entry.type === "group") {
+        return [...get_recursive_group_members(entry.group, state)];
+    }
+    return entry.type === "channel" ? loaded_subscriber_ids(entry.id, state) : [entry.id];
+}
+
+// How many people a group or channel stands for, if known. A group is
+// counted without its bots, as where it has a permission.
+function entry_count_text(
     entry: FinderEntry,
     state: Pick<AppState, "user_groups" | "channel_subscribers" | "users">,
 ): string | undefined {
     if (entry.type === "group") {
-        const count = [...get_recursive_group_members(entry.group, state)].filter(
-            (user_id) => state.users[user_id]?.is_active !== false,
-        ).length;
-        return $t(
-            {defaultMessage: "{count, plural, =0 {No members} =1 {1 member} other {# members}}"},
-            {count},
-        );
+        const user_ids = finder_entry_user_ids(entry, state);
+        return user_ids.length === 0
+            ? $t({defaultMessage: "No members"})
+            : people_count_text(count_people(user_ids, state));
     }
     if (entry.type === "channel" && state.channel_subscribers[entry.id]?.status === "loaded") {
         return $t(
@@ -68,7 +78,7 @@ function people_count_text(
                 defaultMessage:
                     "{count, plural, =0 {No subscribers} =1 {1 subscriber} other {# subscribers}}",
             },
-            {count: loaded_subscriber_ids(entry.id, state).length},
+            {count: finder_entry_user_ids(entry, state).length},
         );
     }
     return undefined;
@@ -161,7 +171,7 @@ export function FinderRow(props: {
                             <span class="member-finder-details">
                                 <Show
                                     when={props.entry.type === "user"}
-                                    fallback={people_count_text(props.entry, state)}
+                                    fallback={entry_count_text(props.entry, state)}
                                 >
                                     <Show when={user()}>
                                         {(person) => (
