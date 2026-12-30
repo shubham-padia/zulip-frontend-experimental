@@ -110,7 +110,6 @@
     font-weight: 500;
     color: var(--color-text-default);
     cursor: pointer;
-    transition: background-color 150ms;
 }
 
 .compose-new-conversation-button {
@@ -121,17 +120,19 @@
     background: none;
     border: 0;
     border-radius: 7px;
+    transition: background-color 150ms;
+
+    /* The ring stays inside the field. */
+    &:focus-visible {
+        outline-offset: 0;
+    }
 
     &:hover {
         background-color: var(--color-background-quiet-selected);
     }
 
     &:active {
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent-text) 24%,
-            transparent
-        );
+        background-color: var(--color-background-quiet-pressed);
     }
 }
 
@@ -170,20 +171,21 @@
     display: none;
 }
 
-/* Long translations are cut before the recipient is. */
-@container compose-bar (width >= 40em) {
+/* The words of long translations are cut once the recipient is down to
+   this width. */
+@container compose-bar (width >= 48em) {
     .compose-bar-field {
         min-width: 65%;
     }
 
     .compose-reply-button {
-        min-width: 9em;
+        min-width: 10em;
     }
 }
 
 /* Beside a list, in a window that is wide enough for both buttons, the
    bar may have no room for their words. */
-@container compose-bar (width < 40em) {
+@container compose-bar (width < 48em) {
     .compose-bar-start-button {
         flex: none;
         width: calc(var(--scaled-px) * 32);
@@ -196,10 +198,6 @@
 
     .compose-new-dm-button {
         width: calc(var(--scaled-px) * 46);
-    }
-
-    .compose-new-conversation-button {
-        margin-inline-start: 0;
     }
 
     .compose-bar-start-button-label {
@@ -226,6 +224,7 @@
         cursor: pointer;
     }
 }
+
 /* The open compose box. */
 /* The box around a message's text, its tools and its buttons, for a
    new message and for one that is being edited. */

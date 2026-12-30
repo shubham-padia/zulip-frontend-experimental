@@ -156,21 +156,21 @@ export function ComposeBar(props: {
                     </span>
                 </button>
                 <ComposeBarIconButton
-                    class="compose-bar-emoji-button"
-                    label={$t({defaultMessage: "Add emoji"})}
-                    icon={SmileIcon}
-                    disabled={reply_blocked() !== undefined}
-                    on_click={() => {
-                        props.on_reply_with("emoji");
-                    }}
-                />
-                <ComposeBarIconButton
                     class="compose-bar-mention-button"
                     label={$t({defaultMessage: "Mention someone"})}
                     icon={AtSignIcon}
                     disabled={reply_blocked() !== undefined}
                     on_click={() => {
                         props.on_reply_with("mention");
+                    }}
+                />
+                <ComposeBarIconButton
+                    class="compose-bar-emoji-button"
+                    label={$t({defaultMessage: "Add emoji"})}
+                    icon={SmileIcon}
+                    disabled={reply_blocked() !== undefined}
+                    on_click={() => {
+                        props.on_reply_with("emoji");
                     }}
                 />
                 <ComposeBarStartButton
