@@ -565,6 +565,28 @@ it("opens at the message a link names, selected", async () => {
     app.dispose();
 });
 
+it("loses its last message while it moves to it", async () => {
+    // The feed takes a few frames to move, and the message can be
+    // deleted in any of them.
+    for (let frames = 1; frames <= 15; frames += 1) {
+        const app = render_with_app(() => <MessageFeed narrow={lunch} anchor_message_id={5} />, {
+            state: make_feed_state(lunch, [make_channel_message({id: 5})]),
+        });
+        await settle();
+        for (let frame = 0; frame < frames; frame += 1) {
+            await next_frame();
+        }
+        app.update((state) => {
+            delete state.messages[5];
+            state.narrows[narrow_key(lunch)]!.message_ids = [];
+        });
+        await next_frame();
+        await next_frame();
+        expect(app.container.querySelector(".message-row")).toBeNull();
+        app.dispose();
+    }
+});
+
 it("stops moving to a linked message once the user moves", async () => {
     const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
     const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={5} />, {

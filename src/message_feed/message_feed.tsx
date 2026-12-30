@@ -1429,6 +1429,10 @@ function NarrowFeed(props: {
     // the scroll events it ignored would have loaded.
     function finish_positioning(): void {
         positioning = false;
+        // The list goes away with the last message.
+        if (list === undefined) {
+            return;
+        }
         place_keeper.place_changed();
         set_at_bottom(
             list.scrollOffset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX,
