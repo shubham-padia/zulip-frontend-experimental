@@ -21,7 +21,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal, onCleanup, onSettled} from "solid-js";
 
-import {was_pointer_used} from "../keyboard_used.ts";
+import {was_focus_moved_by_key} from "../keyboard_used.ts";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {watch_long_press} from "../long_press.ts";
 
@@ -132,7 +132,7 @@ export function TooltipLayer(): JSX.Element {
     }
 
     // Moves the tooltip along with a control that a change of the page has
-    // moved, such as the handle of a row that the arrow keys move.
+    // moved, such as a new message above it.
     function follow(anchor: HTMLElement): void {
         const {left, top} = anchor.getBoundingClientRect();
         if (left !== shown_at?.left || top !== shown_at.top) {
@@ -219,16 +219,6 @@ export function TooltipLayer(): JSX.Element {
         hide();
     }
 
-    // Whether a dialog that opened gave the focus to its first control,
-    // which the user did not ask about.
-    function is_from_opening(event: FocusEvent): boolean {
-        const dialog = event.target instanceof Element ? event.target.closest("dialog") : null;
-        return (
-            dialog !== null &&
-            !(event.relatedTarget instanceof Node && dialog.contains(event.relatedTarget))
-        );
-    }
-
     function on_focus_in(event: FocusEvent): void {
         const anchor = tooltip_anchor(event.target);
         if (
@@ -237,8 +227,9 @@ export function TooltipLayer(): JSX.Element {
             !is_touch_screen() &&
             event.target instanceof Element &&
             event.target.matches(":focus-visible") &&
-            !is_from_opening(event) &&
-            !was_pointer_used()
+            // Where the app moves the focus, as when something opens or
+            // closes, it would only cover what the user wants to see.
+            was_focus_moved_by_key()
         ) {
             show(anchor);
         } else if (current !== undefined && current !== hovered) {

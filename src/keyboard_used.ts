@@ -3,6 +3,19 @@
 // shows the focus ring also where the app itself moves the focus after a
 // link or a reload, and Safari may show it after a press of the pointer.
 
+let last_key: string | undefined;
+
+// The keys that move the focus from one control to the next.
+const FOCUS_KEYS = new Set([
+    "Tab",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "Home",
+    "End",
+]);
+
 const MODIFIER_KEYS = new Set(["Alt", "Control", "Meta", "Shift"]);
 
 export function install_keyboard_used(page: Document): void {
@@ -13,6 +26,7 @@ export function install_keyboard_used(page: Document): void {
         "keydown",
         (event) => {
             if (!MODIFIER_KEYS.has(event.key)) {
+                last_key = event.key;
                 root.classList.add("keyboard-used");
                 root.classList.remove("pointer-used");
             }
@@ -68,6 +82,12 @@ export function was_pointer_used(): boolean {
 // Whether the last press was of a key.
 export function is_keyboard_used(): boolean {
     return document.documentElement.classList.contains("keyboard-used");
+}
+
+// Whether the user has just moved the focus with a key, rather than the
+// app, as when something opens or closes.
+export function was_focus_moved_by_key(): boolean {
+    return is_keyboard_used() && last_key !== undefined && FOCUS_KEYS.has(last_key);
 }
 
 // Whether an element shows its focus, as it does after a key press,

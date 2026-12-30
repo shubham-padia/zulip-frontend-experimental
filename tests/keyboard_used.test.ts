@@ -6,6 +6,7 @@ import {
     install_keyboard_used,
     is_keyboard_used,
     shows_focus,
+    was_focus_moved_by_key,
     was_pointer_used,
 } from "../src/keyboard_used.ts";
 
@@ -21,11 +22,15 @@ it("says whether the last thing pressed was a key", () => {
     document.dispatchEvent(new KeyboardEvent("keydown", {key: "Tab"}));
     expect(root.classList.contains("keyboard-used")).toBe(true);
     expect(was_pointer_used()).toBe(false);
+    expect(was_focus_moved_by_key()).toBe(true);
     expect(is_keyboard_used()).toBe(true);
     document.dispatchEvent(new PointerEvent("pointerdown"));
     expect(root.classList.contains("keyboard-used")).toBe(false);
     expect(was_pointer_used()).toBe(true);
     expect(is_keyboard_used()).toBe(false);
+    expect(was_focus_moved_by_key()).toBe(false);
+    document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
+    expect(was_focus_moved_by_key()).toBe(false);
 });
 
 it("knows that a key in the browser's own bars moved the focus into the page", () => {
