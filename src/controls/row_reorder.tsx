@@ -2,7 +2,7 @@
 // SortableJS lists.
 
 import type {JSX} from "@solidjs/web";
-import {createEffect, createMemo, createSignal} from "solid-js";
+import {createEffect, createMemo, createSignal, onCleanup} from "solid-js";
 
 import {$t} from "../i18n.ts";
 
@@ -41,12 +41,10 @@ export function create_moved_handle_focus(
 type RowReorder<Id> = {
     // The order to show the rows in.
     order: () => readonly Id[];
-    dragged: () => Id | undefined;
     row_props: (id: Id) => {
         // For the row's look, in row_move_handle.css.
         "data-movable-row": "" | "dragged";
         onDragOver: (event: DragEvent & {currentTarget: HTMLElement}) => void;
-        onDrop: (event: DragEvent) => void;
     };
     // What makes more of a row than its handle start a drag.
     drag_props: (
@@ -106,10 +104,44 @@ export function create_row_reorder<Id extends number | string>(options: {
         }
     }
 
+    // Rows can have gaps between them, and move while the pointer stands
+    // still, so the whole list takes the drop.
+    let stop_listening: (() => void) | undefined;
+    function listen_for_drop(list: HTMLElement): void {
+        const on_dragover = (event: Event): void => {
+            if (dragged() !== undefined) {
+                event.preventDefault();
+            }
+        };
+        const on_drop = (event: Event): void => {
+            event.preventDefault();
+            stop_listening?.();
+            set_dragged(undefined);
+            const moved = new_order();
+            if (moved !== undefined && moved.join(",") !== ids_text()) {
+                void save([...moved]);
+            }
+        };
+        list.addEventListener("dragover", on_dragover);
+        list.addEventListener("drop", on_drop);
+        stop_listening = () => {
+            list.removeEventListener("dragover", on_dragover);
+            list.removeEventListener("drop", on_drop);
+        };
+    }
+    onCleanup(() => {
+        stop_listening?.();
+    });
+
     const drag_props: RowReorder<Id>["drag_props"] = (id) => ({
         draggable: "true",
         onDragStart(event) {
             set_dragged(() => id);
+            stop_listening?.();
+            const list = event.currentTarget.closest("[data-movable-row]")?.parentElement;
+            if (list !== null && list !== undefined) {
+                listen_for_drop(list);
+            }
             if (event.dataTransfer !== null) {
                 event.dataTransfer.effectAllowed = "move";
                 event.dataTransfer.setData("text/plain", String(id));
@@ -117,6 +149,7 @@ export function create_row_reorder<Id extends number | string>(options: {
             }
         },
         onDragEnd() {
+            stop_listening?.();
             // A drop outside the list keeps the old order.
             if (dragged_id() !== undefined) {
                 set_new_order(undefined);
@@ -127,7 +160,6 @@ export function create_row_reorder<Id extends number | string>(options: {
 
     return {
         order,
-        dragged,
         drag_props,
         row_props(id) {
             return {
@@ -151,14 +183,6 @@ export function create_row_reorder<Id extends number | string>(options: {
                     const current = order().filter((item) => item !== moving);
                     const index = current.indexOf(id) + (after ? 1 : 0);
                     set_new_order(move_id(order(), moving, index));
-                },
-                onDrop(event) {
-                    event.preventDefault();
-                    set_dragged(undefined);
-                    const moved = new_order();
-                    if (moved !== undefined && moved.join(",") !== ids_text()) {
-                        void save([...moved]);
-                    }
                 },
             };
         },

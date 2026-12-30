@@ -153,4 +153,59 @@ describe("create_row_reorder", () => {
         expect(container.querySelector("[data-movable-row='dragged']")).toBeNull();
         expect(on_reorder).toHaveBeenCalledExactlyOnceWith([2, 1, 3]);
     });
+
+    it("drops a row between two others, or keeps the order outside the list", () => {
+        const on_reorder = vi.fn(() => true);
+        rendered = render_with_app(() => {
+            const reorder = create_row_reorder({ids: () => [1, 2, 3], on_reorder});
+            return (
+                <ul>
+                    <For each={reorder.order()}>
+                        {(id) => (
+                            <li id={`row-${id}`} {...reorder.row_props(id)}>
+                                <reorder.Handle id={id} label="Move" />
+                            </li>
+                        )}
+                    </For>
+                </ul>
+            );
+        });
+        const {container} = rendered;
+        const list = container.querySelector("ul")!;
+        const order = (): string[] => [...container.querySelectorAll("li")].map((item) => item.id);
+        const setDragImage = vi.fn();
+        const send = (type: string, target: Element): Event => {
+            const event = Object.assign(
+                new MouseEvent(type, {clientY: 30, bubbles: true, cancelable: true}),
+                {dataTransfer: {setData: vi.fn(), setDragImage}},
+            );
+            target.dispatchEvent(event);
+            flush();
+            return event;
+        };
+        const drag_over_next = (): void => {
+            send("dragstart", container.querySelector(":scope #row-1 .row-move-handle")!);
+            const next = container.querySelector("#row-2")!;
+            next.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+            send("dragover", next);
+        };
+        expect(send("dragover", list).defaultPrevented).toBe(false);
+
+        drag_over_next();
+        // The row in the list is the only picture of it.
+        expect(setDragImage).toHaveBeenCalledWith(expect.any(HTMLImageElement), 0, 0);
+        expect(order()).toEqual(["row-2", "row-1", "row-3"]);
+        send("dragend", container.querySelector(":scope #row-1 .row-move-handle")!);
+        expect(order()).toEqual(["row-1", "row-2", "row-3"]);
+        expect(on_reorder).not.toHaveBeenCalled();
+
+        drag_over_next();
+        expect(send("dragover", list).defaultPrevented).toBe(true);
+        send("drop", list);
+        send("dragend", container.querySelector(":scope #row-1 .row-move-handle")!);
+        expect(on_reorder).toHaveBeenCalledExactlyOnceWith([2, 1, 3]);
+        expect(order()).toEqual(["row-2", "row-1", "row-3"]);
+        // A later drop of something else is not the list's.
+        expect(send("drop", list).defaultPrevented).toBe(false);
+    });
 });
