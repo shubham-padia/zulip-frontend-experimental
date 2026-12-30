@@ -51,8 +51,15 @@ it("marks the headings that stay at the top of the scrolled sidebar", () => {
     scroll_to(210);
     expect(marks()).toEqual(["data-scrolled", "data-stuck data-past-rows", ""]);
 
-    // The second heading pushes the first one out.
+    // The second heading pushes the first one out, which still lies over
+    // rows until it is gone.
+    place(first_rows!, -100, 200);
     place(first!, 80, 30);
+    place(second!, 110, 30);
+    scroll_to(220);
+    expect(marks()).toEqual(["data-scrolled", "data-stuck data-past-rows", ""]);
+
+    place(first!, 70, 30);
     place(second!, 100, 30);
     place(second_rows!, 130, 200);
     scroll_to(230);

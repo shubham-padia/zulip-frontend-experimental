@@ -15,10 +15,10 @@ function update_headings(scroller: HTMLElement): void {
     ].map((heading) => {
         const rect = heading.getBoundingClientRect();
         const sticky_top = Number.parseFloat(getComputedStyle(heading).top) || 0;
-        // More than this, and the next section's heading is pushing
-        // this one out.
+        // The next section's heading pushes this one out, over the last
+        // rows of its own section, until nothing of it is left.
         const pushed_px = scroller_top + sticky_top - rect.top;
-        const is_stuck = has_scrolled && pushed_px > -1 && pushed_px <= 2;
+        const is_stuck = has_scrolled && pushed_px > -1 && pushed_px < Math.max(rect.height, 1);
         const rows = heading.nextElementSibling?.getBoundingClientRect();
         return {
             heading,
