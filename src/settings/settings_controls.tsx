@@ -189,7 +189,7 @@ export function SettingsCheckbox(props: {
     help_url?: string | undefined;
     // After the label and help link, such as a reset button.
     label_extra?: JSX.Element;
-    description?: string | undefined;
+    description?: JSX.Element;
     // Draws a switch, for a setting that does not wait for "Save
     // changes".
     saves_at_once?: boolean;
