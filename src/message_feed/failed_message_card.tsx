@@ -5,6 +5,7 @@ import "./failed_message_card.css";
 
 import type {JSX} from "@solidjs/web";
 import {
+    Show,
     createEffect,
     createMemo,
     createSignal,
@@ -25,6 +26,7 @@ import {
     delete_failed_draft,
     failed_message_text,
     find_failed_message_card,
+    refusal_text,
     send_failed_draft,
 } from "../compose/failed_messages.ts";
 import {handle_message_field_key} from "../compose/message_field_events.ts";
@@ -238,6 +240,9 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
                     <CircleAlertIcon class="failed-message-icon" />
                     <span id={reason_id} class="failed-message-text">
                         {reason_not_to_send() ?? state_text()}
+                        <Show when={can_send() && refusal_text(props.draft_id)}>
+                            {(reason) => <> {reason()}</>}
+                        </Show>
                     </span>
                 </span>
                 <span class="failed-message-buttons">
