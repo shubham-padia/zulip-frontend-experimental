@@ -5,13 +5,20 @@
    whatever the order the files load in. */
 @layer shared {
     .line-tabs {
+        /* The focus ring's room beside the names, which each tab takes
+           from the space around it, so that it moves no name. */
+        --line-tab-ring-room: 4px;
+
         display: flex;
         align-self: stretch;
         gap: 22px;
         min-width: 0;
         /* As it scrolls, a full column could squash it. */
         min-height: max-content;
-        box-shadow: inset 0 -1px var(--color-line);
+        margin-inline: calc(-1 * var(--line-tab-ring-room));
+        padding-inline: var(--line-tab-ring-room);
+        background: linear-gradient(var(--color-line) 0 0) bottom / 100% 1px
+            no-repeat content-box;
         /* Names that fit in no other way scroll. */
         overflow-x: auto;
         scrollbar-width: none;
@@ -27,7 +34,8 @@
         place-items: center;
         box-sizing: border-box;
         min-height: calc(var(--scaled-px) * 38);
-        padding: 0;
+        margin-inline: calc(-1 * var(--line-tab-ring-room));
+        padding: 0 var(--line-tab-ring-room);
         font: inherit;
         font-size: calc(var(--scaled-px) * 14);
         font-weight: 500;
@@ -57,7 +65,7 @@
         &::after {
             content: "";
             position: absolute;
-            inset: auto 0 0;
+            inset: auto var(--line-tab-ring-room) 0;
             height: 3px;
             border-radius: 3px 3px 0 0;
         }

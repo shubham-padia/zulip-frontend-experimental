@@ -7,7 +7,7 @@
     align-items: center;
 
     > .settings-section-tabs {
-        margin: 0 0 14px;
+        margin-block: 0 14px;
     }
 }
 

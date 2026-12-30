@@ -56,7 +56,7 @@
 
     /* Its line is the header's. */
     .line-tabs {
-        box-shadow: none;
+        background: none;
     }
 
     .line-tab {
