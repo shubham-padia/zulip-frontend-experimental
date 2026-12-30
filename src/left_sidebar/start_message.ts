@@ -34,8 +34,8 @@ export function start_message(
 ): void {
     const request = {kind: "start", options} as const;
     const controller = compose_controller(state);
-    // A view with a compose box, such as Inbox, composes in place. A
-    // view without one, such as Scheduled messages, does not.
+    // A view with a compose box, such as Inbox, composes in place. The
+    // page of an invalid link has none.
     if (controller.request(request)) {
         return;
     }

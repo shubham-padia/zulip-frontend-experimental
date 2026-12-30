@@ -278,29 +278,31 @@ describe("AppLayout", () => {
         });
     });
 
-    it("shows Scheduled messages on the message sheet, with no description", async () => {
+    it("shows Scheduled messages on the message sheet", async () => {
         const {container} = await render_at("#scheduled");
         expect(
             container.querySelector(":scope .message-sheet > .stub-scheduled-messages"),
         ).not.toBeNull();
-        expect(container.querySelector(".stub-compose-box")).toBeNull();
         expect(text(container, ".narrow-title-name")).toBe("Scheduled messages");
         expect(
             container.querySelector(":scope .narrow-title-icon .zulip-icon-calendar-days"),
         ).not.toBeNull();
-        expect(container.querySelector(".narrow-title-description")).toBeNull();
+        expect(text(container, ".narrow-title-description")).toBe(
+            "Messages that will be sent at the time you chose.",
+        );
         expect(document.title).toBe("Scheduled messages - Zulip Dev - Zulip");
     });
 
     it("shows Reminders on the message sheet, except from an older server", async () => {
         const {container, update} = await render_at("#reminders");
         expect(container.querySelector(":scope .message-sheet > .stub-reminders")).not.toBeNull();
-        expect(container.querySelector(".stub-compose-box")).toBeNull();
         expect(text(container, ".narrow-title-name")).toBe("Reminders");
         expect(
             container.querySelector(":scope .narrow-title-icon .zulip-icon-alarm-clock"),
         ).not.toBeNull();
-        expect(container.querySelector(".narrow-title-description")).toBeNull();
+        expect(text(container, ".narrow-title-description")).toBe(
+            "Messages you will be reminded of.",
+        );
         expect(document.title).toBe("Reminders - Zulip Dev - Zulip");
         update((draft) => {
             draft.realm.zulip_feature_level = 398;
@@ -321,7 +323,7 @@ describe("AppLayout", () => {
         ).toBe("You have 1 scheduled message for this conversation.");
     });
 
-    it("has a compose box in Inbox, Recent conversations and Drafts at every width", async () => {
+    it("has a compose box in Inbox, Recent conversations and the unsent messages", async () => {
         const {container} = await render_at("#inbox");
         const compose_box = (): Element | null => {
             flush();
@@ -341,8 +343,10 @@ describe("AppLayout", () => {
         expect(compose_box()).not.toBeNull();
         set_window_width(1920);
         expect(compose_box()).not.toBeNull();
-        await go_to("#scheduled");
-        expect(compose_box()).toBeNull();
+        for (const hash of ["#scheduled", "#reminders"]) {
+            await go_to(hash);
+            expect(compose_box()?.textContent).toBe("");
+        }
     });
 
     it("keeps the same compose box when going to another view", async () => {

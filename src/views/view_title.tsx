@@ -3,7 +3,7 @@
 // message_view_header for them.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch} from "solid-js";
+import {Match, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {navigation_icons} from "../icons.tsx";
@@ -23,25 +23,23 @@ export function view_name(view: ViewKind): string {
     }[view]();
 }
 
-// The web app shows scheduled messages and reminders in overlays,
-// which have no description.
-function view_description(view: ViewKind): string | undefined {
+function view_description(view: ViewKind): string {
     return {
         inbox: () => $t({defaultMessage: "Overview of your conversations with unread messages."}),
         recent: () => $t({defaultMessage: "Overview of ongoing conversations."}),
         drafts: () => $t({defaultMessage: "Messages you started but have not sent yet."}),
-        scheduled: () => undefined,
-        reminders: () => undefined,
+        scheduled: () => $t({defaultMessage: "Messages that will be sent at the time you chose."}),
+        reminders: () => $t({defaultMessage: "Messages you will be reminded of."}),
     }[view]();
 }
 
-function view_help_path(view: ViewKind): string | undefined {
+function view_help_path(view: ViewKind): string {
     return {
         inbox: "/help/inbox",
         recent: "/help/recent-conversations",
         drafts: "/help/view-and-edit-your-message-drafts",
-        scheduled: undefined,
-        reminders: undefined,
+        scheduled: "/help/schedule-a-message",
+        reminders: "/help/schedule-a-reminder",
     }[view];
 }
 
@@ -79,14 +77,10 @@ export function ViewTitle(props: {view: ViewKind}): JSX.Element {
                 </Switch>
             </span>
             <h1 class="narrow-title-name">{view_name(props.view)}</h1>
-            <Show when={view_description(props.view)}>
-                {(description) => (
-                    <TitleDescription
-                        description={description()}
-                        help_path={view_help_path(props.view)}
-                    />
-                )}
-            </Show>
+            <TitleDescription
+                description={view_description(props.view)}
+                help_path={view_help_path(props.view)}
+            />
         </div>
     );
 }

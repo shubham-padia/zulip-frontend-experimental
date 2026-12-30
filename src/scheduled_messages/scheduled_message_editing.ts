@@ -1,6 +1,6 @@
 // Asks the compose box to edit a message that was scheduled, such as
-// from the scheduled messages view, which has no compose box: the
-// request waits until a compose box takes it.
+// from the scheduled messages view. The request waits until a compose
+// box takes it.
 
 import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
