@@ -3,13 +3,15 @@
 // placeholders and tags, spaces, tags the client leaves out, upper
 // case, values after a label, and sentences put together.
 
+import {escape_regexp} from "../src/util.ts";
+
 // The names of placeholders, such as {name} and {count, plural, ...},
 // but not the text of a plural's branches, such as one {minute}.
 const placeholder_regex = /(?<!(?:zero|one|two|few|many|other|=\d+)\s*)\{(\w+)(?=\s*[,}])/g;
 const tag_regex = /<(\/?)([\w-]+)>/g;
 
 function names_in(message: string, regex: RegExp, group: number): string[] {
-    return new Set(message.matchAll(regex).map((match) => match[group] ?? "")).values().toArray();
+    return [...new Set([...message.matchAll(regex)].map((match) => match[group] ?? ""))];
 }
 
 function rename(message: string, names: Map<string, string>, tags: Map<string, string>): string {
@@ -136,13 +138,15 @@ export function filled_tag_adapter(
         const adapt = filled_tag_adapter(client_message, without_other_tags(zulip_message));
         return adapt && ((translation) => adapt(without_other_tags(translation)));
     }
-    const tags = [...new Set(zulip_message.matchAll(empty_tag_regex).map((match) => match[0]))];
+    const tags = [
+        ...new Set([...zulip_message.matchAll(empty_tag_regex)].map((match) => match[0])),
+    ];
     if (tags.length === 0) {
         return undefined;
     }
-    let pattern = RegExp.escape(zulip_message);
+    let pattern = escape_regexp(zulip_message);
     for (const [index, tag] of tags.entries()) {
-        const [first = "", ...rest] = pattern.split(RegExp.escape(tag));
+        const [first = "", ...rest] = pattern.split(escape_regexp(tag));
         pattern = `${first}(?<tag${index}>.+?)${rest.join(`\\k<tag${index}>`)}`;
     }
     const groups = new RegExp(`^${pattern}$`).exec(client_message)?.groups;

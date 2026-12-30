@@ -107,7 +107,7 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
     ): Promise<void> {
         let failures = 0;
         while (queue.size > 0) {
-            const batch = queue.keys().take(read_batch_size).toArray();
+            const batch = [...queue.keys()].slice(0, read_batch_size);
             try {
                 await update_message_flags({
                     account,

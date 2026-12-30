@@ -183,10 +183,9 @@ export function sort_channel_sections(
 
     const folder_order = (section: ChannelSection): number =>
         state.channel_folders[Number(section.id)]!.order;
-    const folders = folder_sections
-        .values()
-        .toArray()
-        .toSorted((a, b) => folder_order(a) - folder_order(b));
+    const folders = [...folder_sections.values()].toSorted(
+        (a, b) => folder_order(a) - folder_order(b),
+    );
     const sections = [
         pinned,
         ...folders.filter((section) => section.channels.length > 0),

@@ -52,7 +52,7 @@ export function playground_language_suggestions(
         ...(aliases_of.get(language) ?? []),
     ];
     const trimmed = query.trim().toLowerCase();
-    let matches = labels.keys().toArray();
+    let matches = [...labels.keys()];
     if (trimmed !== "") {
         const stripped = remove_diacritics(trimmed);
         const triaged = triage_raw(

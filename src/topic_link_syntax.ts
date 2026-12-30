@@ -29,7 +29,7 @@ export function escape_markdown_syntax_characters(text: string): string {
 const original_characters = new Map(
     [...escaped_characters].map(([original, escaped]) => [escaped, original]),
 );
-const escaped_regex = new RegExp(original_characters.keys().toArray().join("|"), "g");
+const escaped_regex = new RegExp([...original_characters.keys()].join("|"), "g");
 
 export function unescape_markdown_syntax_characters(text: string): string {
     return text.replaceAll(escaped_regex, (match) => original_characters.get(match)!);

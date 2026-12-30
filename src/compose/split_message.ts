@@ -57,9 +57,9 @@ function cut_message(
 // The end of a paragraph, a line or a word before the limit, and not in a
 // link, whose name can have spaces.
 function place_to_cut(text: string, limit: number): number {
-    const link = text
-        .matchAll(link_regex)
-        .find((match) => match.index < limit && match.index + match[0].length > limit);
+    const link = [...text.matchAll(link_regex)].find(
+        (match) => match.index < limit && match.index + match[0].length > limit,
+    );
     // A link that alone is too long has to be cut.
     const end = link === undefined || link.index === 0 ? limit : link.index;
     // The character after the limit may be the space that ends the word.
@@ -73,9 +73,9 @@ function place_to_cut(text: string, limit: number): number {
 }
 
 function is_in_link(text: string, index: number): boolean {
-    return text
-        .matchAll(link_regex)
-        .some((match) => match.index < index && match.index + match[0].length > index);
+    return [...text.matchAll(link_regex)].some(
+        (match) => match.index < index && match.index + match[0].length > index,
+    );
 }
 
 type OpenBlock = {fence: string; line: string; start: number};

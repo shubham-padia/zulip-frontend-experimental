@@ -25,6 +25,6 @@ export function show_lightbox_near_message(
     if (media === undefined) {
         return false;
     }
-    open_lightbox(collect_lightbox_media(media, feed_media.values().toArray().flat()), app);
+    open_lightbox(collect_lightbox_media(media, [...feed_media.values()].flat()), app);
     return true;
 }

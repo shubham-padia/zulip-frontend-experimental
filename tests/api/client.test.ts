@@ -44,7 +44,7 @@ describe("encode_params", () => {
             client_capabilities: {empty_topic_name: true},
             skipped: undefined,
         });
-        expect(params.entries().toArray()).toEqual([
+        expect([...params]).toEqual([
             ["anchor", "newest"],
             ["num_before", "50"],
             ["apply_markdown", "true"],

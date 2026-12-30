@@ -76,8 +76,7 @@ function create_message_edits(): MessageEdits {
         forget_heights() {
             heights.clear();
         },
-        has_unfinished: () =>
-            typed_edits.size > 0 || current.values().some((mode) => mode === "edit"),
+        has_unfinished: () => typed_edits.size > 0 || [...current.values()].includes("edit"),
         take_focus(message_id) {
             if (wants_focus !== message_id) {
                 return false;

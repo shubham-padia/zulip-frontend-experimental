@@ -29,7 +29,7 @@ export function convert_user_topic({
 
 // The API's number for a policy, or 0 for none.
 export function visibility_policy_number(policy: VisibilityPolicy | undefined): number {
-    return policy_by_number.entries().find(([, value]) => value === policy)?.[0] ?? 0;
+    return [...policy_by_number].find(([, value]) => value === policy)?.[0] ?? 0;
 }
 
 type UserTopicsState = Pick<AppState, "user_topics">;

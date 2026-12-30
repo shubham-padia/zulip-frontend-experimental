@@ -171,7 +171,7 @@ export function get_inbox_data(
         opened?: OpenedConversations;
     } = {},
 ): InboxData {
-    const unread_direct_messages = unread_rows.direct_messages.values().toArray();
+    const unread_direct_messages = [...unread_rows.direct_messages.values()];
     const conversations = new Map(unread_rows.direct_messages);
     const topics = new Map(unread_rows.topics);
     for (const [key, conversation] of opened) {
@@ -185,12 +185,10 @@ export function get_inbox_data(
             });
         }
     }
-    const dm_rows = conversations
-        .values()
+    const dm_rows = [...conversations.values()]
         .filter((row) =>
             row_in_search_results(search, get_recipient_names(row.user_ids, state).join(",")),
         )
-        .toArray()
         .toSorted(by_newest);
 
     for (const [key, conversation] of opened) {
@@ -233,13 +231,11 @@ export function get_inbox_data(
 
     // As inbox_ui.get_sorted_stream_keys: muted channels last, then
     // by name.
-    const sorted_channels = channels
-        .values()
+    const sorted_channels = [...channels.values()]
         .map((inbox_channel) => ({
             ...inbox_channel,
             topics: inbox_channel.topics.toSorted(by_newest),
         }))
-        .toArray()
         .toSorted(
             (a, b) =>
                 Number(a.channel.is_muted) - Number(b.channel.is_muted) ||
@@ -283,8 +279,7 @@ export function get_inbox_data(
         }
         channels_in_folder.push(inbox_channel);
     }
-    const folders: InboxFolder[] = folder_channels
-        .entries()
+    const folders: InboxFolder[] = [...folder_channels]
         .map(([id, channels_in_folder]) => ({
             id,
             name: typeof id === "number" ? state.channel_folders[id]!.name : undefined,
@@ -292,7 +287,6 @@ export function get_inbox_data(
             has_unread_mention: channels_in_folder.some((item) => item.has_unread_mention),
             channels: channels_in_folder,
         }))
-        .toArray()
         .toSorted((a, b) => folder_rank(a.id) - folder_rank(b.id));
 
     return {
@@ -313,7 +307,6 @@ export function find_unread_row(
     const row =
         data.direct_messages.rows.find((row) => row.key === key) ??
         data.folders
-            .values()
             .flatMap((folder) => folder.channels)
             .flatMap((item) => item.topics)
             .find((row) => row.key === key);

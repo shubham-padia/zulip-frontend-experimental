@@ -436,9 +436,10 @@ export function requests_of(fetch_mock: FetchMock): RecordedRequest[] {
             method: init?.method ?? "GET",
             path: url.pathname.replace(/^\/json/, ""),
             params: Object.fromEntries(
-                params
-                    .entries()
-                    .map(([name, value]) => [name, typeof value === "string" ? value : value.name]),
+                [...params].map(([name, value]) => [
+                    name,
+                    typeof value === "string" ? value : value.name,
+                ]),
             ),
         };
     });

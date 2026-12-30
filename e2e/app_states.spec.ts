@@ -55,6 +55,35 @@ test("offers to subscribe in a channel the user is not subscribed to", async ({p
     }
 });
 
+// Only a browser shows whether the packages that we use need more, as
+// the type checker goes by our own code.
+test("runs in the oldest browsers that Zulip supports", async ({page}) => {
+    await page.addInitScript(() => {
+        // Firefox has the helpers of iterators from 131, Safari from 18.4.
+        const iterator_prototype: unknown = Object.getPrototypeOf(
+            Object.getPrototypeOf([].values()),
+        );
+        if (typeof iterator_prototype !== "object" || iterator_prototype === null) {
+            throw new TypeError("The iterators have no prototype.");
+        }
+        for (const name of Object.getOwnPropertyNames(iterator_prototype)) {
+            Reflect.deleteProperty(iterator_prototype, name);
+        }
+        Reflect.deleteProperty(globalThis, "Iterator");
+        Reflect.deleteProperty(Promise, "try");
+        Reflect.deleteProperty(RegExp, "escape");
+        Reflect.deleteProperty(URL, "parse");
+    });
+    await page.goto("/#inbox");
+    await expect(page.locator(".inbox-row").first()).toBeVisible();
+    await page.goto("/#feed");
+    await expect(page.locator(".message-row").first()).toBeVisible();
+    await page.goto("/#recent");
+    await expect(page.locator(".recent-row").first()).toBeVisible();
+    await page.goto("/#settings/preferences");
+    await expect(page.getByRole("dialog")).toBeVisible();
+});
+
 test.describe("without the app's code", () => {
     test.use({allows_page_errors: true});
 

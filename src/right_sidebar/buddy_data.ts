@@ -272,15 +272,12 @@ export function get_buddy_list_data(
     // answer come before the other offline users.
     const is_waiting = (user_id: number): boolean =>
         levels.get(user_id) === status_levels.offline && has_unread_direct_messages(state, user_id);
-    const sorted_ids = levels
-        .keys()
-        .toArray()
-        .toSorted(
-            (a, b) =>
-                levels.get(a)! - levels.get(b)! ||
-                Number(is_waiting(b)) - Number(is_waiting(a)) ||
-                strcmp(state.users[a]!.full_name, state.users[b]!.full_name),
-        );
+    const sorted_ids = [...levels.keys()].toSorted(
+        (a, b) =>
+            levels.get(a)! - levels.get(b)! ||
+            Number(is_waiting(b)) - Number(is_waiting(a)) ||
+            strcmp(state.users[a]!.full_name, state.users[b]!.full_name),
+    );
     const sections: Record<keyof BuddyListData["counts"], number[]> = {
         participants: [],
         users_matching_view: [],

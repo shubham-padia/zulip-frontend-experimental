@@ -106,7 +106,7 @@ function new_pending_changes(): PendingChanges {
             set_pending((current) =>
                 untrack(() => {
                     const now: Record<string, string> = Object.fromEntries(
-                        servers.keys().map((key): [string, string] => [key, server_json(key)]),
+                        [...servers.keys()].map((key): [string, string] => [key, server_json(key)]),
                     );
                     const fresh = Object.keys(current.changes).length === 0 || is_outdated(current);
                     // A field shown since the first change, such as one

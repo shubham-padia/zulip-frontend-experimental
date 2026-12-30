@@ -29,7 +29,7 @@ export function group_reactions(reactions: readonly Reaction[]): ReactionGroup[]
             group.user_ids.push(user_id);
         }
     }
-    return groups.values().toArray();
+    return [...groups.values()];
 }
 
 // Who reacted, such as "You (click to remove), Iago and King Hamlet

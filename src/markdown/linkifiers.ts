@@ -72,16 +72,14 @@ function links_of_linkifier(topic: string, linkifier: CompiledLinkifier): Link[]
 // linkifiers link, the first linkifier winning where two overlap, and
 // then the URLs in it, as the server's topic_links.
 export function get_topic_links(topic: string, linkifiers: readonly Linkifier[]): TopicLink[] {
-    const urls = topic
-        // Slightly modified from third/marked.
-        .matchAll(/\b(https?:\/\/[^\s<]+[^\s"'),.:;<\]])/g)
-        .map((match): Link => ({url: match[0], text: match[0], index: match.index}));
+    // Slightly modified from third/marked.
+    const urls = topic.matchAll(/\b(https?:\/\/[^\s<]+[^\s"'),.:;<\]])/g);
     const candidates = [
         ...linkifiers
             .map((linkifier) => compile_linkifier(linkifier))
             .filter((linkifier) => linkifier !== undefined)
             .flatMap((linkifier) => links_of_linkifier(topic, linkifier)),
-        ...urls,
+        ...[...urls].map((match): Link => ({url: match[0], text: match[0], index: match.index})),
     ];
     const links: Link[] = [];
     for (const candidate of candidates) {

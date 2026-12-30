@@ -1971,10 +1971,9 @@ describe("send_message", () => {
         const [in_channel, in_dm] = requests_of(fetch_mock).map(({params}) => params);
         expect(in_channel).toMatchObject({anchor: "40", num_before: "0", apply_markdown: "false"});
         const operators = (params: typeof in_channel): string[] =>
-            (params?.["narrow"] ?? "")
-                .matchAll(/"operator":"([^"]+)"/g)
-                .map(([, name]) => name!)
-                .toArray();
+            [...(params?.["narrow"] ?? "").matchAll(/"operator":"([^"]+)"/g)].map(
+                ([, name]) => name!,
+            );
         expect(operators(in_channel)).toEqual(["channel", "topic", "sender"]);
         // The same text in another topic is another message.
         expect(in_channel?.["narrow"]).toContain('"operand":"lunch"');

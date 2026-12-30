@@ -106,7 +106,7 @@ export function find_emoji(data: EmojiData | undefined, name: string): EmojiDict
     if (emoji !== undefined) {
         return emoji;
     }
-    return data.emojis_by_name.values().find((candidate) => candidate.aliases.includes(name));
+    return [...data.emojis_by_name.values()].find((candidate) => candidate.aliases.includes(name));
 }
 
 // Whether the user already reacted to the message with an emoji, as the

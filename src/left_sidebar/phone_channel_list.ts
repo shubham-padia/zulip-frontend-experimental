@@ -98,11 +98,7 @@ export function create_phone_channel_list(options: {
     );
     const sender_names = createMemo((): ReadonlyMap<number, string> => {
         const sender_ids = [
-            ...new Set(
-                latest()
-                    .values()
-                    .map((topic) => topic.sender_ids[0]!),
-            ),
+            ...new Set([...latest().values()].map((topic) => topic.sender_ids[0]!)),
         ];
         const names = first_names(sender_ids.map((id) => state.users[id]?.full_name ?? ""));
         return new Map(

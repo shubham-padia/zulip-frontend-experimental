@@ -192,10 +192,7 @@ function percent(count: number): string {
     return `${((100 * count) / messages.size).toFixed(1)}%`;
 }
 
-const shared = translators
-    .values()
-    .filter((found) => found.length > 0)
-    .toArray().length;
+const shared = [...translators.values()].filter((found) => found.length > 0).length;
 process.stdout.write(
     [
         `${messages.size} client messages; ${shared} (${percent(shared)}) are Zulip strings.`,

@@ -82,7 +82,7 @@ export function create_edit_warnings(options: {
         }
         return shown;
     });
-    const warning_keys = createMemo(() => warning_by_key().keys().toArray(), {
+    const warning_keys = createMemo(() => [...warning_by_key().keys()], {
         equals: (a, b) => a.length === b.length && a.every((key, index) => key === b[index]),
     });
 

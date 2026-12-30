@@ -245,14 +245,10 @@ export function create_uploads(options: {
     function with_chips(text: string): string {
         const labels = new Set(find_file_tokens(field).map(({label}) => label));
         return replace_upload_links(text, ({markdown, filename}) => {
-            const earlier = files
-                .values()
-                .find(
-                    ({label, status}) =>
-                        status.kind === "done" &&
-                        status.markdown === markdown &&
-                        !labels.has(label),
-                );
+            const earlier = [...files.values()].find(
+                ({label, status}) =>
+                    status.kind === "done" && status.markdown === markdown && !labels.has(label),
+            );
             const file = earlier ?? add_file(filename, {status: {kind: "done", markdown}});
             labels.add(file.label);
             return token_for(file);
@@ -407,7 +403,7 @@ export function create_uploads(options: {
     function finished_content(): string | undefined {
         const is_uploading = (label: string): boolean =>
             files.get(label)?.status.kind === "uploading";
-        return files.keys().some((label) => is_uploading(label))
+        return [...files.keys()].some((label) => is_uploading(label))
             ? expand_file_tokens(field, (label) => (is_uploading(label) ? "" : markdown_of(label)))
             : undefined;
     }

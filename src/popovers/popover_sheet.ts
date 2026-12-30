@@ -71,9 +71,9 @@ export function ignore_rest_of_tap(): void {
 }
 
 function update_scrim(): void {
-    const has_sheet = open_popovers
-        .keys()
-        .some((element) => element.classList.contains("popover-sheet"));
+    const has_sheet = [...open_popovers.keys()].some((element) =>
+        element.classList.contains("popover-sheet"),
+    );
     if (has_sheet && scrim === undefined) {
         scrim = document.createElement("div");
         scrim.className = "popover-sheet-scrim";

@@ -127,11 +127,7 @@ export function create_desktop_notifications(
     return {
         is_supported: () => api !== undefined,
         message_count: (key) => shown.get(key)?.message_count ?? 0,
-        message_ids: () =>
-            shown
-                .values()
-                .map((entry) => entry.message_id)
-                .toArray(),
+        message_ids: () => [...shown.values()].map((entry) => entry.message_id),
         show(notification) {
             const {key} = notification;
             const replaced = shown.get(key);

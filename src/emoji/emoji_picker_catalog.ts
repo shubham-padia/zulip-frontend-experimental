@@ -52,7 +52,7 @@ export function get_quick_emojis(
             item,
         ]),
     );
-    return find_emojis(data, items.values().toArray()).slice(0, count);
+    return find_emojis(data, [...items.values()]).slice(0, count);
 }
 
 export function get_picker_catalog(

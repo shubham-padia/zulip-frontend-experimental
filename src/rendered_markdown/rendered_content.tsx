@@ -142,7 +142,7 @@ export function RenderedContent(props: {
         if (media !== undefined) {
             event.preventDefault();
             const feed_media = collect_feed_media(feed_message_ids?.() ?? [], state);
-            open_lightbox(collect_lightbox_media(media, feed_media.values().toArray().flat()), app);
+            open_lightbox(collect_lightbox_media(media, [...feed_media.values()].flat()), app);
             return;
         }
     }

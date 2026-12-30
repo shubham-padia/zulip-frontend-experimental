@@ -34,7 +34,7 @@ describe("collect_feed_media", () => {
             3: image("three.png"),
         });
         const media = collect_feed_media([1, 2, 3, 4], state);
-        expect(media.keys().toArray()).toEqual([1, 3]);
+        expect([...media.keys()]).toEqual([1, 3]);
         expect(media.get(1)).toHaveLength(2);
         const [three] = media.get(3)!;
         expect(three!.closest("a")!.getAttribute("href")).toBe("/user_uploads/2/a/three.png");

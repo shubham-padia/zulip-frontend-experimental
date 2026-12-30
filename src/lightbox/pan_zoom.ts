@@ -168,9 +168,9 @@ export function create_pan_zoom(
             if (point === undefined || !pointers.has(event.pointerId)) {
                 return;
             }
-            const before = pointers.values().toArray();
+            const before = [...pointers.values()];
             pointers.set(event.pointerId, point);
-            const after = pointers.values().toArray();
+            const after = [...pointers.values()];
             const distance = ([one, other]: Point[]): number =>
                 one === undefined || other === undefined
                     ? 1

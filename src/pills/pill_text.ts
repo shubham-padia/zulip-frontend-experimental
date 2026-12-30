@@ -83,7 +83,7 @@ export function items_from_text<T extends NamedItem>(
             }
         }
     }
-    return {items: items.values().toArray(), rest: rest.join(", ")};
+    return {items: [...items.values()], rest: rest.join(", ")};
 }
 
 // The input's text after a paste. An input of one line would leave

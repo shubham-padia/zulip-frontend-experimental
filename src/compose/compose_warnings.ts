@@ -59,10 +59,7 @@ const group_mention_pattern = new RegExp(`${mention_start}@\\*([^*]+)\\*`, "g");
 const channel_link_pattern = new RegExp(`${mention_start}#\\*\\*([^*>]+)(?:>[^*]*)?\\*\\*`, "g");
 
 function match_texts(pattern: RegExp, content: string): string[] {
-    return content
-        .matchAll(pattern)
-        .map((match) => match[1] ?? "")
-        .toArray();
+    return [...content.matchAll(pattern)].map((match) => match[1] ?? "");
 }
 
 // The users a message mentions, by @**Name**, @**Name|id** or

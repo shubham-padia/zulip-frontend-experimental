@@ -190,6 +190,14 @@ export default defineConfig(
             "unicorn/prefer-includes-over-repeated-comparisons": "off",
             "unicorn/prefer-global-this": "off",
             "unicorn/prefer-https": "off",
+            // Our oldest supported browsers have no helpers of
+            // iterators. The "lib" of tsconfig.json leaves them out,
+            // so that no-unsafe-call reports their use.
+            "unicorn/prefer-iterator-concat": "off",
+            "unicorn/prefer-iterator-helpers": "off",
+            "unicorn/prefer-iterator-to-array": "off",
+            "unicorn/prefer-iterator-to-array-at-end": "off",
+            "unicorn/prefer-iterator-zip": "off",
             "unicorn/prefer-minimal-ternary": "off",
             "unicorn/prefer-number-coercion": "off",
             "unicorn/prefer-private-class-fields": "off",

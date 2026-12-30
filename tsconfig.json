@@ -36,7 +36,18 @@
         /* Language and Environment */
         "jsx": "preserve",
         "jsxImportSource": "@solidjs/web",
-        "target": "ESNext",
+        // What the supported browsers have (see AGENTS.md), and no more,
+        // so that newer things, such as the helpers of iterators, are
+        // type errors.
+        "lib": [
+            "ES2024",
+            "ES2025.Collection",
+            "ESNext.Array",
+            "DOM",
+            "DOM.Iterable",
+            "DOM.AsyncIterable",
+        ],
+        "target": "ES2024",
     },
     "exclude": [
         // Local checkouts and tools that are not part of this project.

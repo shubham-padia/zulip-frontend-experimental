@@ -115,7 +115,7 @@ function compute_poll(
     const add_option = (key: string, option: string): void => {
         // The /poll syntax allows duplicate options, which are shown
         // once.
-        if (options.values().every((existing) => existing.option !== option)) {
+        if ([...options.values()].every((existing) => existing.option !== option)) {
             options.set(key, {option, voters: new Set()});
         }
     };
@@ -179,7 +179,7 @@ function compute_todo_list(
     let title = setup.extra_data?.task_list_title ?? "";
     const tasks = new Map<string, TodoTask>();
     const add_task = (task: TodoTask): void => {
-        if (tasks.values().every((existing) => existing.task !== task.task)) {
+        if ([...tasks.values()].every((existing) => existing.task !== task.task)) {
             tasks.set(task.key, task);
         }
     };
@@ -210,7 +210,7 @@ function compute_todo_list(
             }
         }
     }
-    return {widget_type: "todo", title, tasks: tasks.values().toArray()};
+    return {widget_type: "todo", title, tasks: [...tasks.values()]};
 }
 
 // The message's widget, or undefined if it has none, or one this

@@ -147,7 +147,7 @@ export function get_recent_topic_names(
             names.set(name_key(topic), topic);
         }
     }
-    return names.values().toArray();
+    return [...names.values()];
 }
 
 // Where the user is writing: a channel and topic, or neither for a

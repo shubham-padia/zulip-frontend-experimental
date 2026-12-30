@@ -341,12 +341,7 @@ export function MemberFinder(props: {
     const is_removed = (member: Member): boolean => !member_keys().has(member_key(member));
     const rows = createMemo((): Member[] => {
         const filter = named() === undefined ? name_query() : "";
-        return [
-            ...members(),
-            ...to_remove()
-                .values()
-                .filter((member) => is_removed(member)),
-        ]
+        return [...members(), ...[...to_remove().values()].filter((member) => is_removed(member))]
             .filter(
                 (member) =>
                     !listed_as_added().has(member_key(member)) &&

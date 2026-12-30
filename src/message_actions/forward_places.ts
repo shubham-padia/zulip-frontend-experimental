@@ -147,7 +147,7 @@ export function get_forward_places(options: {
         }
     }
     if (query === "") {
-        return places.values().toArray();
+        return [...places.values()];
     }
 
     const people = get_dm_recipient_suggestions(query, state, {
@@ -180,5 +180,5 @@ export function get_forward_places(options: {
             }
         }
     }
-    return places.values().toArray();
+    return [...places.values()];
 }

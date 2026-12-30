@@ -160,15 +160,13 @@ function merge_parts(all_parts: ConversationParts[]): RecentConversation[] {
             }
         }
     }
-    return merged
-        .values()
+    return [...merged.values()]
         .map(({conversation, senders}) => ({
             ...conversation,
             sender_ids: [...senders]
                 .toSorted((a, b) => b[1] - a[1])
                 .map(([sender_id]) => sender_id),
         }))
-        .toArray()
         .toSorted((a, b) => b.last_message_id - a.last_message_id);
 }
 

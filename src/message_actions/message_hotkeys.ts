@@ -103,7 +103,7 @@ export function use_message_hotkeys(
         return selected_quote_target(paste_context(state)) ?? {message_ids: [selected_id]};
     }
     use_hotkeys({
-        keys: message_commands.keys().toArray(),
+        keys: [...message_commands.keys()],
         priority: hotkey_priority.feed,
         run(key) {
             const command = message_hotkey(key);
