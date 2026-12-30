@@ -19,7 +19,7 @@ import type {IconComponent} from "../icons.tsx";
 import {is_page_rtl} from "../layout/page_direction.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
 
-import {menu_focus_key, move_menu_focus} from "./menu_keys.ts";
+import {menu_focus_key, move_menu_focus, move_menu_grid_focus} from "./menu_keys.ts";
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position, mirrored_placement} from "./popover_position.ts";
 import {
@@ -143,6 +143,9 @@ export function Popover(
         // Starts at the checked item, for a menu that is one list of
         // choices.
         focus_checked?: boolean;
+        // How many items stand in a row, where they are not one below
+        // the other.
+        columns?: number;
         // Whether a key, such as the shortcut that opened the popover,
         // closes it as Esc does.
         closes_on_key?: (event: KeyboardEvent) => boolean;
@@ -226,6 +229,20 @@ export function Popover(
         }
     }
 
+    function move_focus(event: KeyboardEvent, focus_unseen: boolean): boolean {
+        if (popover === undefined) {
+            return false;
+        }
+        const items = popover_menu_items(popover);
+        const key = menu_focus_key(event);
+        if (props.columns === undefined) {
+            return move_menu_focus(items, key, focus_unseen);
+        }
+        // Alt with Left is the browser's Back.
+        const has_modifier = event.altKey || event.ctrlKey || event.metaKey;
+        return !has_modifier && move_menu_grid_focus(items, key, props.columns, focus_unseen);
+    }
+
     function on_keydown(event: KeyboardEvent): void {
         if (popover === undefined) {
             return;
@@ -241,10 +258,7 @@ export function Popover(
             return;
         } else if (event.key === "Tab") {
             trap_tab(popover, event);
-        } else if (
-            !is_typing_target(event.target) &&
-            move_menu_focus(popover_menu_items(popover), menu_focus_key(event), focus_unseen)
-        ) {
+        } else if (!is_typing_target(event.target) && move_focus(event, focus_unseen)) {
             event.preventDefault();
         }
     }

@@ -3,6 +3,7 @@
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
+import {reading_order_key} from "../layout/page_direction.ts";
 
 // The key that moves the menu focus for a key press: the arrow
 // keys, Home and End, and as in Zulip, J and K for down and up.
@@ -45,5 +46,30 @@ export function move_menu_focus(items: HTMLElement[], key: string, focus_unseen 
             return false;
     }
     items[next % items.length]!.focus();
+    return true;
+}
+
+// The same for items that stand in rows of this many. Left and Right go
+// through all of them, and Up and Down stay in their column, or go to
+// the last item where the last row is too short for it.
+export function move_menu_grid_focus(
+    items: HTMLElement[],
+    key: string,
+    columns: number,
+    focus_unseen = false,
+): boolean {
+    const direction = reading_order_key(key);
+    const index = focus_unseen ? -1 : items.findIndex((item) => item === document.activeElement);
+    if (direction === "ArrowRight" || direction === "ArrowLeft") {
+        const one_step = direction === "ArrowRight" ? "ArrowDown" : "ArrowUp";
+        return move_menu_focus(items, one_step, focus_unseen);
+    }
+    if (index === -1 || (key !== "ArrowDown" && key !== "ArrowUp")) {
+        return move_menu_focus(items, key, focus_unseen);
+    }
+    const rows = Math.ceil(items.length / columns);
+    const step = key === "ArrowDown" ? 1 : -1;
+    const row = (Math.floor(index / columns) + step + rows) % rows;
+    items[Math.min(row * columns + (index % columns), items.length - 1)]!.focus();
     return true;
 }
