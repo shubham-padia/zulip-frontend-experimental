@@ -45,6 +45,7 @@ import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {shared_unread_counts} from "../state/unread_counts.ts";
 import {TooltipLayer} from "../tooltips/tooltip_layer.tsx";
+import {ViewErrorBoundary} from "../views/view_error_boundary.tsx";
 import type {ViewKind} from "../views/view_title.tsx";
 import {view_document_title, view_name} from "../views/view_title.tsx";
 
@@ -476,7 +477,10 @@ export function AppLayout(): JSX.Element {
                                 >
                                     <Show when={narrow()} fallback={<NoConversationOpen />}>
                                         {(current_narrow) => (
-                                            <>
+                                            <ViewErrorBoundary
+                                                view_key={`${narrow_key(current_narrow())} ${anchor_message_id() ?? ""}`}
+                                                title_is_heading={!is_phone()}
+                                            >
                                                 <UserListContext
                                                     value={() =>
                                                         show_user_list()
@@ -490,7 +494,7 @@ export function AppLayout(): JSX.Element {
                                                     />
                                                 </UserListContext>
                                                 <NewMessageAnnouncer narrow={current_narrow()} />
-                                            </>
+                                            </ViewErrorBoundary>
                                         )}
                                     </Show>
                                 </ConversationPane>
