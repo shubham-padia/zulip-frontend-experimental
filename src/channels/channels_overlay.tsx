@@ -65,7 +65,7 @@ function OpenChannel(props: {
                 open_id={props.route.channel_id}
                 dialog={props.dialog}
             />
-            <div class="channels-overlay-settings-pane">
+            <div class="channels-overlay-settings-pane gray-ground">
                 <OverlayBackLink
                     href={channels_settings_section_url(props.list.tab())}
                     label={$t({defaultMessage: "Back"})}

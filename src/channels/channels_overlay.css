@@ -451,7 +451,6 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    background-color: var(--color-background-behind-cards);
 }
 
 .channels-overlay-settings-empty {

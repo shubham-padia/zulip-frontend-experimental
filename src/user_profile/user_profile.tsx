@@ -180,7 +180,7 @@ function ProfileBody(props: {
                 ref={(element) => {
                     main_element = element;
                 }}
-                class="user-profile-main"
+                class="user-profile-main gray-ground"
                 data-tab={managing() ? "manage" : "profile"}
             >
                 <Show

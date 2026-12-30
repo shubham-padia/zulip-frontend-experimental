@@ -384,7 +384,7 @@ export function Popover(
             ref={(element) => {
                 popover = element;
             }}
-            class={["popover-menu", props.class]}
+            class={["popover-menu page-colors", props.class]}
             popover="manual"
             role={props.role}
             aria-label={props.label}

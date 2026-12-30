@@ -374,7 +374,7 @@ export function ChannelFoldersSection(): JSX.Element {
                                 </Show>
                                 <SaveStatusIndicator status={order_status.status()} />
                             </div>
-                            <div class="channel-folder-panel">
+                            <div class="channel-folder-panel page-colors">
                                 <For each={[folder()]} keyed={(shown) => shown.id}>
                                     {(shown) => (
                                         <FolderPanel

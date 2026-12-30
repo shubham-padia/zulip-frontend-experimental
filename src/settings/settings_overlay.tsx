@@ -368,7 +368,7 @@ export function SettingsOverlay(props: {
                         </Show>
                     </ul>
                 </div>
-                <div class="settings-content-column">
+                <div class="settings-content-column gray-ground">
                     <div class="settings-header">
                         <Show when={is_narrow() && !show_nav_only()}>
                             <IconButtonLink

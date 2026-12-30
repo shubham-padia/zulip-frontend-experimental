@@ -854,6 +854,7 @@
         hsl(218deg 29% 89%),
         hsl(221deg 22% 28%)
     );
+    --color-border-filter-field: transparent;
     --color-background-input: light-dark(
         hsl(0deg 0% 100%),
         hsl(225deg 32% 11%)
@@ -896,6 +897,21 @@
 .page-colors {
     color: var(--color-text-default);
     color-scheme: var(--page-color-scheme);
+}
+
+/* The gray behind cards, on which a gray field can't be seen. */
+.gray-ground {
+    --color-background-filter-field: light-dark(
+        var(--color-background-sheet),
+        hsl(221deg 22% 23%)
+    );
+    --color-background-filter-field-hover: light-dark(
+        var(--color-background-message-hover),
+        hsl(221deg 22% 28%)
+    );
+    --color-border-filter-field: light-dark(var(--color-line), transparent);
+
+    background-color: var(--color-background-behind-cards);
 }
 
 /* On the navy frame, which is dark in both themes. */

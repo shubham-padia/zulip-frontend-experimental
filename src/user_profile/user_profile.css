@@ -91,7 +91,6 @@
     min-width: 0;
     padding: 22px 24px 28px;
     overflow-y: auto;
-    background: var(--color-background-behind-cards);
 }
 
 .user-profile-identity {

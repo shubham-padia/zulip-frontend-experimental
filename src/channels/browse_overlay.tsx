@@ -55,7 +55,9 @@ export function BrowseOverlay(props: {
                             </header>
                             {props.list}
                         </div>
-                        <div class="channels-overlay-settings-pane">{props.settings}</div>
+                        <div class="channels-overlay-settings-pane gray-ground">
+                            {props.settings}
+                        </div>
                     </div>
                 }
             >
