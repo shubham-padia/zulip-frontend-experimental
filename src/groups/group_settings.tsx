@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createSignal} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {create_request} from "../create_request.ts";
 import {$t} from "../i18n.ts";
 import {EditIcon} from "../icons.tsx";
 import {TabLinks} from "../layout/tabs.tsx";
@@ -29,7 +30,7 @@ import {
     can_manage_user_group,
 } from "./group_permissions.ts";
 import {GroupPermissionsTab} from "./group_permissions_tab.tsx";
-import {RequestError, create_request} from "./group_request.tsx";
+import {RequestError} from "./group_request.tsx";
 import {GroupTile} from "./group_tile.tsx";
 import type {GroupSettingsTab} from "./groups_route.ts";
 import {group_edit_url} from "./groups_route.ts";

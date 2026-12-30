@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {create_request} from "../create_request.ts";
 import {$t} from "../i18n.ts";
 import {MemberTable} from "../member_table/member_table.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
@@ -34,7 +35,7 @@ import {
     can_join_user_group,
     can_remove_members_from_user_group,
 } from "./group_permissions.ts";
-import {RequestError, create_request} from "./group_request.tsx";
+import {RequestError} from "./group_request.tsx";
 
 export function GroupMembersTab(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
