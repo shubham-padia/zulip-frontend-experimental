@@ -89,7 +89,7 @@ describe("OrganizationPermissions", () => {
         const join = subsection(container, "Joining the organization");
         expect(
             rule_text(permission_rule(join, "Who can send email invitations to new users")),
-        ).toBe("Everyone except guests can send email invitations to new users. / 16 people");
+        ).toBe("Everyone except guests can send email invitations to new users. / 10 people");
         expect(
             join.querySelector<HTMLSelectElement>("#id_realm_org_join_restrictions")!.value,
         ).toBe("no_disposable_email");
@@ -137,7 +137,7 @@ describe("OrganizationPermissions", () => {
         type_in_chooser(rule, "Zoe");
         press_in_chooser(rule, "Enter");
         expect(rule_text(rule)).toBe(
-            "Everyone except guests, hamletcharacters, and Zoe can add custom emoji. / 16 people",
+            "Everyone except guests, hamletcharacters, and Zoe can add custom emoji. / 10 people",
         );
         button(section, "Save changes").click();
         await settle();

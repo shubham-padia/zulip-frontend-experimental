@@ -219,7 +219,7 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
                     <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
                     {props.mark}
                 </p>
-                <Show when={people_count() !== undefined}>
+                <Show when={people_count()}>
                     <p class="permission-rule-count">
                         {$t(
                             {defaultMessage: "{count, plural, one {# person} other {# people}}"},

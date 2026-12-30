@@ -971,7 +971,7 @@ describe("ChannelsOverlay", () => {
             expect(
                 [...container.querySelectorAll(".permission-rule")].map((rule) => rule_text(rule)),
             ).toEqual([
-                "Everyone including guests can post to this channel. / 0 people",
+                "Everyone including guests can post to this channel.",
                 "Iago can administer this channel. / 1 person / Also organization administrators",
             ]);
             choose_holder(posting, "Nobody");

@@ -78,9 +78,14 @@ function render_finder(refuse = false): HTMLElement {
                     subscriber_suggestions(query, state, {pills: [], subscriber_ids: member_ids()})
                 }
                 on_add={async (items) => {
-                    const user_ids = items.flatMap((item) =>
-                        item.type === "user" ? item.user.user_id : [],
-                    );
+                    const user_ids = items
+                        .flatMap((item) => {
+                            if (item.type === "user") {
+                                return item.user.user_id;
+                            }
+                            return item.type === "user_group" ? item.group.members : [];
+                        })
+                        .filter((id) => !member_ids().has(id));
                     await change(user_ids, []);
                     return {user_ids, group_ids: [], lines: []};
                 }}
@@ -224,6 +229,21 @@ describe("MemberFinder", () => {
         await press_in_finder(container, "Enter");
         expect(finder_names(container, "Added just now")).toEqual(["Ben Cedar"]);
         expect(finder_field(container).value).toBe("Sam");
+    });
+
+    it("says of a list with nobody to add that they are in, or unknown", () => {
+        const container = render_finder();
+        type_in_finder(container, "Anna Alder, Sam");
+        expect(finder_notes(container)).toEqual(["Already in, or unknown: Anna Alder, Sam"]);
+    });
+
+    it("keeps the Undo of a group that is added again", async () => {
+        const container = render_finder();
+        type_in_finder(container, "beekeepers");
+        await click(container, "Add beekeepers");
+        await click(container, "Add beekeepers");
+        await click(container, "Undo beekeepers");
+        expect(requests.at(-1)).toEqual([[], [3, 4]]);
     });
 
     it("marks who is deactivated", () => {

@@ -340,7 +340,12 @@ function GroupCardMembersRow(props: {group: UserGroup; members: GroupCardMembers
                         <HiddenMembersLink group={props.group} count={props.members.hidden_count} />
                     </Show>
                 </div>
-                <p class="user-group-popover-text user-group-popover-names">{names_text()}</p>
+                {/* "Only you" stands above. */}
+                <Show
+                    when={props.members.members_count > 1 || !props.members.includes_current_user}
+                >
+                    <p class="user-group-popover-text user-group-popover-names">{names_text()}</p>
+                </Show>
             </Show>
             <Show when={subgroup_names().length > 0}>
                 <p class="user-group-popover-text user-group-popover-subgroups">

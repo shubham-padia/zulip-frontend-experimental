@@ -7,7 +7,6 @@ import {item_key} from "../pills/pill_text.ts";
 import type {GroupSettingSuggestionOptions} from "../settings/realm_settings_data.ts";
 import {
     get_group_setting_suggestions,
-    group_member_count,
     system_group_names,
 } from "../settings/realm_settings_data.ts";
 import type {GroupSettingMembers} from "../state/group_setting_value.ts";
@@ -73,11 +72,12 @@ export function permission_holders(
     ];
 }
 
-// How many people have a permission, counting nobody twice.
+// How many people have a permission, counting nobody twice, and no bots.
 export function count_people(value: GroupSettingValue, state: PeopleState): number {
     let count = 0;
     for (const user_id of get_user_ids_in_setting_group(value, state)) {
-        if (state.users[user_id]?.is_active === true) {
+        const user = state.users[user_id];
+        if (user?.is_active === true && !user.is_bot) {
             count += 1;
         }
     }
@@ -85,7 +85,7 @@ export function count_people(value: GroupSettingValue, state: PeopleState): numb
 }
 
 export function count_choice(choice: PermissionChoice, state: PeopleState): number | undefined {
-    return choice.type === "user_group" ? group_member_count(choice.group, state) : undefined;
+    return choice.type === "user_group" ? count_people(choice.group.id, state) : undefined;
 }
 
 // What the chooser lists. While nothing is typed, the roles come first,

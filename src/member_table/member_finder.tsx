@@ -414,6 +414,13 @@ export function MemberFinder(props: {
                 set_additions((current) => [
                     ...new_additions.map((addition) => {
                         const earlier = current.find(({key}) => key === addition.key);
+                        // The second time may have added nobody.
+                        if (
+                            earlier !== undefined &&
+                            addition.user_ids.length + addition.group_ids.length === 0
+                        ) {
+                            return earlier;
+                        }
                         return {
                             ...addition,
                             user_ids: [
@@ -764,7 +771,15 @@ export function MemberFinder(props: {
                                     }
                                 >
                                     <p class="member-finder-note">
-                                        {props.nobody_called_text(query())}
+                                        {found_by_name() === undefined
+                                            ? props.nobody_called_text(query())
+                                            : $t(
+                                                  {
+                                                      defaultMessage:
+                                                          "Already in, or unknown: {names}",
+                                                  },
+                                                  {names: query()},
+                                              )}
                                     </p>
                                 </Show>
                             </Show>

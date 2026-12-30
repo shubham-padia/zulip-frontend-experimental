@@ -51,6 +51,10 @@ it("finds what text names, and keeps the rest", () => {
     });
     // A name may have a comma.
     expect(parse("Othello, the Moor of Venice")).toEqual({found: [1], rest: ""});
+    expect(parse("Iago\nOthello, the Moor of Venice\nNobody")).toEqual({
+        found: [2, 1],
+        rest: "Nobody",
+    });
     expect(parse("Iago, Iago")).toEqual({found: [2], rest: ""});
     // Part of a name isn't enough.
     expect(parse("Iag")).toEqual({found: [], rest: "Iag"});
