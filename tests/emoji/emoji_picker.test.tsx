@@ -302,13 +302,15 @@ describe("EmojiPicker", () => {
         const {app, filter, closes} = await setup();
         expect(press(filter, "Escape")).toBe(true);
         expect(closes()).toBe(1);
-        filter.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
-        expect(closes()).toBe(1);
-        document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        expect(press(filter, "[", {ctrlKey: true})).toBe(true);
         expect(closes()).toBe(2);
+        filter.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        expect(closes()).toBe(2);
+        document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        expect(closes()).toBe(3);
         app.dispose();
         document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
-        expect(closes()).toBe(2);
+        expect(closes()).toBe(3);
     });
     it("fills sections as they scroll near or the keyboard reaches them", async () => {
         type Entry = {target: Element; isIntersecting: boolean};

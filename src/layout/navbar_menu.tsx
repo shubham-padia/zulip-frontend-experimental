@@ -13,7 +13,7 @@ import {Show, createSignal, createUniqueId, onCleanup} from "solid-js";
 
 import {let_hotkeys_through} from "../hotkeys/menu_hotkeys.ts";
 import type {IconComponent} from "../icons.tsx";
-import {menu_focus_key, move_menu_focus} from "../popovers/menu_keys.ts";
+import {is_escape_press, menu_focus_key, move_menu_focus} from "../popovers/menu_keys.ts";
 import {MenuHotkey} from "../popovers/popover.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 import {watch_sheet_closing} from "../popovers/sheet_gestures.ts";
@@ -128,6 +128,12 @@ export function NavbarMenu(props: {
         const menu = event.currentTarget;
         if (event.key === "Tab") {
             // Tab leaves the menu, as from Zulip's popover menus.
+            menu.hidePopover();
+            return;
+        }
+        if (is_escape_press(event)) {
+            // The browser closes it on Esc alone.
+            event.preventDefault();
             menu.hidePopover();
             return;
         }

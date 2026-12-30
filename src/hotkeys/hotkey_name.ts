@@ -69,6 +69,12 @@ export type KeyboardEventKeys = Pick<
     "key" | "code" | "shiftKey" | "altKey" | "ctrlKey" | "metaKey"
 >;
 
+// Whether a key's name is one of Esc's, as Zulip's KEYDOWN_MAPPINGS,
+// where Ctrl+[ is another.
+export function is_escape_name(name: string | undefined): boolean {
+    return name === "Escape" || name === "Ctrl+[";
+}
+
 // Returns undefined for keys that are never shortcuts, such as Cmd
 // combinations off a Mac and Ctrl combinations on one, where Cmd
 // takes Ctrl's place (except for Ctrl+[).

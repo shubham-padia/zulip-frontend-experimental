@@ -230,7 +230,7 @@ describe("create_hotkey_dispatcher", () => {
             return key !== "B";
         });
         dispatcher.register({
-            keys: ["E", "B", "J", "Enter", "Shift+V"],
+            keys: ["E", "B", "J", "Enter", "Escape", "Shift+V"],
             keeps_menus: (key) => key === "Shift+V",
             priority: hotkey_priority.app,
             run,
@@ -240,6 +240,7 @@ describe("create_hotkey_dispatcher", () => {
         item.focus();
         press("j", {target: item});
         press("Enter", {target: item});
+        press("[", {target: item, ctrlKey: true});
         expect(run).not.toHaveBeenCalled();
 
         // Nothing to do, so the menu stays as it is.

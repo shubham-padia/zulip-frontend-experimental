@@ -7,7 +7,7 @@ import {onSettled} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 
-import {hotkey_name} from "./hotkey_name.ts";
+import {hotkey_name, is_escape_name} from "./hotkey_name.ts";
 import {goes_through_menus, run_past_menus} from "./menu_hotkeys.ts";
 
 export type HotkeyHandler = {
@@ -64,10 +64,8 @@ export function is_typing_target(target: EventTarget | null): boolean {
     );
 }
 
-// Whether a handler's keys include the key, as Zulip's
-// KEYDOWN_MAPPINGS, where Ctrl+[ is another name for Esc.
 function handles_key(handler: HotkeyHandler, key: string): boolean {
-    return handler.keys.includes(key) || (key === "Ctrl+[" && handler.keys.includes("Escape"));
+    return handler.keys.includes(key) || (is_escape_name(key) && handler.keys.includes("Escape"));
 }
 
 // Menus, dialogs and lists handle their own keys, such as the arrow

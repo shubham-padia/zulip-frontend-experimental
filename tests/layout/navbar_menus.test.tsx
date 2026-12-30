@@ -410,6 +410,17 @@ describe("GearMenu", () => {
         expect(is_popover_open(menu)).toBe(false);
     });
 
+    it("closes with Ctrl+[, Zulip's other name for Esc", () => {
+        rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />);
+        open_menu(rendered, "gear-menu");
+        flush();
+        const menu = rendered.container.querySelector(".gear-menu")!;
+        document.activeElement!.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "[", ctrlKey: true, bubbles: true}),
+        );
+        expect(is_popover_open(menu)).toBe(false);
+    });
+
     it("goes to the menu beside it with the left and right arrow keys", () => {
         rendered = render_with_app(() => (
             <>

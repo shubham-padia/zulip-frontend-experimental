@@ -20,7 +20,12 @@ import type {IconComponent} from "../icons.tsx";
 import {is_page_rtl} from "../layout/page_direction.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
 
-import {menu_focus_key, move_menu_focus, move_menu_grid_focus} from "./menu_keys.ts";
+import {
+    is_escape_press,
+    menu_focus_key,
+    move_menu_focus,
+    move_menu_grid_focus,
+} from "./menu_keys.ts";
 import type {PopoverPlacement, PopoverSide, Rect} from "./popover_position.ts";
 import {
     compute_popover_position,
@@ -289,7 +294,7 @@ export function Popover(
         }
         const focus_unseen = unseen_focus !== undefined && unseen_focus === document.activeElement;
         unseen_focus = undefined;
-        if (event.key === "Escape" || props.closes_on_key?.(event) === true) {
+        if (is_escape_press(event) || props.closes_on_key?.(event) === true) {
             event.preventDefault();
             event.stopPropagation();
             close("escape");

@@ -20,6 +20,7 @@ import {$t} from "../i18n.ts";
 import {SearchIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
+import {is_escape_press} from "../popovers/menu_keys.ts";
 import {use_app} from "../state/app_context.ts";
 
 import type {EmojiDict} from "./emoji_data.ts";
@@ -227,7 +228,7 @@ export function EmojiPicker(props: {
                 // As in the web app, the key that opens a message's
                 // picker closes it, but in a search, which it is part of.
                 const closes = event.key === ":" && (!searching() || sections().length === 0);
-                if (event.key === "Escape" || closes) {
+                if (is_escape_press(event) || closes) {
                     event.preventDefault();
                     event.stopPropagation();
                     props.on_close();

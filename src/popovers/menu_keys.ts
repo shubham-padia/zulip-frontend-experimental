@@ -2,8 +2,13 @@
 // popover_items_handle_keyboard.
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
-import {hotkey_name} from "../hotkeys/hotkey_name.ts";
+import {hotkey_name, is_escape_name} from "../hotkeys/hotkey_name.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
+
+// Whether a key press closes a menu, as Esc does with any modifier.
+export function is_escape_press(event: KeyboardEvent): boolean {
+    return event.key === "Escape" || is_escape_name(hotkey_name(event, has_mac_keyboard()));
+}
 
 // The key that moves the menu focus for a key press: the arrow
 // keys, Home and End, and as in Zulip, J and K for down and up.

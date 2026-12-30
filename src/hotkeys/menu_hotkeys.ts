@@ -8,6 +8,8 @@ import {flush} from "solid-js";
 import {shown_view_hash} from "../routing/beside_inbox.ts";
 import {is_overlay_hash} from "../routing/narrow_route.ts";
 
+import {is_escape_name} from "./hotkey_name.ts";
+
 // Closes a menu after a shortcut, which may have opened another view.
 type CloseAfterShortcut = (opened_view: boolean) => void;
 
@@ -21,10 +23,8 @@ const menu_keys = new Set([
     "ArrowLeft",
     "ArrowRight",
     "ArrowUp",
-    "Ctrl+[",
     "End",
     "Enter",
-    "Escape",
     "Home",
     "J",
     "K",
@@ -51,6 +51,7 @@ export function goes_through_menus(key: string, open_widgets: Iterable<Element>)
     return (
         widgets.length > 0 &&
         !menu_keys.has(key) &&
+        !is_escape_name(key) &&
         widgets.every(
             (widget) =>
                 widget instanceof HTMLElement && open_menus.has(widget) && !asks_question(widget),

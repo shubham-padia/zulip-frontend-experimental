@@ -296,8 +296,10 @@ describe("Popover", () => {
         expect(is_popover_open(element)).toBe(false);
         expect(document.activeElement).toBe(anchor);
 
+        // As in Zulip, Ctrl+[ is another name for Esc.
         const at_point = setup("point");
-        press("Escape");
+        press("[", {ctrlKey: true});
+        expect(at_point.closes).toEqual(["escape"]);
         expect(document.activeElement).toBe(at_point.anchor);
     });
 
