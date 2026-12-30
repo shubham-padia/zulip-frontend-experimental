@@ -734,6 +734,10 @@ export type AppActions = {
         narrow: Narrow,
         place: {anchor: "oldest" | "first_unread"} | {anchor: "date"; date: string},
     ) => Promise<number | undefined>;
+    // Puts the messages with these ids into the state, whatever view
+    // they are in. Those that are gone, or that the user may not see,
+    // stay missing.
+    load_messages: (message_ids: readonly number[]) => Promise<void>;
     // Fetches a loaded narrow's messages again, as for a channel the
     // user is not subscribed to, whose events they do not receive.
     load_narrow_updates: (narrow: Narrow) => Promise<void>;

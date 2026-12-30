@@ -2,7 +2,7 @@
 // that came meanwhile are not lost.
 
 import type {GetMessagesResponse} from "../api/messages.ts";
-import {get_messages} from "../api/messages.ts";
+import {get_messages, get_messages_by_id} from "../api/messages.ts";
 import type {ServerEvent} from "../api/server_events.ts";
 
 import type {ActionContext, DataActions} from "./action_types.ts";
@@ -19,15 +19,19 @@ import {
 } from "./unread.ts";
 
 // A response, with the events that came while it was on its way.
-export type FetchedMessages = GetMessagesResponse & {events: readonly ServerEvent[]};
+type WithEvents<Response> = Response & {events: readonly ServerEvent[]};
+export type FetchedMessages = WithEvents<GetMessagesResponse>;
+type StorableMessages = Pick<FetchedMessages, "messages" | "events">;
 
 export type MessageStore = Pick<DataActions, "note_events"> & {
     // Fetches messages for the store.
     fetch_messages: (
         options: Omit<Parameters<typeof get_messages>[0], "account" | "signal">,
     ) => Promise<FetchedMessages>;
+    // As fetch_messages, those with these ids.
+    fetch_messages_by_id: (message_ids: readonly number[]) => Promise<StorableMessages>;
     // Stores fetched messages, and gives their ids.
-    store_messages: (draft: AppState, response: FetchedMessages) => number[];
+    store_messages: (draft: AppState, response: StorableMessages) => number[];
     // Another state is about to replace the one that the messages were
     // stored in.
     start_over: () => void;
@@ -47,13 +51,13 @@ export function create_message_store(context: ActionContext): MessageStore {
     // Fetches messages for the store, with the events that came
     // meanwhile: the server may have answered before those changes,
     // and they found no message to change.
-    async function fetch_messages(
-        options: Omit<Parameters<typeof get_messages>[0], "account" | "signal">,
-    ): Promise<FetchedMessages> {
+    async function with_events<Response extends object>(
+        fetch: () => Promise<Response>,
+    ): Promise<WithEvents<Response>> {
         const events: ServerEvent[] = [];
         events_during_fetches.add(events);
         try {
-            return {...(await get_messages({account, ...options, signal})), events};
+            return {...(await fetch()), events};
         } finally {
             events_during_fetches.delete(events);
         }
@@ -92,7 +96,7 @@ export function create_message_store(context: ActionContext): MessageStore {
         );
     }
 
-    function store_messages(draft: AppState, response: FetchedMessages): number[] {
+    function store_messages(draft: AppState, response: StorableMessages): number[] {
         const ids: number[] = [];
         const caught_up_ids: number[] = [];
         for (const fetched of response.messages) {
@@ -166,7 +170,10 @@ export function create_message_store(context: ActionContext): MessageStore {
     }
 
     return {
-        fetch_messages,
+        fetch_messages: async (options) =>
+            with_events(async () => get_messages({account, ...options, signal})),
+        fetch_messages_by_id: async (message_ids) =>
+            with_events(async () => get_messages_by_id({account, message_ids, signal})),
         store_messages,
         start_over() {
             stale_message_ids.clear();
