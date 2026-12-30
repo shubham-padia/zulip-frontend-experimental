@@ -4,13 +4,16 @@ import {afterEach, expect, it, vi} from "vitest";
 
 import type {ToastKind} from "../../src/controls/toast.tsx";
 import {Toast, ToastRegion} from "../../src/controls/toast.tsx";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {mark_keyboard_used} from "../fixtures/keyboard.ts";
+import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 
 let dispose: (() => void) | undefined;
 
 afterEach(() => {
     dispose?.();
     dispose = undefined;
+    document.documentElement.classList.remove("keyboard-used");
     document.body.replaceChildren();
     vi.restoreAllMocks();
 });
@@ -97,7 +100,6 @@ it("moves the focus of the keyboard to the toasts that it opens", () => {
     flush();
     document.querySelector<HTMLElement>(".toast-more")!.click();
     expect(document.activeElement?.textContent).toBe("Undo");
-    document.documentElement.classList.remove("keyboard-used");
 });
 
 it("shows whether it worked, or still runs", () => {
@@ -150,4 +152,145 @@ it("stays above the message box, or else at the end of the view", () => {
     dispose = undefined;
     flush();
     expect(page.style.getPropertyValue("--height-of-toasts")).toBe("");
+});
+
+// Lets the page's observers run.
+async function next_task(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
+it("stays above the buttons of what covers the message box, or at its end", async () => {
+    stub_popover_api();
+    stub_dialog_api();
+    document.body.innerHTML = `
+        <div class="app-main-column"></div>
+        <div id="root"></div>
+        <dialog>
+            <div class="dialog-footer"></div>
+            <div class="create-channel-actions"></div>
+        </dialog>
+        <dialog class="search-window"></dialog>
+        <div id="settings"></div>`;
+    const place_of = (selector: string, rect: DOMRect): Element => {
+        const element = document.querySelector(selector)!;
+        box_at(element, rect);
+        return element;
+    };
+    const bottom = window.innerHeight;
+    place_of(".app-main-column", new DOMRect(200, 40, 600, bottom - 50));
+    const dialog = document.querySelector("dialog")!;
+    box_at(dialog, new DOMRect(300, 100, 400, 500));
+    const footer = place_of(".dialog-footer", new DOMRect(300, 540, 400, 60));
+    // A form that isn't shown.
+    place_of(".create-channel-actions", new DOMRect());
+    const settings = place_of("#settings", new DOMRect(100, 50, 800, 600));
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+        queueMicrotask(() => {
+            run(0);
+        });
+        return 1;
+    });
+    dispose = render(
+        () => (
+            <ToastRegion>
+                <Toast>Copied!</Toast>
+            </ToastRegion>
+        ),
+        document.querySelector("#root")!,
+    );
+    flush();
+    const {style} = document.querySelector<HTMLElement>(".toast-stack")!;
+    expect(style.left).toBe("200px");
+    expect(style.bottom).toBe("");
+
+    dialog.showModal();
+    await next_task();
+    expect(style.left).toBe("300px");
+    expect(style.right).toBe(`${window.innerWidth - 700}px`);
+    expect(style.bottom).toBe(`${bottom - 540 + 8}px`);
+    // The buttons are scrolled out of view, or go.
+    box_at(footer, new DOMRect(300, 620, 400, 60));
+    window.dispatchEvent(new Event("resize"));
+    await next_task();
+    expect(style.bottom).toBe(`${bottom - 600 + 16}px`);
+    box_at(footer, new DOMRect(300, 500, 400, 60));
+    window.dispatchEvent(new Event("resize"));
+    await next_task();
+    expect(style.bottom).toBe(`${bottom - 500 + 8}px`);
+    footer.remove();
+    await next_task();
+    expect(style.bottom).toBe(`${bottom - 600 + 16}px`);
+    dialog.close();
+    await next_task();
+    expect(style.left).toBe("200px");
+    expect(style.bottom).toBe("");
+
+    // The search leaves the end of the view free.
+    const search = document.querySelector<HTMLDialogElement>(".search-window")!;
+    search.showModal();
+    await next_task();
+    expect(style.bottom).toBe("");
+    search.close();
+
+    // The settings are no dialog element.
+    settings.setAttribute("aria-modal", "true");
+    window.dispatchEvent(new Event("hashchange"));
+    await next_task();
+    expect(style.left).toBe("100px");
+    expect(style.bottom).toBe(`${bottom - 650 + 16}px`);
+});
+
+it("stays over what opens, and in an open dialog", async () => {
+    stub_popover_api();
+    stub_dialog_api();
+    document.body.innerHTML =
+        '<div id="root"></div><dialog><button>Close</button></dialog><div id="menu" popover="manual"></div><div id="tip" role="tooltip" popover="manual"></div>';
+    dispose = render(
+        () => (
+            <ToastRegion>
+                <Toast>Copied!</Toast>
+            </ToastRegion>
+        ),
+        document.querySelector("#root")!,
+    );
+    flush();
+    const stack = document.querySelector<HTMLElement>(".toast-stack")!;
+    expect(is_popover_open(stack)).toBe(true);
+    // The last to show is on top.
+    const show = vi.spyOn(stack, "showPopover");
+    document.querySelector<HTMLElement>("#menu")!.showPopover();
+    expect(show).toHaveBeenCalledTimes(1);
+    document.querySelector<HTMLElement>("#menu")!.hidePopover();
+    document.querySelector<HTMLElement>("#tip")!.showPopover();
+    expect(show).toHaveBeenCalledTimes(1);
+
+    const dialog = document.querySelector("dialog")!;
+    dialog.showModal();
+    await next_task();
+    expect(show).toHaveBeenCalledTimes(2);
+    expect(dialog.contains(stack)).toBe(true);
+    dialog.close();
+    await next_task();
+    expect(stack.parentElement).toBe(document.body);
+
+    // The dialog goes away with the toasts in it.
+    dialog.showModal();
+    await next_task();
+    dialog.remove();
+    await next_task();
+    expect(stack.parentElement).toBe(document.body);
+
+    // The last toast goes while a dialog is open.
+    document.body.append(dialog);
+    dialog.close();
+    dialog.showModal();
+    await next_task();
+    expect(dialog.contains(stack)).toBe(true);
+    dispose();
+    dispose = undefined;
+    flush();
+    expect(stack.parentElement).toBe(document.body);
+    expect(is_popover_open(stack)).toBe(false);
 });

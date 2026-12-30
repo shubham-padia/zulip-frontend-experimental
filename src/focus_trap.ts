@@ -12,7 +12,9 @@ const FOCUSABLE_SELECTOR = [
 
 // What opens over the container, such as a confirmation dialog in
 // the settings overlay, keeps focus itself.
-const LAYER_SELECTOR = "dialog, [role='dialog'], [aria-modal='true'], [popover]";
+// Toasts are popovers only to show over it, and their buttons are among
+// the container's.
+const LAYER_SELECTOR = "dialog, [role='dialog'], [aria-modal='true'], [popover]:not(.toast-stack)";
 
 // As the browser's own Tab order, a group of radio buttons is one
 // stop: its checked button, or its first one while none is checked.
@@ -84,6 +86,15 @@ export function stop_tab_at_ends(container: HTMLElement, event: KeyboardEvent): 
     }
 }
 
+// The dialog that holds the focus, or else the last one, of those that
+// are open.
+export function open_dialog(root: Document): HTMLDialogElement | undefined {
+    return (
+        root.activeElement?.closest<HTMLDialogElement>("dialog[open]") ??
+        [...root.querySelectorAll<HTMLDialogElement>("dialog[open]")].at(-1)
+    );
+}
+
 // A modal <dialog> keeps the page behind it inert, but Tab can still
 // leave it, for the browser's own controls, and Zulip's modals keep
 // focus in. This keeps Tab in the open dialog that holds the focus,
@@ -93,9 +104,7 @@ export function install_dialog_focus_trap(root: Document): () => void {
         if (event.key !== "Tab") {
             return;
         }
-        const focused = root.activeElement?.closest<HTMLDialogElement>("dialog[open]");
-        const dialog =
-            focused ?? [...root.querySelectorAll<HTMLDialogElement>("dialog[open]")].at(-1);
+        const dialog = open_dialog(root);
         if (dialog !== undefined) {
             trap_tab(dialog, event);
         }

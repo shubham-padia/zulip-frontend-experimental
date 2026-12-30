@@ -18,17 +18,19 @@ import {CheckIcon, CircleAlertIcon} from "../icons.tsx";
 import {is_keyboard_used} from "../keyboard_used.ts";
 
 import {Spinner} from "./spinner.tsx";
+import {keep_on_top} from "./toast_layer.ts";
 import {follow_message_box} from "./toast_place.ts";
 
 export type ToastKind = "done" | "failed" | "in_progress";
 
 function toast_stack(): HTMLElement {
-    const existing = document.querySelector<HTMLElement>("body > .toast-stack");
+    const existing = document.querySelector<HTMLElement>(".toast-stack");
     if (existing !== null) {
         return existing;
     }
     const stack = document.createElement("div");
     stack.className = "toast-stack";
+    stack.popover = "manual";
     document.body.append(stack);
     return stack;
 }
@@ -47,7 +49,15 @@ function set_toasts(new_toasts: readonly object[]): void {
         set_shows_all(false);
     }
     if (toasts.length > 0) {
-        stop_following ??= follow_message_box(toast_stack());
+        if (stop_following === undefined) {
+            const stack = toast_stack();
+            const leave_top = keep_on_top(stack);
+            const leave_box = follow_message_box(stack);
+            stop_following = () => {
+                leave_box();
+                leave_top();
+            };
+        }
     } else {
         stop_following?.();
         stop_following = undefined;

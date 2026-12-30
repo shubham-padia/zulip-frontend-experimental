@@ -102,3 +102,19 @@ test("an input method's keys do not reach the app", async ({page, me}) => {
     await expect(filter).toHaveValue("");
     await expect(filter).not.toBeFocused();
 });
+
+test("a notice can be pressed over a window that opens after it", async ({page, me, othello}) => {
+    const topic = unique_topic("muted");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "To mute.");
+    await open_topic(page, me, topic);
+    await expect(page.locator(".message-feed").getByText("To mute.")).toBeVisible();
+    await page.keyboard.press("Shift+M");
+    const undo = page.getByRole("button", {name: "Undo mute"});
+    await expect(undo).toBeVisible();
+    // The notice itself takes no keys.
+    await page.keyboard.press("/");
+    await expect(page.getByRole("dialog").getByRole("combobox").first()).toBeFocused();
+    await undo.click();
+    await expect(undo).toBeHidden();
+    await expect(page.getByRole("dialog")).toBeVisible();
+});

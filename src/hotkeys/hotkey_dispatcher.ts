@@ -67,9 +67,10 @@ function handles_key(handler: HotkeyHandler, key: string): boolean {
 }
 
 // Menus, dialogs and lists handle their own keys, such as the arrow
-// keys and Esc, as Zulip's popovers and modals do.
+// keys and Esc, as Zulip's popovers and modals do. Tooltips and toasts
+// are popovers only to show over modal dialogs, and take no keys.
 const key_owning_widget_selector =
-    "dialog, [popover], [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']";
+    "dialog, [popover]:not(.toast-stack), [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']";
 
 function in_key_owning_widget(target: EventTarget | null): boolean {
     return target instanceof Element && target.closest(key_owning_widget_selector) !== null;
@@ -80,14 +81,17 @@ function in_key_owning_widget(target: EventTarget | null): boolean {
 const page_overlay_selector = "[role='dialog'][aria-modal='true']";
 
 // An open popover or modal dialog takes the keys, even while focus
-// is outside it; the browser closes it on Esc. Tooltips are popovers
-// only to show over modal dialogs, and take no keys.
+// is outside it; the browser closes it on Esc.
 function popover_or_modal_open(): boolean {
     if (document.querySelector(page_overlay_selector) !== null) {
         return true;
     }
     try {
-        return document.querySelector(":popover-open:not([role='tooltip']), dialog:modal") !== null;
+        return (
+            document.querySelector(
+                ":popover-open:not([role='tooltip'], .toast-stack), dialog:modal",
+            ) !== null
+        );
     } catch {
         // A browser, or the unit tests' DOM, that does not know these
         // selectors has no such popovers.
