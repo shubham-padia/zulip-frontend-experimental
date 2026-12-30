@@ -473,7 +473,9 @@ describe("the edit time limit", () => {
     });
 
     it("counts down, and stops saving when the time is up", async () => {
-        vi.useFakeTimers({toFake: ["setInterval", "Date"]});
+        // In the middle of a second, as the seconds left are rounded.
+        const now = Math.floor(Date.now() / 1000) * 1000 + 500;
+        vi.useFakeTimers({toFake: ["setInterval", "Date"], now});
         const {app, field} = await open_editor((state) => {
             state.realm.realm_message_content_edit_limit_seconds = 75;
         });
@@ -484,7 +486,7 @@ describe("the edit time limit", () => {
             "This organization is configured to restrict editing of message content to 1 minute after it is sent.",
         );
         type(field, "Edited");
-        // Less a fraction of a second, 64 seconds were left.
+        // Less half a second, 64 seconds were left.
         vi.advanceTimersByTime(59_000);
         flush();
         expect(timer().textContent).toBe("5 sec to edit");
