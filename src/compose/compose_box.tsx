@@ -735,7 +735,9 @@ export function ComposeBox(props: {
                                     errors.clear("content");
                                     update_typing(text);
                                     typeahead.on_input();
-                                    banners.on_input();
+                                    if (!uploads.is_updating_chips()) {
+                                        banners.on_input();
+                                    }
                                 }}
                                 onFocus={() => {
                                     set_content_focused(true);

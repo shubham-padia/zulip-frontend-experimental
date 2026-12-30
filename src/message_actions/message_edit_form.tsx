@@ -447,7 +447,9 @@ export function MessageEditForm(props: {
                             typeahead.on_input();
                         }
                         edit_typing.on_input();
-                        long_paste.on_input();
+                        if (!uploads.is_updating_chips()) {
+                            long_paste.on_input();
+                        }
                     }}
                     onFocus={() => {
                         if (!read_only()) {

@@ -2330,6 +2330,28 @@ describe("uploads", () => {
         expect(chip_texts(container)).toEqual([]);
     });
 
+    it("goes on asking about a long paste when an upload ends", async () => {
+        const uploads = pending_uploads();
+        const {container} = mount(topic_narrow, {actions: uploads.actions});
+        choose_files(container, [text_file()]);
+        const text = "word ".repeat(3000);
+        dispatch(textarea(container), "paste", transfer({text}));
+        await settle();
+        const question = "Paste text directly or convert to a file?";
+        expect(banners(container)).toEqual([question]);
+        const paste_button = document.activeElement;
+        expect(paste_button?.textContent).toBe("Paste");
+
+        uploads.finish("notes.txt");
+        await settle();
+        expect(chip_texts(container)).toEqual(["notes.txt"]);
+        expect(banners(container)).toEqual([question]);
+        expect(document.activeElement).toBe(paste_button);
+
+        type(textarea(container), "Something else");
+        expect(banners(container)).toEqual([]);
+    });
+
     it("opens the box for files dropped elsewhere in the app", () => {
         const {container, calls} = mount(topic_narrow, {open: false});
         expect(is_open(container)).toBe(false);
