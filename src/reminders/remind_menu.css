@@ -11,6 +11,10 @@
     resize: none;
     min-height: calc(var(--scaled-px) * 52);
     max-height: 30vh;
+
+    @supports not (field-sizing: content) {
+        resize: vertical;
+    }
 }
 
 /* On a sheet, the field is as wide as the cards below it. */
