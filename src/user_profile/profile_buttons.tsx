@@ -4,7 +4,7 @@
 // of these on the user card only.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal} from "solid-js";
+import {Show, createSignal, flush} from "solid-js";
 
 import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
@@ -28,6 +28,7 @@ import {feed_selection} from "../message_feed/message_selection.ts";
 import {is_user_muted} from "../muted_users.ts";
 import {user_can_direct_message} from "../people.ts";
 import {MuteUserConfirm} from "../popovers/mute_user_confirm.tsx";
+import {focus_first_item} from "../popovers/popover.tsx";
 import {
     sent_by_hash,
     start_direct_message,
@@ -50,10 +51,12 @@ function SmallAction(props: {
     text: string;
     label: string;
     pressed?: boolean | undefined;
+    button_ref?: (button: HTMLButtonElement) => void;
     on_click: () => void;
 }): JSX.Element {
     return (
         <button
+            ref={(button) => props.button_ref?.(button)}
             type="button"
             class="user-profile-action"
             aria-label={props.label}
@@ -107,6 +110,18 @@ export function ProfileButtons(props: {
     const is_muted = (): boolean => is_user_muted(state, user().user_id);
     const dm_hash = (): string => user_dm_hash(state, user().user_id);
     const [asking_to_mute, set_asking_to_mute] = createSignal(false);
+    let mute_button: HTMLButtonElement | undefined;
+    let mute_question: HTMLDivElement | undefined;
+    // The question takes the button's place, and the focus with it.
+    function ask_to_mute(): void {
+        set_asking_to_mute(true);
+        focus_first_item(() => mute_question);
+    }
+    function stop_asking_to_mute(): void {
+        set_asking_to_mute(false);
+        flush();
+        mute_button?.focus();
+    }
     // A mention goes into a reply in the conversation behind the
     // profile. Over the channels, groups and settings there is none.
     const message_behind = (): Message | undefined => {
@@ -220,11 +235,14 @@ export function ProfileButtons(props: {
                                           ? $t({defaultMessage: "Unmute this user"})
                                           : $t({defaultMessage: "Mute this user"})
                                 }
+                                button_ref={(button) => {
+                                    mute_button = button;
+                                }}
                                 on_click={() => {
                                     if (is_muted()) {
                                         void set_muted(false);
                                     } else {
-                                        set_asking_to_mute(true);
+                                        ask_to_mute();
                                     }
                                 }}
                             />
@@ -246,16 +264,20 @@ export function ProfileButtons(props: {
                 }
             >
                 {/* As on the user card, muting asks first. */}
-                <MuteUserConfirm
-                    user={user()}
-                    on_cancel={() => {
-                        set_asking_to_mute(false);
+                <div
+                    ref={(element) => {
+                        mute_question = element;
                     }}
-                    on_confirm={() => {
-                        set_asking_to_mute(false);
-                        void set_muted(true);
-                    }}
-                />
+                >
+                    <MuteUserConfirm
+                        user={user()}
+                        on_cancel={stop_asking_to_mute}
+                        on_confirm={() => {
+                            stop_asking_to_mute();
+                            void set_muted(true);
+                        }}
+                    />
+                </div>
             </Show>
         </Show>
     );

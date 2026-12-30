@@ -328,10 +328,17 @@ describe("Profile buttons", () => {
         const app = await render_profile("#user/8");
         action("Mute this user")!.click();
         flush();
+        await next_task();
         expect(app.actions.calls).not.toContainEqual(["set_user_muted", 8, true]);
+        expect(document.activeElement?.textContent).toBe("Confirm");
+        click(".popover-confirm-buttons .action-button");
+        expect(document.activeElement).toBe(action("Mute this user"));
+        action("Mute this user")!.click();
+        flush();
         click(".popover-confirm-buttons .action-button:last-child");
         await next_task();
         expect(app.actions.calls).toContainEqual(["set_user_muted", 8, true]);
+        expect(document.activeElement).toBe(action("Mute this user"));
         app.update((draft) => {
             draft.muted_users[8] = 1;
         });
