@@ -1,13 +1,10 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {PhoneAppearanceControls} from "../../src/layout/phone_appearance_controls.tsx";
 import {PhoneYou} from "../../src/layout/phone_you.tsx";
 import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
-import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {text_with_emoji} from "../fixtures/emoji_text.ts";
-import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -124,37 +121,5 @@ describe("PhoneYou", () => {
         expect(invisible.checked).toBe(true);
         invisible.click();
         expect(actions.calls.at(-1)).toEqual(["change_settings", {presence_enabled: true}]);
-    });
-});
-
-describe("PhoneAppearanceControls", () => {
-    it("shows the theme, font size and line spacing, and saves changes", async () => {
-        const requests: Record<string, string>[] = [];
-        stub_fetch_routes({
-            "/json/settings"(init) {
-                requests.push(request_params(init));
-                return success_response({});
-            },
-        });
-        const state = make_app_state();
-        state.settings_data = {user_settings: {color_scheme: 3, web_font_size_px: 15}};
-        rendered = render_with_app(() => <PhoneAppearanceControls />, {state});
-        const {container} = rendered;
-        const themes = [...container.querySelectorAll<HTMLInputElement>("[type=radio]")];
-        expect(themes.map((theme) => [theme.closest("label")!.textContent, theme.checked])).toEqual(
-            [
-                ["Automatic", false],
-                ["Light", true],
-                ["Dark", false],
-            ],
-        );
-        themes[2]!.click();
-        const font_size = container.querySelector<HTMLElement>("[aria-label='Font size']")!;
-        const default_button = font_size.querySelector<HTMLElement>(".phone-density-default")!;
-        expect(default_button.textContent).toBe("15");
-        font_size.querySelector<HTMLElement>("[aria-label='Increase font size']")!.click();
-        await vi.waitFor(() => {
-            expect(requests).toEqual([{color_scheme: "2"}, {web_font_size_px: "16"}]);
-        });
     });
 });

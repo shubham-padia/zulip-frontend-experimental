@@ -53,7 +53,7 @@ export function InfoDensityButton(props: {
     binding: SettingsBinding;
     setting: InformationDensitySetting;
     action: InfoDensityAction;
-    class: string;
+    class: JSX.ClassValue;
     is_menu_item?: boolean;
     // Whether the value follows the icon.
     shows_value?: boolean;

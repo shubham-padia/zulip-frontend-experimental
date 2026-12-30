@@ -12,7 +12,9 @@
         [role="menuitemradio"][aria-checked="true"],
         .phone-tab-current,
         .inbox-row-open,
-        .theme-picker-option:has(:checked)
+        .theme-picker-option:has(:checked),
+        .appearance-look:has(:checked),
+        .appearance-theme:has(:checked)
     ) {
         &,
         & * {

@@ -33,7 +33,7 @@
 }
 
 .personal-menu {
-    width: calc(var(--scaled-px) * 290);
+    width: calc(var(--scaled-px) * 312);
 }
 
 .personal-menu-header {

@@ -123,7 +123,7 @@ export function PersonalMenu(props: {
                     label={$t({defaultMessage: "Settings"})}
                 />
                 <Show when={props.loads_appearance_controls}>
-                    <AppearanceControls />
+                    <AppearanceControls in_menu={true} />
                 </Show>
                 <PopoverMenuSeparator />
                 <NavbarMenuButton

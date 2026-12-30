@@ -171,6 +171,8 @@ test("the You tab opens help as a sheet, which a tap outside closes", async ({pa
     await page.getByRole("button", {name: "You", exact: true}).tap();
     const you = page.getByRole("region", {name: "You", exact: true});
     await expect(you.getByRole("link", {name: "Settings"})).toBeVisible();
+    await expect(you.getByRole("radio", {name: "Balanced"})).toBeChecked();
+    await you.getByRole("button", {name: "Fine-tune"}).tap();
     await expect(you.getByRole("button", {name: "Increase font size"})).toBeVisible();
     await you.getByRole("button", {name: "Help"}).tap();
     const menu = page.locator(".navbar-menu:popover-open");

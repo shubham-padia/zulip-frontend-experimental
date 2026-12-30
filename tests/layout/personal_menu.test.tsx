@@ -203,6 +203,7 @@ describe("PersonalMenu", () => {
         control("Dark theme").click();
         flush();
         expect(control("Dark theme").getAttribute("aria-checked")).toBe("true");
+        // This size is of no ready-made look, so its controls show.
         const increase = control("Increase font size");
         increase.focus();
         increase.click();
