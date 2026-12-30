@@ -47,7 +47,7 @@ export function ScheduleBanner(props: {
                                 })}
                             </p>
                             <Button
-                                variant="quiet"
+                                variant="plain"
                                 size="small"
                                 onClick={() => {
                                     props.on_schedule(banner().timestamp);

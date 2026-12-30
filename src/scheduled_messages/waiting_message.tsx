@@ -147,7 +147,7 @@ export function WaitingMessage(props: {
                     ref={(element: HTMLButtonElement) => {
                         change_button = element;
                     }}
-                    variant="quiet"
+                    variant="plain"
                     size="small"
                     class="waiting-message-change"
                     aria-describedby={title_id}
@@ -162,7 +162,7 @@ export function WaitingMessage(props: {
                     {$t({defaultMessage: "Change"})}
                 </Button>
                 <Button
-                    variant="quiet"
+                    variant="plain"
                     size="small"
                     class="waiting-message-cancel"
                     aria-describedby={title_id}

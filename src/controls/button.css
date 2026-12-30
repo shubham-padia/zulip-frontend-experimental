@@ -94,23 +94,32 @@
 
     /* Words without a box, so the ends need less room. */
     .action-button-quiet,
+    .action-button-plain,
     .action-button-danger-quiet {
         padding-inline: 8px;
         background: none;
     }
 
-    .action-button-quiet {
+    .action-button-quiet,
+    .action-button-plain {
         color: var(--color-button-text);
-        text-decoration: underline 1px;
         text-underline-offset: 4px;
-
-        &:hover:not(:disabled, [aria-disabled="true"]) {
-            text-decoration-thickness: 2px;
-        }
 
         &:active:not(:disabled, [aria-disabled="true"]) {
             background-color: var(--color-background-button-pressed);
         }
+    }
+
+    .action-button-quiet {
+        text-decoration: underline 1px;
+
+        &:hover:not(:disabled, [aria-disabled="true"]) {
+            text-decoration-thickness: 2px;
+        }
+    }
+
+    .action-button-plain:hover:not(:disabled, [aria-disabled="true"]) {
+        text-decoration: underline 1px;
     }
 
     .action-button-danger-quiet {

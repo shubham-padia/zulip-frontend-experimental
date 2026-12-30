@@ -262,7 +262,7 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
                         {$t({defaultMessage: "Send again"})}
                     </Button>
                     <Button
-                        variant="quiet"
+                        variant="plain"
                         size="small"
                         class="failed-message-delete"
                         onClick={(event) => {
