@@ -23,6 +23,7 @@ function make_feed(
     new_messages: () => [number | undefined, number];
     update: (update: {loaded?: Loaded; unread?: number[]}) => void;
     set_watched: (watched: boolean) => void;
+    restore: (message_ids: number[]) => void;
 } {
     return createRoot((dispose) => {
         dispose_feed = dispose;
@@ -32,7 +33,7 @@ function make_feed(
         });
         const all_unread_ids = (): number[] => Object.keys(state.unread_message_ids).map(Number);
         let watched = true;
-        const {new_messages} = create_new_messages({
+        const {new_messages, restore} = create_new_messages({
             state,
             // Each changes on its own, as in the feed.
             message_ids: createMemo(() => loaded().ids, {equals: array_compare}),
@@ -59,6 +60,10 @@ function make_feed(
             },
             set_watched(value) {
                 watched = value;
+            },
+            restore(message_ids) {
+                restore(message_ids);
+                flush();
             },
         };
     });
@@ -192,4 +197,16 @@ it("does not wait for unread messages that were moved away or muted", () => {
     // Such as when the topic is unmuted.
     feed.update({loaded: {ids: [1, 2, 3, 4]}});
     expect(feed.new_messages()).toEqual([2, 2]);
+});
+
+it("takes back that the user read the messages before one that arrived", () => {
+    // The user marked 1 as unread, which was not new.
+    const feed = make_feed([2, 3], {ids: [1, 2, 3]});
+    feed.set_watched(false);
+    feed.update({unread: [1, 2, 3]});
+    feed.update({unread: []});
+    feed.update({unread: [4], loaded: {ids: [1, 2, 3, 4]}});
+    expect(feed.new_messages()).toEqual([4, 1]);
+    feed.restore([1, 2, 3]);
+    expect(feed.new_messages()).toEqual([2, 3]);
 });
