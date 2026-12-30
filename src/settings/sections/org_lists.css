@@ -42,11 +42,6 @@
     white-space: normal;
 }
 
-.org-list-button-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-}
-
 .org-list-monospace {
     /* A pattern reads left to right in any language. */
     direction: ltr;

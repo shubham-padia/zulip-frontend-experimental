@@ -7,11 +7,6 @@ import * as z from "zod/mini";
 import type {Account} from "../../api/client.ts";
 import {api_request} from "../../api/client.ts";
 
-// Emoji names are stored with underscores for spaces.
-export function custom_emoji_display_name(name: string): string {
-    return name.replaceAll("_", " ");
-}
-
 export async function upload_custom_emoji(
     account: Account,
     name: string,

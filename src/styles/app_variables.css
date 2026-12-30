@@ -773,6 +773,8 @@
         hsl(221deg 53% 89%),
         hsl(222deg 17% 25%)
     );
+    /* What is fine as it is, such as a name that is free. */
+    --color-text-good: light-dark(hsl(149deg 64% 25%), hsl(147deg 51% 67%));
     /* A value that is about to be replaced, and what replaces it. */
     --color-background-replaced-value: light-dark(
         hsl(30deg 100% 93%),
