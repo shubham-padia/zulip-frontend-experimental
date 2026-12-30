@@ -26,8 +26,10 @@
     border-radius: 9px;
     pointer-events: none;
 
+    /* The focus that a click or a tap leaves behind does not show, nor
+       does it need the controls. A field always shows its focus. */
     .message-row:is(
-            :focus-within,
+            :where(:has(:focus-visible:not(.widget-input))),
             .message-row-popover-open,
             .message-row-touch-controls
         )
@@ -111,7 +113,7 @@
     }
 
     .message-row:is(
-            :focus-within,
+            :where(:has(:focus-visible:not(.widget-input))),
             .message-row-popover-open,
             .message-row-touch-controls
         )
@@ -273,7 +275,7 @@
     }
 
     .message-row:is(
-            :focus-within,
+            :where(:has(:focus-visible:not(.widget-input))),
             .message-row-popover-open,
             .message-row-touch-controls
         )
