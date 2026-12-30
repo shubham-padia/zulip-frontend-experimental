@@ -1398,7 +1398,6 @@
     "Save draft and start a new message": "Enregistrer le brouillon et commencer un nouveau message",
     "Saved": "Enregistré",
     "Saved as draft": "Enregistré comme brouillon",
-    "Saving": "Enregistrement en cours",
     "Saving…": "Enregistrement en cours…",
     "Schedule for {deliver_at}": "Programmer pour {deliver_at}",
     "Schedule for {formatted_send_later_time}": "Programmer pour {formatted_send_later_time}",

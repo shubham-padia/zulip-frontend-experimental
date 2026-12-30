@@ -1288,7 +1288,6 @@
     "Save draft and start a new message": "Зберегти чернетку та почати нове повідомлення",
     "Saved": "Збережено",
     "Saved as draft": "Збережено як чернетку",
-    "Saving": "Збереження",
     "Saving…": "Збереження…",
     "Schedule for {deliver_at}": "Запланувати на {deliver_at}",
     "Schedule for {formatted_send_later_time}": "Розклад для {formatted_send_later_time}",
