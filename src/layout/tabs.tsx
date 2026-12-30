@@ -74,6 +74,7 @@ export function Tabs<K extends string>(props: {
     selected_ref?: (element: HTMLButtonElement) => void;
     on_change: (key: K) => void;
 }): JSX.Element {
+    let list: HTMLElement | undefined;
     const buttons = new Map<K, HTMLButtonElement>();
     const keep_selected = keep_selected_in_view(() => props.value);
     const move = (step: number): void => {
@@ -85,9 +86,22 @@ export function Tabs<K extends string>(props: {
             buttons.get(next.key)?.focus();
         }
     };
+    // Where something else switches the tabs, such as a link to one, the
+    // focus goes along, as only the selected tab is in the tab order.
+    createEffect(
+        () => props.value,
+        (value) => {
+            if (list?.contains(document.activeElement) === true) {
+                buttons.get(value)?.focus();
+            }
+        },
+    );
     return (
         <div
-            ref={keep_selected}
+            ref={(element) => {
+                list = element;
+                keep_selected(element);
+            }}
             class={["line-tabs", props.class]}
             role="tablist"
             aria-label={props.label}

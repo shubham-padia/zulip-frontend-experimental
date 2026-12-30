@@ -91,3 +91,28 @@ it("moves between the tabs with the arrow keys, past disabled ones", () => {
     expect(value()).toBe("three");
     expect(document.activeElement?.textContent).toBe("Three");
 });
+
+it("keeps the focus on the selected tab when something else switches them", () => {
+    const [value, set_value] = createSignal<"one" | "two">("one");
+    const app = render_with_app(() => (
+        <Tabs
+            label="Parts"
+            value={value()}
+            tabs={[
+                {key: "one", label: "One"},
+                {key: "two", label: "Two"},
+            ]}
+            on_change={set_value}
+        />
+    ));
+    dispose = app.dispose;
+    set_value("two");
+    flush();
+    // The focus is elsewhere, and stays there.
+    expect(document.activeElement).toBe(document.body);
+
+    app.container.querySelector<HTMLButtonElement>("[aria-selected='true']")!.focus();
+    set_value("one");
+    flush();
+    expect(document.activeElement?.textContent).toBe("One");
+});
