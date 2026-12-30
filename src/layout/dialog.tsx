@@ -13,6 +13,7 @@ import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
 import {HelpLink} from "../controls/help_link.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
+import {Spinner} from "../controls/spinner.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {on_leave_view} from "../routing/on_leave_view.ts";
@@ -75,6 +76,8 @@ export type FormDialogProps = DialogProps & {
     // Without it, the dialog only shows something, and its button is
     // Close.
     submit_label?: string | undefined;
+    // What the button says instead, beside a spinner, while it works.
+    busy_label?: string | undefined;
     // "danger" for what destroys something.
     submit_variant?: "primary" | "danger" | undefined;
     submit_disabled?: boolean | undefined;
@@ -119,6 +122,7 @@ export function FormDialog(props: FormDialogProps): JSX.Element {
     const dialog_props = omit(
         props,
         "submit_label",
+        "busy_label",
         "submit_variant",
         "submit_disabled",
         "submit_disabled_reason",
@@ -202,7 +206,14 @@ export function FormDialog(props: FormDialogProps): JSX.Element {
                                 // Disabling it would lose its focus.
                                 aria-disabled={submitting() ? "true" : undefined}
                             >
-                                {label()}
+                                <Show when={props.busy_label} fallback={label()}>
+                                    {(busy_label) => (
+                                        <>
+                                            <Spinner small />
+                                            {busy_label()}
+                                        </>
+                                    )}
+                                </Show>
                             </Button>
                         )}
                     </Show>
