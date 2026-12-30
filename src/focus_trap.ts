@@ -99,6 +99,10 @@ export function open_dialog(root: Document): HTMLDialogElement | undefined {
 // leave it, for the browser's own controls, and Zulip's modals keep
 // focus in. This keeps Tab in the open dialog that holds the focus,
 // or else in the last one opened, for every dialog the app shows.
+// The page's own overlay, the settings, is no <dialog>, so what shows
+// over it, such as a menu or a toast, can hold the focus and keeps it.
+// Focus that is nowhere, as after a focused control has gone, comes
+// back into the overlay.
 export function install_dialog_focus_trap(root: Document): () => void {
     const on_keydown = (event: KeyboardEvent): void => {
         if (event.key !== "Tab") {
@@ -107,6 +111,17 @@ export function install_dialog_focus_trap(root: Document): () => void {
         const dialog = open_dialog(root);
         if (dialog !== undefined) {
             trap_tab(dialog, event);
+            return;
+        }
+        const overlay = root.querySelector<HTMLElement>("[role='dialog'][aria-modal='true']");
+        const {activeElement} = root;
+        if (
+            overlay !== null &&
+            (activeElement === root.body ||
+                activeElement === null ||
+                overlay.contains(activeElement))
+        ) {
+            trap_tab(overlay, event);
         }
     };
     root.addEventListener("keydown", on_keydown);

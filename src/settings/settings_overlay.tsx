@@ -13,7 +13,6 @@ import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {HelpLink} from "../controls/help_link.tsx";
 import {IconButton, IconButtonLink} from "../controls/icon_button.tsx";
 import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_warning.tsx";
-import {trap_tab} from "../focus_trap.ts";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon} from "../icons.tsx";
@@ -310,12 +309,6 @@ export function SettingsOverlay(props: {
                 role="dialog"
                 aria-modal="true"
                 aria-label={tab_title(props.route.tab)}
-                onKeyDown={(event) => {
-                    // Focus stays in the overlay, as in a modal.
-                    if (event.key === "Tab" && page !== undefined) {
-                        trap_tab(page, event);
-                    }
-                }}
             >
                 <div class="settings-nav-column">
                     <Show when={!is_narrow()}>

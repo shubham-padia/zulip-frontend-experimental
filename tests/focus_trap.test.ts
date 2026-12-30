@@ -206,6 +206,37 @@ describe("install_dialog_focus_trap", () => {
         expect(after.defaultPrevented).toBe(false);
     });
 
+    it("keeps Tab in the page's overlay, also when nothing has the focus", () => {
+        document.body.innerHTML = `
+            <button id="page">Page</button>
+            <div role="dialog" aria-modal="true">
+                <button id="first">First</button><button id="last">Last</button>
+            </div>
+            <div class="popover-menu"><button id="over">Over</button></div>
+        `;
+        const uninstall = install_dialog_focus_trap(document);
+        const press = (): KeyboardEvent => {
+            const event = new KeyboardEvent("keydown", {
+                key: "Tab",
+                bubbles: true,
+                cancelable: true,
+            });
+            document.activeElement!.dispatchEvent(event);
+            return event;
+        };
+        expect(document.activeElement).toBe(document.body);
+        press();
+        expect(document.activeElement?.id).toBe("first");
+        document.querySelector<HTMLElement>("#last")!.focus();
+        press();
+        expect(document.activeElement?.id).toBe("first");
+
+        // What shows over it keeps its keys.
+        document.querySelector<HTMLElement>("#over")!.focus();
+        expect(press().defaultPrevented).toBe(false);
+        uninstall();
+    });
+
     it("leaves other keys alone", () => {
         document.body.innerHTML = `<dialog open><button id="first">First</button></dialog>`;
         const uninstall = install_dialog_focus_trap(document);
