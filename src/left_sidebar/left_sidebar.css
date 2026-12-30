@@ -11,6 +11,7 @@
     min-width: 0;
     min-height: 0;
     color: var(--color-text-sidebar-row);
+    --left-sidebar-row-padding-start: 8px;
     /* Where names start: a row's padding, its icon and the gap. */
     --left-sidebar-name-edge: calc(var(--scaled-px) * 20 + 18px);
     --left-sidebar-row-padding-block: 4px;
@@ -55,6 +56,8 @@
 
 .left-sidebar-scroll {
     position: relative;
+    /* What lies behind the rows stays in front of the sidebar. */
+    isolation: isolate;
     flex: 1;
     min-height: 0;
     padding: 0 8px 16px;
@@ -73,11 +76,21 @@
     scroll-padding-top: calc(2 * var(--left-sidebar-stuck-heading-height));
     overflow: hidden auto;
     scrollbar-width: thin;
-    scrollbar-color: var(--color-scrollbar-thumb) transparent;
+    scrollbar-color: var(--color-sidebar-scrollbar-thumb) transparent;
+    /* The open channel's paper under the scrollbar, which
+       open_channel_paper.ts places. */
+    background-image: linear-gradient(
+        var(--color-background-open-channel),
+        var(--color-background-open-channel)
+    );
+    background-repeat: no-repeat;
+    background-position: calc(50% * (1 + var(--inline-direction)))
+        var(--paper-under-scrollbar-top, 0);
+    background-size: 20px var(--paper-under-scrollbar-height, 0);
 }
 
 /* Once the sidebar scrolls, its rows fade out below the filter. */
-.left-sidebar-scroll[data-scrolled]
+.left-sidebar-scroll[data-scrolled]:not(:where([data-paper-at-top]))
     > :is(.left-sidebar-content, .left-sidebar-list)::before {
     content: "";
     position: sticky;
@@ -98,7 +111,7 @@
    from the row's. */
 .left-sidebar-glide {
     position: absolute;
-    z-index: 0;
+    z-index: -1;
     top: 0;
     inset-inline: 8px;
     height: 0;
@@ -116,13 +129,18 @@
     opacity: 1;
 }
 
+.left-sidebar-glide-on-paper {
+    inset-inline-start: 12px;
+    background-color: var(--color-background-selected-row-on-paper);
+    box-shadow: none;
+}
+
 .left-sidebar-glide-instant {
     transition: none;
 }
 
 .left-sidebar-content {
     position: relative;
-    z-index: 1;
     padding-top: 2px;
 }
 
@@ -181,6 +199,11 @@
             transparent
         );
         pointer-events: none;
+    }
+
+    /* A shade on the paper would look like dirt. */
+    &[data-over-paper]::after {
+        display: none;
     }
 }
 
@@ -294,6 +317,12 @@
 
 .left-sidebar-section-body:not([hidden]) {
     animation: left-sidebar-enter var(--duration-dialog) var(--easing-frosted);
+
+    /* An animation would put the open channel's paper in front of the
+       chip of the current row, which lies outside the section. */
+    .left-sidebar-channel-section > & {
+        animation: none;
+    }
 }
 
 .left-sidebar-list,
@@ -319,7 +348,8 @@
     min-width: 0;
     min-height: var(--left-sidebar-row-min-height);
     margin: 0;
-    padding: var(--left-sidebar-row-padding-block) 8px;
+    padding-block: var(--left-sidebar-row-padding-block);
+    padding-inline: var(--left-sidebar-row-padding-start) 8px;
     border: 0;
     border-radius: var(--border-radius-row);
     background: none;
@@ -348,6 +378,40 @@
        not cover it. */
     &:focus-visible {
         outline-offset: -2px;
+    }
+}
+
+/* The open channel and its topics are on a piece of paper that is joined
+   with the sheet beside the sidebar; everything else steps back. Icons
+   and names stay in line with those of the other rows. */
+.left-sidebar-item.channel-item-open {
+    --left-sidebar-row-padding-start: 4px;
+    --left-sidebar-name-edge: calc(var(--scaled-px) * 20 + 14px);
+    --color-text-sidebar-row: var(--color-text-muted);
+    --color-background-selected-row: var(
+        --color-background-selected-row-on-paper
+    );
+    --color-icon-behind: var(--color-background-open-channel);
+    --color-behind-channel-sign: var(--color-background-open-channel);
+
+    position: relative;
+    margin-block: 10px 14px;
+    margin-inline-start: 4px;
+    /* The whole paper scrolls into view. */
+    scroll-margin-block: 10px;
+
+    &::before {
+        content: "";
+        position: absolute;
+        /* Behind the chip of the current row. */
+        z-index: -2;
+        /* PAPER_EDGE_PX above and below. */
+        inset-block: -6px;
+        inset-inline: -4px -8px;
+        border-start-start-radius: 12px;
+        border-end-start-radius: 12px;
+        background-color: var(--color-background-open-channel);
+        pointer-events: none;
     }
 }
 
@@ -421,6 +485,11 @@
 .row-name {
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+.channel-item-open:not(.is-active) > .channel-row > .row-name {
+    color: var(--color-text-default);
+    font-weight: 500;
 }
 
 /* A row with unread messages reads in the darker ink. */
@@ -666,7 +735,7 @@
         color: var(--color-text-muted);
         position: absolute;
         inset-block-start: var(--left-sidebar-row-padding-block);
-        inset-inline-start: 8px;
+        inset-inline-start: var(--left-sidebar-row-padding-start);
         display: grid;
         place-items: center;
         width: calc(var(--scaled-px) * 20);
