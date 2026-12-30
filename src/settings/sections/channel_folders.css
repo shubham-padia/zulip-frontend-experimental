@@ -126,8 +126,14 @@
     overflow-wrap: anywhere;
 }
 
-.channel-folder-order-note {
+.channel-folder-order-note,
+.channel-folder-list-column > .settings-save-status {
     padding-inline: 10px;
+}
+
+.channel-folder-list-column > .settings-save-status > span {
+    display: block;
+    margin-block-start: 6px;
 }
 
 .channel-folder-panel {
