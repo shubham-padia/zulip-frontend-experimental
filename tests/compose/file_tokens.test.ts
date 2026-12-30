@@ -8,6 +8,7 @@ import {
     file_label,
     file_token,
     find_file_tokens,
+    label_width_for_line,
     replace_file_tokens,
     selection_around_tokens,
     text_padding,
@@ -32,6 +33,20 @@ describe("file_label", () => {
         expect(file_label("港口計劃的最後一個版本和照片.pdf", MAX_LABEL_WIDTH, none_taken)).toBe(
             "港口計劃的最後…和照片.pdf".replace("和照片", "照片"),
         );
+    });
+
+    it("fits on the shortest line, with the start and the end of the name", () => {
+        const line_width = 8;
+        const label = file_label(
+            "photo of the quay.txt",
+            label_width_for_line(line_width),
+            none_taken,
+        );
+        expect(label).toBe("p….txt");
+        // With an "o" being 0.56em wide and a space 0.28em.
+        const [token] = find_file_tokens(file_token(label));
+        const spaces = file_token(label).split("\u{A0}").length - 1;
+        expect(token!.label.length * 0.56 + spaces * 0.28).toBeLessThanOrEqual(line_width);
     });
 
     it("tells files with the same name apart", () => {
