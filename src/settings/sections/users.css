@@ -3,7 +3,7 @@
 .users-section {
     display: flex;
     flex-flow: row wrap;
-    gap: 0 8px;
+    gap: 0 24px;
     align-items: center;
 
     > .settings-section-tabs {
@@ -22,7 +22,7 @@
         min-width: min-content;
     }
 
-    > :not(.settings-list-header) {
+    > :not(.settings-list-header, .dialog) {
         order: 1;
         box-sizing: border-box;
         width: 100%;
@@ -52,7 +52,7 @@
 }
 
 /* Deactivated or reactivated while the list shows. */
-.users-row-changed .settings-table-cell {
+.users-row-changed .rich-row-name {
     color: var(--color-text-muted);
 }
 
@@ -60,61 +60,111 @@
     cursor: pointer;
 }
 
-.settings-table-cell.user-role-column {
-    min-width: calc(var(--scaled-px) * 150);
+@container app (width >= 38.4em) {
+    .rich-rows .settings-table-row > .user-last-active-column {
+        min-width: calc(var(--scaled-px) * 116);
+    }
+
+    .rich-rows .settings-table-row > .user-role-column {
+        min-width: calc(var(--scaled-px) * 140);
+    }
+
+    .rich-rows .settings-table-row > .invite-role-column {
+        min-width: calc(var(--scaled-px) * 84);
+    }
 }
 
-.settings-table-cell.user-last-active-column {
-    min-width: calc(var(--scaled-px) * 122);
-}
-
-.settings-table-cell:is(.user-role-column, .user-last-active-column) {
-    color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13);
-}
-
-.user-role-prominent {
-    color: var(--color-text-default);
-    font-weight: 500;
-}
-
-.user-role-guest {
-    display: inline-block;
+.user-role {
     padding-inline: 8px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 10px;
-    font-size: calc(var(--scaled-px) * 12);
-    line-height: calc(18 / 12);
 }
 
-.user-active-now {
-    color: var(--color-text-settings-saved);
+.user-role-with-button {
+    display: none;
 }
 
-.user-row-menu {
-    text-align: start;
+.user-role-button {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    height: calc(var(--scaled-px) * 28);
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background-color: var(--color-background-quiet-pressed);
+        color: var(--color-text-default);
+    }
+
+    @media (hover: none) {
+        height: calc(var(--scaled-px) * 44);
+    }
 }
 
-/* On a phone, the role and the time stand at the end of the name's and
-   the email's lines, so that a person still takes two lines. */
+.user-role-button-icon {
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+    color: var(--color-text-muted);
+}
+
+/* Only as wide as the address, so that one is cut short at its end in
+   every language. */
+.user-email {
+    unicode-bidi: isolate;
+}
+
+/* Wrapped rather than cut short, as the date comes last. */
+.invite-detail {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.invite-detail .settings-user-pill {
+    display: inline;
+    color: inherit;
+}
+
+.invite-detail .settings-user-pill-name {
+    white-space: normal;
+}
+
+.invite-detail .settings-user-pill-you {
+    margin-inline-start: 4px;
+}
+
 @container app (width < 38.4em) {
-    .settings-table-row.user-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        column-gap: 10px;
-        align-items: baseline;
+    /* The line below the name has the role and the time, and the
+       person's card the address. */
+    .user-row .rich-row-detail {
+        display: none;
     }
 
-    .user-row > .settings-table-cell.person-cell:nth-child(n) {
-        grid-row: 1 / 3;
+    .user-role-column {
+        order: 1;
     }
 
-    .user-row > .settings-table-cell.user-role-column:nth-child(n),
-    .user-row > .settings-table-cell.user-last-active-column:nth-child(n) {
-        min-width: 0;
-        font-size: calc(var(--scaled-px) * 12);
-        line-height: calc(17 / 12);
-        text-align: end;
+    .user-last-active-column:not(:empty) {
+        order: 2;
+
+        &::before {
+            content: "·";
+            margin-inline: 5px;
+        }
+    }
+
+    .user-role,
+    .user-role-with-button {
+        display: inline;
+        padding: 0;
+    }
+
+    .user-role-button {
+        display: none;
     }
 
     .users-list > .settings-list-header {
@@ -122,12 +172,22 @@
         min-width: 0;
     }
 
+    .users-list .settings-list-header-controls {
+        flex-wrap: wrap;
+    }
+
     .users-list .settings-list-header-controls .settings-filter {
         max-width: none;
     }
 
-    .users-list .settings-list-header-controls .settings-select {
-        flex: 0 1 auto;
-        min-width: 0;
+    /* The filter by role goes on a line of its own with the buttons. */
+    .users-list .settings-list-header-controls:has(.settings-select) {
+        & > .settings-filter {
+            flex-basis: 100%;
+        }
+
+        & > .settings-select {
+            margin-inline-end: auto;
+        }
     }
 }

@@ -1,61 +1,7 @@
-/* Columns shared by the user, bot and invitation tables. */
+/* Columns shared by the bot table and others with people in them. */
 
 .people-name-column {
     max-width: min(var(--base-font-size-px) * 12.6667, 40vw);
-}
-
-.settings-email-column {
-    max-width: calc(var(--scaled-px) * 160);
-    color: var(--color-text-muted);
-    /* An address reads left to right in every language, and stays
-       under its heading. */
-    /* Chrome and Safari know match-parent only by this name. */
-    /* stylelint-disable-next-line declaration-property-value-no-unknown */
-    text-align: -webkit-match-parent;
-    text-align: match-parent;
-}
-
-/* As the web app, narrower windows leave out the users' emails, so
-   that names, roles and actions fit. An invitation shows who can still use it, and until when. */
-@container app (width < 72em) {
-    .settings-email-column,
-    .invites-invited-by-column,
-    .invites-invited-at-column {
-        display: none;
-    }
-}
-
-/* Longer words for roles and dates than English's need the room. */
-@container app (72em <= width < 84em) {
-    .settings-email-column {
-        max-width: calc(var(--scaled-px) * 120);
-    }
-}
-
-/* So does a long heading over short dates. */
-.settings-table:has(.settings-email-column) .settings-table-header-cell {
-    line-height: 1.2;
-    white-space: normal;
-}
-
-/* An invitation's columns are tighter than others and its dates wrap,
-   so that the table fits without scrolling sideways. */
-@container app (width >= 38.4em) {
-    .invites-list
-        :is(.settings-table-header-cell, .settings-table-cell):not(
-            :first-child,
-            :last-child
-        ) {
-        padding-inline: 6px;
-    }
-}
-
-.invites-list .people-name-column {
-    max-width: calc(var(--base-font-size-px) * 8.6667);
-}
-
-.settings-table-cell-wrap.invites-date-cell {
-    min-width: calc(6.5em + 12px);
 }
 
 .settings-actions-column {
