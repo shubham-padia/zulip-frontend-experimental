@@ -439,6 +439,10 @@
     --box-shadow-toast:
         0 0 0 1px light-dark(transparent, hsl(0deg 0% 100% / 12%)),
         0 10px 28px -8px hsl(0deg 0% 0% / 47%);
+    --color-line-forwarded-message: light-dark(
+        hsl(216deg 61% 77%),
+        hsl(217deg 30% 48%)
+    );
 
     /* Tooltips: a dark label. */
     --color-background-tooltip: light-dark(

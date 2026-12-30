@@ -166,6 +166,41 @@ test("who has read a message opens below its item in the sheet", async ({page, m
     await expect_sheet(page, page.locator(".user-card"));
 });
 
+test("forwards a message with one tap, and takes it back", async ({page, me, othello}) => {
+    const topic = unique_topic("forward from");
+    const destination = unique_topic("forward to");
+    await send_channel_message(othello, {channel: CHANNEL, topic: destination}, "Here.");
+    const message_id = await send_channel_message(
+        othello,
+        {channel: CHANNEL, topic},
+        "Pass it on.",
+    );
+    await open_topic(page, me, topic);
+    const body = page.locator(`.message-row[data-message-id="${message_id}"] .message-body`);
+    const sheet = page.getByRole("dialog", {name: "Forward message"});
+    const toast = page.locator(".toast");
+
+    await long_press(page, body);
+    await page.getByRole("menuitem", {name: "Forward message"}).tap();
+    await expect(sheet).toContainText("Pass it on.");
+    await sheet.getByRole("combobox").fill(destination);
+    await sheet.getByRole("option", {name: destination}).tap();
+    await expect(sheet).toBeHidden();
+    await expect(toast).toContainText(`Sent to ${destination}`);
+    await toast.getByRole("button", {name: "Open"}).tap();
+    const forwarded = page.locator(".message-feed blockquote", {hasText: "Pass it on."});
+    await expect(forwarded).toBeVisible();
+
+    await open_topic(page, me, topic);
+    await long_press(page, body);
+    await page.getByRole("menuitem", {name: "Forward message"}).tap();
+    await sheet.getByRole("option", {name: destination}).tap();
+    await toast.getByRole("button", {name: "Undo"}).tap();
+    await expect(toast).toBeHidden();
+    await open_topic(page, me, destination);
+    await expect(forwarded).toHaveCount(1);
+});
+
 test("the You tab opens help as a sheet, which a tap outside closes", async ({page}) => {
     await page.goto("/#inbox");
     await page.getByRole("button", {name: "You", exact: true}).tap();

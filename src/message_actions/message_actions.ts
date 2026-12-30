@@ -17,19 +17,22 @@ import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t} from "../i18n.ts";
+import {is_keyboard_used} from "../keyboard_used.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
 import type {RevealedMessages} from "../message_feed/muted_messages.tsx";
 import {message_url} from "../message_link.ts";
 import {is_conversation_view} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {is_sheet_mode} from "../popovers/popover_sheet.ts";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
 import {can_mark_as_unread, is_content_editable} from "../state/message_permissions.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {AppActions, AppState, Message, Reaction} from "../state/types.ts";
+import type {AppActions, AppState, Message, MessageRecipient, Reaction} from "../state/types.ts";
 
 import {suggest_delete_uploads} from "./detached_uploads_dialog.tsx";
+import {forward_to} from "./forward_message.ts";
 import {can_toggle_link_previews} from "./link_previews.ts";
 import type {EditMode} from "./message_edits.ts";
 import {message_edits} from "./message_edits.ts";
@@ -152,6 +155,11 @@ export type MessageActions = {
     quote: (target: QuoteTarget) => void;
     // Starts a new message quoting these, to choose where it goes.
     forward: (target: QuoteTarget) => void;
+    // What the user is choosing a place for, in the sheet of a phone.
+    forwarding: Accessor<QuoteOptions | undefined>;
+    // Sends it there, or without a place opens it in the message box.
+    forward_to: (to: MessageRecipient | undefined) => void;
+    stop_forwarding: () => void;
     copy_link: (message_id: number) => void;
     // Marks the message and those after it as unread, asking first
     // where the web app asks.
@@ -242,6 +250,7 @@ export function create_message_actions(options: {
         {message_id: number; anchor: HTMLElement | undefined} | undefined
     >(undefined);
     const [touch_controls_id, set_touch_controls_id] = createSignal<number | undefined>(undefined);
+    const [forwarding, set_forwarding] = createSignal<QuoteOptions | undefined>(undefined);
     const [moving, set_moving] = createSignal<number | undefined>(undefined);
     const [reading_prevented, set_reading_prevented] = createSignal(false);
 
@@ -295,6 +304,14 @@ export function create_message_actions(options: {
                 target.focus();
             }
         });
+    }
+
+    // On a phone, the button of the message's menu would come into view
+    // after a tap.
+    function restore_focus_after_key(): void {
+        if (is_keyboard_used()) {
+            restore_focus();
+        }
     }
 
     function message_of(message_id: number): Message | undefined {
@@ -584,10 +601,35 @@ export function create_message_actions(options: {
                 return;
             }
             const quote_options = options_to_quote(target);
-            if (quote_options !== undefined) {
+            if (quote_options === undefined) {
+                return;
+            }
+            if (is_sheet_mode()) {
+                remember_focus(quote_options.messages[0].id);
+                set_menu(undefined);
+                set_forwarding(quote_options);
+            } else {
                 set_menu(undefined);
                 void forward_messages(quote_options);
             }
+        },
+        forwarding,
+        forward_to(to) {
+            const quote_options = forwarding();
+            if (quote_options === undefined) {
+                return;
+            }
+            set_forwarding(undefined);
+            if (to === undefined) {
+                void forward_messages(quote_options);
+            } else {
+                restore_focus_after_key();
+                void forward_to(to, {...quote_options, actions});
+            }
+        },
+        stop_forwarding() {
+            set_forwarding(undefined);
+            restore_focus_after_key();
         },
         copy_link(message_id) {
             const message = message_of(message_id);

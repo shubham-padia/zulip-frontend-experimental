@@ -13,7 +13,7 @@ import {message_url} from "../message_link.ts";
 import {get_mention_syntax, sorted_other_user_ids} from "../people.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {AppState, Message} from "../state/types.ts";
+import type {AppState, Message, MessageRecipient} from "../state/types.ts";
 import {get_stream_topic_link_syntax} from "../topic_link_syntax.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import {strcmp} from "../util.ts";
@@ -241,14 +241,37 @@ export async function quote_messages(options: QuoteOptions): Promise<void> {
     });
 }
 
-export async function forward_messages(options: QuoteOptions): Promise<void> {
+// What a forwarded message says.
+export async function get_forward_content(options: QuoteOptions): Promise<string> {
+    return get_quote(options, true);
+}
+
+// Opens the box with the quotes, for the user to choose where they go,
+// unless that is known already.
+export async function forward_messages(
+    options: QuoteOptions,
+    to?: MessageRecipient,
+): Promise<void> {
     const {messages, state, compose} = options;
-    compose.request({kind: "start", options: quote_start_options(messages, state, true)});
+    compose.request({
+        kind: "start",
+        options:
+            to === undefined
+                ? quote_start_options(messages, state, true)
+                : recipient_start_options(to),
+    });
     compose.request({
         kind: "replace",
         text: quoting_placeholder(),
-        replacement: await get_quote(options, true),
+        replacement: await get_forward_content(options),
     });
+}
+
+function recipient_start_options(to: MessageRecipient): ComposeStartOptions {
+    const base = {trigger: "message_reply", content: quoting_placeholder()} as const;
+    return to.kind === "channel"
+        ? {...base, message_type: "channel", channel_id: to.channel_id, topic: to.topic}
+        : {...base, message_type: "dm", user_ids: to.user_ids};
 }
 
 // As the web app: waiting longer than this for the Markdown would feel
