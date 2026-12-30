@@ -378,12 +378,14 @@ describe("UsersSection", () => {
         );
         expect(rendered.container.textContent).not.toContain("new@zulip.com");
 
-        // An invites_changed event fetches them again.
+        // An invites_changed event fetches them again, and the rows stay.
+        const row = rendered.container.querySelector(":scope tbody tr");
         rendered.update((draft) => {
             draft.settings_data["invites_changed_count"] = 1;
         });
         await settle();
         expect(fetch_mock.mock.calls.filter(([url]) => url === "/json/invites")).toHaveLength(2);
+        expect(rendered.container.querySelector(":scope tbody tr")).toBe(row);
     });
 
     it("says that invitations are loading, or why they did not load", async () => {

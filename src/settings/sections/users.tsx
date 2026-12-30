@@ -727,13 +727,18 @@ function InvitationList(): JSX.Element {
                             : $t({defaultMessage: "No invitations match your current filter."})
                     }
                 >
-                    <For each={rows()}>
+                    {/* Fetched anew as others change them, which must not
+                        close a row's menu or take the focus from it. */}
+                    <For
+                        each={rows()}
+                        keyed={(invite) => `${invite.is_multiuse ? "link" : "email"}:${invite.id}`}
+                    >
                         {(invite) => (
                             <InviteRow
-                                invite={invite}
+                                invite={invite()}
                                 shows_referrer={is_admin()}
-                                disabled={buttons_disabled(invite)}
-                                was_resent={resent().has(invite.id)}
+                                disabled={buttons_disabled(invite())}
+                                was_resent={resent().has(invite().id)}
                                 on_dialog={set_dialog}
                             />
                         )}
