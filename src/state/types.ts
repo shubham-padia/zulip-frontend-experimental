@@ -353,9 +353,10 @@ export type NarrowMessages = {
     // Whether fetching the newest messages failed. Every feed of the
     // narrow shows the failure; load_narrow tries again.
     failed: boolean;
-    // The newest message before the client lost its event queue, once
-    // the messages missed since are here.
+    // The newest message before the client lost its event queue, and
+    // the newest one missed since, once the missed ones are here.
     caught_up_from_id?: number | undefined;
+    caught_up_to_id?: number | undefined;
     // For a search, each message's content and topic as HTML with
     // the server's highlights of the matches, by message id.
     search_matches?: Record<number, SearchMatch>;

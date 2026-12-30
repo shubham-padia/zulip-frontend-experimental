@@ -614,6 +614,7 @@ export function create_message_fetch(
                     const narrow_messages = draft.narrows[key]!;
                     if (narrow_messages.message_ids.at(-1) !== newest_before) {
                         narrow_messages.caught_up_from_id = newest_before;
+                        narrow_messages.caught_up_to_id = narrow_messages.message_ids.at(-1);
                     }
                     forget_stale_messages(draft);
                 });
