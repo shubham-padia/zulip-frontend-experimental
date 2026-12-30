@@ -15,6 +15,7 @@ import {forward_messages, quote_messages, reply_options} from "../compose/compos
 import {compose_controller} from "../compose/compose_state.ts";
 import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
+import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t} from "../i18n.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
@@ -129,8 +130,8 @@ export type MessageActions = {
     start_report: (message_id: number) => void;
     stop_report: () => void;
 
-    // A short note for the user, such as a failure.
-    notice: Accessor<{id: number; text: string} | undefined>;
+    // A short note for the user, such as a failure. It stays when the
+    // action it tells of also changes the view.
     show_notice: (text: string) => void;
 
     // Whether the feed stopped marking messages as read, after the
@@ -212,23 +213,6 @@ export function unread_confirmation(
     return {count: `${Math.floor(count / UNREAD_COUNT_STEP_SIZE) * UNREAD_COUNT_STEP_SIZE}+`};
 }
 
-const NOTICE_DURATION_MS = 3500;
-
-// The note shown now, if any. The feeds share it, so that it stays
-// when the action it tells of also changes the view.
-const [notice, set_notice] = createSignal<{id: number; text: string} | undefined>(undefined);
-let notice_count = 0;
-let notice_timer: ReturnType<typeof setTimeout> | undefined;
-
-function show_notice(text: string): void {
-    notice_count += 1;
-    set_notice({id: notice_count, text});
-    clearTimeout(notice_timer);
-    notice_timer = setTimeout(() => {
-        set_notice(undefined);
-    }, NOTICE_DURATION_MS);
-}
-
 // Whether one of the dialogs that a feed shows for its messages is open.
 export function has_open_dialog(message_actions: MessageActions): boolean {
     return (
@@ -263,6 +247,10 @@ export function create_message_actions(options: {
     const [read_receipts, set_read_receipts] = createSignal<number | undefined>(undefined);
     const [reporting, set_reporting] = createSignal<number | undefined>(undefined);
     const [reading_prevented, set_reading_prevented] = createSignal(false);
+
+    function show_notice(text: string): void {
+        hotkey_feedback(state).show({text});
+    }
 
     // Runs a request, telling the user when it fails.
     function run(request: () => Promise<void>, failure: string): void {
@@ -535,7 +523,6 @@ export function create_message_actions(options: {
             restore_focus();
         },
 
-        notice,
         show_notice,
         reading_prevented,
         resume_reading() {

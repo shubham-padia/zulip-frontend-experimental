@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {pick_day, picker_foot, picker_submit, type_time} from "../fixtures/date_time_picker.ts";
 import {
     clean_up_feed_environment,
@@ -97,7 +98,7 @@ describe("Remind me about this", () => {
             seconds(2026, 12, 5, 16),
             "Reply to Hamlet",
         ]);
-        expect(document.querySelector(".message-notice")!.textContent).toBe(
+        expect(hotkey_feedback(app.state).current()?.text).toBe(
             "Your reminder has been scheduled for Dec 5, 2026 at 4:00 PM.",
         );
         app.dispose();
@@ -153,7 +154,7 @@ describe("Remind me about this", () => {
         await open_remind_menu(app);
         option("monday_nine_am").click();
         await settle();
-        expect(document.querySelector(".message-notice")!.textContent).toBe("Message not found");
+        expect(hotkey_feedback(app.state).current()?.text).toBe("Message not found");
         app.dispose();
     });
 

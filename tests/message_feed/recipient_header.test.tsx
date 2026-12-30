@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {UserListContext} from "../../src/layout/user_list_context.ts";
 import {
     MessageActionsContext,
@@ -307,6 +308,7 @@ function render_in_feed(
 ): {
     header: HTMLElement;
     message_actions: MessageActions;
+    notice: () => unknown;
     actions: ReturnType<typeof make_fake_actions>;
 } {
     const state = options.state ?? make_app_state();
@@ -342,6 +344,7 @@ function render_in_feed(
     return {
         header: app.container.querySelector(".recipient-header")!,
         message_actions: message_actions!,
+        notice: () => hotkey_feedback(state).current()?.text,
         actions,
     };
 }
@@ -489,7 +492,7 @@ it("copies a link to the topic", async () => {
         await Promise.resolve();
     });
     vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
-    const {header, message_actions} = render_in_feed(
+    const {header, notice} = render_in_feed(
         make_channel_message({id: 1, stream_id: 9, topic: "lunch"}),
     );
     header.querySelector<HTMLElement>(".recipient-header-copy-link")!.click();
@@ -497,7 +500,7 @@ it("copies a link to the topic", async () => {
     expect(write_text).toHaveBeenCalledWith(
         expect.stringMatching(/\/#narrow\/channel\/9-Denmark\/topic\/lunch$/),
     );
-    expect(message_actions.notice()?.text).toBe("Copied!");
+    expect(notice()).toBe("Copied!");
 });
 
 it("changes the topic's visibility policy from the header", () => {
@@ -613,7 +616,7 @@ describe("renaming a topic in place", () => {
             await Promise.resolve();
             throw new ApiError({msg: "Not now", code: "BAD_REQUEST", http_status: 400});
         };
-        const {header, message_actions} = render_in_feed(lunch(), {
+        const {header, notice} = render_in_feed(lunch(), {
             state,
             actions: {move_messages},
         });
@@ -622,7 +625,7 @@ describe("renaming a topic in place", () => {
         press(input, "Enter");
         expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
         await settle();
-        expect(message_actions.notice()?.text).toBe("Not now");
+        expect(notice()).toBe("Not now");
         expect(header.querySelector<HTMLInputElement>(".topic-input")!.value).toBe("dinner");
 
         const {header: other_header} = render_in_feed(lunch(), {state});
@@ -763,7 +766,7 @@ describe("renaming a topic in place", () => {
     });
 
     it("tells of a failure, and keeps the field", async () => {
-        const {header, message_actions} = render_in_feed(lunch(), {
+        const {header, notice} = render_in_feed(lunch(), {
             actions: {
                 async move_messages() {
                     await Promise.resolve();
@@ -775,7 +778,7 @@ describe("renaming a topic in place", () => {
         type_topic(input, "dinner");
         press(input, "Enter");
         await settle();
-        expect(message_actions.notice()?.text).toBe("Nope");
+        expect(notice()).toBe("Nope");
         expect(header.querySelector(".recipient-header-topic-edit")).not.toBeNull();
         expect(input.disabled).toBe(false);
     });

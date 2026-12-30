@@ -34,7 +34,6 @@ import {MessageActionsContext, create_message_actions} from "../message_actions/
 import {use_message_click} from "../message_actions/message_click.ts";
 import {message_edits} from "../message_actions/message_edits.ts";
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
-import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_right_click} from "../message_actions/message_right_click.ts";
 import {use_message_touch} from "../message_actions/message_touch.ts";
@@ -1872,7 +1871,6 @@ function NarrowFeed(props: {
                         <TypingNotifications narrow={props.narrow} />
                     </Show>
                     <MessagePopovers message_actions={message_actions} root={() => root} />
-                    <MessageNotice message_actions={message_actions} />
                     <EditLastMessageHotkey
                         state={state}
                         message_actions={message_actions}
