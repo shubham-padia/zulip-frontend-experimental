@@ -39,6 +39,10 @@ function enabled_buttons(toolbar: HTMLElement): HTMLButtonElement[] {
 // Arrow keys, Home and End move between the toolbar's enabled
 // buttons. Tab does too, as in Zulip.
 function on_toolbar_keydown(event: KeyboardEvent & {currentTarget: HTMLElement}): void {
+    // Keys in the + menu come here too, through its portal.
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) {
+        return;
+    }
     const buttons = enabled_buttons(event.currentTarget);
     const current = buttons.findIndex((button) => button === document.activeElement);
     let next: number;
