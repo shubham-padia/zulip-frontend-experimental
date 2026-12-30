@@ -176,7 +176,7 @@ export function PollWidget(props: {
                         }}
                     />
                     <Button
-                        variant="secondary"
+                        variant="primary"
                         size="small"
                         class="poll-add-option"
                         disabled={option_exists()}
