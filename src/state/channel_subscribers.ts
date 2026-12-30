@@ -78,6 +78,31 @@ export function apply_peer_change(
     }
 }
 
+// Takes the whole list of a channel's subscribers from an event, as the
+// web app's peer_data.set_subscribers, where the client has a list.
+export function replace_channel_subscribers(
+    draft: AppState,
+    channel_id: number,
+    user_ids: readonly number[],
+): void {
+    const subscribers = draft.channel_subscribers[channel_id];
+    if (subscribers === undefined) {
+        return;
+    }
+    const subscribed: Record<string, boolean> = Object.fromEntries(
+        user_ids.map((user_id) => [user_id, true] as const),
+    );
+    if (subscribers.status === "loading") {
+        // Whoever left meanwhile may still be in the list on its way.
+        for (const user_id of Object.keys(subscribers.subscribed)) {
+            subscribed[user_id] ??= false;
+        }
+    } else {
+        subscribers.status = "loaded";
+    }
+    subscribers.subscribed = subscribed;
+}
+
 // Applies the fetched list of a channel's subscribers, except where an
 // event changed one since.
 export function set_channel_subscribers(

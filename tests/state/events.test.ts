@@ -1455,6 +1455,44 @@ describe("subscription and stream events", () => {
         expect(state.channels[11]?.subscriber_count).toBe(2);
     });
 
+    it("replaces a channel's subscribers with those sent with a subscription", () => {
+        const subscribed = {22: true, 14: false};
+        const state = make_app_state({
+            channel_subscribers: {
+                11: {status: "loaded", subscribed: {11: true}},
+                12: {status: "failed", subscribed: {}},
+                13: {status: "loading", subscribed},
+            },
+        });
+        const subscribers = [state.current_user_id, 20, 21];
+        apply(state, {
+            type: "subscription",
+            op: "add",
+            subscriptions: [11, 12, 13, 14].map((stream_id) => ({
+                ...server_subscription(stream_id, `channel ${stream_id}`, "#e79ab5"),
+                subscribers,
+            })),
+        });
+        const all = Object.fromEntries(subscribers.map((user_id) => [user_id, true]));
+        expect(state.channel_subscribers[11]).toEqual({status: "loaded", subscribed: all});
+        expect(state.channel_subscribers[12]).toEqual({status: "loaded", subscribed: all});
+        // The list on its way may have those who left.
+        expect(state.channel_subscribers[13]).toEqual({
+            status: "loading",
+            subscribed: {...all, 22: false, 14: false},
+        });
+        // The client asks for a list once it needs one.
+        expect(state.channel_subscribers[14]).toBeUndefined();
+
+        // Without the list, only the user is known to have joined.
+        apply(state, {
+            type: "subscription",
+            op: "add",
+            subscriptions: [server_subscription(11, "Scotland", "#e79ab5")],
+        });
+        expect(state.channel_subscribers[11]?.subscribed).toEqual(all);
+    });
+
     it("keeps subscriber counts current", () => {
         const state = make_app_state({
             channels: {

@@ -17,7 +17,11 @@ import {
     is_subscribed_channel,
     subscribed_channel,
 } from "./channel_info.ts";
-import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
+import {
+    apply_peer_change,
+    replace_channel_subscribers,
+    update_subscriber_counts,
+} from "./channel_subscribers.ts";
 import {has_loaded_dm, note_dm_conversation} from "./dm_conversations.ts";
 import {
     channel_info_of,
@@ -499,9 +503,16 @@ function apply_subscription(
                 const channel = convert_subscription(subscription);
                 channel.is_newly_subscribed = true;
                 // The list of subscribers, where sent, is newer than
-                // the count.
+                // the count, and than the list the client has: no events
+                // told of the changes to a channel the user had no
+                // access to, nor of who joined along with the user.
                 if (subscription.subscribers !== undefined) {
                     channel.subscriber_count = subscription.subscribers.length;
+                    replace_channel_subscribers(
+                        draft,
+                        subscription.stream_id,
+                        subscription.subscribers,
+                    );
                 }
                 Reflect.deleteProperty(draft.unsubscribed_channels, subscription.stream_id);
                 if (channel.is_archived) {
