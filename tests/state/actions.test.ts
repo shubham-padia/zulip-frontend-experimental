@@ -1561,7 +1561,7 @@ describe("refresh_narrow", () => {
 
     it("fetches the messages again from where a narrow below the newest starts", async () => {
         const fetch_mock = stub_fetch_sequence([
-            messages_reply([5, 7, 8], {found_oldest: false, found_newest: false}),
+            messages_reply([5, 7, 8], {found_oldest: true, found_newest: false}),
         ]);
         const state = make_app_state({
             messages: {5: make_channel_message({id: 5}), 6: make_channel_message({id: 6})},
@@ -1584,7 +1584,7 @@ describe("refresh_narrow", () => {
         });
         expect(state.narrows["channel:9"]).toEqual({
             message_ids: [5, 7, 8],
-            found_oldest: true,
+            found_oldest: false,
             found_newest: false,
             history_limited: false,
             loading: false,
