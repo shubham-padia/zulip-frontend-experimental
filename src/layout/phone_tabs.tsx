@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
+import {UnreadNumber} from "../controls/unread_number.tsx";
 import {$t} from "../i18n.ts";
 import {HashtagIcon, mentions_icon, navigation_icons} from "../icons.tsx";
 import {use_long_press_menus} from "../left_sidebar/long_press_menus.ts";
@@ -26,8 +27,7 @@ function TabCount(props: {count: number}): JSX.Element {
     return (
         <Show when={props.count > 0}>
             <span class="phone-tab-count">
-                <bdi>{props.count > 99 ? "99+" : props.count}</bdi>
-                <span class="visually-hidden"> {$t({defaultMessage: "Unread"})}</span>
+                <UnreadNumber count={props.count} />
             </span>
         </Show>
     );
