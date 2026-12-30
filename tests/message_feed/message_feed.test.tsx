@@ -1695,7 +1695,7 @@ it("opens the compose box from an empty narrow", async () => {
     const stop = compose_controller(app.state).handle_requests((request) => {
         requests.push(request);
     });
-    const page = app.container.querySelector(".error-page")!;
+    const page = app.container.querySelector(".centered-page")!;
     expect(page.textContent).toBe("There are no messages here.Why not start the conversation?");
     page.querySelector("a")!.click();
     expect(requests).toEqual([

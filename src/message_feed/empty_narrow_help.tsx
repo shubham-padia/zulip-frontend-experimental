@@ -27,8 +27,9 @@ import type {Narrow} from "../narrow_url.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
+import {CenteredPageSteps} from "../views/centered_page.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
-import {ErrorPage, ErrorPageSteps} from "../views/error_page.tsx";
+import {ErrorPage} from "../views/error_page.tsx";
 import {
     BrowseChannelsStep,
     LearnMoreStep,
@@ -208,9 +209,9 @@ function ErrorPageNotice(props: {
             }
         >
             <Show when={props.banner.steps.length > 0}>
-                <ErrorPageSteps>
+                <CenteredPageSteps>
                     <For each={props.banner.steps}>{(step) => render_step(step)}</For>
-                </ErrorPageSteps>
+                </CenteredPageSteps>
             </Show>
         </ErrorPage>
     );
