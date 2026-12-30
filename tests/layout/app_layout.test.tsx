@@ -359,8 +359,8 @@ describe("AppLayout", () => {
 
     it("shows the view of a channel that cannot be found, not an invalid link", async () => {
         const {container} = await render_at("#topics/channel/999999");
-        expect(container.querySelector("h1.error-page-title")).toBeNull();
-        expect(text(container, ".error-page-title")).toBe(
+        expect(container.querySelector("h1.centered-page-title")).toBeNull();
+        expect(text(container, ".centered-page-title")).toBe(
             "This channel doesn't exist, or you are not allowed to view it.",
         );
     });
@@ -373,7 +373,7 @@ describe("AppLayout", () => {
         const error = new Error("Broken");
         set_recent_view_error(error);
         flush();
-        expect(text(container, "[role=alert] .error-page-title")).toBe(
+        expect(text(container, "[role=alert] .centered-page-title")).toBe(
             "An unknown error occurred.",
         );
         expect(report_error).toHaveBeenCalledExactlyOnceWith(error);
@@ -384,27 +384,27 @@ describe("AppLayout", () => {
         await go_to("#feed");
         expect(narrow_shown(container, ".stub-message-feed")).toEqual({kind: "combined_feed"});
         await go_to("#recent");
-        expect(container.querySelector(".error-page")).not.toBeNull();
+        expect(container.querySelector(".centered-page")).not.toBeNull();
         await go_to("#inbox");
-        expect(container.querySelector(".error-page")).toBeNull();
+        expect(container.querySelector(".centered-page")).toBeNull();
         expect(container.querySelector(".stub-inbox")).not.toBeNull();
 
         await go_to("#recent");
         const retry = container.querySelector<HTMLButtonElement>(
-            ":scope .error-page-buttons button",
+            ":scope .centered-page-buttons button",
         )!;
         const next_error = new Error("Broken in another way");
         set_recent_view_error(next_error);
         report_error.mockClear();
         retry.click();
         flush();
-        expect(container.querySelector(".error-page")).not.toBeNull();
+        expect(container.querySelector(".centered-page")).not.toBeNull();
         expect(report_error).toHaveBeenCalledExactlyOnceWith(next_error);
         set_recent_view_error(undefined);
-        container.querySelector<HTMLButtonElement>(":scope .error-page-buttons button")!.click();
+        container.querySelector<HTMLButtonElement>(":scope .centered-page-buttons button")!.click();
         flush();
         expect(text(container, ".stub-recent-view")).toBe("Recent");
-        expect(container.querySelector(".error-page")).toBeNull();
+        expect(container.querySelector(".centered-page")).toBeNull();
     });
 
     it("tries a broken conversation again at another message of it", async () => {
@@ -414,12 +414,12 @@ describe("AppLayout", () => {
         set_message_feed_error(new Error("Broken"));
         flush();
         // The conversation's own title is gone with it.
-        expect(text(container, "h1.error-page-title")).toBe("An unknown error occurred.");
+        expect(text(container, "h1.centered-page-title")).toBe("An unknown error occurred.");
         expect(container.querySelector(".stub-compose-box")).not.toBeNull();
 
         set_message_feed_error(undefined);
         await go_to("#narrow/channel/9-design/topic/lunch/near/9");
-        expect(container.querySelector(".error-page")).toBeNull();
+        expect(container.querySelector(".centered-page")).toBeNull();
         expect(narrow_shown(container, ".stub-message-feed")).toEqual({
             kind: "topic",
             channel_id: 9,
@@ -430,8 +430,8 @@ describe("AppLayout", () => {
     it("says when a link is not valid", async () => {
         stub_media_queries(1440);
         const {container} = await render_at("#narrow/unknown/8");
-        expect(text(container, "h1.error-page-title")).toBe("Invalid URL");
-        const link = container.querySelector<HTMLAnchorElement>(":scope .error-page a")!;
+        expect(text(container, "h1.centered-page-title")).toBe("Invalid URL");
+        const link = container.querySelector<HTMLAnchorElement>(":scope .centered-page a")!;
         expect(link.textContent).toBe("Go to combined feed");
         expect(link.getAttribute("href")).toBe("#feed");
         expect(container.querySelector(".stub-message-feed")).toBeNull();

@@ -60,7 +60,8 @@ import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo, Message, SearchMatch} from "../state/types.ts";
 import {array_compare} from "../util.ts";
-import {ErrorPage, ErrorPageButtons} from "../views/error_page.tsx";
+import {CenteredPageButtons} from "../views/centered_page.tsx";
+import {ErrorPage} from "../views/error_page.tsx";
 
 import {message_condense} from "./condense.ts";
 import {copy_context, install_copy_handler} from "./copy_messages.ts";
@@ -2042,7 +2043,7 @@ function NarrowFeed(props: {
                                 is_alert
                                 title={$t({defaultMessage: "Messages could not be loaded."})}
                             >
-                                <ErrorPageButtons>
+                                <CenteredPageButtons>
                                     <Button
                                         variant="secondary"
                                         class="message-feed-retry"
@@ -2052,7 +2053,7 @@ function NarrowFeed(props: {
                                     >
                                         {$t({defaultMessage: "Retry"})}
                                     </Button>
-                                </ErrorPageButtons>
+                                </CenteredPageButtons>
                             </ErrorPage>
                         </Show>
                         <Show when={state_view() === "empty"}>
