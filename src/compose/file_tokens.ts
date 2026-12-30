@@ -76,9 +76,16 @@ function shorten(name: string, max_width: number): string {
         return name;
     }
     const letters = letters_of(name);
-    const end = fitting(letters.toReversed(), LABEL_END_WIDTH).toReversed();
-    const start = fitting(letters, max_width - LABEL_END_WIDTH - 1);
+    // On a very short line, the start keeps a letter, too.
+    const end_width = Math.min(LABEL_END_WIDTH, max_width * 0.65);
+    const end = fitting(letters.toReversed(), end_width).toReversed();
+    const start = fitting(letters, max_width - end_width - 1);
     return `${start.join("").trimEnd()}…${end.join("").trimStart()}`;
+}
+
+// How many letters of a label fit on a line, whose width is in em.
+export function label_width_for_line(line_width: number): number {
+    return (line_width - (ICON_PADDING + BUTTON_PADDING) * SPACE_WIDTH) / LETTER_WIDTH;
 }
 
 // What a chip calls its file, which no other file in the text is called.

@@ -58,9 +58,10 @@
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: 5px;
+    /* These scale, as the room for them in the text does. */
+    gap: calc(var(--scaled-px) * 5);
     height: calc(var(--scaled-px) * 26);
-    padding-inline: 7px 2px;
+    padding-inline: calc(var(--scaled-px) * 7) calc(var(--scaled-px) * 2);
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1;
     color: var(--color-text-default);
