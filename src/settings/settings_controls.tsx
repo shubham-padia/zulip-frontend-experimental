@@ -251,6 +251,10 @@ export function SettingsTextInput(props: {
     inputmode?: "numeric" | "text";
     autofocus?: boolean;
     required?: boolean;
+    // What it holds was refused, for the reason in the element of the
+    // id error_id.
+    invalid?: boolean;
+    error_id?: string;
 }): JSX.Element {
     return (
         <input
@@ -272,6 +276,8 @@ export function SettingsTextInput(props: {
             autocomplete={props.autocomplete}
             inputmode={props.inputmode}
             required={props.required}
+            aria-invalid={props.invalid === true ? "true" : undefined}
+            aria-describedby={props.invalid === true ? props.error_id : undefined}
             aria-label={props.label}
             onInput={(event) => {
                 props.on_input?.(event.currentTarget.value);

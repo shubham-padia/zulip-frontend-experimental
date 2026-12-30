@@ -19,6 +19,9 @@ export function SettingsPasswordInput(props: {
     autocomplete: "current-password" | "new-password";
     autofocus?: boolean;
     required?: boolean;
+    // As SettingsTextInput's.
+    invalid?: boolean;
+    error_id?: string;
 }): JSX.Element {
     const [visible, set_visible] = createSignal(false);
     return (
@@ -38,6 +41,8 @@ export function SettingsPasswordInput(props: {
                 autocomplete={props.autocomplete}
                 spellcheck="false"
                 required={props.required}
+                aria-invalid={props.invalid === true ? "true" : undefined}
+                aria-describedby={props.invalid === true ? props.error_id : undefined}
                 onInput={(event) => {
                     props.on_input(event.currentTarget.value);
                 }}
