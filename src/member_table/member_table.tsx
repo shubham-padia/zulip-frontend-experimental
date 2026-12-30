@@ -19,16 +19,17 @@ import {compare_text, create_table_sort} from "../settings/sections/table_sort.t
 import {SettingsButton} from "../settings/settings_controls.tsx";
 import {SettingsTable} from "../settings/settings_table.tsx";
 import {use_app} from "../state/app_context.ts";
-import {plain_users} from "../state/plain_state.ts";
-import type {User, UserGroup} from "../state/types.ts";
-import {get_display_group_name} from "../state/user_groups.ts";
-import {query_matches_group_name, query_matches_person} from "../typeahead/person_suggestions.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
 
-export type Member =
-    | {type: "group"; id: number; group: UserGroup}
-    // The user is undefined if the current user cannot see them.
-    | {type: "user"; id: number; user: User | undefined};
+import type {Member} from "./members.ts";
+import {
+    compare_member_names,
+    compare_members,
+    make_members,
+    member_key,
+    member_matches,
+    member_name,
+} from "./members.ts";
 
 export function MemberTable(props: {
     // For screen readers.
@@ -50,56 +51,21 @@ export function MemberTable(props: {
     const {state} = use_app();
     const sort = create_table_sort<"default" | "name" | "email">("default");
 
-    const name_of = (member: Member): string =>
-        member.type === "group"
-            ? get_display_group_name(member.group.name)
-            : (member.user?.full_name ?? $t({defaultMessage: "Unknown user"}));
     const email_of = (member: Member): string =>
         member.type === "user" ? (member.user?.delivery_email ?? "") : "";
-    const default_rank = (member: Member): number => {
-        if (member.type === "group") {
-            return 0;
-        }
-        if (member.id === state.current_user_id) {
-            return 1;
-        }
-        return member.user === undefined ? 3 : 2;
-    };
 
-    const members = createMemo((): Member[] => {
-        const users = plain_users(state);
-        return [
-            ...(props.group_ids ?? []).flatMap((id): Member[] => {
-                const group = state.user_groups[id];
-                return group === undefined ? [] : [{type: "group", id, group}];
-            }),
-            ...props.user_ids.map((id): Member => ({type: "user", id, user: users[id]})),
-        ];
-    });
-    const matches = (member: Member, query: string): boolean => {
-        if (member.type === "group") {
-            return query_matches_group_name(query, member.group);
-        }
-        return (
-            member.user !== undefined &&
-            query_matches_person(query, {type: "user", user: member.user})
-        );
-    };
+    const members = createMemo(() => make_members(props, state));
     const rows = createMemo((): Member[] => {
         const query = props.filter.trim();
-        const by_name = (a: Member, b: Member): number => compare_text(name_of(a), name_of(b));
         return sort.sort(
-            query === "" ? members() : members().filter((member) => matches(member, query)),
+            query === "" ? members() : members().filter((member) => member_matches(member, query)),
             {
-                // Groups stay in the order they come in, such as from
-                // the widest role to the narrowest.
-                default: (a, b) =>
-                    default_rank(a) - default_rank(b) || (a.type === "group" ? 0 : by_name(a, b)),
-                name: by_name,
+                default: (a, b) => compare_members(a, b, state.current_user_id),
+                name: compare_member_names,
                 email: (a, b) =>
                     Number(a.type === "group") - Number(b.type === "group") ||
                     compare_text(email_of(a), email_of(b)) ||
-                    by_name(a, b),
+                    compare_member_names(a, b),
             },
         );
     });
@@ -122,7 +88,7 @@ export function MemberTable(props: {
             has_rows={rows().length > 0}
             empty_message={members().length === 0 ? props.empty_message : props.no_match_message}
         >
-            <LazyRows as="tr" each={rows()} row_key={(member) => `${member.type}:${member.id}`}>
+            <LazyRows as="tr" each={rows()} row_key={member_key}>
                 {(member) => {
                     const name_id = createUniqueId();
                     return (
@@ -147,7 +113,7 @@ export function MemberTable(props: {
                                         card={{kind: "user_group", group_id: member().id}}
                                     >
                                         <UserGroupIcon class="member-table-group-icon" />
-                                        {name_of(member())}
+                                        {member_name(member())}
                                     </CardButton>
                                 </Show>
                             </td>
