@@ -10,10 +10,12 @@ import {For, Show} from "solid-js";
 import {$t} from "../i18n.ts";
 import {CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
+import {term_to_suggestion} from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
 import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
+import {FilterSign} from "./filter_sign.tsx";
 import {display_names, term_operand_label, term_user_ids} from "./term_labels.ts";
 
 // The term without one of the people of a group direct message pill,
@@ -30,8 +32,20 @@ export function term_without_user(
     return operand.length === 0 ? undefined : {...term, operand};
 }
 
+// On the corner of a deactivated person's picture.
+function DeactivatedMark(props: {user_id: number}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <Show when={state.users[props.user_id]?.is_active === false}>
+            <DeactivatedIcon class="search-pill-deactivated-icon" />
+        </Show>
+    );
+}
+
 function UserPillContent(props: {
     user_ids: readonly number[];
+    // Whether each name has its picture, for a pill of several people.
+    has_pictures: boolean;
     // Gives each person a button that removes them from the pill.
     on_remove_user?: (user_id: number) => void;
 }): JSX.Element {
@@ -48,9 +62,9 @@ function UserPillContent(props: {
                         },
                     ]}
                 >
-                    <UserPicture class="search-pill-avatar" user_id={user_id} />
-                    <Show when={state.users[user_id]?.is_active === false}>
-                        <DeactivatedIcon class="search-pill-deactivated-icon" />
+                    <Show when={props.has_pictures}>
+                        <UserPicture class="search-pill-avatar" user_id={user_id} />
+                        <DeactivatedMark user_id={user_id} />
                     </Show>
                     <span dir="auto" class="search-pill-value">
                         <Show
@@ -84,8 +98,17 @@ function UserPillContent(props: {
 export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Element {
     const {state} = use_app();
     const user_ids = (): readonly number[] | undefined => term_user_ids(props.term);
+    const only_user_id = (): number | undefined =>
+        user_ids()?.length === 1 ? user_ids()?.[0] : undefined;
+    const has_sign = (): boolean => user_ids() === undefined || only_user_id() !== undefined;
     return (
         <>
+            <Show when={has_sign()}>
+                <FilterSign filter={{...term_to_suggestion(props.term), term: props.term}} />
+            </Show>
+            <Show when={only_user_id()}>
+                {(user_id) => <DeactivatedMark user_id={user_id()} />}
+            </Show>
             <span class="search-pill-operator">
                 {`${props.term.negated ? "-" : ""}${props.term.operator}:`}
             </span>
@@ -105,7 +128,7 @@ export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Eleme
                     </span>
                 }
             >
-                {(ids) => <UserPillContent user_ids={ids()} />}
+                {(ids) => <UserPillContent user_ids={ids()} has_pictures={!has_sign()} />}
             </Show>
         </>
     );
@@ -166,6 +189,7 @@ export function SearchPill(props: {
                         </span>
                         <UserPillContent
                             user_ids={user_ids()}
+                            has_pictures
                             on_remove_user={(user_id) => {
                                 const term = term_without_user(props.term, user_id);
                                 if (term === undefined) {

@@ -84,7 +84,7 @@
 }
 
 .search-box-pill {
-    padding-inline-end: 9px;
+    padding-inline-end: 8px;
     cursor: inherit;
 }
 
@@ -127,27 +127,34 @@
     }
 }
 
-/* A pill is a Frosted chip, tinted with the accent rather than a
-   channel's color. */
+/* A pill is a soft label in the accent's color, with the filter's
+   sign. */
 .search-pill {
+    --color-search-pill-text: color-mix(
+        in srgb,
+        var(--color-accent-text) 78%,
+        var(--color-text-default)
+    );
+
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     box-sizing: border-box;
-    max-width: 16em;
-    height: calc(var(--scaled-px) * 24);
+    max-width: min(20em, 100%);
+    height: calc(var(--scaled-px) * 26);
     /* A filter reads as it is typed in every language. */
     direction: ltr;
     padding-block: 0;
-    padding-inline: 9px 3px;
-    font-size: calc(var(--base-font-size-px) - 2px);
-    font-weight: 600;
+    padding-inline: 6px 3px;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
     white-space: nowrap;
-    color: var(--color-text-default);
-    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
-    border-radius: 99px;
+    color: var(--color-search-pill-text);
+    background-color: color-mix(in srgb, var(--color-accent) 11%, transparent);
+    /* Shows where the system replaces the colors. */
+    border: 1px solid transparent;
+    border-radius: 7px;
     cursor: default;
 
     /* A pill that the keyboard focused, as the next to remove. */
@@ -162,6 +169,19 @@
     }
 }
 
+/* Room for a finger on the button that removes the pill. */
+@media (hover: none) {
+    .search-window .search-pill {
+        height: max(32px, var(--scaled-px) * 32);
+        padding-inline-end: 0;
+
+        .pill-remove {
+            width: 32px;
+            height: 32px;
+        }
+    }
+}
+
 /* A group direct message pill names each person, with a button for
    each, so it widens, and each name is cut on its own. */
 .search-pill-group {
@@ -170,8 +190,7 @@
 
 .search-pill-operator {
     flex: none;
-    font-weight: 500;
-    color: var(--color-text-muted);
+    font-weight: 400;
 }
 
 .search-pill-value {
@@ -205,6 +224,15 @@
     }
 }
 
+.search-pill .filter-sign {
+    --filter-sign-size: calc(var(--scaled-px) * 16);
+
+    .filter-sign-icon {
+        width: calc(var(--scaled-px) * 14);
+        height: calc(var(--scaled-px) * 14);
+    }
+}
+
 .search-pill-avatar {
     flex: none;
     width: calc(var(--scaled-px) * 16);
@@ -223,7 +251,7 @@
     align-self: end;
     width: calc(var(--scaled-px) * 10);
     height: calc(var(--scaled-px) * 10);
-    margin-inline-start: -10px;
+    margin-inline-start: -11px;
     color: var(--color-user-circle-deactivated);
     background: var(--color-background-sheet);
     border-radius: 50%;
