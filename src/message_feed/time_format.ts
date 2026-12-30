@@ -46,6 +46,23 @@ export function format_recipient_date(
     return {text, title};
 }
 
+// The day a conversation began, written out: "Today", "Yesterday",
+// "Wednesday, July 27", or "Wednesday, July 27, 2016" for another year.
+export function format_first_date(timestamp: number, now: Date): RecipientDate {
+    const time = new Date(timestamp * 1000);
+    const {text, title} = format_recipient_date(timestamp, now, false);
+    if (calendar_days_between(time, now) <= 1) {
+        return {text, title};
+    }
+    if (time.getFullYear() !== now.getFullYear()) {
+        return {text: title, title};
+    }
+    return {
+        text: intl.formatDate(time, {weekday: "long", month: "long", day: "numeric"}),
+        title,
+    };
+}
+
 // The time beside a message, such as "1:30 PM" or "13:30".
 export function format_message_time(timestamp: number, twenty_four_hour_time: boolean): string {
     return intl.formatTime(new Date(timestamp * 1000), time_format_options(twenty_four_hour_time));
