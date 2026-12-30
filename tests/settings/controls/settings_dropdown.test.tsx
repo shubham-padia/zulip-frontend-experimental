@@ -175,6 +175,24 @@ describe("SettingsDropdown", () => {
         stub_media_queries(1024);
     });
 
+    it("is a sheet on a phone, which opens no keyboard", () => {
+        stub_media_queries(480);
+        const {container} = render_dropdown();
+        open(container);
+        expect(popover(container).classList.contains("popover-sheet")).toBe(true);
+        expect(popover(container).style.top).toBe("");
+        expect(document.activeElement).toBe(container.querySelector("[role='listbox']"));
+        // A tap beside it only closes it.
+        document.body.dispatchEvent(new Event("pointerdown", {bubbles: true}));
+        flush();
+        expect(is_popover_open(popover(container))).toBe(false);
+        expect(popover(container).classList.contains("popover-sheet")).toBe(false);
+        const tap = new MouseEvent("click", {bubbles: true, cancelable: true});
+        document.body.dispatchEvent(tap);
+        expect(tap.defaultPrevented).toBe(true);
+        stub_media_queries(1024);
+    });
+
     it("names its list by the label of the field", () => {
         rendered = render_with_app(() => (
             <>

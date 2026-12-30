@@ -81,9 +81,13 @@
     overflow: hidden;
 }
 
-.settings-dropdown-search {
-    width: calc(100% - 8px);
-    margin: 4px 4px 0;
+.settings-dropdown-field {
+    max-width: none;
+    margin: 6px 6px 0;
+
+    .popover-sheet > & {
+        margin: 0 0 6px;
+    }
 }
 
 .settings-dropdown-viewport {
@@ -91,6 +95,16 @@
     max-height: calc(var(--settings-dropdown-list-height, 210px) + 8px);
     padding: 4px 0;
     overflow-y: auto;
+
+    /* A sheet keeps its height while the list gets shorter. */
+    .popover-sheet > & {
+        max-height: min(calc(var(--scaled-px) * 430), 55dvh);
+        overscroll-behavior: contain;
+    }
+
+    .popover-sheet > .settings-dropdown-field + & {
+        min-height: min(calc(var(--scaled-px) * 360), 55dvh);
+    }
 }
 
 .settings-dropdown-list {
@@ -117,6 +131,11 @@
 
     @media (hover: none) {
         min-height: max(44px, var(--scaled-px) * 44);
+    }
+
+    .popover-sheet & {
+        min-height: max(48px, var(--scaled-px) * 48);
+        font-size: calc(var(--scaled-px) * 16);
     }
 }
 

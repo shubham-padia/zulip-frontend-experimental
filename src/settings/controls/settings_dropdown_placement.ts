@@ -1,9 +1,17 @@
 // Where the list of a settings dropdown goes, and when it closes for
-// what happens outside of it.
+// what happens outside of it. On a narrow screen, it is a sheet, as
+// every popover.
 
 import {onCleanup} from "solid-js";
 
 import {aligned_left} from "../../layout/page_direction.ts";
+import {
+    end_popover,
+    ignore_rest_of_tap,
+    is_sheet_mode,
+    place_popover,
+} from "../../popovers/popover_sheet.ts";
+import {watch_sheet_closing} from "../../popovers/sheet_gestures.ts";
 
 // As the web app, the list shows at most this many pixels of options.
 export const LIST_MAX_HEIGHT_PX = 210;
@@ -37,10 +45,8 @@ export function place_dropdown_list(
 }
 
 type DropdownPlacement = {
-    // Moves the open list to its place.
-    place: () => void;
-    // Keeps the list in its place, until stop.
-    listen: () => void;
+    // Moves the open list to its place, and keeps it there until stop.
+    start: () => void;
     stop: () => void;
 };
 
@@ -50,15 +56,12 @@ export function create_dropdown_placement(options: {
     has_search: () => boolean;
     // After a press outside of the list, or once its button is gone.
     on_leave: () => void;
+    // After what closes a sheet, such as a phone's Back button.
+    on_dismiss: () => void;
 }): DropdownPlacement {
     let stop_listening: (() => void) | undefined;
 
-    function place(): void {
-        const button = options.get_button();
-        const popover = options.get_popover();
-        if (button === undefined || popover === undefined) {
-            return;
-        }
+    function place_by_button(button: HTMLElement, popover: HTMLElement): void {
         const rect = button.getBoundingClientRect();
         const position = place_dropdown_list(rect, window.innerHeight, options.has_search());
         const left = aligned_left(rect, popover.offsetWidth, "start", WINDOW_EDGE_PX);
@@ -71,26 +74,35 @@ export function create_dropdown_placement(options: {
         popover.style.setProperty("--settings-dropdown-list-height", `${position.list_height}px`);
     }
 
-    function listen(): void {
+    function start(): void {
+        const button = options.get_button();
+        const popover = options.get_popover();
+        if (button === undefined || popover === undefined) {
+            return;
+        }
+        const place = (): void => {
+            place_popover(popover, () => {
+                place_by_button(button, popover);
+            });
+        };
+        place();
+        const stop_sheet_closing = watch_sheet_closing(popover, options.on_dismiss);
         const on_pointerdown = (event: PointerEvent): void => {
             const target = event.target;
-            if (
-                target instanceof Node &&
-                (options.get_popover()?.contains(target) === true ||
-                    options.get_button()?.contains(target) === true)
-            ) {
+            if (target instanceof Node && (popover.contains(target) || button.contains(target))) {
                 return;
+            }
+            // In a dialog, no scrim is over what is behind the sheet.
+            if (is_sheet_mode()) {
+                ignore_rest_of_tap();
             }
             options.on_leave();
         };
         const on_layout_change = (event: Event): void => {
-            if (
-                event.target instanceof Node &&
-                options.get_popover()?.contains(event.target) === true
-            ) {
+            if (event.target instanceof Node && popover.contains(event.target)) {
                 return;
             }
-            if (options.get_button()?.isConnected !== true) {
+            if (!button.isConnected) {
                 options.on_leave();
                 return;
             }
@@ -100,6 +112,8 @@ export function create_dropdown_placement(options: {
         window.addEventListener("scroll", on_layout_change, {capture: true});
         window.addEventListener("resize", on_layout_change);
         stop_listening = () => {
+            stop_sheet_closing();
+            end_popover(popover);
             document.removeEventListener("pointerdown", on_pointerdown, true);
             window.removeEventListener("scroll", on_layout_change, true);
             window.removeEventListener("resize", on_layout_change);
@@ -112,5 +126,5 @@ export function create_dropdown_placement(options: {
     }
 
     onCleanup(stop);
-    return {place, listen, stop};
+    return {start, stop};
 }

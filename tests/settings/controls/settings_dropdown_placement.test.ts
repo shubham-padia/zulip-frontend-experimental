@@ -76,6 +76,7 @@ describe("create_dropdown_placement", () => {
                 get_popover,
                 has_search: () => true,
                 on_leave,
+                on_dismiss: vi.fn(),
             }),
             dispose,
         }));
@@ -83,25 +84,25 @@ describe("create_dropdown_placement", () => {
 
     it("places the list, below or above", () => {
         const {placement, dispose} = create();
-        placement.place();
+        placement.start();
         expect(popover.style.top).toBe("100px");
         expect(popover.style.bottom).toBe("auto");
         expect(popover.style.getPropertyValue("--settings-dropdown-list-height")).toBe("210px");
         button_top = 700;
-        placement.place();
+        window.dispatchEvent(new Event("resize"));
         expect(popover.style.top).toBe("auto");
         expect(popover.style.bottom).toBe("100px");
         dispose();
 
         // The list may be gone already.
         const closed = create(() => undefined);
-        closed.placement.place();
+        closed.placement.start();
         closed.dispose();
     });
 
     it("follows the button until it stops", () => {
         const {placement, on_leave, dispose} = create();
-        placement.listen();
+        placement.start();
         button_top = 120;
         window.dispatchEvent(new Event("resize"));
         expect(popover.style.top).toBe("120px");
@@ -121,7 +122,7 @@ describe("create_dropdown_placement", () => {
 
     it("leaves on a press outside, and once the button is gone", () => {
         const {placement, on_leave, dispose} = create();
-        placement.listen();
+        placement.start();
         for (const inside of [button, popover.firstElementChild!]) {
             inside.dispatchEvent(new Event("pointerdown", {bubbles: true}));
         }

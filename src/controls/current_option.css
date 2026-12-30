@@ -12,4 +12,19 @@
         color: var(--color-text-default);
         background-color: var(--color-background-current-option);
     }
+
+    /* A finger has no option before it taps one, and the first would
+       look like the one that is chosen. */
+    @media (hover: none) {
+        :is(.chooser-options, .settings-dropdown-viewport) .current-option {
+            --color-text-default: inherit;
+            --color-text-muted: inherit;
+            --color-accent-text: inherit;
+            --color-icon-behind: inherit;
+            --color-background-quiet-hover: inherit;
+            --color-background-quiet-pressed: inherit;
+
+            background-color: transparent;
+        }
+    }
 }
