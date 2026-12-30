@@ -79,7 +79,7 @@ export function Tabs<K extends string>(props: {
     const move = (step: number): void => {
         const tabs = props.tabs.filter((tab) => tab.disabled !== true);
         const index = tabs.findIndex((tab) => tab.key === props.value);
-        const next = tabs[(index + step + tabs.length) % tabs.length];
+        const next = tabs[index + step];
         if (next !== undefined) {
             props.on_change(next.key);
             buttons.get(next.key)?.focus();
