@@ -312,6 +312,10 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
         terms: ReturnType<typeof narrow_terms>,
     ): Promise<void> {
         const marked = unread_messages_in_narrow(state, narrow);
+        for (const {id} of marked) {
+            unread_queue.delete(id);
+        }
+        read_flag_changes.dispatchEvent(new Event("change"));
         update((draft) => {
             for (const {id} of marked) {
                 remove_unread(draft, id);
@@ -323,6 +327,8 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
         });
         let last_read_id = 0;
         try {
+            // Changes made before it reach the server first.
+            await Promise.allSettled([unread_sending]);
             await update_read_flag_for_narrow(terms, "add", {
                 on_batch(id) {
                     last_read_id = id;
