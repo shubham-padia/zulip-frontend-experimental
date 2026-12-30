@@ -1,0 +1,32 @@
+/* Two columns of whole sections, read down the first and then the
+   second. */
+.help-sections-in-columns {
+    columns: 2;
+    column-gap: 56px;
+
+    @container app (width < 48em) {
+        columns: 1;
+    }
+}
+
+.help-table {
+    width: 100%;
+    /* Not collapsed, so that a row can have round corners. */
+    border-spacing: 0;
+    break-inside: avoid;
+    font-size: calc(var(--scaled-px) * 14);
+}
+
+.help-table-title {
+    padding-block: 20px 5px;
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 600;
+    line-height: calc(20 / 14);
+    text-align: start;
+    color: var(--color-text-default);
+}
+
+.help-table-row > td {
+    padding: 4px 0;
+    vertical-align: top;
+}

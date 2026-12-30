@@ -16,14 +16,14 @@ afterEach(() => {
 function render(): HTMLElement {
     const state = make_app_state();
     rendered = render_with_app(() => <KeyboardShortcutsList />, {state});
-    return rendered.container.querySelector(".keyboard-shortcuts-sections")!;
+    return rendered.container;
 }
 
 function row_keys(dialog: HTMLElement, section: string, description: string): string {
-    const table = [...dialog.querySelectorAll(".keyboard-shortcuts-table")].find(
+    const table = [...dialog.querySelectorAll(".help-table")].find(
         (candidate) => candidate.querySelector("caption")?.textContent === section,
     )!;
-    const row = [...table.querySelectorAll(".keyboard-shortcuts-row")].find(
+    const row = [...table.querySelectorAll(".help-table-row")].find(
         (candidate) =>
             candidate.querySelector(".keyboard-shortcuts-description")?.textContent === description,
     )!;

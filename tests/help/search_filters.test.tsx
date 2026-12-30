@@ -14,7 +14,7 @@ afterEach(() => {
 
 function filters(app: RenderedApp): Map<string, string> {
     return new Map(
-        [...app.container.querySelectorAll(".info-overlay-table-row")].map((row) => {
+        [...app.container.querySelectorAll(".help-table-row")].map((row) => {
             const [filter, effect] = row.querySelectorAll("td");
             return [filter!.textContent, effect!.textContent];
         }),
@@ -35,6 +35,10 @@ describe("SearchFiltersHelp", () => {
         expect(effects.get("channels:public")).toBe("Search all public channels.");
         expect(effects.get("date:date")).toBe("Narrow to messages around date.");
         expect(effects.size).toBe(29);
+
+        expect(
+            [...app.container.querySelectorAll("caption")].map((caption) => caption.textContent),
+        ).toEqual(["Words and content", "Place", "People", "State", "Date and single messages"]);
 
         // The part the user fills in is set apart.
         const value = app.container.querySelector(".search-filters-value");
