@@ -33,7 +33,7 @@ import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./mut
 import type {RevealedMessages} from "./muted_messages.tsx";
 import {group_reactions} from "./reaction_groups.ts";
 import {ReactionsLeadEmoji, ReactionsLeadText} from "./reactions_lead.tsx";
-import {SlowSendSpinner} from "./slow_send_spinner.tsx";
+import {SendingNotice} from "./sending_notice.tsx";
 import {format_exact_time, format_message_time, format_short_message_time} from "./time_format.ts";
 
 import "./message_row.css";
@@ -200,6 +200,8 @@ export function MessageRow(props: {
             <MessageEditingIndicator />
         </Show>
     );
+    const is_sending = (): boolean =>
+        props.message.is_local_echo && props.message.failed_request !== true;
     const status_message = createMemo(() =>
         props.message.is_me_message && !is_hidden()
             ? status_message_content(props.message.content)
@@ -245,6 +247,7 @@ export function MessageRow(props: {
                     "message-row-muted-sender": is_hidden(),
                     "message-row-selected": props.selected === true,
                     "message-row-local-echo": props.message.is_local_echo,
+                    "message-row-sending": is_sending(),
                     "message-row-unread": state.unread_message_ids[props.message.id] !== undefined,
                     "message-row-failed": props.message.failed_request === true,
                     "message-row-just-edited": just_edited(),
@@ -275,6 +278,9 @@ export function MessageRow(props: {
                         fallback={
                             <span class="message-left-column">
                                 <MessageTime message={props.message} short />
+                                <Show when={is_sending()}>
+                                    <SendingNotice short />
+                                </Show>
                                 <Show when={has_edit_notice()}>{edit_notice()}</Show>
                             </span>
                         }
@@ -380,9 +386,9 @@ export function MessageRow(props: {
                     <Show when={has_edit_notice()}>{edit_notice()}</Show>
                 </span>
                 <MessageTime message={props.message} />
-            </Show>
-            <Show when={props.message.is_local_echo && props.message.failed_request !== true}>
-                <SlowSendSpinner />
+                <Show when={is_sending()}>
+                    <SendingNotice />
+                </Show>
             </Show>
             {/* As Zulip, a message being edited has no controls. */}
             <Show
