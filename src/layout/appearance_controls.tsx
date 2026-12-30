@@ -144,7 +144,7 @@ function DensityStepper(props: {
 export function AppearanceControls(props: {in_menu: boolean}): JSX.Element {
     const {state} = use_app();
     const binding = create_user_binding((text) => {
-        hotkey_feedback(state).show({text});
+        hotkey_feedback(state).show({kind: "failed", text});
     });
     const id = createUniqueId();
     const color_scheme = (): number =>

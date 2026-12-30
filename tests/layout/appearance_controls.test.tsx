@@ -66,7 +66,7 @@ function render_controls(
             ),
         look: (name) => rows().find((row) => name_of(row) === name)!,
         fine_tune: container.querySelector<HTMLElement>(".appearance-fine-tune")!,
-        notice: () => hotkey_feedback(shown_state).current()?.text,
+        notice: () => hotkey_feedback(shown_state).current(),
         has_steppers: () => container.querySelector("[aria-label='Font size']") !== null,
     };
 }
@@ -131,7 +131,7 @@ describe("the ready-made looks", () => {
         await vi.waitFor(() => {
             flush();
             expect(looks()).toEqual(["Compact", "[Balanced]", "Relaxed"]);
-            expect(notice()).toBe("Nope");
+            expect(notice()).toEqual({kind: "failed", text: "Nope"});
         });
     });
 });
@@ -157,7 +157,7 @@ it("says why a look was refused, also when the theme was changed since", async (
     await vi.waitFor(() => {
         expect(requests).toHaveLength(2);
         flush();
-        expect(notice()).toBe("Nope");
+        expect(notice()).toEqual({kind: "failed", text: "Nope"});
     });
     expect(looks()).toEqual(["Compact", "[Balanced]", "Relaxed"]);
 });
