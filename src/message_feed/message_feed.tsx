@@ -1382,6 +1382,11 @@ function NarrowFeed(props: {
             if (!is_oldest_loaded()) {
                 return undefined;
             }
+            // A message that still moves to its place, such as in a feed
+            // that just opened, is not yet in it, and goes on to there.
+            if (center_frame !== undefined) {
+                return undefined;
+            }
             return untrack(() => {
                 const message_id = selection.current_id();
                 const offset = message_id === undefined ? undefined : message_offset(message_id);
