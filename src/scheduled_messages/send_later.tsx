@@ -60,10 +60,11 @@ export function SendLaterCard(
         rendered_content: string;
         // The attributes of the message, which takes the focus.
         body: JSX.HTMLAttributes<HTMLDivElement> & {"data-nav-col": string};
-        // What a click on the card does, if it can be opened.
-        on_open?: () => void;
+        // What a click or Enter on the card does, if it can be opened.
+        // Both of these say whether it was done.
+        on_open?: () => Promise<boolean>;
         delete_label: string;
-        on_delete: () => void;
+        on_delete: () => Promise<boolean>;
     } & Omit<JSX.HTMLAttributes<HTMLElement>, "children" | "onKeyDown">,
 ): JSX.Element {
     const {state} = use_app();
@@ -86,9 +87,25 @@ export function SendLaterCard(
         "class",
     );
     let card: HTMLElement | undefined;
+    let body: HTMLElement | undefined;
+    // Opening and deleting both remove the card. A second click while
+    // the server is asked would only fail.
+    let is_leaving = false;
+    async function leave(action: () => Promise<boolean>): Promise<void> {
+        if (is_leaving) {
+            return;
+        }
+        is_leaving = true;
+        is_leaving = await action();
+    }
+    function open_card(): void {
+        if (props.on_open !== undefined) {
+            void leave(props.on_open);
+        }
+    }
     function delete_card(): void {
         move_focus_off_card(card!);
-        props.on_delete();
+        void leave(props.on_delete);
     }
     return (
         <article
@@ -107,11 +124,19 @@ export function SendLaterCard(
                     // The click has done its work, and does not also
                     // close the compose box.
                     event.preventDefault();
-                    props.on_open();
+                    open_card();
                 }
             }}
             onKeyDown={(event) => {
-                if (
+                // The keys are for the message itself, not for its
+                // links and buttons.
+                if (event.target !== body) {
+                    return;
+                }
+                if (event.key === "Enter" && props.on_open !== undefined) {
+                    event.preventDefault();
+                    open_card();
+                } else if (
                     (event.key === "Delete" || event.key === "Backspace") &&
                     !event.altKey &&
                     !event.ctrlKey &&
@@ -174,6 +199,9 @@ export function SendLaterCard(
             >
                 <div
                     {...merge({tabindex: 0}, props.body)}
+                    ref={(element) => {
+                        body = element;
+                    }}
                     class={["scheduled-message-body", props.body.class]}
                     data-nav-default=""
                 >
