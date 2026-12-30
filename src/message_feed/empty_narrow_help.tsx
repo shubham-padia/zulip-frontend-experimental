@@ -25,7 +25,7 @@ import {
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
-import {search_term_text} from "../search/search_pill.tsx";
+import {search_term_text} from "../search/term_labels.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {CenteredPageSteps} from "../views/centered_page.tsx";
