@@ -185,7 +185,13 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
         }
         const draft_id = untrack(() => props.draft_id);
         const had_focus = textarea?.form?.contains(document.activeElement) === true;
-        await send_failed_draft({state, actions}, draft_id);
+        const sent = send_failed_draft({state, actions}, draft_id);
+        if (had_focus) {
+            // The card goes at once. The user goes on in the message box, if
+            // it is open.
+            document.querySelector<HTMLElement>(".compose-textarea")?.focus();
+        }
+        await sent;
         // A message that failed again has a new card.
         if (had_focus && document.activeElement === document.body) {
             flush();
