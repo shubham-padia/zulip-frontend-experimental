@@ -306,6 +306,26 @@ describe("TooltipLayer", () => {
         expect(tooltip()).toBeNull();
     });
 
+    it("does not show on what gets the focus as it opens", () => {
+        const opener = add_button({});
+        const dialog = document.createElement("dialog");
+        document.body.append(dialog);
+        const close = add_button({"data-tooltip": "Close"});
+        const copy = add_button({"data-tooltip": "Copy"});
+        dialog.append(close, copy);
+        for (const button of [close, copy]) {
+            vi.spyOn(button, "matches").mockReturnValue(true);
+        }
+        const move_focus = (from: Element, to: Element): string | undefined => {
+            to.dispatchEvent(new FocusEvent("focusin", {bubbles: true, relatedTarget: from}));
+            flush();
+            return tooltip()?.textContent;
+        };
+        expect(move_focus(opener, close)).toBeUndefined();
+        expect(move_focus(close, copy)).toBe("Copy");
+        expect(move_focus(copy, close)).toBe("Close");
+    });
+
     it("does not show on focus on a touch screen", () => {
         vi.stubGlobal("matchMedia", (query: string) => ({matches: query.includes("hover: none")}));
         const button = add_button({"data-tooltip": "Back"});

@@ -115,6 +115,20 @@ describe("create_tooltip", () => {
         expect(tooltip()).toBeNull();
     });
 
+    it("does not show on what gets the focus as it opens", () => {
+        const {button, tooltip} = render_button({placement: "top"});
+        vi.spyOn(button, "matches").mockReturnValue(true);
+        mark_keyboard_used();
+        const popover = button.parentElement!;
+        popover.setAttribute("popover", "manual");
+        button.dispatchEvent(new FocusEvent("focus", {relatedTarget: document.body}));
+        flush();
+        expect(tooltip()).toBeNull();
+        button.dispatchEvent(new FocusEvent("focus", {relatedTarget: popover}));
+        flush();
+        expect(tooltip()).not.toBeNull();
+    });
+
     it("does not show on focus from a click", () => {
         const {button, tooltip} = render_button({placement: "top"});
         vi.spyOn(button, "matches").mockReturnValue(false);

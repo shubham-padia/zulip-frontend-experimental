@@ -12,7 +12,7 @@ const FOCUSABLE_SELECTOR = [
 
 // What opens over the container, such as a confirmation dialog in
 // the settings overlay, keeps focus itself.
-const LAYER_SELECTOR = "dialog, [role='dialog'], [aria-modal='true'], [popover]";
+export const LAYER_SELECTOR = "dialog, [role='dialog'], [aria-modal='true'], [popover]";
 
 // As the browser's own Tab order, a group of radio buttons is one
 // stop: its checked button, or its first one while none is checked.

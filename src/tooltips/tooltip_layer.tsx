@@ -31,6 +31,7 @@ import {
     TooltipHotkeys,
     TooltipNote,
     create_tooltip,
+    is_opening_focus,
     show_pressed_tooltip,
 } from "./tooltip.tsx";
 import type {TooltipPlacement} from "./tooltip_position.ts";
@@ -214,7 +215,8 @@ export function TooltipLayer(): JSX.Element {
             !is_touch_screen() &&
             event.target instanceof Element &&
             event.target.matches(":focus-visible") &&
-            !was_pointer_used()
+            !was_pointer_used() &&
+            !is_opening_focus(event)
         ) {
             show(anchor);
         } else if (current !== undefined && current !== hovered) {
