@@ -181,10 +181,6 @@
 
 /* On a phone the same table is fitted, without the lines of help. */
 @container app (width < 38.4em) {
-    .notification-table {
-        --notification-column-width: calc(var(--scaled-px) * 46);
-    }
-
     .notification-table-column {
         padding-inline: 0;
         font-size: calc(var(--scaled-px) * 11);
@@ -208,9 +204,13 @@
         max-width: 100%;
     }
 
-    /* A fifth column leaves too little room for the names, which go on a
-       line of their own above their checkboxes. */
-    .notification-table-wide {
+    /* Rows that wrap as a whole: where the names would have less room
+       than their longest words, they go on a line of their own above
+       the checkboxes. */
+    .notification-table {
+        --notification-column-width: calc(var(--scaled-px) * 46);
+        --notification-label-width: calc(var(--scaled-px) * 116);
+
         &,
         & > thead,
         & > tbody {
@@ -222,9 +222,49 @@
             flex-wrap: wrap;
         }
 
+        & .notification-table-row {
+            border-top: 1px solid var(--color-line);
+
+            & > td {
+                border-top: 0;
+            }
+        }
+
         & .notification-table-label {
-            flex: 0 0 100%;
+            /* All of the row, or no more than it needs. */
+            flex: 1000 0
+                clamp(
+                    var(--notification-label-width),
+                    (
+                            var(--notification-label-width) + 4 *
+                                var(--notification-column-width) - 100%
+                        ) *
+                        1000,
+                    100%
+                );
+            align-content: center;
             height: auto;
+
+            &:empty {
+                padding-block: 0;
+            }
+        }
+
+        & .notification-table-column {
+            flex: 1 0 var(--notification-column-width);
+        }
+
+        & .notification-table-cell {
+            flex: 1 0 var(--notification-column-width);
+            align-content: center;
+            height: auto;
+        }
+    }
+
+    /* A fifth column always leaves too little room. */
+    .notification-table-wide {
+        & .notification-table-label {
+            flex-basis: 100%;
             padding: 10px 16px 0;
 
             &:empty {
@@ -232,19 +272,8 @@
             }
         }
 
-        & .notification-table-cell {
-            flex: 1;
-            align-content: center;
-            height: auto;
-            border-top: 0;
-        }
-
         & .notification-table-choice {
             min-height: calc(var(--scaled-px) * 44);
-        }
-
-        & .notification-table-column {
-            flex: 1;
         }
     }
 }
