@@ -29,8 +29,8 @@
     font-size: calc(var(--scaled-px) * 17);
     font-weight: 600;
     line-height: 1.12;
-    color: var(--color-on-action);
-    background-color: var(--color-action);
+    color: var(--color-accent-text);
+    background-color: var(--color-background-sheet);
     border-radius: 10px;
 }
 
