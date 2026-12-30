@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
 import {sender_mention} from "../compose/compose_reply.ts";
+import {send_with_draft} from "../compose/failed_messages.ts";
 import {Button} from "../controls/button.tsx";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import {sorted_other_user_ids} from "../people.ts";
@@ -24,25 +25,22 @@ export function ChoicesWidget(props: {choices: Choices; message: Message}): JSX.
             return;
         }
         const message = props.message;
-        try {
-            await (message.type === "private"
-                ? actions.send_message(
-                      {
-                          kind: "dm",
-                          user_ids: sorted_other_user_ids(
-                              message.recipient_ids,
-                              state.current_user_id,
-                          ),
-                      },
-                      reply,
-                  )
-                : actions.send_message(
-                      {kind: "channel", channel_id: message.stream_id, topic: message.topic},
-                      `${sender_mention(message, state)} ${reply}`,
-                  ));
-        } catch {
-            // The message stays in the feed, marked as failed.
-        }
+        await (message.type === "private"
+            ? send_with_draft(
+                  {state, actions},
+                  undefined,
+                  {
+                      kind: "dm",
+                      user_ids: sorted_other_user_ids(message.recipient_ids, state.current_user_id),
+                  },
+                  reply,
+              )
+            : send_with_draft(
+                  {state, actions},
+                  undefined,
+                  {kind: "channel", channel_id: message.stream_id, topic: message.topic},
+                  `${sender_mention(message, state)} ${reply}`,
+              ));
     }
 
     return (

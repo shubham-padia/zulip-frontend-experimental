@@ -93,12 +93,12 @@ it("parses the stored drafts again only when another tab changed them", () => {
     expect(parse).toHaveBeenCalledOnce();
 });
 
-it("makes drafts restorable and drops unknown users on load", () => {
+it("drops unknown users on load", () => {
     localStorage.setItem(
         key,
         JSON.stringify({
-            a: {...lunch, is_sending_saving: true},
-            b: {...to_hamlet, user_ids: [8, 99], is_sending_saving: true},
+            a: lunch,
+            b: {...to_hamlet, user_ids: [8, 99]},
             c: {...lunch, channel_id: undefined},
         }),
     );
