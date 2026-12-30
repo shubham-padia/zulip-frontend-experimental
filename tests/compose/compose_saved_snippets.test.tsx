@@ -120,6 +120,11 @@ function type_into(element: HTMLInputElement | HTMLTextAreaElement, value: strin
     flush();
 }
 
+function press_key(target: Element, key: string): void {
+    target.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
+    flush();
+}
+
 function submit_button(): HTMLButtonElement {
     return document.querySelector<HTMLButtonElement>(".saved-snippet-dialog .dialog-submit")!;
 }
@@ -161,6 +166,43 @@ describe("create_saved_snippets_tool", () => {
         expect(document.querySelector(".saved-snippets-empty")?.textContent).toBe(
             "No matching results",
         );
+    });
+
+    it("takes the first match with Enter in the filter, or creates a snippet", () => {
+        const {inserted} = mount();
+        const filter = (): HTMLInputElement =>
+            document.querySelector<HTMLInputElement>(".saved-snippets-filter-input")!;
+        use_tool("compose-saved-snippets-item");
+        type_into(filter(), "wel");
+        press_key(filter(), "Enter");
+        expect(inserted).toEqual(["Welcome to the team!"]);
+        expect(document.querySelector(".saved-snippets-popover")).toBeNull();
+
+        use_tool("compose-saved-snippets-item");
+        type_into(filter(), "zzz");
+        press_key(filter(), "Enter");
+        expect(inserted).toHaveLength(1);
+        expect(dialog()?.textContent).toContain("Create a new saved snippet");
+    });
+
+    it("goes through the filter and the list with the arrow keys", () => {
+        mount();
+        use_tool("compose-saved-snippets-item");
+        const filter = document.querySelector<HTMLInputElement>(".saved-snippets-filter-input")!;
+        const create = document.querySelector(".saved-snippets-create");
+        filter.focus();
+        const stops = [];
+        for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp"]) {
+            press_key(document.activeElement!, key);
+            stops.push(document.activeElement);
+        }
+        expect(stops).toEqual([
+            row_button(5, ".saved-snippet-item"),
+            row_button(3, ".saved-snippet-item"),
+            create,
+            filter,
+            create,
+        ]);
     });
 
     it("says when there are no snippets", () => {

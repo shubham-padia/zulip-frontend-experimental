@@ -8,6 +8,7 @@ import {Show, createMemo, onSettled} from "solid-js";
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, ExpandIcon} from "../icons.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
+import {QUOTE_TOGGLED_EVENT} from "../rendered_markdown/quotes.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {Message} from "../state/types.ts";
@@ -29,7 +30,17 @@ function MeasuredContent(props: {
             return undefined;
         }
         const narrow = message_actions === undefined ? "" : narrow_key(message_actions.narrow);
-        return condense.observe(inner, props.message, narrow);
+        const on_quote_toggled = (event: Event): void => {
+            if (event.target instanceof Element) {
+                condense.toggle_quote(props.message, event.target);
+            }
+        };
+        inner.addEventListener(QUOTE_TOGGLED_EVENT, on_quote_toggled);
+        const stop_observing = condense.observe(inner, props.message, narrow);
+        return () => {
+            inner?.removeEventListener(QUOTE_TOGGLED_EVENT, on_quote_toggled);
+            stop_observing();
+        };
     });
     return (
         <div class={["message-length-clip", {"message-length-condensed": props.condensed}]}>

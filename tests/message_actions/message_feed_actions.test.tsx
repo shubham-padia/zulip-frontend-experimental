@@ -166,7 +166,7 @@ describe("message actions menu", () => {
             "Remind me about this",
             "Collapse message",
             "View original message",
-            "View read receipts",
+            "No one has read this message yet.",
             "Copy link to message",
         ]);
         const items = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
@@ -200,7 +200,7 @@ describe("message actions menu", () => {
             "Mark as unread from here",
             "Remind me about this",
             "Collapse message",
-            "View read receipts",
+            "No one has read this message yet.",
             "Copy link to message",
         ]);
         app.dispose();

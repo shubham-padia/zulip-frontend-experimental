@@ -3,9 +3,11 @@
 // todo_widget.ts (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
+import type {Accessor} from "solid-js";
 import {Show, createEffect, createSignal, flush, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {PlusIcon} from "../icons.tsx";
 import {check_icon, close_icon, pencil_icon} from "../rendered_markdown/dom_icons.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -78,7 +80,9 @@ export function EditableWidgetTitle(props: {
                 when={editing() && props.can_edit}
                 fallback={
                     <>
-                        <h4 class="widget-title">{title()}</h4>
+                        <h4 class="widget-title" dir="auto">
+                            {title()}
+                        </h4>
                         <Show when={props.can_edit}>
                             <button
                                 type="button"
@@ -140,5 +144,63 @@ export function EditableWidgetTitle(props: {
                 </Show>
             </Show>
         </div>
+    );
+}
+
+// Whether the fields that add something to a widget are open. They
+// open where the user had typed in them before.
+export function create_widget_adding(options: {has_text: () => boolean; clear: () => void}): {
+    is_open: Accessor<boolean>;
+    start: () => void;
+    stop: () => void;
+    field_ref: (element: HTMLInputElement) => void;
+    button_ref: (element: HTMLButtonElement) => void;
+} {
+    const [is_open, set_is_open] = createSignal(untrack(options.has_text));
+    let field: HTMLInputElement | undefined;
+    let button: HTMLButtonElement | undefined;
+    return {
+        is_open,
+        start() {
+            set_is_open(true);
+            flush();
+            field?.focus();
+        },
+        stop() {
+            options.clear();
+            set_is_open(false);
+            flush();
+            button?.focus();
+        },
+        field_ref(element) {
+            field = element;
+        },
+        button_ref(element) {
+            button = element;
+        },
+    };
+}
+
+// The button below a widget that opens those fields.
+export function StartAddingButton(props: {
+    label: string;
+    adding: ReturnType<typeof create_widget_adding>;
+}): JSX.Element {
+    return (
+        <Show when={!props.adding.is_open()}>
+            <button
+                ref={(element) => {
+                    props.adding.button_ref(element);
+                }}
+                type="button"
+                class="widget-start-adding"
+                onClick={() => {
+                    props.adding.start();
+                }}
+            >
+                <PlusIcon class="app-icon" />
+                {props.label}
+            </button>
+        </Show>
     );
 }

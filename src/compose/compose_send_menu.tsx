@@ -1,13 +1,15 @@
-// The hint beside the Send button for the key that sends, and the arrow
-// joined to that button, with a menu to switch the enter_sends setting and to schedule the
-// message, as in zulip/zulip's send_later_popover.hbs (Apache-2.0).
+// The hint before the Send button for the key that sends, and the three
+// dots after that button, with a menu to schedule the message and to
+// switch the enter_sends setting, as in zulip/zulip's
+// send_later_popover.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {Match, Show, Switch, createEffect, createMemo, createSignal, flush} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {ChevronDownIcon} from "../icons.tsx";
+import {MoreVerticalIcon} from "../icons.tsx";
 import type {PopoverAnchor} from "../popovers/popover.tsx";
 import {Popover, focus_first_item} from "../popovers/popover.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
@@ -124,16 +126,16 @@ export function EnterSendsMenu(props: {
                 )}
             </span>
             <div class="compose-send-menu">
-                <button
+                <IconButton
                     ref={(element) => {
                         button = element;
                     }}
-                    type="button"
                     class="compose-send-options"
-                    aria-label={$t({defaultMessage: "Send options"})}
+                    label={$t({defaultMessage: "Send options"})}
+                    icon={MoreVerticalIcon}
+                    size="bar"
                     aria-haspopup="menu"
                     aria-expanded={anchor() === undefined ? "false" : "true"}
-                    data-tooltip={$t({defaultMessage: "Send options"})}
                     onClick={() => {
                         if (anchor() === undefined) {
                             open_menu();
@@ -141,9 +143,7 @@ export function EnterSendsMenu(props: {
                             close_menu();
                         }
                     }}
-                >
-                    <ChevronDownIcon class="compose-send-options-icon" />
-                </button>
+                />
                 {/* Keyed, since what an item does may take the menu away before
                     it closes itself. */}
                 <Show when={anchor()} keyed>
@@ -160,7 +160,6 @@ export function EnterSendsMenu(props: {
                                 }
                                 role="menu"
                                 class="compose-send-menu-list"
-                                focus_checked
                                 on_close={close_menu}
                             >
                                 <div

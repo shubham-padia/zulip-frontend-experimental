@@ -134,23 +134,6 @@ describe("dialogs", () => {
         document.body.replaceChildren();
     });
 
-    it("shows who read the message, until asked again", () => {
-        const {message_actions, dispose} = setup();
-        message_actions.toggle_menu(1);
-        message_actions.toggle_read_receipts(1);
-        flush();
-        expect(message_actions.menu()).toBeUndefined();
-        expect(message_actions.read_receipts()).toBe(1);
-        message_actions.toggle_read_receipts(1);
-        flush();
-        expect(message_actions.read_receipts()).toBeUndefined();
-        message_actions.toggle_read_receipts(2);
-        message_actions.close_read_receipts();
-        flush();
-        expect(message_actions.read_receipts()).toBeUndefined();
-        dispose();
-    });
-
     it("give the focus back to the button of the menu they opened from", async () => {
         const button = add_button(
             `<div class="message-row" data-message-id="1"><button class="message-control-menu"></button></div>`,
@@ -303,7 +286,7 @@ describe("a spectator", () => {
                 message_actions.toggle_hide_link_previews(1);
             },
             () => {
-                message_actions.toggle_read_receipts(1);
+                message_actions.show_readers(1);
             },
             () => {
                 message_actions.toggle_starred(1);
@@ -316,7 +299,7 @@ describe("a spectator", () => {
             flush();
         }
         expect(message_actions.reporting()).toBeUndefined();
-        expect(message_actions.read_receipts()).toBeUndefined();
+        expect(message_actions.menu()).toBeUndefined();
         expect(actions.calls).toEqual([]);
         dispose();
     });

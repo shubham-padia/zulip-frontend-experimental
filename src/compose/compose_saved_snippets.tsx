@@ -18,6 +18,7 @@ import {
     createMemo,
     createSignal,
     createUniqueId,
+    flush,
     onSettled,
 } from "solid-js";
 
@@ -28,6 +29,7 @@ import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {EditLineIcon, MessageSquareTextIcon, PlusIcon, TrashIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
+import {move_menu_focus} from "../popovers/menu_keys.ts";
 import {Popover} from "../popovers/popover.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {SavedSnippet} from "../state/types.ts";
@@ -144,6 +146,8 @@ export function create_saved_snippets_tool(options: {
 
     function close_dialog(): void {
         set_dialog(undefined);
+        // Nothing behind an open dialog can take the focus.
+        flush();
         options.focus();
     }
 
@@ -287,8 +291,28 @@ function SavedSnippetsList(props: {
         }
     });
 
+    // As in Zulip's dropdowns, the arrow keys go through the filter, the
+    // snippets and the option to create one, and around.
+    function on_arrow_key(event: KeyboardEvent & {currentTarget: HTMLElement}): void {
+        const stops = [
+            ...event.currentTarget.querySelectorAll<HTMLElement>(
+                ".saved-snippets-filter-input, .saved-snippet-item, .saved-snippets-create",
+            ),
+        ];
+        if (
+            ["ArrowDown", "ArrowUp"].includes(event.key) &&
+            !event.isComposing &&
+            stops.some((stop) => stop === event.target)
+        ) {
+            move_menu_focus(stops, event.key);
+            event.preventDefault();
+            // The popover's own keys leave out the filter.
+            event.stopPropagation();
+        }
+    }
+
     return (
-        <div class="saved-snippets">
+        <div class="saved-snippets" onKeyDown={on_arrow_key}>
             <FilterField
                 class="saved-snippets-filter"
                 input_class="saved-snippets-filter-input"
@@ -299,6 +323,14 @@ function SavedSnippetsList(props: {
                     filter_input = element;
                 }}
                 on_input={props.on_filter}
+                on_enter={() => {
+                    const [first] = props.snippets;
+                    if (first === undefined) {
+                        props.on_create();
+                    } else {
+                        props.on_insert(first);
+                    }
+                }}
             />
             <div class="saved-snippets-list">
                 <For
@@ -323,30 +355,37 @@ function SavedSnippetsList(props: {
                                     props.on_insert(snippet);
                                 }}
                             >
-                                <span class="saved-snippet-text">
-                                    <span class="saved-snippet-item-title">{snippet.title}</span>
-                                    <span dir="auto" class="saved-snippet-item-content">
-                                        {snippet.content}
-                                    </span>
+                                <span
+                                    dir="auto"
+                                    class="saved-snippet-item-title"
+                                    data-tooltip={snippet.title}
+                                    data-tooltip-truncated=""
+                                >
+                                    {snippet.title}
+                                </span>
+                                <span dir="auto" class="saved-snippet-item-content">
+                                    {snippet.content}
                                 </span>
                             </button>
-                            <IconButton
-                                class="saved-snippet-edit"
-                                label={$t({defaultMessage: "Edit snippet"})}
-                                icon={EditLineIcon}
-                                onClick={() => {
-                                    props.on_edit(snippet);
-                                }}
-                            />
-                            <IconButton
-                                class="saved-snippet-delete"
-                                label={$t({defaultMessage: "Delete snippet"})}
-                                icon={TrashIcon}
-                                tone="danger"
-                                onClick={() => {
-                                    props.on_delete(snippet);
-                                }}
-                            />
+                            <span class="saved-snippet-buttons">
+                                <IconButton
+                                    class="saved-snippet-edit"
+                                    label={$t({defaultMessage: "Edit snippet"})}
+                                    icon={EditLineIcon}
+                                    onClick={() => {
+                                        props.on_edit(snippet);
+                                    }}
+                                />
+                                <IconButton
+                                    class="saved-snippet-delete"
+                                    label={$t({defaultMessage: "Delete snippet"})}
+                                    icon={TrashIcon}
+                                    tone="danger"
+                                    onClick={() => {
+                                        props.on_delete(snippet);
+                                    }}
+                                />
+                            </span>
                         </div>
                     )}
                 </For>

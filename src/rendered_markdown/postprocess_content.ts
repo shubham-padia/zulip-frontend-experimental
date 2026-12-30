@@ -74,6 +74,9 @@ export type PostprocessContext = {
     // The alert words to highlight, longest first: the user's alert
     // words if the server says the message has one, else none.
     alert_words?: readonly string[];
+    // Whether quoted messages are one line, which needs someone to
+    // handle clicks on it.
+    folds_quotes?: boolean;
 };
 
 // An animated image that shows a still thumbnail until hovered, as the
@@ -668,8 +671,8 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     const hover_animated_images = process_media(content, context.image_previews);
     process_mentions(content, context);
     process_channel_links(content, context);
-    const quote_sources = process_quotes(content);
     process_times(content, context.twenty_four_hour_time);
+    const quote_sources = context.folds_quotes === true ? process_quotes(content) : [];
     process_emoji(content, context.emojiset);
     process_emoji_only_message(content);
     process_spoilers(content);

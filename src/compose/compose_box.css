@@ -335,17 +335,6 @@
     }
 }
 
-/* Where the button has no room for its label. */
-.compose-send-icon {
-    flex: none;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-
-    @media (width >= 600px) {
-        display: none;
-    }
-}
-
 /* Send and its options, which stay together when the row breaks. */
 .compose-send-group {
     display: flex;
@@ -355,58 +344,30 @@
     gap: 2px;
 }
 
+/* The app's button in the shape of Zulip's: a paper plane, as tall as the
+   tools of the row. */
 .compose-send-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    box-sizing: border-box;
-    height: calc(var(--scaled-px) * 32);
-    margin: 0;
-    padding: 0 14px;
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 13);
-    font-weight: 500;
-    white-space: nowrap;
-    color: var(--color-on-main-button);
-    background-color: var(--color-main-button);
-    border: 0;
-    border-start-start-radius: 8px;
-    border-end-start-radius: 8px;
-    cursor: pointer;
-    transition: background-color 150ms;
+    width: calc(var(--scaled-px) * 46);
+    min-height: calc(var(--scaled-px) * 32);
+    padding: 0;
 
     @media (hover: none) {
-        height: calc(var(--scaled-px) * 40);
-    }
-
-    &:hover {
-        background-color: var(--color-main-button-hover);
-    }
-
-    &:active {
-        background-color: var(--color-main-button-pressed);
+        min-height: calc(var(--scaled-px) * 44);
     }
 
     /* With nothing to send yet, it waits for a message. */
     .compose-box:has(.compose-textarea:placeholder-shown) & {
-        color: var(--color-text-muted);
-        background-color: transparent;
-
-        &:hover {
-            background-color: var(--color-background-quiet-hover);
-        }
-
-        &:active {
-            background-color: var(--color-background-quiet-pressed);
-        }
+        opacity: 0.5;
     }
+}
 
-    /* On narrow screens, only the icon shows; the label stays for
-       screen readers. */
-    @media (width < 600px) {
-        width: calc(var(--scaled-px) * 40);
-        padding: 0;
+.compose-send-icon {
+    width: calc(var(--scaled-px) * 17);
+    height: calc(var(--scaled-px) * 17);
+
+    @media (hover: none) {
+        width: calc(var(--scaled-px) * 20);
+        height: calc(var(--scaled-px) * 20);
     }
 }
 

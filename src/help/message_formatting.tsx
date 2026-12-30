@@ -17,6 +17,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {$t_jsx} from "../t_jsx.tsx";
+import {TaskDescription} from "../widgets/todo_widget.tsx";
 
 import type {FormattingEffect, FormattingRow} from "./message_formatting_rows.ts";
 import {
@@ -86,8 +87,12 @@ function PollExample(props: {markdown: string}): JSX.Element {
                 <For each={options}>
                     {(option) => (
                         <li class="poll-option">
-                            <span class="poll-vote">0</span>
-                            <span class="poll-option-text">{option}</span>
+                            <div class="poll-vote">
+                                <span class="poll-option-name">
+                                    <span class="poll-option-text">{option}</span>
+                                </span>
+                                <span class="poll-count">0</span>
+                            </div>
                         </li>
                     )}
                 </For>
@@ -123,13 +128,13 @@ function TodoExample(props: {markdown: string}): JSX.Element {
                             >
                                 <input
                                     type="checkbox"
-                                    class="todo-task-checkbox"
+                                    class="field-checkbox todo-task-checkbox"
                                     checked={task.completed}
                                 />
                                 <span class="todo-task-text">
                                     <strong class="todo-task-name">{task.task}</strong>
                                     <Show when={task.desc}>
-                                        <span class="todo-task-desc">: {task.desc}</span>
+                                        <TaskDescription desc={task.desc} />
                                     </Show>
                                 </span>
                             </label>

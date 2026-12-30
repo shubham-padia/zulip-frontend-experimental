@@ -1,16 +1,18 @@
-// The first page of the send menu: the key that sends, scheduling, and
+// The first page of the send menu: scheduling, the key that sends, and
 // drafts, as zulip/zulip's send_later_popover.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
+import {KeyboardKey} from "../controls/keyboard_key.tsx";
 import {shown_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {$t} from "../i18n.ts";
-import {CalendarClockIcon, CalendarIcon, FileCheckIcon, navigation_icons} from "../icons.tsx";
+import {CalendarClockIcon, ClockIcon, FileCheckIcon, navigation_icons} from "../icons.tsx";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import {SendMenuItem} from "./send_menu_item.tsx";
 
@@ -27,8 +29,28 @@ export type SendMenuSchedule = {
     reader_times?: (time: () => Date) => JSX.Element;
 };
 
+function modifier_key(is_mac: boolean): string {
+    return is_mac ? "Cmd" : "Ctrl";
+}
+
 export function modifier_enter(is_mac: boolean): string {
-    return is_mac ? "Cmd+Enter" : "Ctrl+Enter";
+    return `${modifier_key(is_mac)}+Enter`;
+}
+
+// Keys pressed together, in a sentence.
+function ShortcutKeys(props: {keys: string[]}): JSX.Element {
+    return (
+        <span class="compose-send-menu-keys">
+            <For each={props.keys}>
+                {(key, index) => (
+                    <>
+                        {index() > 0 ? "+" : ""}
+                        <KeyboardKey>{key}</KeyboardKey>
+                    </>
+                )}
+            </For>
+        </span>
+    );
 }
 
 export function SendMenuMainPage(props: {
@@ -42,57 +64,19 @@ export function SendMenuMainPage(props: {
     on_new_message: (() => void) | undefined;
     draft_count: number | undefined;
 }): JSX.Element {
-    const choices = (): {
-        enter_sends: boolean;
-        send: string;
-        new_line: string;
-    }[] => [
-        {
-            enter_sends: true,
-            send: $t({defaultMessage: "Press {shortcut} to send"}, {shortcut: "Enter"}),
-            new_line: $t(
-                {defaultMessage: "Press {shortcut} to add a new line"},
-                {shortcut: modifier_enter(props.is_mac)},
-            ),
-        },
-        {
-            enter_sends: false,
-            send: $t(
-                {defaultMessage: "Press {shortcut} to send"},
-                {shortcut: modifier_enter(props.is_mac)},
-            ),
-            new_line: $t(
-                {defaultMessage: "Press {shortcut} to add a new line"},
-                {shortcut: "Enter"},
-            ),
-        },
+    const modifier_and_enter = (): string[] => [modifier_key(props.is_mac), "Enter"];
+    const choices = (): {enter_sends: boolean; send: string[]; new_line: string[]}[] => [
+        {enter_sends: true, send: ["Enter"], new_line: modifier_and_enter()},
+        {enter_sends: false, send: modifier_and_enter(), new_line: ["Enter"]},
     ];
 
     return (
         <>
-            <For each={choices()}>
-                {(choice) => (
-                    <SendMenuItem
-                        class="compose-send-menu-choice"
-                        checked={choice.enter_sends === props.enter_sends}
-                        on_choose={() => {
-                            props.on_choose_enter_sends(choice.enter_sends);
-                        }}
-                    >
-                        <span class="compose-send-menu-radio" aria-hidden="true" />
-                        <span class="compose-send-menu-text">
-                            <span class="compose-send-menu-major">{choice.send}</span>
-                            <span class="compose-send-menu-minor">{choice.new_line}</span>
-                        </span>
-                    </SendMenuItem>
-                )}
-            </For>
             <Show when={props.schedule}>
                 {(schedule) => (
                     <>
-                        <PopoverMenuSeparator />
                         <SendMenuItem keep_open on_choose={props.on_choose_time}>
-                            <CalendarIcon class="popover-menu-item-icon" />
+                            <CalendarClockIcon class="popover-menu-item-icon" />
                             {$t({defaultMessage: "Schedule message"})}
                         </SendMenuItem>
                         <Show when={schedule().schedule_for}>
@@ -102,7 +86,7 @@ export function SendMenuMainPage(props: {
                                         props.on_schedule_for(timestamp());
                                     }}
                                 >
-                                    <CalendarClockIcon class="popover-menu-item-icon" />
+                                    <ClockIcon class="popover-menu-item-icon" />
                                     {$t(
                                         {
                                             defaultMessage:
@@ -122,9 +106,42 @@ export function SendMenuMainPage(props: {
                             <navigation_icons.scheduled class="popover-menu-item-icon" />
                             {$t({defaultMessage: "View scheduled messages"})}
                         </a>
+                        <PopoverMenuSeparator />
                     </>
                 )}
             </Show>
+            <For each={choices()}>
+                {(choice) => (
+                    <SendMenuItem
+                        class="compose-send-menu-choice"
+                        checked={choice.enter_sends === props.enter_sends}
+                        on_choose={() => {
+                            props.on_choose_enter_sends(choice.enter_sends);
+                        }}
+                    >
+                        <span class="compose-send-menu-radio" aria-hidden="true" />
+                        <span class="compose-send-menu-text">
+                            <span class="compose-send-menu-major">
+                                {$t_jsx(
+                                    {
+                                        defaultMessage: "Press <z-shortcut></z-shortcut> to send",
+                                    },
+                                    {"z-shortcut": () => <ShortcutKeys keys={choice.send} />},
+                                )}
+                            </span>
+                            <span class="compose-send-menu-minor">
+                                {$t_jsx(
+                                    {
+                                        defaultMessage:
+                                            "Press <z-shortcut></z-shortcut> to add a new line",
+                                    },
+                                    {"z-shortcut": () => <ShortcutKeys keys={choice.new_line} />},
+                                )}
+                            </span>
+                        </span>
+                    </SendMenuItem>
+                )}
+            </For>
             <Show when={props.on_new_message !== undefined}>
                 <PopoverMenuSeparator />
                 <SendMenuItem

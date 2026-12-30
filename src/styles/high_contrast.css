@@ -72,8 +72,26 @@
         color: GrayText;
     }
 
-    /* The bar beside a quote is a background. */
-    .rendered-markdown :is(blockquote, .quote-source)::before {
+    .poll-vote {
+        border: 1px solid;
+    }
+
+    /* An edge tells how far a poll's row is filled, as a ground would
+       hide the text over it. */
+    .poll-share {
+        background-color: transparent;
+        border-inline-end: 2px solid currentcolor;
+    }
+
+    /* The bar beside a quote is a background, and so is the ground of a
+       quoted message. */
+    .rendered-markdown blockquote:not(.quoted-message)::before {
         background-color: CanvasText;
+    }
+
+    .rendered-markdown .quote-source,
+    .rendered-markdown .quoted-message {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
     }
 }

@@ -88,7 +88,6 @@ describe("EnterSendsMenu", () => {
             "Press Ctrl+Enter to sendPress Enter to add a new line",
         ]);
         expect(items().map((item) => item.getAttribute("aria-checked"))).toEqual(["false", "true"]);
-        expect(document.activeElement).toBe(items()[1]);
         click(items()[0]!);
         expect(changes).toEqual([true]);
         expect(items()).toEqual([]);
@@ -234,11 +233,12 @@ describe("EnterSendsMenu's schedule items", () => {
     it("offers to schedule the message and to view scheduled messages", () => {
         const {button, menu_items} = mount_with_schedule();
         click(button);
-        expect(labels(menu_items()).slice(2)).toEqual([
+        expect(labels(menu_items()).slice(0, 2)).toEqual([
             "Schedule message",
             "View scheduled messages",
         ]);
-        expect(menu_items()[3]?.getAttribute("href")).toBe("#scheduled");
+        expect(menu_items()[1]?.getAttribute("href")).toBe("#scheduled");
+        expect(document.activeElement).toBe(menu_items()[0]);
         // The arrow keys go through every item.
         press_key(menu_items()[0]!, "ArrowUp");
         expect(document.activeElement).toBe(menu_items()[3]);
@@ -247,7 +247,7 @@ describe("EnterSendsMenu's schedule items", () => {
     it("schedules for the time of a message that is no longer scheduled", () => {
         const {button, menu_items, choices} = mount_with_schedule(seconds(2026, 12, 2, 16));
         click(button);
-        const item = menu_items()[3]!;
+        const item = menu_items()[1]!;
         expect(item.textContent).toBe("Schedule for Dec 2, 2026 at 4:00 PM");
         click(item);
         expect(choices).toEqual([{timestamp: seconds(2026, 12, 2, 16), below_minimum: false}]);
@@ -257,7 +257,7 @@ describe("EnterSendsMenu's schedule items", () => {
     it("schedules at a preset time", async () => {
         const {button, menu_items, choices} = mount_with_schedule();
         click(button);
-        click(menu_items()[2]!);
+        click(menu_items()[0]!);
         expect(document.querySelector(".compose-send-menu-header")?.textContent).toBe(
             "Schedule message",
         );
@@ -282,7 +282,7 @@ describe("EnterSendsMenu's schedule items", () => {
         vi.setSystemTime(new Date(2026, 11, 1, 8, 53));
         const {button, menu_items} = mount_with_schedule();
         click(button);
-        click(menu_items()[2]!);
+        click(menu_items()[0]!);
         await Promise.resolve();
         const [first_item] = menu_items();
         expect(first_item!.textContent).toBe("Today at 9:00 AM");
@@ -299,7 +299,7 @@ describe("EnterSendsMenu's schedule items", () => {
     it("schedules at a custom time, no sooner than the server allows", async () => {
         const {button, menu_items, choices} = mount_with_schedule();
         click(button);
-        click(menu_items()[2]!);
+        click(menu_items()[0]!);
         click(menu_items().at(-1)!);
         await Promise.resolve();
         expect(document.activeElement?.closest(".date-time-picker")).not.toBeNull();
@@ -308,7 +308,7 @@ describe("EnterSendsMenu's schedule items", () => {
         expect(choices).toEqual([{timestamp: seconds(2026, 12, 1, 9), below_minimum: false}]);
 
         click(button);
-        click(menu_items()[2]!);
+        click(menu_items()[0]!);
         click(menu_items().at(-1)!);
         type_time("8:04 am");
         expect(document.querySelector(".date-time-picker p")?.textContent).toBe(
@@ -324,7 +324,7 @@ describe("EnterSendsMenu's schedule items", () => {
     it("closes the custom time on Esc", () => {
         const {button, menu_items} = mount_with_schedule();
         click(button);
-        click(menu_items()[2]!);
+        click(menu_items()[0]!);
         click(menu_items().at(-1)!);
         press_key(time_field(), "Escape");
         expect(document.querySelector(".compose-send-menu-list")).toBeNull();

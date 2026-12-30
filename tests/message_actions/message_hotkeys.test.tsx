@@ -8,6 +8,7 @@ import {
     close_edit_history,
     edit_history_message_id,
 } from "../../src/message_edit_history/edit_history_overlay.ts";
+import {narrow_key} from "../../src/state/narrow_key.ts";
 import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {
     clean_up_feed_environment,
@@ -102,6 +103,20 @@ describe("keyboard shortcuts", () => {
         press("s", {metaKey: true}, input);
         await settle();
         expect(app.actions.calls).not.toContainEqual(["toggle_starred", 2]);
+        app.dispose();
+    });
+
+    it("do nothing in a feed without messages", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.narrows[narrow_key(narrow)]!.message_ids = [];
+        });
+        const calls_before = app.actions.calls.length;
+        press("+");
+        press("i");
+        await settle();
+        expect(app.actions.calls).toHaveLength(calls_before);
+        expect(menu()).toBeNull();
         app.dispose();
     });
 

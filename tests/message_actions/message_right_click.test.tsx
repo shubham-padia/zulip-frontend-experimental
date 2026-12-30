@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
     clean_up_feed_environment,
+    control,
     menu,
     menu_labels,
     menu_message_id,
@@ -56,6 +57,17 @@ describe("right-click on a message", () => {
         const app = await render();
         expect(await right_click(paragraph(app, 1))).toBe(false);
         expect(menu_message_id()).toBe("1");
+        expect([menu()!.style.left, menu()!.style.top]).toEqual(["40px", "56px"]);
+        app.dispose();
+    });
+
+    it("keeps the menu there while the message's controls slide in", async () => {
+        const app = await render();
+        await right_click(paragraph(app, 1));
+        vi.spyOn(control(app, 1, "menu"), "getBoundingClientRect").mockReturnValue(
+            new DOMRect(4, 0, 36, 30),
+        );
+        window.dispatchEvent(new Event("resize"));
         expect([menu()!.style.left, menu()!.style.top]).toEqual(["40px", "56px"]);
         app.dispose();
     });
