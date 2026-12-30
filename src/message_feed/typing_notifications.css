@@ -1,11 +1,12 @@
-/* The typing line below the messages, as Frosted's: three blinking
-   dots and the text, lined up with the message text. */
+/* The typing line below the messages: three small dots that move, and
+   the text, in one gray, lined up with the message text. */
 
 .typing-notifications {
     display: flex;
     flex: none;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
+    box-sizing: border-box;
     height: 0;
     overflow: hidden;
     padding-block: 0;
@@ -24,6 +25,8 @@
     &.typing-notifications-shown {
         /* Frosted's 28px at the default font size. */
         height: calc(var(--message-line-height-px) + 7px);
+        /* Off the fade at the end of the feed. */
+        padding-bottom: 7px;
         opacity: 1;
         transform: none;
     }
@@ -31,21 +34,42 @@
     @media (prefers-reduced-motion: reduce) {
         transition: none;
     }
+
+    /* Closer to the message above, in the space below it. */
+    .message-feed:not(.message-feed-cards)
+        > .message-feed-list
+        &.typing-notifications-shown {
+        margin-top: -8px;
+    }
+
+    /* Lined up with the messages in the cards, which have a border and a
+       margin of their own. */
+    .message-feed-cards > .message-feed-list & {
+        padding-inline-start: calc(var(--message-text-inline-start) + 5px);
+    }
+}
+
+.typing-notifications-dots {
+    display: flex;
+    flex: none;
+    gap: 3px;
 }
 
 .typing-notifications-dot {
-    flex: none;
-    width: calc(var(--scaled-px) * 5);
-    height: calc(var(--scaled-px) * 5);
-    background-color: var(--color-text-muted);
+    width: calc(var(--scaled-px) * 4);
+    height: calc(var(--scaled-px) * 4);
+    background-color: currentcolor;
     border-radius: 50%;
-    animation: typing-notifications-blink 1.2s infinite;
+    opacity: 0.45;
+    animation: typing-notifications-bounce 1.2s infinite;
 
     &:nth-child(2) {
+        opacity: 0.7;
         animation-delay: 0.15s;
     }
 
     &:nth-child(3) {
+        opacity: 0.95;
         animation-delay: 0.3s;
     }
 
@@ -61,16 +85,14 @@
     white-space: nowrap;
 }
 
-@keyframes typing-notifications-blink {
+@keyframes typing-notifications-bounce {
     0%,
-    80%,
+    60%,
     100% {
-        opacity: 0.25;
         transform: translateY(0);
     }
 
-    40% {
-        opacity: 1;
+    30% {
         transform: translateY(-2px);
     }
 }
