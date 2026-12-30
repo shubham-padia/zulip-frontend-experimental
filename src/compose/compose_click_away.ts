@@ -10,6 +10,8 @@ import {onSettled} from "solid-js";
 
 import {CONTROL_SELECTOR} from "../message_actions/message_click.ts";
 
+// An edge to resize something by gets a click at the end of a drag.
+const USED_SELECTOR = `${CONTROL_SELECTOR}, select, .resize-handle`;
 const LAYER_SELECTOR = "dialog, [role='dialog'], [popover], [role='listbox']";
 
 function leads_back_to_writing(target: Element): boolean {
@@ -43,7 +45,7 @@ export function use_compose_click_away(options: {
                 return;
             }
             // A click that had a use, such as to reply to a message.
-            if (event.defaultPrevented || target.closest(`${CONTROL_SELECTOR}, select`) !== null) {
+            if (event.defaultPrevented || target.closest(USED_SELECTOR) !== null) {
                 return;
             }
             options.close();

@@ -1065,7 +1065,7 @@ describe("opening and closing", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
         const outside = document.createElement("div");
         outside.innerHTML =
-            '<p>Text</p><button>Button</button><a target="_blank">Link</a><dialog><p>Dialog</p></dialog>';
+            '<p>Text</p><button>Button</button><a target="_blank">Link</a><dialog><p>Dialog</p></dialog><div class="resize-handle"></div>';
         document.body.append(outside);
         const click_outside = (selector: string): void => {
             outside.querySelector<HTMLElement>(selector)!.click();
@@ -1074,6 +1074,7 @@ describe("opening and closing", () => {
         type(textarea(container), "Lunch plans");
         click_outside("button");
         click_outside("dialog p");
+        click_outside(".resize-handle");
         textarea(container).click();
         flush();
         expect(is_open(container)).toBe(true);
