@@ -608,6 +608,28 @@ it("loses its last message while it moves to it", async () => {
     }
 });
 
+it("opens anew at the next linked message", async () => {
+    const [linked_id, set_linked_id] = createSignal<number | undefined>(5);
+    const app = render_with_app(
+        () => <MessageFeed narrow={lunch} anchor_message_id={linked_id()} />,
+        {
+            state: make_feed_state(
+                lunch,
+                [5, 7, 9].map((id) => make_channel_message({id})),
+            ),
+        },
+    );
+    const selected_id = (): string | null | undefined =>
+        app.container.querySelector(".message-row-selected")?.getAttribute("data-message-id");
+    await settle();
+    expect(selected_id()).toBe("5");
+    set_linked_id(7);
+    flush();
+    await settle();
+    expect(selected_id()).toBe("7");
+    app.dispose();
+});
+
 it("stops moving to a linked message once the user moves", async () => {
     const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
     const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={5} />, {

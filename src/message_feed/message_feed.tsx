@@ -721,7 +721,8 @@ function NarrowFeed(props: {
     // the user has seen its first unread message, so that the unread
     // messages above the linked one stay unread, as the web app's
     // maybe_resume_reading_for_near_view.
-    const at_message = props.anchor_message_id !== undefined;
+    // Once, as a new anchor opens a new feed.
+    const at_message = untrack(() => props.anchor_message_id !== undefined);
     const [near_gate_pending, set_near_gate_pending] = createSignal(
         at_message && untrack(() => is_conversation_view(props.narrow)),
     );
