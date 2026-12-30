@@ -26,7 +26,7 @@ import {
     has_topics_against_policy,
     other_permission_params,
 } from "./channel_other_permissions.tsx";
-import {ChannelPermissionGrid} from "./channel_permission_grid.tsx";
+import {ChannelPermissionRules} from "./channel_permission_rules.tsx";
 import {channel_permission_sections} from "./channel_permission_sections.ts";
 import {
     are_topics_restricted,
@@ -40,11 +40,7 @@ import {
 } from "./channel_permissions.ts";
 import {ChannelPersonCheck} from "./channel_person_check.tsx";
 import {person_may} from "./channel_person_permissions.ts";
-import {
-    AdministratorsTip,
-    everyone_can_subscribe_note,
-    topics_need_history_reason,
-} from "./channel_setting_fields.tsx";
+import {AdministratorsTip, topics_need_history_reason} from "./channel_setting_fields.tsx";
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
 
 export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Element {
@@ -136,19 +132,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                 are_topics_restricted={are_topics_restricted(state, props.channel, pending)}
             />
             <div class="channel-permissions-heading">
-                <div>
-                    <h2 class="settings-subsection-title">
-                        {$t({defaultMessage: "Who can do what"})}
-                    </h2>
-                    <Show when={may_edit()}>
-                        <p class="channel-permissions-hint">
-                            {$t({
-                                defaultMessage:
-                                    "Choose the lowest role that may. Higher roles are included.",
-                            })}
-                        </p>
-                    </Show>
-                </div>
+                <h2 class="settings-subsection-title">{$t({defaultMessage: "Who can do what"})}</h2>
                 <ChannelPersonCheck
                     person={person()}
                     allowed_count={allowed_names().size}
@@ -156,7 +140,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     on_change={set_person_id}
                 />
             </div>
-            <ChannelPermissionGrid
+            <ChannelPermissionRules
                 value={value}
                 is_disabled={is_disabled}
                 disabled_reason={(name) =>
@@ -164,12 +148,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                         ? topics_need_history_reason()
                         : undefined
                 }
-                note={(name) =>
-                    name === "can_subscribe_group" &&
-                    shown_privacy(props.channel, pending) !== "private"
-                        ? everyone_can_subscribe_note()
-                        : undefined
-                }
+                privacy={shown_privacy(props.channel, pending)}
                 is_allowed={(name) =>
                     person() === undefined ? undefined : allowed_names().has(name)
                 }

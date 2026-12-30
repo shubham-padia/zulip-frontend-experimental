@@ -53,6 +53,8 @@ export type PermissionRuleProps = {
     // The group whose permission it is, if it is one of a group.
     permission_group?: UserGroup | undefined;
     help_url?: string | undefined;
+    // After the sentence, such as whether one person has the permission.
+    mark?: JSX.Element;
     // Why it can't be changed, if there is more to say.
     tooltip?: string | undefined;
 };
@@ -215,6 +217,7 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
                 <p class="permission-rule-sentence">
                     {sentence()}
                     <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                    {props.mark}
                 </p>
                 <Show when={people_count()}>
                     <p class="permission-rule-count">

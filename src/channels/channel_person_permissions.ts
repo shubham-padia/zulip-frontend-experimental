@@ -31,7 +31,8 @@ export function person_may(
     switch (setting) {
         case "can_subscribe_group":
             return (
-                (channel.privacy !== "private" && !user.is_guest) ||
+                channel.privacy === "web_public" ||
+                (channel.privacy === "public" && !user.is_guest) ||
                 allowed_here("can_subscribe_group") ||
                 allowed_here("can_add_subscribers_group")
             );

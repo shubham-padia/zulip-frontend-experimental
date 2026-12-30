@@ -61,10 +61,11 @@ it("lets nobody but administrators do anything without a permission", () => {
     ]);
 });
 
-it("lets everyone but guests subscribe to a public channel", () => {
+it("lets everyone subscribe to a public channel, and guests only to a web-public one", () => {
     const state = make_state();
     expect(allowed_settings(state, hamlet, {}, "public")).toEqual(["can_subscribe_group"]);
     expect(allowed_settings(state, polonius, {}, "public")).toEqual([]);
+    expect(allowed_settings(state, polonius, {}, "web_public")).toEqual(["can_subscribe_group"]);
 });
 
 it.each<[ChannelGroupSettingName, ChannelGroupSettingName[]]>([
