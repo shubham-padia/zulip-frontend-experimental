@@ -112,6 +112,16 @@ describe("message controls", () => {
             app.dispose();
         });
 
+        it("come once a key opens the message's menu", async () => {
+            const app = await render_feed();
+            press("i");
+            await settle();
+            await settle();
+            expect(menu()).not.toBeNull();
+            expect(labels(app, 2)).toHaveLength(3);
+            app.dispose();
+        });
+
         it("stay away where they don't fit", async () => {
             stub_media_queries(400);
             const app = await render_feed();
