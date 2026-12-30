@@ -144,6 +144,19 @@
     color: var(--color-text-muted);
 }
 
+@media (hover: none) {
+    .member-finder-remove {
+        width: max(44px, var(--scaled-px) * 44);
+        height: max(44px, var(--scaled-px) * 44);
+        /* The cross stays where it is. */
+        margin-inline-end: -8px;
+    }
+
+    .member-finder-row .action-button-small {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
 .member-finder-row-removed {
     .member-finder-picture {
         filter: grayscale(1);
