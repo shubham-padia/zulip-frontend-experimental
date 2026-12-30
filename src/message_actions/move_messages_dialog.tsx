@@ -83,7 +83,6 @@ function show_message_moved(state: AppState, to: TopicRef): void {
     const place: Narrow = {kind: "topic", channel_id: to.stream_id, topic: to.topic};
     hotkey_feedback(state).show({
         kind: "done",
-        title: $t({defaultMessage: "Message moved"}),
         text: () =>
             $t_jsx(
                 {defaultMessage: "Message moved to <z-link></z-link>."},

@@ -231,7 +231,8 @@ describe("the destination", () => {
         confirm_button(app).click();
         await settle();
         const notice = hotkey_feedback(app.state).current();
-        expect(notice?.title).toBe("Message moved");
+        // The text says it all.
+        expect(notice?.title).toBeUndefined();
         const {container, dispose} = render_with_app(
             () => <>{typeof notice?.text === "function" ? notice.text() : undefined}</>,
             {state: app.state, actions: {}},
