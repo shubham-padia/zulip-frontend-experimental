@@ -28,7 +28,7 @@ export type MessagePlace = {
 const entry_schema = z.object({
     zulip_message_place: z.object({
         narrow_key: z.string(),
-        message_id: z.number(),
+        message_id: z.int(),
         offset: z.optional(z.number()),
     }),
 });
@@ -90,6 +90,15 @@ function save_history_entry_place(narrow: Narrow, place: MessagePlace): void {
 // is open.
 function link_without_with(hash: string): string {
     return hash.replace(/\/with\/\d+$/u, "");
+}
+
+// A message that is not sent yet has another id after a reload, so the
+// one above it keeps the place.
+export function id_that_keeps_place(
+    message_ids: readonly number[],
+    selected_id: number,
+): number | undefined {
+    return message_ids.findLast((id) => id <= selected_id && Number.isSafeInteger(id));
 }
 
 const combined_feed_places = new WeakMap<AppState, MessagePlace>();
