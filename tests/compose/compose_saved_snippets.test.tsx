@@ -206,6 +206,32 @@ describe("create_saved_snippets_tool", () => {
         ]);
     });
 
+    it("marks the snippet that Enter inserts", () => {
+        const {inserted} = mount();
+        const marked = (): (string | undefined)[] =>
+            [...document.querySelectorAll<HTMLElement>(".saved-snippet-row.current-option")].map(
+                (row) => row.dataset["savedSnippetId"],
+            );
+        use_tool("compose-saved-snippets-item");
+        const filter = document.querySelector<HTMLInputElement>(".saved-snippets-filter-input")!;
+        filter.focus();
+        flush();
+        expect(marked()).toEqual(["5"]);
+        type_into(filter, "wel");
+        expect(marked()).toEqual(["3"]);
+        type_into(filter, "");
+        press_key(filter, "ArrowDown");
+        press_key(document.activeElement!, "ArrowDown");
+        expect(marked()).toEqual(["3"]);
+        // Enter would edit it.
+        row_button(3, ".saved-snippet-edit").focus();
+        flush();
+        expect(marked()).toEqual([]);
+        filter.focus();
+        press_key(filter, "Enter");
+        expect(inserted).toEqual(["1. Updates\n2. Questions"]);
+    });
+
     it("says when there are no snippets", () => {
         mount({snippets: []});
         use_tool("compose-saved-snippets-item");
