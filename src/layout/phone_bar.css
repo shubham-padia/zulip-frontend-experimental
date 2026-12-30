@@ -59,7 +59,9 @@
 }
 
 .phone-bar-large-title {
-    font-size: calc(var(--scaled-px) * 26);
+    /* "Direct messages" fits beside three buttons on the narrowest
+       phones, and with larger text. */
+    font-size: min(var(--scaled-px) * 26, 6.7vw);
     line-height: calc(34 / 26);
     letter-spacing: -0.024em;
 }

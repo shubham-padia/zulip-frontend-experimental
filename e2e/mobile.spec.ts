@@ -573,6 +573,10 @@ test("direct messages are one tap away in the Channels tab", async ({page, me, o
     await page.getByRole("tab", {name: "Direct messages"}).tap();
     const heading = page.getByRole("banner").getByRole("heading", {level: 1});
     await expect(heading).toHaveText("Direct messages");
+    const size = page.viewportSize()!;
+    await page.setViewportSize({...size, width: 320});
+    expect(await heading.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    await page.setViewportSize(size);
     const row = page.locator(".phone-dm").first();
     await expect(row).toContainText(text);
     await row.tap();
