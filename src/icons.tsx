@@ -483,6 +483,17 @@ export function QuoteIcon(props: IconProps): JSX.Element {
     );
 }
 
+// The quotation marks of the message actions; QuoteIcon is the
+// formatting of a text.
+export function QuoteMessageIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-quote-message">
+            <path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
+            <path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
+        </Icon>
+    );
+}
+
 export function ForwardIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-forward-message" directional>
@@ -843,6 +854,16 @@ export function MoreVerticalIcon(props: IconProps): JSX.Element {
                 fill="currentcolor"
                 d="M12 1.99h0a2.67 2.67 0 0 1 2.67 2.67v0a2.67 2.67 0 0 1-2.67 2.67h0a2.67 2.67 0 0 1-2.66-2.67v0a2.67 2.67 0 0 1 2.66-2.67zM12 9.33h0a2.67 2.67 0 0 1 2.67 2.67v0a2.67 2.67 0 0 1-2.67 2.66h0a2.67 2.67 0 0 1-2.66-2.66v0a2.67 2.67 0 0 1 2.66-2.67zM12 16.66h0a2.67 2.67 0 0 1 2.67 2.67v0a2.67 2.67 0 0 1-2.67 2.67h0a2.67 2.67 0 0 1-2.66-2.67v0a2.67 2.67 0 0 1 2.66-2.67z"
             />
+        </SolidIcon>
+    );
+}
+
+export function MoreHorizontalIcon(props: IconProps): JSX.Element {
+    return (
+        <SolidIcon class={props.class} icon_class="zulip-icon-more-horizontal">
+            <circle fill="currentcolor" cx="5" cy="12" r="2" />
+            <circle fill="currentcolor" cx="12" cy="12" r="2" />
+            <circle fill="currentcolor" cx="19" cy="12" r="2" />
         </SolidIcon>
     );
 }

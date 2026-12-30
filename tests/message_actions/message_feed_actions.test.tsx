@@ -1,6 +1,8 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import type {ComposeRequest} from "../../src/compose/compose_state.ts";
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import {LONG_PRESS_MS} from "../../src/long_press.ts";
 import {
     close_edit_history,
@@ -30,14 +32,130 @@ beforeEach(setup_feed_environment);
 afterEach(clean_up_feed_environment);
 
 describe("message controls", () => {
-    it("offers a reaction on others' messages and editing on the user's own", async () => {
+    it("offers quoting others' messages and editing the user's own", async () => {
         const app = await render_feed();
         const labels = (id: number): (string | null)[] =>
             [...row(app, id).querySelectorAll(".message-control")].map((button) =>
                 button.getAttribute("aria-label"),
             );
-        expect(labels(1)).toEqual(["Add emoji reaction (:)", "Message actions", "Star message"]);
-        expect(labels(2)).toEqual(["Edit message (e)", "Message actions", "Star message"]);
+        expect(labels(1)).toEqual([
+            "Add emoji reaction (:)",
+            "Quote message (>)",
+            "Star message",
+            "Message actions",
+        ]);
+        expect(labels(2)).toEqual([
+            "Add emoji reaction (:)",
+            "Edit message (e)",
+            "Star message",
+            "Message actions",
+        ]);
+        app.dispose();
+    });
+
+    describe("the emoji used the most", () => {
+        const labels = (app: RenderedApp, id: number): (string | null)[] =>
+            [...row(app, id).querySelectorAll(".message-control-emoji")].map((button) =>
+                button.getAttribute("aria-label"),
+            );
+        const point_at = async (app: RenderedApp, id: number): Promise<void> => {
+            row(app, id).dispatchEvent(new Event("pointerenter"));
+            await settle();
+            await settle();
+        };
+
+        beforeEach(() => {
+            stub_media_queries(1400);
+            stub_fetch_sequence([[200, server_emoji_data]]);
+        });
+
+        it("come first once the pointer is on the message, and react", async () => {
+            const app = await render_feed();
+            expect(labels(app, 1)).toEqual([]);
+            await point_at(app, 1);
+            expect(labels(app, 1)).toEqual(["+1", "tada", "slight smile"]);
+            expect(labels(app, 2)).toEqual([]);
+
+            const button = control(app, 1, "emoji");
+            expect(button.getAttribute("aria-pressed")).toBe("false");
+            button.click();
+            await settle();
+            const reaction = {
+                emoji_name: "+1",
+                emoji_code: "1f44d",
+                reaction_type: "unicode_emoji",
+            } as const;
+            expect(app.actions.calls).toContainEqual(["toggle_reaction", 1, reaction]);
+            app.update((draft) => {
+                draft.messages[1]!.reactions = [{...reaction, user_id: draft.current_user_id}];
+            });
+            expect(button.getAttribute("aria-pressed")).toBe("true");
+            app.dispose();
+        });
+
+        it("come once the keyboard selects the message", async () => {
+            const app = await render_feed();
+            // The selected one already is selected when the feed opens.
+            expect(labels(app, 2)).toEqual([]);
+            press("ArrowDown");
+            press("End");
+            await settle();
+            await settle();
+            expect(labels(app, 2)).toHaveLength(3);
+            press("ArrowUp");
+            await settle();
+            expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
+            expect(labels(app, 1)).toHaveLength(3);
+            app.dispose();
+        });
+
+        it("stay away where they don't fit", async () => {
+            stub_media_queries(400);
+            const app = await render_feed();
+            await point_at(app, 1);
+            expect(labels(app, 1)).toEqual([]);
+            stub_media_queries(1400);
+            app.update((draft) => {
+                draft.user_settings.emojiset = "text";
+            });
+            await point_at(app, 1);
+            expect(labels(app, 1)).toEqual([]);
+            app.dispose();
+        });
+    });
+
+    it("offers nothing for the text while an edit is being saved", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.messages[2]!.pending_edit = {...draft.messages[2]!, content: "<p>New</p>"};
+        });
+        expect(control(app, 2, "edit")).toBeNull();
+        expect(control(app, 2, "quote")).toBeNull();
+        app.dispose();
+    });
+
+    it("quotes the message", async () => {
+        const app = await render_feed({
+            async get_raw_contents() {
+                await Promise.resolve();
+                return new Map([[1, "Quoted"]]);
+            },
+        });
+        const requests: ComposeRequest[] = [];
+        compose_controller(app.state).handle_requests((request) => {
+            requests.push(request);
+        });
+        control(app, 1, "quote").click();
+        await settle();
+        expect(requests.map((request) => request.kind)).toEqual([
+            "start",
+            "insert_block",
+            "replace",
+        ]);
+        const last = requests.at(-1)!;
+        expect(last.kind === "replace" ? last.replacement : undefined).toContain(
+            "```quote\nQuoted\n```",
+        );
         app.dispose();
     });
 
@@ -185,7 +303,7 @@ describe("message actions menu", () => {
         app.dispose();
     });
 
-    it("offers editing, deleting and a reaction for the user's own message", async () => {
+    it("offers editing and deleting the user's own message", async () => {
         const app = await render_feed();
         control(app, 2, "menu").click();
         await settle();
@@ -195,7 +313,6 @@ describe("message actions menu", () => {
             "Edit message",
             "Move messages",
             "Delete message",
-            "Add emoji reaction",
             "Mark as unread from here",
             "Remind me about this",
             "Collapse message",
@@ -205,7 +322,7 @@ describe("message actions menu", () => {
         app.dispose();
     });
 
-    it("offers a reaction for others' messages where the pill has no room for it", async () => {
+    it("offers a reaction where the toolbar has no room for it", async () => {
         for (const [width, offers_reaction] of [
             [800, true],
             [1024, false],
@@ -879,8 +996,9 @@ describe("messages in archived channels", () => {
             [...row(app, id).querySelectorAll(".message-control")].map((button) =>
                 button.getAttribute("aria-label"),
             );
-        expect(labels(1)).toEqual(["Message actions", "Star message"]);
-        expect(labels(2)).toEqual(["Message actions", "Star message"]);
+        const without_changes = ["Quote message (>)", "Star message", "Message actions"];
+        expect(labels(1)).toEqual(without_changes);
+        expect(labels(2)).toEqual(without_changes);
         expect(row(app, 1).querySelector(".message-add-reaction")).toBeNull();
         const pill = row(app, 1).querySelector<HTMLButtonElement>(".message-reaction")!;
         expect(pill.disabled).toBe(true);

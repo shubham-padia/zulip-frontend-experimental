@@ -38,14 +38,18 @@ export async function load_server_emoji_data(url: string): Promise<ServerEmojiDa
 }
 
 // The server's data alone. Undefined until it arrives, or if it failed
-// to.
+// to, or while it is not wanted yet.
 export function use_server_emoji_data(
     state: Pick<AppState, "realm">,
+    is_wanted: Accessor<boolean> = () => true,
 ): Accessor<ServerEmojiData | undefined> {
     const [server_data, set_server_data] = createSignal<ServerEmojiData | undefined>(undefined);
     createEffect(
-        () => state.realm.server_emoji_data_url,
+        () => (is_wanted() ? state.realm.server_emoji_data_url : undefined),
         (url) => {
+            if (url === undefined) {
+                return undefined;
+            }
             let current = true;
             void (async () => {
                 try {
@@ -69,8 +73,9 @@ export function use_server_emoji_data(
 // As the server's data, with the custom emoji.
 export function use_emoji_data(
     state: Pick<AppState, "realm" | "realm_emoji">,
+    is_wanted?: Accessor<boolean>,
 ): Accessor<EmojiData | undefined> {
-    const server_data = use_server_emoji_data(state);
+    const server_data = use_server_emoji_data(state, is_wanted);
     return createMemo(() => {
         const data = server_data();
         return data === undefined ? undefined : build_emoji_data(data, state.realm_emoji);
