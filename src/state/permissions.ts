@@ -2,12 +2,18 @@
 // zulip/zulip's web/src/settings_data.ts and stream_data.ts
 // (Apache-2.0). The server checks every change again.
 
-import {ROLE_ADMINISTRATOR, ROLE_MEMBER, ROLE_MODERATOR, ROLE_OWNER} from "../user_roles.ts";
+import {
+    ROLE_ADMINISTRATOR,
+    ROLE_MEMBER,
+    ROLE_MODERATOR,
+    ROLE_OWNER,
+    role_values,
+} from "../user_roles.ts";
 
 import type {GroupSettingType} from "./group_permission_settings.ts";
 import {get_group_permission_setting_config} from "./group_permission_settings.ts";
 import {plain_users} from "./plain_state.ts";
-import type {AppState, ChannelInfo, GroupSettingValue} from "./types.ts";
+import type {AppState, ChannelInfo, GroupSettingValue, User} from "./types.ts";
 import {is_user_in_setting_group} from "./user_groups.ts";
 
 type UsersState = Pick<AppState, "users" | "current_user_id">;
@@ -48,6 +54,25 @@ export function is_only_owner(state: UsersState, user_id: number): boolean {
             other.role !== ROLE_OWNER ||
             !other.is_active ||
             other.is_bot,
+    );
+}
+
+// Whether the current user may change the role of a user or bot. Only
+// owners change that of an owner, as the web app's
+// disable_user_role_dropdown_if_needed.
+export function can_change_role(state: UsersState, user: Pick<User, "user_id" | "role">): boolean {
+    return (
+        is_organization_admin(state) &&
+        (user.role !== ROLE_OWNER || is_organization_owner(state)) &&
+        !is_only_owner(state, user.user_id)
+    );
+}
+
+// The roles that the current user may give to someone who has this
+// role, in the order of the web app's role menus.
+export function assignable_roles(state: UsersState, role: number): number[] {
+    return role_values.filter(
+        (value) => value !== ROLE_OWNER || role === ROLE_OWNER || is_organization_owner(state),
     );
 }
 
