@@ -106,4 +106,9 @@
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }
+
+    /* The grip is a background only. */
+    :is(.resize-edge-upright, .resize-edge-flat)::after {
+        background-color: Highlight;
+    }
 }

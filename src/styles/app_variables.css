@@ -370,6 +370,9 @@
     );
     --box-shadow-popover-menu: 0 12px 32px -8px
         light-dark(hsl(222deg 47% 11% / 26%), hsl(0deg 0% 0% / 60%));
+    /* On an edge that can be dragged, over the frame and the page. */
+    --color-resize-grip: hsl(220deg 100% 78%);
+    --color-resize-grip-held: hsl(216deg 82% 55%);
     /* A row of a list while it is dragged. */
     --box-shadow-lifted-row:
         0 0 0 1px var(--color-line-menu),
