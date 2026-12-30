@@ -115,7 +115,7 @@ export function EnterSendsMenu(props: {
                                 placement="bottom-end"
                                 label={
                                     is_scheduling()
-                                        ? $t({defaultMessage: "Schedule message"})
+                                        ? $t({defaultMessage: "Send later"})
                                         : $t({defaultMessage: "Send options"})
                                 }
                                 role={is_scheduling() ? "dialog" : "menu"}
@@ -148,7 +148,7 @@ export function EnterSendsMenu(props: {
                                         }
                                     >
                                         <SendLaterPages
-                                            heading={$t({defaultMessage: "Schedule message"})}
+                                            heading={$t({defaultMessage: "Send later"})}
                                             twenty_four_hour_time={
                                                 props.schedule?.twenty_four_hour_time === true
                                             }

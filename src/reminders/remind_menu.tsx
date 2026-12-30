@@ -25,34 +25,28 @@ export function RemindMenu(props: {
     const note_id = createUniqueId();
 
     return (
-        <div class="remind-menu">
-            <SendLaterPages
-                heading={$t({defaultMessage: "Schedule reminder"})}
-                twenty_four_hour_time={state.user_settings.twenty_four_hour_time}
-                on_choose={({timestamp}) => {
-                    props.message_actions.schedule_reminder(
-                        props.message_id,
-                        timestamp,
-                        note().trim(),
-                    );
-                }}
-            >
-                <Show when={reminder_notes_supported(state)}>
-                    <label class="visually-hidden" for={note_id}>
-                        {$t({defaultMessage: "Note"})}
-                    </label>
-                    <TextArea
-                        formats={text_area_formats}
-                        id={note_id}
-                        class="remind-menu-note"
-                        rows={2}
-                        placeholder={$t({defaultMessage: "Note"})}
-                        maxlength={state.realm.max_reminder_note_length}
-                        value={note()}
-                        on_input={set_note}
-                    />
-                </Show>
-            </SendLaterPages>
-        </div>
+        <SendLaterPages
+            heading={$t({defaultMessage: "Remind me"})}
+            twenty_four_hour_time={state.user_settings.twenty_four_hour_time}
+            on_choose={({timestamp}) => {
+                props.message_actions.schedule_reminder(props.message_id, timestamp, note().trim());
+            }}
+        >
+            <Show when={reminder_notes_supported(state)}>
+                <label class="visually-hidden" for={note_id}>
+                    {$t({defaultMessage: "Note"})}
+                </label>
+                <TextArea
+                    formats={text_area_formats}
+                    id={note_id}
+                    class="remind-menu-note"
+                    rows={2}
+                    placeholder={$t({defaultMessage: "Note"})}
+                    maxlength={state.realm.max_reminder_note_length}
+                    value={note()}
+                    on_input={set_note}
+                />
+            </Show>
+        </SendLaterPages>
     );
 }

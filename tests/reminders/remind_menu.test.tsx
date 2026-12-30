@@ -50,21 +50,18 @@ describe("Remind me about this", () => {
     it("offers the preset times and a custom time, after a note", async () => {
         const app = await render_feed();
         await open_remind_menu(app);
-        expect(document.querySelector(".send-later-heading")!.textContent).toBe(
-            "Schedule reminder",
-        );
+        expect(document.querySelector(".send-later-heading")!.textContent).toBe("Remind me");
         expect(document.activeElement).toBe(note());
         expect(note()!.maxLength).toBe(1000);
         expect(menu_labels()).toEqual([
-            "Today at 9:00 AM",
-            "Today at 4:00 PM",
-            "Tomorrow at 9:00 AM",
-            "Tomorrow at 4:00 PM",
-            "Monday at 9:00 AM",
-            "Custom time",
+            "This morning",
+            "This afternoon",
+            "Tomorrow morning",
+            "Monday morning",
+            "Another day or time",
         ]);
         const times = option("today_nine_am").closest("[role='menu']")!;
-        expect(times.getAttribute("aria-label")).toBe("Schedule reminder");
+        expect(times.getAttribute("aria-label")).toBe("Remind me");
         expect(times.contains(note())).toBe(false);
         // Tab leads from the note over its buttons to the times.
         press("Tab", {}, note()!);
@@ -90,17 +87,17 @@ describe("Remind me about this", () => {
         textarea.value = "  Reply to Hamlet ";
         textarea.dispatchEvent(new InputEvent("input", {bubbles: true}));
         await settle();
-        option("tomorrow_four_pm").click();
+        option("tomorrow_nine_am").click();
         await settle();
         expect(menu()).toBeNull();
         expect(app.actions.calls).toContainEqual([
             "create_reminder",
             1,
-            seconds(2026, 12, 5, 16),
+            seconds(2026, 12, 5, 9),
             "Reply to Hamlet",
         ]);
         expect(document.querySelector(".message-notice")!.textContent).toBe(
-            "Your reminder has been scheduled for Dec 5, 2026 at 4:00 PM.",
+            "Your reminder has been scheduled for Dec 5, 2026 at 9:00 AM.",
         );
         app.dispose();
     });
@@ -135,7 +132,7 @@ describe("Remind me about this", () => {
         expect(picker_submit().disabled).toBe(true);
         document.querySelector<HTMLButtonElement>(".send-later-heading button")!.click();
         await settle();
-        expect(menu_labels()).toContain("Custom time");
+        expect(menu_labels()).toContain("Another day or time");
         expect(document.activeElement).toBe(option("custom"));
         press("Escape", {}, note()!);
         expect(menu()).toBeNull();
