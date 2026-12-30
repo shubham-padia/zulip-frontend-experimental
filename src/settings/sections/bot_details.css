@@ -1,0 +1,145 @@
+/* What an opened row of the bots table shows. */
+
+.bot-details {
+    display: grid;
+    gap: 12px;
+}
+
+.bot-details-text {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13.5);
+    line-height: 1.45;
+}
+
+.bot-details + .bot-details-text {
+    margin-top: 12px;
+}
+
+/* What the field holds, which dots alone don't tell. */
+.bot-key-label {
+    margin-block-end: -6px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 12.5);
+    font-weight: 500;
+}
+
+.bot-details-title {
+    margin: 0;
+    font-weight: 600;
+}
+
+.bot-details-question {
+    display: grid;
+    gap: 10px;
+}
+
+.bot-details-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bot-details-last-button {
+    margin-inline-start: auto;
+}
+
+@container app (width >= 38.4em) {
+    .bot-details-deactivated {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+    }
+
+    .bot-details-deactivated > .bot-details-question {
+        gap: 2px;
+    }
+}
+
+@container app (width < 38.4em) {
+    .bot-details-buttons {
+        display: grid;
+        grid-template-columns: repeat(
+            auto-fit,
+            minmax(calc(var(--scaled-px) * 136), 1fr)
+        );
+    }
+
+    .bot-details-buttons .action-button {
+        padding-inline: 8px;
+    }
+
+    .bot-details-wide-button {
+        grid-column: 1 / -1;
+    }
+}
+
+.bot-key-toggle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(var(--scaled-px) * 40);
+    padding: 0;
+    border: 0;
+    border-start-start-radius: 7px;
+    border-end-start-radius: 7px;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: 1px;
+    }
+
+    & + .copy-field-text {
+        padding-inline-start: 0;
+    }
+}
+
+.bot-key-toggle-icon {
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+}
+
+.bot-key-hidden {
+    overflow: hidden;
+    letter-spacing: 0.15em;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.bot-key-change {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-family: var(--font-family-mono);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: calc(20 / 13);
+}
+
+.bot-key-old,
+.bot-key-new {
+    padding: 5px 12px;
+    border-radius: 8px;
+}
+
+.bot-key-old {
+    background-color: var(--color-background-replaced-value);
+    color: var(--color-text-replaced-value);
+}
+
+.bot-key-new {
+    background-color: var(--color-background-new-value);
+    color: var(--color-text-new-value);
+}
+
+.bot-key-arrow {
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-text-muted);
+    scale: var(--inline-direction) 1;
+}

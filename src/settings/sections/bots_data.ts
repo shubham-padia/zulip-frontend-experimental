@@ -54,19 +54,23 @@ export function list_bots(
         (bot) =>
             bot.is_bot &&
             bot.is_active === active &&
-            (tab === "all-bots" || bot.bot_owner_id === state.current_user_id),
+            (tab === "all-bots" || is_bot_owner(state, bot)),
     );
+}
+
+export function is_bot_owner(state: BotsState, bot: User): boolean {
+    return bot.bot_owner_id === state.current_user_id;
 }
 
 // As settings_bots.bot_info: the owner and administrators may manage
 // a bot.
 export function can_manage_bot(state: BotsState, bot: User): boolean {
-    return is_organization_admin(state) || bot.bot_owner_id === state.current_user_id;
+    return is_organization_admin(state) || is_bot_owner(state, bot);
 }
 
 // The owner may download a generic bot's zuliprc from its row.
 export function can_download_zuliprc(state: BotsState, bot: User): boolean {
-    return bot.bot_owner_id === state.current_user_id && bot.bot_type === GENERIC_BOT_TYPE;
+    return is_bot_owner(state, bot) && bot.bot_type === GENERIC_BOT_TYPE;
 }
 
 // Whoever may manage an incoming webhook bot may generate the URL

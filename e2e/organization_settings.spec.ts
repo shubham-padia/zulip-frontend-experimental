@@ -197,18 +197,20 @@ test("deactivates a bot and reactivates it", async ({page}) => {
     const dialog = settings.locator(".settings-dialog");
     const name = "Zulip Default Bot";
     const row = settings.getByRole("row", {name: new RegExp(name)});
+    const details = settings.locator(".settings-bot-details-row");
 
-    await row.getByRole("button", {name: "Deactivate bot"}).click();
+    await row.getByRole("button", {name, expanded: false}).click();
+    await details.getByRole("button", {name: "Deactivate"}).click();
     await expect(dialog).toContainText(`Deactivate ${name}?`);
     await dialog.getByRole("button", {name: "Deactivate"}).click();
     await expect(dialog).toBeHidden();
-    await expect(row.getByRole("button", {name: "Reactivate bot"})).toBeVisible();
+    await expect(details.getByRole("button", {name: "Reactivate"})).toBeVisible();
 
-    await row.getByRole("button", {name: "Reactivate bot"}).click();
+    await details.getByRole("button", {name: "Reactivate"}).click();
     await expect(dialog).toContainText(`Reactivate ${name}`);
     await dialog.getByRole("button", {name: "Confirm"}).click();
     await expect(dialog).toBeHidden();
-    await expect(row.getByRole("button", {name: "Deactivate bot"})).toBeVisible();
+    await expect(details.getByRole("button", {name: "Deactivate"})).toBeVisible();
 });
 
 test("deactivates a user and reactivates them", async ({page, new_user}) => {
