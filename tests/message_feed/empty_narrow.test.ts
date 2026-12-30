@@ -53,7 +53,7 @@ function text(parts: BannerPart[]): string {
                   : part.kind === "bold"
                     ? `**${part.text}**`
                     : part.kind === "start_conversation"
-                      ? `[${part.text}](start_conversation)`
+                      ? `[${part.text}](start_conversation ${part.message_type})`
                       : `[${part.text}](${part.path})`,
         )
         .join("");
@@ -70,6 +70,8 @@ function step_text(step: EmptyNarrowStep): string {
             return `search_public_channels ${step.hash}`;
         case "search_messages":
             return `search_messages ${step.query}`;
+        case "remove_term":
+            return `remove_term ${step.term.operator} ${step.hash}`;
         case "learn_more":
             return `learn_more ${step.path}`;
         default:
@@ -86,7 +88,13 @@ function banner(
     description?: string;
     steps?: string[];
 } {
-    const {title, description, steps, ...rest} = empty_narrow_banner(narrow, app_state);
+    const {
+        title,
+        description,
+        steps,
+        card: _card,
+        ...rest
+    } = empty_narrow_banner(narrow, app_state);
     return {
         ...rest,
         title: text(title),
@@ -129,12 +137,13 @@ describe("channel narrows and the combined feed", () => {
         );
         expect(banner({kind: "channel", channel_id: 9})).toEqual({
             title: "There are no messages here.",
-            steps: ["start_conversation channel", "add_subscribers 9"],
+            description: "Why not [start the conversation](start_conversation channel)?",
+            steps: ["add_subscribers 9"],
         });
         expect(banner({kind: "topic", channel_id: 9, topic: "x"})).toEqual({
             error_page: "no_messages",
             title: "There are no messages here.",
-            description: "Why not [start the conversation](start_conversation)?",
+            description: "Why not [start the conversation](start_conversation channel)?",
         });
         expect(
             title(
@@ -169,12 +178,13 @@ describe("channels the user may administer", () => {
     it("offers what a new channel still lacks", () => {
         expect(banner({kind: "channel", channel_id: 9}, channel_state({description: ""}))).toEqual({
             title: "There are no messages here.",
-            steps: ["start_conversation channel", "add_subscribers 9", "describe_channel 9"],
+            description: "Why not [start the conversation](start_conversation channel)?",
+            steps: ["add_subscribers 9", "describe_channel 9"],
         });
         expect(
             banner({kind: "channel", channel_id: 9}, channel_state({description: "All plans"}))
                 .steps,
-        ).toEqual(["start_conversation channel", "add_subscribers 9"]);
+        ).toEqual(["add_subscribers 9"]);
     });
 
     it("changes nothing in an archived channel", () => {
@@ -183,7 +193,7 @@ describe("channels the user may administer", () => {
                 {kind: "channel", channel_id: 9},
                 channel_state({description: "All plans", is_archived: true}),
             ).steps,
-        ).not.toContain("add_subscribers 9");
+        ).toBeUndefined();
     });
 });
 
@@ -196,7 +206,8 @@ describe("channels the user is not subscribed to", () => {
             ),
         ).toEqual({
             title: "There are no messages here.",
-            steps: ["start_conversation channel"],
+            description: "Why not [start the conversation](start_conversation channel)?",
+            steps: ["add_subscribers 20"],
         });
     });
 
@@ -324,7 +335,7 @@ describe("direct messages", () => {
         });
         expect(banner({kind: "dm", user_ids: [8]})).toEqual({
             title: "You have no direct messages with King Hamlet yet.",
-            steps: ["start_conversation dm"],
+            description: "Why not [start the conversation](start_conversation dm)?",
         });
         expect(banner({kind: "dm", user_ids: [13]})).toEqual({
             title: "You have no direct messages with Former employee.",
@@ -337,7 +348,7 @@ describe("direct messages", () => {
         expect(dm_title([8, 99])).toBe("One or more of these users do not exist!");
         expect(banner({kind: "dm", user_ids: [8, 12]})).toEqual({
             title: "You have no direct messages with these users yet.",
-            steps: ["start_conversation dm"],
+            description: "Why not [start the conversation](start_conversation dm)?",
         });
         expect(banner({kind: "dm", user_ids: [8, 13]})).toEqual({
             title: "You have no direct messages with these users.",
@@ -411,7 +422,10 @@ describe("searches", () => {
         });
         expect(banner(filter(term("search", "x"), term("is", "resolved")))).toEqual({
             title: history,
-            steps: ["search_public_channels #narrow/channels/public/search/x/is/resolved"],
+            steps: [
+                "search_public_channels #narrow/channels/public/search/x/is/resolved",
+                "remove_term is #narrow/search/x",
+            ],
         });
         expect(banner(filter(term("is", "resolved")))).toEqual({
             title: "No topics in [your history](/help/search-for-messages#search-shared-history) are marked as resolved.",
@@ -448,7 +462,7 @@ describe("searches", () => {
             ),
         ).toEqual({
             title: "No search results.",
-            steps: ["search_messages a b"],
+            steps: ["remove_term channel #narrow/search/a.20b"],
             search_words: [
                 {word: "a", is_stop_word: true},
                 {word: "b", is_stop_word: false},
@@ -459,12 +473,15 @@ describe("searches", () => {
     it("searches channel history and the user's own flags in full", () => {
         expect(banner(filter(term("search", "x"), term("is", "starred")))).toEqual({
             title: "No search results.",
-            steps: ["search_messages x"],
+            steps: ["remove_term is #narrow/search/x"],
         });
         expect(banner(filter(term("is", "alerted")))).toEqual({title: history});
         expect(
             banner(filter({operator: "channel", operand: 9, negated: false}, term("search", "x"))),
-        ).toEqual({title: "No search results.", steps: ["search_messages x"]});
+        ).toEqual({
+            title: "No search results.",
+            steps: ["remove_term channel #narrow/search/x"],
+        });
         expect(banner(filter(term("channels", "public"), term("search", "x")))).toEqual({
             title: "No search results.",
             steps: ["browse_channels"],
@@ -476,7 +493,22 @@ describe("searches", () => {
                     term("search", "x"),
                 ),
             ),
-        ).toEqual({title: "No search results.", steps: ["search_messages x"]});
+        ).toEqual({
+            title: "No search results.",
+            steps: ["remove_term dm-including #narrow/search/x"],
+        });
+        expect(
+            banner(
+                filter(
+                    {operator: "channel", operand: 9, negated: false},
+                    term("search", "x"),
+                    sender(8),
+                ),
+            ),
+        ).toEqual({
+            title: "No search results.",
+            steps: ["remove_term sender #narrow/channel/9-Denmark/search/x", "search_messages x"],
+        });
         expect(title(filter(term("in", "all")))).toBe("There are no messages here.");
     });
 
@@ -515,13 +547,13 @@ describe("searches", () => {
             ),
         ).toEqual({
             title: "No search results.",
-            steps: ["browse_channels"],
+            steps: ["remove_term channel #narrow/channel/9-Denmark"],
             description:
                 "You are searching for messages that belong to more than one channel, which is not possible.",
         });
         expect(banner(filter(term("topic", "a"), term("topic", "b")))).toEqual({
             title: "No search results.",
-            steps: ["browse_channels"],
+            steps: ["remove_term topic #narrow/topic/a"],
             description:
                 "You are searching for messages that belong to more than one topic, which is not possible.",
         });
@@ -538,7 +570,6 @@ it("offers spectators nothing that takes an account", () => {
     });
     expect(banner({kind: "channel", channel_id: 9}, spectator_state)).toEqual({
         title: "There are no messages here.",
-        steps: ["start_conversation channel"],
     });
     expect(banner({kind: "topic", channel_id: 9, topic: "x"}, spectator_state)).toEqual({
         error_page: "no_messages",
@@ -576,5 +607,30 @@ it("tells links that lead nowhere from views that are empty", () => {
         filter(term("search", "x")),
     ] satisfies Narrow[]) {
         expect(error_page(narrow)).toBeUndefined();
+    }
+});
+
+it("tells what the card of an empty view is about", () => {
+    const card = (narrow: Narrow, app_state: AppState = state): EmptyNarrowBanner["card"] =>
+        empty_narrow_banner(narrow, app_state).card;
+    expect(card({kind: "dm", user_ids: [8, 12]})).toEqual({kind: "people", user_ids: [8, 12]});
+    // Also where the user may not write to them.
+    expect(
+        card(
+            {kind: "dm", user_ids: [8]},
+            with_dm_groups({direct_members: [], direct_subgroups: []}),
+        ),
+    ).toEqual({kind: "people", user_ids: [8]});
+    expect(card({kind: "channel", channel_id: 9})).toEqual({kind: "channel", channel_id: 9});
+    const terms = [sender(8), term("search", "x")];
+    expect(card(filter(...terms))).toEqual({kind: "search", terms});
+    for (const narrow of [
+        {kind: "combined_feed"},
+        {kind: "starred"},
+        {kind: "dm", user_ids: [99]},
+        {kind: "topic", channel_id: 9, topic: "x"},
+        filter(term("is", "unread")),
+    ] satisfies Narrow[]) {
+        expect(card(narrow)).toBeUndefined();
     }
 });

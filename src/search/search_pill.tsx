@@ -7,11 +7,12 @@ import "../pills/pill_list.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
-import {$t} from "../i18n.ts";
+import {$t, intl} from "../i18n.ts";
 import {CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
+import type {AppState} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
@@ -26,12 +27,31 @@ const date_pill_names: Record<DatePillName, () => string> = {
     a_month_ago: () => $t({defaultMessage: "a month ago"}),
 };
 
+type TermNames = {channel: (id: number) => string; empty_topic: string};
+
+function term_names(state: AppState): TermNames {
+    return {
+        channel: (id) => find_channel(state, id)?.name ?? $t({defaultMessage: "Unknown channel"}),
+        empty_topic: get_final_topic_display_name("", state.realm),
+    };
+}
+
+// The people of a term about people.
+function term_user_ids(term: NarrowCanonicalTerm): readonly number[] | undefined {
+    switch (term.operator) {
+        case "dm":
+        case "dm-including":
+            return term.operand;
+        case "sender":
+        case "mentions":
+            return [term.operand];
+    }
+    return undefined;
+}
+
 // What a pill or a suggestion shows for a term: the operator, and the
 // operand by name.
-function term_operand_label(
-    term: NarrowCanonicalTerm,
-    names: {channel: (id: number) => string; empty_topic: string},
-): string {
+function term_operand_label(term: NarrowCanonicalTerm, names: TermNames): string {
     switch (term.operator) {
         case "channel":
             return names.channel(term.operand);
@@ -43,6 +63,21 @@ function term_operand_label(
         }
     }
     return String(term.operand);
+}
+
+// A term as text, such as "channel: design".
+export function search_term_text(term: NarrowCanonicalTerm, state: AppState): string {
+    const user_ids = term_user_ids(term);
+    const operand =
+        user_ids === undefined
+            ? term_operand_label(term, term_names(state))
+            : intl.formatList(
+                  user_ids.map(
+                      (user_id) =>
+                          state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"}),
+                  ),
+              );
+    return `${term.negated ? "-" : ""}${term.operator}: ${operand}`;
 }
 
 // The term without one of the people of a group direct message pill,
@@ -112,18 +147,7 @@ function UserPillContent(props: {
 // A term as a pill, without the button to remove it.
 export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Element {
     const {state} = use_app();
-    const user_ids = (): readonly number[] | undefined => {
-        const {term} = props;
-        switch (term.operator) {
-            case "dm":
-            case "dm-including":
-                return term.operand;
-            case "sender":
-            case "mentions":
-                return [term.operand];
-        }
-        return undefined;
-    };
+    const user_ids = (): readonly number[] | undefined => term_user_ids(props.term);
     return (
         <>
             <span class="search-pill-operator">
@@ -141,12 +165,7 @@ export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Eleme
                             },
                         ]}
                     >
-                        {term_operand_label(props.term, {
-                            channel: (id) =>
-                                find_channel(state, id)?.name ??
-                                $t({defaultMessage: "Unknown channel"}),
-                            empty_topic: get_final_topic_display_name("", state.realm),
-                        })}
+                        {term_operand_label(props.term, term_names(state))}
                     </span>
                 }
             >

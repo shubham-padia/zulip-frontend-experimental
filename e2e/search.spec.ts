@@ -93,7 +93,7 @@ test("the arrow keys go from a search to its results", async ({page, me, othello
 
 test("a search with no results says so", async ({page}) => {
     await page.goto(`/#narrow/search/nothingmatches${Date.now().toString(36)}`);
-    await expect(page.locator(".empty-state")).toContainText(
+    await expect(page.locator(".centered-page")).toContainText(
         "No search results from your message history.",
     );
 });

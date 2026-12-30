@@ -2,18 +2,17 @@
 // web/templates/empty_feed_notice.hbs (Apache-2.0), with links to the
 // help center of the user's server.
 
-import "./empty_narrow.css";
 import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show} from "solid-js";
+import {For, Match, Show, Switch, createMemo} from "solid-js";
 
 import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {compose_controller} from "../compose/compose_state.ts";
-import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
 import {
+    CloseIcon,
     EditIcon,
     LinkOffIcon,
     LockIcon,
@@ -23,8 +22,10 @@ import {
     UserPlusIcon,
     navigation_icons,
 } from "../icons.tsx";
+import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
+import {search_term_text} from "../search/search_pill.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {CenteredPageSteps} from "../views/centered_page.tsx";
@@ -46,6 +47,7 @@ import type {
     ErrorPageKind,
 } from "./empty_narrow.ts";
 import {empty_narrow_banner, public_channels_hash} from "./empty_narrow.ts";
+import {EmptyNarrowCardView} from "./empty_narrow_cards.tsx";
 
 function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     const server_page_url = use_server_page_url();
@@ -63,7 +65,10 @@ function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
 
 // A link, as in the web app, since a button would not wrap with the
 // sentence around it.
-function StartConversationLink(props: {children: JSX.Element}): JSX.Element {
+function StartConversationLink(props: {
+    message_type: "channel" | "dm";
+    children: JSX.Element;
+}): JSX.Element {
     const {state} = use_app();
     return (
         <a
@@ -73,7 +78,7 @@ function StartConversationLink(props: {children: JSX.Element}): JSX.Element {
                 event.preventDefault();
                 compose_controller(state).request({
                     kind: "start",
-                    options: {message_type: "channel", trigger: "empty_feed_message"},
+                    options: {message_type: props.message_type, trigger: "empty_feed_message"},
                 });
             }}
         >
@@ -92,7 +97,11 @@ function render_part(part: BannerPart): JSX.Element {
         case "help_link":
             return <HelpLink path={part.path}>{part.text}</HelpLink>;
         case "start_conversation":
-            return <StartConversationLink>{part.text}</StartConversationLink>;
+            return (
+                <StartConversationLink message_type={part.message_type}>
+                    {part.text}
+                </StartConversationLink>
+            );
         case "bold":
             return <b>{part.text}</b>;
         default:
@@ -105,6 +114,14 @@ export function BannerParts(props: {parts: BannerPart[]}): JSX.Element {
     return <For each={props.parts}>{(part) => render_part(part)}</For>;
 }
 
+// Undefined rather than an element that shows nothing, so that a view
+// leaves no room for it.
+function banner_description(banner: EmptyNarrowBanner): JSX.Element | undefined {
+    return banner.description === undefined ? undefined : (
+        <BannerParts parts={banner.description} />
+    );
+}
+
 function EditChannelStep(props: {channel_id: number; tab: "general" | "subscribers"}): JSX.Element {
     const {state} = use_app();
     return (
@@ -113,6 +130,7 @@ function EditChannelStep(props: {channel_id: number; tab: "general" | "subscribe
                 <NextStepLink
                     icon={props.tab === "subscribers" ? UserPlusIcon : EditIcon}
                     href={channels_settings_edit_url(channel(), props.tab)}
+                    prominent={props.tab === "subscribers"}
                 >
                     {props.tab === "subscribers"
                         ? $t({defaultMessage: "Add subscribers"})
@@ -120,6 +138,18 @@ function EditChannelStep(props: {channel_id: number; tab: "general" | "subscribe
                 </NextStepLink>
             )}
         </Show>
+    );
+}
+
+function RemoveTermStep(props: {term: NarrowCanonicalTerm; hash: string}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <NextStepLink icon={CloseIcon} href={props.hash} prominent>
+            {$t(
+                {defaultMessage: "Remove “{filter}”"},
+                {filter: search_term_text(props.term, state)},
+            )}
+        </NextStepLink>
     );
 }
 
@@ -142,6 +172,8 @@ function render_step(step: EmptyNarrowStep): JSX.Element {
                     {$t({defaultMessage: "Search all public channels"})}
                 </NextStepLink>
             );
+        case "remove_term":
+            return <RemoveTermStep term={step.term} hash={step.hash} />;
         case "search_messages":
             return <SearchMessagesStep query={step.query} />;
         case "view_public_channels":
@@ -160,34 +192,6 @@ function render_step(step: EmptyNarrowStep): JSX.Element {
     }
 }
 
-function EmptyNarrowDescription(props: {banner: EmptyNarrowBanner}): JSX.Element {
-    return (
-        <Show
-            when={props.banner.search_words}
-            fallback={<BannerParts parts={props.banner.description ?? []} />}
-        >
-            {(search_words) => (
-                <>
-                    {$t({defaultMessage: "Common words were excluded from your search:"})}
-                    <br />
-                    <For each={search_words()}>
-                        {(word, index) => (
-                            <>
-                                {index() > 0 ? " " : ""}
-                                {word.is_stop_word ? (
-                                    <del class="message-feed-empty-stop-word">{word.word}</del>
-                                ) : (
-                                    <span class="message-feed-empty-search-word">{word.word}</span>
-                                )}
-                            </>
-                        )}
-                    </For>
-                </>
-            )}
-        </Show>
-    );
-}
-
 const error_page_icons: Record<ErrorPageKind, IconComponent> = {
     no_messages: MessageSquareIcon,
     not_found: LinkOffIcon,
@@ -202,11 +206,7 @@ function ErrorPageNotice(props: {
         <ErrorPage
             icon={error_page_icons[props.error_page]}
             title={<BannerParts parts={props.banner.title} />}
-            description={
-                props.banner.description === undefined ? undefined : (
-                    <BannerParts parts={props.banner.description} />
-                )
-            }
+            description={banner_description(props.banner)}
         >
             <Show when={props.banner.steps.length > 0}>
                 <CenteredPageSteps>
@@ -219,35 +219,33 @@ function ErrorPageNotice(props: {
 
 export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
-    const banner = (): EmptyNarrowBanner => empty_narrow_banner(props.narrow, state);
+    const banner = createMemo(() => empty_narrow_banner(props.narrow, state));
     return (
-        <Show
-            when={banner().error_page}
+        <Switch
             fallback={
                 <EmptyState
-                    picture={
-                        <Show when={props.narrow.kind === "dm" && props.narrow.user_ids}>
-                            {(user_ids) => (
-                                <ConversationPictures
-                                    user_ids={user_ids()}
-                                    class="message-feed-empty-pictures"
-                                />
-                            )}
-                        </Show>
-                    }
                     title={<BannerParts parts={banner().title} />}
-                    description={
-                        (banner().search_words ?? banner().description) ===
-                        undefined ? undefined : (
-                            <EmptyNarrowDescription banner={banner()} />
-                        )
-                    }
+                    description={banner_description(banner())}
                 >
                     <For each={banner().steps}>{(step) => render_step(step)}</For>
                 </EmptyState>
             }
         >
-            {(error_page) => <ErrorPageNotice error_page={error_page()} banner={banner()} />}
-        </Show>
+            <Match when={banner().error_page}>
+                {(error_page) => <ErrorPageNotice error_page={error_page()} banner={banner()} />}
+            </Match>
+            <Match when={banner().card}>
+                {(card) => (
+                    <EmptyNarrowCardView
+                        card={card()}
+                        search_words={banner().search_words}
+                        title={<BannerParts parts={banner().title} />}
+                        description={banner_description(banner())}
+                    >
+                        <For each={banner().steps}>{(step) => render_step(step)}</For>
+                    </EmptyNarrowCardView>
+                )}
+            </Match>
+        </Switch>
     );
 }
