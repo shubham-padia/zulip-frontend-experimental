@@ -65,8 +65,8 @@ function render_screen(state = make_state()): ReturnType<typeof render_with_app>
 
 function conversations(container: HTMLElement): (string | null | undefined)[][] {
     return [...container.querySelectorAll(".phone-dm")].map((row) => [
-        row.querySelector(".phone-dm-name")?.textContent,
-        row.querySelector(".phone-dm-message")?.textContent,
+        row.querySelector(".phone-row-name")?.textContent,
+        row.querySelector(".phone-row-detail")?.textContent,
         row.querySelector(".unread-count")?.textContent,
     ]);
 }
@@ -89,9 +89,9 @@ it("shows the channels and the direct messages, one tap apart", () => {
         ],
         ["King Hamlet", "You: See you", ""],
         // The app doesn't have its last message.
-        ["Othello, the Moor of Venice", "", ""],
+        ["Othello, the Moor of Venice", undefined, ""],
     ]);
-    expect(container.querySelectorAll(".phone-dm-time")).toHaveLength(2);
+    expect(container.querySelectorAll(".phone-row-time")).toHaveLength(2);
     expect(container.querySelector(".phone-dm")!.getAttribute("href")).toMatch(
         /^#narrow\/dm\/8,12/,
     );
@@ -103,7 +103,7 @@ it("leaves out what a muted user wrote", () => {
     update((draft) => {
         draft.muted_users[12] = 1_764_000_000;
     });
-    expect(container.querySelector(".phone-dm-message")!.textContent).toBe("");
+    expect(conversations(container)[0]).toEqual(["King Hamlet, Muted user", undefined, "2"]);
 });
 
 it("filters the direct messages", () => {

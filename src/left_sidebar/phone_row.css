@@ -1,0 +1,64 @@
+/* A row of a phone's lists of channels and direct messages, on two
+   lines beside a picture or a channel's sign. */
+.phone-channels {
+    --phone-row-height: max(66px, var(--scaled-px) * 66);
+    --phone-row-picture-size: calc(var(--scaled-px) * 44);
+    --phone-row-gap: 14px;
+}
+
+.phone-row-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.phone-row-line {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+}
+
+.phone-row-name,
+.phone-row-detail {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.phone-row-name {
+    font-size: calc(var(--scaled-px) * 17);
+    line-height: calc(23 / 17);
+    letter-spacing: -0.011em;
+}
+
+.phone-row-detail {
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 15);
+    font-weight: 400;
+    line-height: calc(20 / 15);
+}
+
+.phone-dm-unread .phone-row-name {
+    font-weight: 600;
+}
+
+.phone-row-time {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+/* As large as the rows' text. */
+.phone-row-line > :is(.unread-count, .unread-mention-marker) {
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 600;
+}
+
+/* Ends where the time above it does. */
+.phone-row-line > .unread-count {
+    padding-inline-end: 0;
+}
