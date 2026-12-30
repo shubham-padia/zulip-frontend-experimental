@@ -149,6 +149,7 @@ describe("send_when_allowed", () => {
 
     it("stops waiting once it is aborted", async () => {
         const request = vi.fn(async () => {
+            await Promise.resolve();
             throw rate_limit;
         });
         const controller = new AbortController();
