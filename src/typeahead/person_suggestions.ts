@@ -317,6 +317,9 @@ export type PersonSuggestionOptions = {
     // Whether to find people by the profile fields that the
     // organization uses for that.
     match_profile_fields?: boolean;
+    // People who are suggested wherever they match, even where MAX_ITEMS
+    // others match better. They come after those then.
+    always_suggested_user_ids?: ReadonlySet<number>;
     // Users already chosen, who are not offered again.
     exclude_user_ids?: readonly number[];
     // The chosen direct message recipients, to offer only people the
@@ -402,11 +405,26 @@ export function get_person_suggestions(
     if (filtered_persons.length < MAX_ITEMS) {
         filtered_persons = filter(Object.values(state.users).filter((user) => user.is_active));
     }
-    return sort_recipients({
+    const suggestions = sort_recipients({
         users: filtered_persons,
         query,
         context,
         groups: filtered_groups,
         state,
     });
+    const {always_suggested_user_ids} = options;
+    if (always_suggested_user_ids === undefined || suggestions.length < MAX_ITEMS) {
+        return suggestions;
+    }
+    const suggested_user_ids = new Set(
+        suggestions.map((item) => (item.type === "user" ? item.user.user_id : undefined)),
+    );
+    const left_out = filter(
+        [...always_suggested_user_ids]
+            .filter((user_id) => !suggested_user_ids.has(user_id))
+            .map((user_id) => state.users[user_id])
+            .filter((user) => user !== undefined)
+            .filter((user) => user.is_active),
+    ).filter((item) => item.type === "user");
+    return [...suggestions, ...sort_recipients({users: left_out, query, context, state})];
 }

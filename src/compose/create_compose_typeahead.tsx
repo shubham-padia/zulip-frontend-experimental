@@ -9,16 +9,18 @@
 // the textarea; the list opens above it.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createSignal, createUniqueId, onCleanup} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, createUniqueId, onCleanup} from "solid-js";
 
 import {get_frequently_used_emojis} from "../emoji/emoji_frequency.ts";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
-import {get_default_code_block_language} from "../state/channel_info.ts";
+import {get_channel_info, get_default_code_block_language} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {with_plain_users} from "../state/plain_state.ts";
+import {get_recursive_group_members} from "../state/user_groups.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
+import {mention_section_title} from "../typeahead/mention_sections.ts";
 import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import {get_caret_coordinates} from "../typeahead/textarea_caret.ts";
 import {
@@ -394,6 +396,27 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
         return false;
     }
 
+    const sections = createMemo(
+        () => new Set(items().map((item) => ("section" in item ? item.section : undefined))),
+    );
+
+    function heading(item: ComposeSuggestion): string | undefined {
+        if (item.type === "mention") {
+            if (item.section === "other_matches" && sections().size === 1) {
+                return undefined;
+            }
+            const {channel_id} = options.get_context();
+            return mention_section_title(item.section, {
+                channel_name:
+                    channel_id === undefined
+                        ? undefined
+                        : get_channel_info(state, channel_id)?.name,
+                has_conversation: sections().has("topic") || sections().has("conversation"),
+            });
+        }
+        return undefined;
+    }
+
     function option_label(item: ComposeSuggestion): string | undefined {
         if (item.type === "topic_list") {
             if (item.is_channel_link) {
@@ -402,6 +425,13 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             if (item.is_new_topic) {
                 return $t({defaultMessage: "New"});
             }
+        } else if (item.type === "mention" && item.item.type === "user_group") {
+            return $t(
+                {
+                    defaultMessage: "{members_count, plural, =1 {1 member} other {# members}}",
+                },
+                {members_count: get_recursive_group_members(item.item.group, state).size},
+            );
         } else if (item.type === "syntax") {
             if (
                 item.language !== "" &&
@@ -461,6 +491,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
                             is_dm={options.get_context().dm_user_ids !== undefined}
                         />
                     )}
+                    heading={heading}
                     option_label={option_label}
                     footer={
                         completion()?.completing === "silent_mention"

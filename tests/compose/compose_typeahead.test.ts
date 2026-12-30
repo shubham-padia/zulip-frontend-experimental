@@ -21,6 +21,7 @@ import {make_app_state} from "../fixtures/app_state.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
 function make_state(fields: Partial<AppState> = {}): AppState {
@@ -275,6 +276,173 @@ describe("get_candidates", () => {
         expect(labels(get_candidates("@_everyone in", "", make_context({state})))).toEqual([
             "role:everyone",
         ]);
+    });
+
+    describe("in sections", () => {
+        function sections(text: string, context: ComposeTypeaheadContext): string[] {
+            return (get_candidates(text, "", context)?.items ?? []).map((item) =>
+                "section" in item ? `${item.section}: ${label(item)}` : label(item),
+            );
+        }
+
+        function make_people_state(fields: Partial<AppState> = {}): AppState {
+            return make_app_state({
+                users: {
+                    50: make_user({user_id: 50, full_name: "Maya"}),
+                    51: make_user({user_id: 51, full_name: "Kenji Matsuda"}),
+                    52: make_user({user_id: 52, full_name: "Mark"}),
+                    53: make_user({user_id: 53, full_name: "Marta"}),
+                    54: make_user({user_id: 54, full_name: "Thomas"}),
+                    55: make_user({user_id: 55, full_name: "Mail Bot", is_bot: true}),
+                },
+                user_groups: {
+                    40: make_user_group({
+                        id: 40,
+                        name: "marketing",
+                        members: [51],
+                        can_mention_group: 40,
+                    }),
+                },
+                current_user_id: 51,
+                messages: {
+                    1: make_channel_message({id: 1, stream_id: 9, topic: "lunch", sender_id: 51}),
+                    2: make_channel_message({id: 2, stream_id: 9, topic: "lunch", sender_id: 55}),
+                    3: make_channel_message({id: 3, stream_id: 9, topic: "other", sender_id: 52}),
+                },
+                channel_subscribers: {
+                    9: {status: "loaded", subscribed: {51: true, 52: true, 53: true}},
+                },
+                ...fields,
+            });
+        }
+
+        it("puts the people of the topic first, then the others, groups and bots", () => {
+            const context = make_context({state: make_people_state()});
+            expect(sections("@ma", context)).toEqual([
+                "topic: Kenji Matsuda",
+                "subscribers: Mark",
+                "subscribers: Marta",
+                "not_subscribed: Maya",
+                "groups: marketing",
+                "bots: Mail Bot",
+                "other_matches: Thomas",
+            ]);
+        });
+
+        it("does not guess who is in a channel before its subscribers load", () => {
+            for (const channel_subscribers of [
+                {},
+                {9: {status: "loading" as const, subscribed: {52: true}}},
+            ]) {
+                const context = make_context({state: make_people_state({channel_subscribers})});
+                expect(sections("@mar", context)).toEqual([
+                    "people: Mark",
+                    "people: Marta",
+                    "groups: marketing",
+                ]);
+            }
+        });
+
+        it("puts the recipients of a direct message first", () => {
+            const context = make_context({
+                state: make_people_state(),
+                channel_id: undefined,
+                topic: undefined,
+                dm_user_ids: [53],
+            });
+            expect(sections("@_mar", context)).toEqual([
+                "conversation: Marta",
+                "people: Mark",
+                "groups: marketing",
+            ]);
+        });
+
+        it("never leaves out the people of the topic", () => {
+            const state = make_people_state();
+            for (let user_id = 100; user_id < 160; user_id += 1) {
+                state.users[user_id] = make_user({user_id, full_name: `Ma ${user_id}`});
+                state.channel_subscribers[9]!.subscribed[user_id] = true;
+            }
+            // His name has the letters only within a word.
+            state.messages[4] = make_channel_message({
+                id: 4,
+                stream_id: 9,
+                topic: "lunch",
+                sender_id: 54,
+            });
+            const suggested = sections("@ma", make_context({state}));
+            expect(suggested).toHaveLength(50);
+            expect(suggested[0]).toBe("topic: Kenji Matsuda");
+            expect(suggested.at(-1)).toBe("other_matches: Thomas");
+        });
+
+        it("starts with whoever has exactly the name that was typed", () => {
+            const state = make_people_state();
+            state.users[60] = make_user({user_id: 60, full_name: "Allen"});
+            state.users[61] = make_user({user_id: 61, full_name: "Anna Mark"});
+            state.messages[4] = make_channel_message({
+                id: 4,
+                stream_id: 9,
+                topic: "lunch",
+                sender_id: 61,
+            });
+            const in_channel = make_context({state});
+            expect(sections("@mark", in_channel).slice(0, 2)).toEqual([
+                "exact: Mark",
+                "topic: Anna Mark",
+            ]);
+            expect(sections("@mar", in_channel)[0]).toBe("topic: Anna Mark");
+            const in_dm = make_context({
+                state,
+                channel_id: undefined,
+                topic: undefined,
+                dm_user_ids: [],
+            });
+            expect(sections("@all", in_dm)).toEqual(["exact: all", "people: Allen"]);
+            // As in Zulip, Allen comes first where he is in the channel.
+            state.channel_subscribers[9]!.subscribed[60] = true;
+            expect(sections("@all", in_channel)).toEqual(["subscribers: Allen", "groups: all"]);
+            expect(sections("@al", in_dm)).toEqual(["people: Allen", "groups: all"]);
+
+            // Nor do many people push the wildcard out.
+            for (let user_id = 100; user_id < 180; user_id += 1) {
+                state.users[user_id] = make_user({user_id, full_name: `Al ${user_id}`});
+            }
+            expect(sections("@al", in_dm)).toHaveLength(50);
+            expect(sections("@al", in_dm).at(-1)).toBe("groups: all");
+        });
+
+        it("offers a recipient who is not among the many people of the loaded messages", () => {
+            const state = make_people_state();
+            state.users[60] = make_user({user_id: 60, full_name: "Alma"});
+            for (let user_id = 100; user_id < 160; user_id += 1) {
+                state.users[user_id] = make_user({user_id, full_name: `Al ${user_id}`});
+                state.messages[user_id] = make_channel_message({id: user_id, sender_id: user_id});
+            }
+            const context = make_context({
+                state,
+                channel_id: undefined,
+                topic: undefined,
+                dm_user_ids: [60],
+            });
+            expect(sections("@al", context)[0]).toBe("conversation: Alma");
+        });
+
+        it("tells people of the same name, or found by their email, apart", () => {
+            const state = make_people_state();
+            for (const [user_id, full_name, delivery_email] of [
+                [60, "Mia", "mia1@example.com"],
+                [61, "Mia", "mia2@example.com"],
+                [62, "Mina", "mina@example.com"],
+                [63, "Zoe", "miller@example.com"],
+            ] as const) {
+                state.users[user_id] = make_user({user_id, full_name, delivery_email});
+            }
+            const with_email = get_candidates("@mi", "", make_context({state}))!
+                .items.filter((item) => item.type === "mention" && item.needs_email)
+                .map((item) => label(item));
+            expect(with_email).toEqual(["Mia", "Mia", "Zoe"]);
+        });
     });
 
     it("suggests slash commands at the start", () => {
@@ -770,7 +938,7 @@ describe("get_candidates, as in Zulip's tests", () => {
     ];
 
     it.each(["@", " @", "@*", "@**", "test @"])("lists people by name for %j", (text) => {
-        expect(suggest(text)).toEqual(["all", ...people_by_name, ...bots]);
+        expect(suggest(text)).toEqual([...people_by_name, "all", ...bots]);
     });
 
     it.each(["@_", " @_", "@_*", "@_**", "test @_"])("lists the groups too for %j", (text) => {
@@ -876,8 +1044,8 @@ describe("get_candidates, as in Zulip's tests", () => {
             "Welcome Bot",
         ]);
         expect(suggest("@e", {fields, user_id: 101})).toEqual([
-            "everyone",
             "Earl Hal",
+            "everyone",
             "Alice",
             "Cordelia, Lear's daughter",
             "Gaël Twin",
@@ -891,7 +1059,7 @@ describe("get_candidates, as in Zulip's tests", () => {
     });
 
     it("offers a group to members of the groups that may mention it", () => {
-        const people = ["all", "Ali", "Alice", "Earl Hal"];
+        const people = ["Ali", "Alice", "all", "Earl Hal"];
         // A member, a member of a subgroup, and neither.
         expect(suggest("@al", {user_id: 101})).toEqual([...people, "Call Center"]);
         expect(suggest("@al", {user_id: 104})).toEqual([...people, "Call Center"]);
