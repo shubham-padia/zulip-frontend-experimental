@@ -9,7 +9,6 @@ import {insert_inline} from "../compose/compose_format.ts";
 import type {ComposeRecipient} from "../compose/compose_recipient.ts";
 import {apply_selection, textarea_selection} from "../compose/compose_textarea.ts";
 import {ComposeToolbar} from "../compose/compose_toolbar.tsx";
-import {UploadFilesButton} from "../compose/create_uploads.tsx";
 import type {MessagePreview} from "../compose/message_preview.tsx";
 import {PreviewButton} from "../compose/preview_button.tsx";
 import type {TextareaTools} from "../compose/textarea_tools.ts";
@@ -69,12 +68,7 @@ export function MessageEditToolbar(props: {
                         focus: () => props.get_textarea()?.focus(),
                         on_error: props.on_error,
                     }}
-                    upload={
-                        <UploadFilesButton
-                            disabled={props.preview.is_shown()}
-                            on_files={props.upload_files}
-                        />
-                    }
+                    upload_files={props.upload_files}
                     preview={
                         <PreviewButton
                             ref={props.preview_button_ref}
