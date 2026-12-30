@@ -12,9 +12,9 @@ import {Show, createMemo, createSignal, flush, onSettled} from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
+import {ChevronLeftIcon, ChevronRightIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
-import {chevron_left_icon, chevron_right_icon} from "../rendered_markdown/dom_icons.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
 
 import {LightboxButton} from "./lightbox_button.tsx";
@@ -167,7 +167,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                             <LightboxButton
                                 class="lightbox-arrow lightbox-arrow-prev"
                                 label={$t({defaultMessage: "Previous"})}
-                                icon={chevron_left_icon}
+                                icon={ChevronLeftIcon}
                                 disabled={index() === 0}
                                 on_click={() => {
                                     show(index() - 1);
@@ -185,7 +185,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                             <LightboxButton
                                 class="lightbox-arrow lightbox-arrow-next"
                                 label={$t({defaultMessage: "Next"})}
-                                icon={chevron_right_icon}
+                                icon={ChevronRightIcon}
                                 disabled={index() === props.media.length - 1}
                                 on_click={() => {
                                     show(index() + 1);

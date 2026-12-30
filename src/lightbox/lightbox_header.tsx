@@ -5,15 +5,15 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {download_file} from "../links.ts";
 import {
-    close_icon,
-    download_icon,
-    external_link_icon,
-    zoom_in_icon,
-    zoom_out_icon,
-    zoom_reset_icon,
-} from "../rendered_markdown/dom_icons.ts";
+    CloseIcon,
+    DownloadIcon,
+    ExternalLinkIcon,
+    ZoomInIcon,
+    ZoomOutIcon,
+    ZoomResetIcon,
+} from "../icons.tsx";
+import {download_file} from "../links.ts";
 
 import {LightboxButton} from "./lightbox_button.tsx";
 import type {LightboxMedia} from "./lightbox_media.ts";
@@ -60,7 +60,7 @@ export function LightboxHeader(props: {
                     <LightboxButton
                         class="lightbox-button lightbox-zoom-out"
                         label={$t({defaultMessage: "Zoom out"})}
-                        icon={zoom_out_icon}
+                        icon={ZoomOutIcon}
                         disabled={props.pan_zoom.zoom() === MIN_ZOOM}
                         on_click={() => {
                             props.pan_zoom.zoom_by(1 / ZOOM_STEP);
@@ -69,7 +69,7 @@ export function LightboxHeader(props: {
                     <LightboxButton
                         class="lightbox-button lightbox-zoom-in"
                         label={$t({defaultMessage: "Zoom in"})}
-                        icon={zoom_in_icon}
+                        icon={ZoomInIcon}
                         disabled={props.pan_zoom.zoom() === MAX_ZOOM}
                         on_click={() => {
                             props.pan_zoom.zoom_by(ZOOM_STEP);
@@ -78,7 +78,7 @@ export function LightboxHeader(props: {
                     <LightboxButton
                         class="lightbox-button lightbox-zoom-reset"
                         label={$t({defaultMessage: "Reset zoom"})}
-                        icon={zoom_reset_icon}
+                        icon={ZoomResetIcon}
                         disabled={props.pan_zoom.is_reset()}
                         on_click={props.pan_zoom.reset}
                     />
@@ -87,7 +87,7 @@ export function LightboxHeader(props: {
                 <LightboxButton
                     class="lightbox-button lightbox-open"
                     label={$t({defaultMessage: "Open"})}
-                    icon={external_link_icon}
+                    icon={ExternalLinkIcon}
                     on_click={props.on_open}
                 />
                 <Show when={props.media.download_url}>
@@ -95,7 +95,7 @@ export function LightboxHeader(props: {
                         <LightboxButton
                             class="lightbox-button lightbox-download"
                             label={$t({defaultMessage: "Download"})}
-                            icon={download_icon}
+                            icon={DownloadIcon}
                             on_click={() => {
                                 download_file(url(), file_name(props.media.url));
                             }}
@@ -106,7 +106,7 @@ export function LightboxHeader(props: {
                     class="lightbox-button lightbox-close"
                     label={$t({defaultMessage: "Close"})}
                     hotkey="Esc"
-                    icon={close_icon}
+                    icon={CloseIcon}
                     autofocus
                     on_click={props.on_close}
                 />

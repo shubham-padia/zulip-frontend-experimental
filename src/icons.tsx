@@ -1577,3 +1577,29 @@ function UnreadMentionsIcon(props: IconProps): JSX.Element {
 export function mentions_icon(unread_mention_count: number): IconComponent {
     return unread_mention_count > 0 ? UnreadMentionsIcon : MentionsIcon;
 }
+
+export function ZoomInIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-zoom-in">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35M11 8v6M8 11h6" />
+        </Icon>
+    );
+}
+
+export function ZoomOutIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-zoom-out">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35M8 11h6" />
+        </Icon>
+    );
+}
+
+export function ZoomResetIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-zoom-reset">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />
+        </Icon>
+    );
+}
