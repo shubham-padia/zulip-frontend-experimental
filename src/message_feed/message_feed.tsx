@@ -883,6 +883,8 @@ function NarrowFeed(props: {
             note_strip_focus();
             restore_new_messages(message_ids);
             message_actions.prevent_reading();
+            // At once, for the focus to go to.
+            set_banner_wanted(true);
         },
         on_mark_failed(error) {
             note_strip_focus();
