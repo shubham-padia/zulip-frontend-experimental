@@ -19,6 +19,9 @@ export type LoginSubmission = {
     on_submit: (event: SubmitEvent) => void;
 };
 
+// What went wrong, if it is not about what the user typed.
+export class LoginProblem extends Error {}
+
 // The server's errors. An answer without any is not a refusal of what
 // the user typed, but something else that went wrong.
 export function refusal_errors(errors: string[]): string[] {
@@ -54,7 +57,9 @@ export function create_login_submission(options: {
                 // fails.
                 error instanceof TypeError
                     ? $t({defaultMessage: "Could not reach the Zulip server."})
-                    : unknown_error(),
+                    : error instanceof LoginProblem
+                      ? error.message
+                      : unknown_error(),
             ]);
         } finally {
             set_pending(false);

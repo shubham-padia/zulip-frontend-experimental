@@ -11,7 +11,7 @@ import {SettingsTextInput} from "../settings/settings_controls.tsx";
 import type {LoginRealm} from "./login_api.ts";
 import {request_password_reset} from "./login_api.ts";
 import {BackToLogin, LoginButton, LoginCard, LoginErrors, LoginFields} from "./login_card.tsx";
-import {create_login_submission, refusal_errors} from "./login_submission.ts";
+import {LoginProblem, create_login_submission, refusal_errors} from "./login_submission.ts";
 
 export function PasswordResetForm(props: {
     realm: LoginRealm;
@@ -31,12 +31,12 @@ export function PasswordResetForm(props: {
                     set_sent(true);
                     return [];
                 case "rate_limited":
-                    return [
+                    throw new LoginProblem(
                         $t({
                             defaultMessage:
                                 "You have exceeded the limit for how often a user can perform this action.",
                         }),
-                    ];
+                    );
                 case "refused":
                     return refusal_errors(result.errors);
             }
