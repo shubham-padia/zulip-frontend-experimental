@@ -7,9 +7,9 @@ import {use_app} from "./app_context.ts";
 
 // The component shows what it can without a list that fails to load,
 // which its status in the state tells. Lists already loaded are not
-// asked for again.
+// asked for again, until a new event queue empties them.
 export function use_channel_subscribers(channel_ids: () => readonly number[]): void {
-    const {actions} = use_app();
+    const {state, actions} = use_app();
 
     async function load(channel_id: number): Promise<void> {
         try {
@@ -19,9 +19,21 @@ export function use_channel_subscribers(channel_ids: () => readonly number[]): v
         }
     }
 
-    createEffect(channel_ids, (ids) => {
-        for (const channel_id of ids) {
-            void load(channel_id);
-        }
-    });
+    createEffect(
+        () =>
+            channel_ids().map((channel_id) => ({
+                channel_id,
+                is_known: state.channel_subscribers[channel_id] !== undefined,
+            })),
+        // Only for channels that are new here or whose list is gone,
+        // since a list that fails to load is retried elsewhere.
+        (channels, previous) => {
+            for (const {channel_id, is_known} of channels) {
+                const before = previous?.find((channel) => channel.channel_id === channel_id);
+                if (before === undefined || (before.is_known && !is_known)) {
+                    void load(channel_id);
+                }
+            }
+        },
+    );
 }
