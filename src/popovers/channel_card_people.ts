@@ -2,7 +2,7 @@
 
 import {has_metadata_access} from "../channels/channel_permissions.ts";
 import {first_subscribers} from "../channels/first_subscribers.ts";
-import {subscriber_count_text} from "../channels/subscriber_count.tsx";
+import {subscriber_count_text} from "../channels/subscriber_count.ts";
 import {$t, intl} from "../i18n.ts";
 import {is_user_muted} from "../muted_users.ts";
 import {mark_guest_name} from "../people.ts";

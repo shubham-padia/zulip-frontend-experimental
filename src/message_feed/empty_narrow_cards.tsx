@@ -7,7 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo} from "solid-js";
 
 import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
-import {subscriber_count_text} from "../channels/subscriber_count.tsx";
+import {subscriber_count_text} from "../channels/subscriber_count.ts";
 import {Button} from "../controls/button.tsx";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {ConversationPictures} from "../conversation_pictures.tsx";

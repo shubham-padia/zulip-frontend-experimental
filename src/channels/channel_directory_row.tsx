@@ -16,7 +16,7 @@ import {ChannelListItem} from "./channel_list_rows.tsx";
 import {can_toggle_subscription} from "./channel_permissions.ts";
 import {remember_channel_settings_tab, remembered_tab} from "./channel_settings_pane.tsx";
 import {channels_settings_edit_url} from "./channels_route.ts";
-import {subscriber_count_text} from "./subscriber_count.tsx";
+import {subscriber_count_text} from "./subscriber_count.ts";
 
 // As the web app, "New" for a channel too recent for an estimate.
 function weekly_traffic_text(traffic: number | null): string {

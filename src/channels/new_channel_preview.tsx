@@ -14,7 +14,7 @@ import {strcmp} from "../util.ts";
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {privacy_description} from "./channel_privacy_names.ts";
 import {ChannelTile} from "./channel_tile.tsx";
-import {subscriber_count_text} from "./subscriber_count.tsx";
+import {subscriber_count_text} from "./subscriber_count.ts";
 
 // How many of the folder's channels to show on each side of the new one.
 const NEIGHBOR_COUNT = 1;

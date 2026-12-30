@@ -16,7 +16,7 @@ import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import {first_subscribers} from "./first_subscribers.ts";
-import {subscriber_count_text} from "./subscriber_count.tsx";
+import {subscriber_count_text} from "./subscriber_count.ts";
 
 const MAX_NAMES = 4;
 const MAX_PICTURES = 8;
