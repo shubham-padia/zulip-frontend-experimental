@@ -9,7 +9,7 @@ let list: HTMLElement;
 beforeEach(() => {
     document.body.innerHTML = `
         <button id="outside"></button>
-        <div id="list">
+        <div id="list" tabindex="-1">
             <button id="header"></button>
             <div class="item"><button class="row" id="iago"></button><button id="menu"></button></div>
             <div class="item"><button class="row" id="hamlet"></button></div>
@@ -51,6 +51,11 @@ function press(from: string, key: string, init: KeyboardEventInit = {}): [string
     list.dispatchEvent(event);
     return [document.activeElement?.id ?? "", event.defaultPrevented];
 }
+
+it("moves from the list itself to its first or last row", () => {
+    expect(press("list", "ArrowDown")).toEqual(["iago", true]);
+    expect(press("list", "ArrowUp")).toEqual(["othello", true]);
+});
 
 it("moves between rows, and stops at the ends", () => {
     expect(press("iago", "ArrowDown")).toEqual(["hamlet", true]);
