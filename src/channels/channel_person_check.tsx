@@ -1,7 +1,7 @@
 // "Check a person": which of a channel's permissions one person has.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo} from "solid-js";
+import {For, Show, createMemo} from "solid-js";
 
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
@@ -13,10 +13,21 @@ import type {User} from "../state/types.ts";
 import {role_name} from "../user_roles.ts";
 import {strcmp} from "../util.ts";
 
+import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
+
+export type PersonCheck = {
+    // The permissions the person has.
+    allowed_names: ReadonlySet<ChannelGroupSettingName>;
+    // Whole sentences about what the permissions do not explain.
+    notes: readonly string[];
+};
+
 export function ChannelPersonCheck(props: {
     person: User | undefined;
-    // How many of the permissions the person has.
-    allowed_count: number;
+    // Undefined until the channel's subscribers are loaded.
+    check: PersonCheck | undefined;
+    // Whether they could not be loaded.
+    has_failed: boolean;
     permission_count: number;
     on_change: (user_id: number | undefined) => void;
 }): JSX.Element {
@@ -53,18 +64,32 @@ export function ChannelPersonCheck(props: {
                             }}
                         />
                         <p class="channel-person-check-result" role="status">
-                            {$t(
-                                {
-                                    defaultMessage:
-                                        "{name} ({role}) may do {allowed_count, number} of these {permission_count, number} things, by the choices here and the organization's settings.",
-                                },
-                                {
-                                    name: person().full_name,
-                                    role: role_name(person().role),
-                                    allowed_count: props.allowed_count,
-                                    permission_count: props.permission_count,
-                                },
-                            )}
+                            <Show
+                                when={props.check}
+                                fallback={
+                                    props.has_failed
+                                        ? $t({defaultMessage: "Could not load the subscribers."})
+                                        : $t({defaultMessage: "Loading…"})
+                                }
+                            >
+                                {(check) => (
+                                    <>
+                                        {$t(
+                                            {
+                                                defaultMessage:
+                                                    "{name} ({role}) may do {allowed_count, number} of these {permission_count, number} things, by the choices here and the organization's settings.",
+                                            },
+                                            {
+                                                name: person().full_name,
+                                                role: role_name(person().role),
+                                                allowed_count: check().allowed_names.size,
+                                                permission_count: props.permission_count,
+                                            },
+                                        )}
+                                        <For each={check().notes}>{(note) => ` ${note}`}</For>
+                                    </>
+                                )}
+                            </Show>
                         </p>
                     </>
                 )}

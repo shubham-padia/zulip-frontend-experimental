@@ -16,7 +16,9 @@ import {SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
 import {normalize_group_setting_value} from "../state/group_setting_value.ts";
+import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {ChannelInfo, GroupSettingValue, User} from "../state/types.ts";
+import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 
 import {ChannelAccessPermissions, access_params} from "./channel_access_permissions.tsx";
 import {ChannelAdminOnlyTip} from "./channel_admin_only_tip.tsx";
@@ -25,12 +27,14 @@ import {
     ChannelOtherPermissions,
     has_topics_against_policy,
     other_permission_params,
+    shown_topics_policy,
 } from "./channel_other_permissions.tsx";
 import {ChannelPermissionRules} from "./channel_permission_rules.tsx";
 import {channel_permission_sections} from "./channel_permission_sections.ts";
 import {
     are_topics_restricted,
     is_history_protected,
+    shown_history,
     shown_privacy,
 } from "./channel_permission_values.ts";
 import {
@@ -38,8 +42,8 @@ import {
     can_change_permissions_requiring_metadata_access,
     can_set_realm_limited_setting,
 } from "./channel_permissions.ts";
-import {ChannelPersonCheck} from "./channel_person_check.tsx";
-import {person_may} from "./channel_person_permissions.ts";
+import {ChannelPersonCheck, type PersonCheck} from "./channel_person_check.tsx";
+import {type CheckedChannel, person_check_notes, person_may} from "./channel_person_permissions.ts";
 import {AdministratorsTip, topics_need_history_reason} from "./channel_setting_fields.tsx";
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
 
@@ -79,24 +83,40 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
     }
 
     const [person_id, set_person_id] = createSignal<number>();
-    const person = (): User | undefined => state.users[person_id() ?? -1];
-    const allowed_names = createMemo((): ReadonlySet<ChannelGroupSettingName> => {
+    const person = (): User | undefined => {
+        const user = state.users[person_id() ?? -1];
+        return user?.is_active === true ? user : undefined;
+    };
+    // What a person may do in a private channel depends on whether they
+    // are subscribed to it.
+    use_channel_subscribers(() => (person_id() === undefined ? [] : [props.channel.stream_id]));
+    const checked_channel = (): CheckedChannel => ({
+        privacy: shown_privacy(props.channel, pending),
+        shares_history: shown_history(props.channel, pending),
+        has_only_general_chat: is_empty_topic_only_channel(
+            {...props.channel, topics_policy: shown_topics_policy(props.channel, pending)},
+            state.realm,
+        ),
+        is_archived: props.channel.is_archived,
+        value,
+    });
+    // Undefined without a person, and until their subscription is known.
+    const check = createMemo((): PersonCheck | undefined => {
         const user = person();
-        const names = new Set<ChannelGroupSettingName>();
-        if (user === undefined) {
-            return names;
+        const subscribers = state.channel_subscribers[props.channel.stream_id];
+        if (user === undefined || subscribers?.status !== "loaded") {
+            return undefined;
         }
-        for (const name of setting_names()) {
-            if (
-                person_may(state, user, name, {
-                    privacy: shown_privacy(props.channel, pending),
-                    value,
-                })
-            ) {
-                names.add(name);
-            }
-        }
-        return names;
+        const channel = checked_channel();
+        const is_subscribed = subscribers.subscribed[user.user_id] === true;
+        return {
+            allowed_names: new Set(
+                setting_names().filter((name) =>
+                    person_may(state, user, name, channel, is_subscribed),
+                ),
+            ),
+            notes: person_check_notes(state, user, channel, is_subscribed),
+        };
     });
     // Those that this server has.
     const setting_names = createMemo(() =>
@@ -135,7 +155,10 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                 <h2 class="settings-subsection-title">{$t({defaultMessage: "Who can do what"})}</h2>
                 <ChannelPersonCheck
                     person={person()}
-                    allowed_count={allowed_names().size}
+                    check={check()}
+                    has_failed={
+                        state.channel_subscribers[props.channel.stream_id]?.status === "failed"
+                    }
                     permission_count={setting_names().length}
                     on_change={set_person_id}
                 />
@@ -149,9 +172,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                         : undefined
                 }
                 privacy={shown_privacy(props.channel, pending)}
-                is_allowed={(name) =>
-                    person() === undefined ? undefined : allowed_names().has(name)
-                }
+                is_allowed={(name) => check()?.allowed_names.has(name)}
                 on_change={(name, next) => {
                     pending.set(name, next, server_value(name));
                 }}

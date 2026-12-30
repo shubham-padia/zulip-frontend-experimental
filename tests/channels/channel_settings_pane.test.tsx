@@ -1171,27 +1171,110 @@ describe("ChannelSettingsPane", () => {
         );
     });
 
-    it("tells what one person may do", async () => {
-        const {container} = await render_pane("#channels/9/Denmark/permissions");
-        const allowed = (): (string | null | undefined)[] =>
+    describe("Check a person", () => {
+        const allowed = (container: HTMLElement): (string | null | undefined)[] =>
             [...pane(container).querySelectorAll('[role="img"][aria-label="Allowed"]')].map(
                 (mark) => mark.closest<HTMLElement>(".permission-rule")?.ariaLabel,
             );
-        expect(allowed()).toEqual([]);
-        choose_dropdown_option(
-            pane(container).querySelector<HTMLButtonElement>(
-                ":scope .channel-person-check .settings-dropdown button",
-            )!,
-            "Othello",
-        );
-        expect(allowed()).toContain("Who can post to this channel");
-        expect(allowed()).not.toContain("Who can unsubscribe anyone from this channel");
-        // By the choices that are not saved yet.
-        choose_holder(permission_rule(pane(container), "Who can post to this channel"), "Nobody");
-        expect(allowed()).not.toContain("Who can post to this channel");
-        pane(container).querySelector<HTMLButtonElement>('[aria-label="Stop checking"]')!.click();
-        flush();
-        expect(allowed()).toEqual([]);
+        const result = (container: HTMLElement): string | undefined =>
+            pane(container).querySelector(":scope .channel-person-check-result")?.textContent;
+        function check_person(container: HTMLElement, name: string): void {
+            choose_dropdown_option(
+                pane(container).querySelector<HTMLButtonElement>(
+                    ":scope .channel-person-check .settings-dropdown button",
+                )!,
+                name,
+            );
+        }
+
+        it("tells what one person may do", async () => {
+            const state = admin_state({
+                channel_subscribers: {9: {status: "loaded", subscribed: {12: true}}},
+            });
+            const {container} = await render_pane("#channels/9/Denmark/permissions", state);
+            expect(allowed(container)).toEqual([]);
+            check_person(container, "Othello");
+            expect(allowed(container)).toContain("Who can post to this channel");
+            expect(allowed(container)).not.toContain(
+                "Who can unsubscribe anyone from this channel",
+            );
+            expect(result(container)).not.toContain("not subscribed");
+            // By the choices that are not saved yet.
+            choose_holder(
+                permission_rule(pane(container), "Who can post to this channel"),
+                "Nobody",
+            );
+            expect(allowed(container)).not.toContain("Who can post to this channel");
+            pane(container)
+                .querySelector<HTMLButtonElement>('[aria-label="Stop checking"]')!
+                .click();
+            flush();
+            expect(allowed(container)).toEqual([]);
+        });
+
+        it("tells that a person cannot read a private channel", async () => {
+            const state = admin_state({
+                channel_subscribers: {9: {status: "loading", subscribed: {}}},
+            });
+            state.channels[9]!.invite_only = true;
+            const {container, actions, update} = await render_pane(
+                "#channels/9/Denmark/permissions",
+                state,
+            );
+            expect(actions.calls).not.toContainEqual(["load_channel_subscribers", 9]);
+            check_person(container, "Othello");
+            expect(actions.calls).toContainEqual(["load_channel_subscribers", 9]);
+            expect(result(container)).toBe("Loading…");
+            expect(pane(container).querySelector('[role="img"][aria-label="Not allowed"]')).toBe(
+                null,
+            );
+
+            update((draft) => {
+                draft.channel_subscribers[9]!.status = "loaded";
+            });
+            expect(allowed(container)).toEqual([]);
+            expect(result(container)).toContain(
+                "They are not subscribed and cannot read the messages here",
+            );
+            // Someone subscribes them.
+            update((draft) => {
+                draft.channel_subscribers[9]!.subscribed[12] = true;
+            });
+            expect(allowed(container)).toContain("Who can post to this channel");
+            expect(result(container)).not.toContain("not subscribed");
+
+            update((draft) => {
+                draft.channel_subscribers[9]!.status = "failed";
+            });
+            expect(allowed(container)).toEqual([]);
+            expect(result(container)).toBe("Could not load the subscribers.");
+        });
+
+        it("goes by the privacy and topics that are not saved yet", async () => {
+            const state = admin_state({
+                channel_subscribers: {9: {status: "loaded", subscribed: {}}},
+            });
+            state.settings_data["zulip_feature_level"] = 404;
+            const {container, update} = await render_pane("#channels/9/Denmark/permissions", state);
+            check_person(container, "Othello");
+            expect(allowed(container)).toContain("Who can start new topics");
+            choose_in_select(
+                pane(container).querySelector<HTMLSelectElement>("#id_topics_policy")!,
+                "empty_topic_only",
+            );
+            expect(allowed(container)).toContain("Who can post to this channel");
+            expect(allowed(container)).not.toContain("Who can start new topics");
+            choose_in_select(
+                pane(container).querySelector<HTMLSelectElement>("#id_channel_privacy")!,
+                "private",
+            );
+            expect(allowed(container)).toEqual([]);
+
+            update((draft) => {
+                draft.users[12]!.is_active = false;
+            });
+            expect(result(container)).toBeUndefined();
+        });
     });
 
     it("explains why a channel with other topics cannot be general chat only", async () => {
