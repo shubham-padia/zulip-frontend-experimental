@@ -58,8 +58,9 @@ const UNREAD_COUNT_STEP_SIZE = 25;
 // to report it for.
 export type MenuView =
     // With shows_readers, the names of who has read the message are
-    // open beside their item, or on a phone below it.
-    | {kind: "items"; shows_readers?: boolean}
+    // open beside their item, or on a phone below it. With
+    // is_for_readers, the menu itself opened only to show them.
+    | {kind: "items"; shows_readers?: boolean; is_for_readers?: boolean}
     | {kind: "remind"}
     | {kind: "report"}
     | {kind: "confirm_delete"}
@@ -521,9 +522,14 @@ export function create_message_actions(options: {
                 );
                 return;
             }
+            const current = menu();
+            // One Escape closes both only where the menu was not open.
+            const is_for_readers =
+                current?.message_id !== message_id ||
+                (current.view.kind === "items" && current.view.is_for_readers === true);
             set_menu({
                 message_id,
-                view: {kind: "items", shows_readers: true},
+                view: {kind: "items", shows_readers: true, is_for_readers},
                 anchor: undefined,
             });
         },

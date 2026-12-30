@@ -418,10 +418,15 @@ describe("who has read a message", () => {
         await settle();
         expect(names()).toEqual(["King Hamlet"]);
         expect(document.activeElement).toBe(readers()[0]);
-        press("V", {shiftKey: true}, document.activeElement!);
-        await settle();
-        expect(menu()).toBeNull();
-        expect(list()).toBeNull();
+        for (const close of ["V", "Escape"]) {
+            press(close, {shiftKey: close === "V"}, document.activeElement!);
+            await settle();
+            expect(menu()).toBeNull();
+            expect(list()).toBeNull();
+            press("V", {shiftKey: true});
+            await settle();
+            expect(names()).toEqual(["King Hamlet"]);
+        }
         app.dispose();
     });
 

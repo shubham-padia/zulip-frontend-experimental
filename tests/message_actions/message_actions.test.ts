@@ -271,6 +271,28 @@ describe("a message being edited", () => {
     });
 });
 
+describe("show_readers", () => {
+    it("opens the menu only for them, unless it is open already", () => {
+        const state = make_feed_state(combined_feed, [make_channel_message({id: 1})]);
+        state.realm.realm_enable_read_receipts = true;
+        const {message_actions, dispose} = setup({state});
+        const is_for_readers = (): boolean => {
+            message_actions.show_readers(1);
+            flush();
+            const view = message_actions.menu()?.view;
+            return view?.kind === "items" && view.is_for_readers === true;
+        };
+        expect(is_for_readers()).toBe(true);
+        expect(is_for_readers()).toBe(true);
+        message_actions.close_menu();
+        flush();
+        message_actions.toggle_menu(1);
+        flush();
+        expect(is_for_readers()).toBe(false);
+        dispose();
+    });
+});
+
 describe("a spectator", () => {
     it("is asked to log in for what needs an account", () => {
         const state = {
