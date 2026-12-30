@@ -5,11 +5,13 @@
 /* The message box's look is in compose_box.css. */
 .message-edit-form {
     margin: 2px 0;
+    font-family: var(--font-family-app);
 }
 
 /* The typeahead and the copy button are placed in the field. */
 .message-edit-field {
     position: relative;
+    font-family: var(--font-family-message);
 }
 
 /* The layer over the text of the field has the same place for it. */
