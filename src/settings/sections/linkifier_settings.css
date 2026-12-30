@@ -1,60 +1,58 @@
 /* The linkifiers section. */
 
-.linkifier-example-column {
-    width: 14%;
-}
-
-.linkifier-example-cell-content,
-.linkifier-pattern-content {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    max-width: 100%;
-}
-
-.linkifier-example {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.settings-table-cell .linkifier-url {
-    word-break: normal;
-}
-
 .linkifier-example-link {
     color: var(--color-accent-text);
 }
 
-.settings-table-header-cell.linkifier-convert-column,
-.linkifier-convert-cell.settings-table-cell {
-    width: 1%;
-    text-align: center;
+/* A long pattern wraps, so that all of it can be read. */
+.linkifier-row .rich-row-name:has(.rich-row-code) {
+    white-space: normal;
 }
 
-.linkifier-convert-heading {
-    display: inline-flex;
-    gap: 3px;
+.linkifier-row .rich-row-code {
+    display: inline-block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* The pattern, and where it leads. */
+.linkifier-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 7px;
     align-items: center;
 }
 
-.linkifier-convert-heading-icon {
-    width: calc(var(--scaled-px) * 12);
-    height: calc(var(--scaled-px) * 12);
+.linkifier-target {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    min-width: 0;
 }
 
-/* On a phone, a linkifier without an example starts with its
-   pattern. */
-@container app (width < 38.4em) {
-    .linkifier-settings
-        .settings-table-row
-        > .settings-table-cell:has(.linkifier-pattern-content) {
-        color: var(--color-text-default);
-    }
+.linkifier-detail-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+}
 
-    .linkifier-example-cell-content:not(:has(.linkifier-example-link)) {
-        display: contents;
-        font-size: 0;
-    }
+.rich-row-detail .linkifier-url {
+    min-width: 0;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+
+.linkifier-converts {
+    display: grid;
+    place-items: center;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
+}
+
+.linkifier-converts-icon {
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 .linkifier-alternative-templates {
