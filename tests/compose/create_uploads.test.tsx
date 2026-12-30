@@ -221,6 +221,16 @@ describe("files in a message", () => {
         expect(problem_texts(app.container)).toEqual([]);
     });
 
+    it("keeps the focus in the text when a chip is pressed", () => {
+        mount((state) => {
+            state.realm.max_file_upload_size_mib = 1;
+        });
+        add_files(text_file("a", 1024 * 1024 + 1));
+        const press = new MouseEvent("mousedown", {bubbles: true, cancelable: true});
+        app.container.querySelector(".compose-file-chip-name")!.dispatchEvent(press);
+        expect(press.defaultPrevented).toBe(true);
+    });
+
     it("highlights the problem of the chip that is pressed", () => {
         mount((state) => {
             state.realm.max_file_upload_size_mib = 1;

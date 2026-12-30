@@ -180,6 +180,10 @@ function FileChip(props: {
                     ? props.file.filename
                     : undefined
             }
+            onMouseDown={(event) => {
+                // The focus stays in the text.
+                event.preventDefault();
+            }}
             onClick={() => {
                 if (has_failed()) {
                     props.on_pick(props.token.label);
