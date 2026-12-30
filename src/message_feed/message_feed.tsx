@@ -1,7 +1,9 @@
 import type {JSX} from "@solidjs/web";
 import {
     For,
+    Match,
     Show,
+    Switch,
     createEffect,
     createMemo,
     createSignal,
@@ -74,7 +76,7 @@ import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {view_after_move} from "./follow_moved_messages.ts";
 import {keep_block_heights, kept_block_heights} from "./kept_block_heights.ts";
 import {create_loading_older_notice} from "./loading_older_notice.ts";
-import {MarkReadBanner} from "./mark_read_banner.tsx";
+import {MarkReadBanner, MarkedAsReadBanner} from "./mark_read_banner.tsx";
 import {MessageFeedLoading} from "./message_feed_loading.tsx";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock, SenderRun} from "./message_groups.ts";
@@ -113,6 +115,7 @@ import {TopicStart} from "./topic_start.tsx";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import {create_used_messages} from "./used_messages.ts";
+import {create_view_reading, unread_count_in_view} from "./view_reading.ts";
 import "./message_feed.css";
 
 // Older messages load once the top of the feed is this close, and
@@ -468,6 +471,7 @@ function NarrowFeed(props: {
         }
     });
     let root: HTMLDivElement | undefined;
+    let strip_area: HTMLDivElement | undefined;
     const used_messages = create_used_messages(() => root);
     const selected_messages = create_selected_messages(() => root);
     const kept_blocks = createMemo(
@@ -746,21 +750,45 @@ function NarrowFeed(props: {
         }
     });
 
-    function mark_view_as_read(): void {
-        set_banner_wanted(false);
-        set_near_gate_pending(false);
-        older_unreads.clear();
-        message_actions.resume_reading();
-        void (async () => {
-            try {
-                await actions.mark_narrow_as_read(props.narrow);
-            } catch (error) {
-                message_actions.show_notice(
-                    error_text(error, $t({defaultMessage: "Could not mark the messages as read."})),
-                );
-            }
-        })();
+    // The keyboard's focus stays in the strip as its button changes.
+    let strip_had_focus = false;
+    function note_strip_focus(): void {
+        strip_had_focus = strip_area?.querySelector(":focus-visible") instanceof HTMLElement;
     }
+    const view_reading = create_view_reading({
+        state,
+        actions,
+        narrow: untrack(() => props.narrow),
+        on_mark() {
+            note_strip_focus();
+            set_banner_wanted(false);
+            set_near_gate_pending(false);
+            older_unreads.clear();
+            message_actions.resume_reading();
+        },
+        on_undo() {
+            note_strip_focus();
+            message_actions.prevent_reading();
+        },
+        on_mark_failed(error) {
+            note_strip_focus();
+            set_banner_wanted(true);
+            message_actions.show_notice(
+                error_text(error, $t({defaultMessage: "Could not mark the messages as read."})),
+            );
+        },
+        on_undo_failed(error) {
+            message_actions.show_notice(
+                error_text(error, $t({defaultMessage: "Could not mark the messages as unread."})),
+            );
+        },
+    });
+    createEffect(view_reading.marked, () => {
+        if (strip_had_focus) {
+            strip_had_focus = false;
+            strip_area?.querySelector("button")?.focus();
+        }
+    });
     const announce_selection = create_selection_announcer(state, selection.current_id);
     // While keys move the selection, the selected message shows the
     // controls, and not the one under the pointer.
@@ -1325,6 +1353,38 @@ function NarrowFeed(props: {
         };
     });
 
+    // The strip above the messages takes its room from the feed's top.
+    // The feed scrolls by as much, so that the messages stay in their
+    // place on the screen, but never hides the selected one under it.
+    onSettled(() => {
+        if (strip_area === undefined) {
+            return undefined;
+        }
+        let height = strip_area.offsetHeight;
+        const observer = new ResizeObserver(() => {
+            const change = (strip_area?.offsetHeight ?? 0) - height;
+            height += change;
+            if (change === 0 || positioning || list === undefined) {
+                return;
+            }
+            const message_id = selection.current_id();
+            const offset = message_id === undefined ? undefined : message_offset(message_id);
+            const room =
+                offset === undefined
+                    ? change
+                    : Math.max(0, offset - recipient_header_height_px(state, props.narrow));
+            if (at_bottom && change <= room) {
+                scroll_to_bottom();
+            } else {
+                list.scrollBy(Math.min(change, room));
+            }
+        });
+        observer.observe(strip_area);
+        return () => {
+            observer.disconnect();
+        };
+    });
+
     const reveal = create_feed_reveal(() => root?.querySelector<HTMLElement>(".message-feed-list"));
 
     const place_keeper = create_place_keeper({
@@ -1722,6 +1782,38 @@ function NarrowFeed(props: {
                             )}
                         </Show>
                     </SheetTitle>
+                    <div
+                        ref={(element) => {
+                            strip_area = element;
+                        }}
+                        class="message-feed-strip-area"
+                    >
+                        <Switch>
+                            {/* Also where nothing is left, as in a list of
+                                unread messages. */}
+                            <Match when={view_reading.marked()}>
+                                {(marked) => (
+                                    <MarkedAsReadBanner
+                                        marked={marked()}
+                                        on_undo={view_reading.undo}
+                                        on_done={view_reading.forget}
+                                    />
+                                )}
+                            </Match>
+                            <Match when={state_view() === "messages" && banner_reason()}>
+                                {(reason) => (
+                                    <MarkReadBanner
+                                        reason={reason()}
+                                        unread_count={unread_count_in_view(state, props.narrow)}
+                                        on_mark_as_read={view_reading.mark}
+                                        on_dismiss={() => {
+                                            set_banner_dismissed(true);
+                                        }}
+                                    />
+                                )}
+                            </Match>
+                        </Switch>
+                    </div>
                     <Show when={state_view() === "messages"}>
                         <VList
                             ref={list}
@@ -1882,17 +1974,6 @@ function NarrowFeed(props: {
                             <OlderUnreadsBanner
                                 on_jump={() => {
                                     open_narrow_near(state, props.narrow, message_id());
-                                }}
-                            />
-                        )}
-                    </Show>
-                    <Show when={state_view() === "messages" && banner_reason()}>
-                        {(reason) => (
-                            <MarkReadBanner
-                                reason={reason()}
-                                on_mark_as_read={mark_view_as_read}
-                                on_dismiss={() => {
-                                    set_banner_dismissed(true);
                                 }}
                             />
                         )}

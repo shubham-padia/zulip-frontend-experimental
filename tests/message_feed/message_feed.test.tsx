@@ -8,7 +8,7 @@ import {format_recipient_date} from "../../src/message_feed/time_format.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, MarkReadOnScrollPolicy, NarrowMessages} from "../../src/state/types.ts";
-import {add_unread} from "../../src/state/unread.ts";
+import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
@@ -17,10 +17,12 @@ import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {set_visibility} from "../fixtures/fake_intersection.ts";
 import {VIEWPORT_HEIGHT, install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
 import {make_feed_state, make_narrow_messages} from "../fixtures/feed_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 
 beforeEach(() => {
+    stub_popover_api();
     install_fake_layout();
 });
 
@@ -1022,6 +1024,16 @@ function banner_text(app: ReturnType<typeof render_with_app>): string | undefine
     return app.container.querySelector(".mark-read-banner-text")?.textContent;
 }
 
+// Why the feed marks nothing as read, which the banner's button shows.
+function reason_text(app: ReturnType<typeof render_with_app>): string | undefined {
+    return app.container.querySelector(".mark-read-banner-reason")?.textContent;
+}
+
+function click(app: ReturnType<typeof render_with_app>, selector: string): void {
+    app.container.querySelector<HTMLElement>(selector)!.click();
+    flush();
+}
+
 const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 const channel: Narrow = {kind: "channel", channel_id: 9};
 
@@ -1062,20 +1074,71 @@ it("marks nothing as read with the setting at never, and says so", async () => {
     expect(banner_text(app)).toBeUndefined();
     await see_rows(app, [1, 2, 3]);
     expect(read_calls(app)).toEqual([]);
-    expect(banner_text(app)).toBe(
+    expect(banner_text(app)).toBe("3 unread. They stay unread until you mark them.");
+    click(app, ".mark-read-banner-details-button");
+    expect(reason_text(app)).toBe(
         "Messages will not be automatically marked as read. Change setting",
     );
     expect(
-        app.container.querySelector(":scope .mark-read-banner-text a")?.getAttribute("href"),
+        app.container.querySelector(":scope .mark-read-banner-reason a")?.getAttribute("href"),
     ).toBe("#settings/preferences");
 
     // Its button marks the whole view as read on the server.
-    app.container
-        .querySelector<HTMLButtonElement>(":scope .mark-read-banner .action-button")!
-        .click();
-    flush();
+    click(app, ".mark-read-banner-button");
     expect(read_calls(app)).toEqual([["mark_narrow_as_read", topic]]);
-    expect(banner_text(app)).toBeUndefined();
+    expect(banner_text(app)).toBe("All 3 messages marked as read");
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("makes the messages unread again after Undo, and leaves them so", async () => {
+    const app = read_feed(channel, {unread: []});
+    await settle();
+    await next_frame();
+    press("U", {shiftKey: true});
+    app.update((draft) => {
+        add_unread(draft, 2, {stream_id: 9, topic: "lunch"});
+        add_unread(draft, 3, {stream_id: 9, topic: "lunch"});
+    });
+    await see_rows(app, [1, 2, 3]);
+    expect(banner_text(app)).toBe("2 unread. They stay unread until you mark them.");
+    app.container.querySelector<HTMLElement>(".mark-read-banner-button")!.focus();
+    click(app, ".mark-read-banner-button");
+    app.update((draft) => {
+        remove_unread(draft, 2);
+        remove_unread(draft, 3);
+    });
+    const undo = app.container.querySelector(".mark-read-banner-undo");
+    expect(undo).not.toBeNull();
+    expect(document.activeElement).toBe(undo);
+    click(app, ".mark-read-banner-undo");
+    await settle();
+    expect(app.actions.calls.at(-1)?.[0]).toBe("undo_mark_as_read");
+    app.update((draft) => {
+        add_unread(draft, 2, {stream_id: 9, topic: "lunch"});
+        add_unread(draft, 3, {stream_id: 9, topic: "lunch"});
+    });
+    await see_rows(app, [1, 2, 3]);
+    expect(banner_text(app)).toBe("2 unread. They stay unread until you mark them.");
+    expect(read_calls(app)).toEqual([["mark_narrow_as_read", channel]]);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("says why the view could not be marked as read, and offers it again", async () => {
+    const app = read_feed(topic, {policy: "never"});
+    app.actions.mark_narrow_as_read = async () => {
+        await Promise.resolve();
+        throw new TypeError("Failed to fetch");
+    };
+    await settle();
+    await see_rows(app, [1, 2, 3]);
+    click(app, ".mark-read-banner-button");
+    await settle();
+    expect(document.querySelector(".message-notice")?.textContent).toMatch(
+        /Could not mark the messages as read|connection/i,
+    );
+    expect(banner_text(app)).toBe("3 unread. They stay unread until you mark them.");
     app.dispose();
     vi.restoreAllMocks();
 });
@@ -1100,12 +1163,13 @@ it("marks as read only in conversation views with that setting", async () => {
     await settle();
     await see_rows(app, [3]);
     expect(read_calls(app)).toEqual([]);
-    expect(banner_text(app)).toBe(
+    expect(banner_text(app)).toBe("3 unread. They stay unread until you mark them.");
+    click(app, ".mark-read-banner-details-button");
+    expect(reason_text(app)).toBe(
         "Messages will not be automatically marked as read because this is not a conversation view. Change setting",
     );
     // A dismissed banner stays away.
-    app.container.querySelector<HTMLButtonElement>(".mark-read-banner-dismiss")!.click();
-    flush();
+    click(app, ".mark-read-banner-dismiss");
     await see_rows(app, [2, 3]);
     expect(banner_text(app)).toBeUndefined();
     app.dispose();
@@ -1127,7 +1191,9 @@ it("does not mark search results as read", async () => {
     await settle();
     await see_rows(app, [3]);
     expect(read_calls(app)).toEqual([]);
-    expect(banner_text(app)).toBe(
+    expect(banner_text(app)).toMatch(/^\d unread\./);
+    click(app, ".mark-read-banner-details-button");
+    expect(reason_text(app)).toBe(
         "To preserve your reading state, this view does not mark messages as read.",
     );
     app.dispose();
@@ -1182,7 +1248,9 @@ it("says that messages stay unread once the user marked them so", async () => {
     app.update((draft) => {
         add_unread(draft, 3, {stream_id: 9, topic: "lunch"});
     });
-    expect(banner_text(app)).toBe(
+    expect(banner_text(app)).toMatch(/^\d unread\./);
+    click(app, ".mark-read-banner-details-button");
+    expect(reason_text(app)).toBe(
         "To preserve your reading state, this view does not mark messages as read.",
     );
     await see_rows(app, [3]);

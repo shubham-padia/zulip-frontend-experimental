@@ -37,7 +37,7 @@ test("with the setting at never, messages stay unread until the banner marks the
     const row = feed.locator(`.message-row[data-message-id="${message_id}"]`);
     await expect(row).toBeInViewport();
     const banner = feed.locator(".mark-read-banner");
-    await expect(banner).toHaveText(/Messages will not be automatically marked as read\./);
+    await expect(banner).toHaveText(/^1 unread\./);
     const topic_row = page
         .getByRole("navigation", {name: "Channels and topics"})
         .locator(".topic-row", {hasText: topic});
@@ -45,9 +45,37 @@ test("with the setting at never, messages stay unread until the banner marks the
     expect(await get_message_flags(me, message_id)).not.toContain("read");
 
     await banner.getByRole("button", {name: "Mark as read"}).click();
-    await expect(banner).toHaveCount(0);
+    await expect(banner).toHaveText(/^1 message marked as read/);
     await expect(topic_row.locator(".unread-count")).toHaveText("");
     await expect.poll(async () => get_message_flags(me, message_id)).toContain("read");
+
+    await banner.getByRole("button", {name: "Undo"}).click();
+    await expect(banner).toHaveText(/^1 unread\./);
+    await expect(topic_row.locator(".unread-count")).toHaveText("1");
+    await expect.poll(async () => get_message_flags(me, message_id)).not.toContain("read");
+});
+
+test("the strip does not move the messages as it comes and goes", async ({page, me}) => {
+    const topic = unique_topic("strip");
+    const message_ids: number[] = [];
+    for (let i = 1; i <= 30; i += 1) {
+        message_ids.push(await send_channel_message(iago, {channel: CHANNEL, topic}, `Row ${i}.`));
+    }
+    await update_message_flags(me, message_ids, "add", "read");
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    const row = feed.locator(`.message-row[data-message-id="${message_ids[25]!}"]`);
+    await expect(feed.locator(`[data-message-id="${message_ids[29]!}"]`)).toBeInViewport();
+    const top = async (): Promise<number> => Math.round((await row.boundingBox())!.y);
+    const top_before = await top();
+
+    await page.keyboard.press("Shift+U");
+    const banner = feed.locator(".mark-read-banner");
+    await expect(banner).toBeVisible();
+    await expect.poll(top).toBe(top_before);
+    await banner.getByRole("button", {name: "Mark as read"}).click();
+    await expect(banner).toHaveCount(0, {timeout: 15_000});
+    await expect.poll(top).toBe(top_before);
 });
 
 test("changing the setting elsewhere applies to the open feed", async ({page, me}) => {
@@ -81,9 +109,11 @@ test("only in conversation views marks topics but not channels", async ({
 
     const feed = page.locator(".message-feed");
     await expect(feed.locator(`.message-row[data-message-id="${message_id}"]`)).toBeVisible();
-    await expect(feed.locator(".mark-read-banner")).toHaveText(
+    await feed.locator(".mark-read-banner-details-button").click();
+    await expect(page.getByRole("dialog", {name: "Why messages stay unread"})).toHaveText(
         /because this is not a conversation view/,
     );
+    await page.keyboard.press("Escape");
     expect(await get_message_flags(me, message_id)).not.toContain("read");
 
     await page.goto(`/#narrow/channel/${channel_id}/topic/${topic}`);
@@ -179,9 +209,11 @@ test("the Mentions view does not mark messages as read", async ({page, me}) => {
 
     const feed = page.locator(".message-feed");
     await expect(feed.locator(`.message-row[data-message-id="${message_id}"]`)).toBeVisible();
-    await expect(feed.locator(".mark-read-banner")).toHaveText(
+    await feed.locator(".mark-read-banner-details-button").click();
+    await expect(page.getByRole("dialog", {name: "Why messages stay unread"})).toHaveText(
         /To preserve your reading state, this view does not mark messages as read\./,
     );
+    await page.keyboard.press("Escape");
     expect(await get_message_flags(me, message_id)).not.toContain("read");
 
     // Its own conversation reads it.
