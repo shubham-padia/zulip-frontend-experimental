@@ -220,13 +220,13 @@ describe("App", () => {
         };
         session.options.on_end("log_out");
         await vi.waitFor(() => {
-            expect(text(container, "[role=alert]")).toBe(
+            expect(text(container, "[role=alert] .error-page-title")).toBe(
                 "Could not log out. You may still be logged in.",
             );
         });
         log_out_reply = log_out;
         container
-            .querySelector<HTMLButtonElement>(":scope .app-status-buttons .action-button-primary")!
+            .querySelector<HTMLButtonElement>(":scope .error-page-buttons .action-button-primary")!
             .click();
         await wait_for_login(container);
     });
@@ -357,14 +357,14 @@ describe("App", () => {
         const error = new ApiError({msg: "", code: "BAD_RESPONSE", http_status: 502});
         first.reject(error);
         await vi.advanceTimersByTimeAsync(0);
-        expect(text(container, ".app-status-message:not([role])")).toBe(
-            "Zulip will load automatically once it is working again.",
+        expect(text(container, ".error-page-description")).toBe(
+            "Something went wrong. Sorry about that! Zulip will load automatically once it is working again.",
         );
 
         // The message stays while it tries.
         await vi.advanceTimersByTimeAsync(1500);
         expect(sessions).toHaveLength(2);
-        expect(text(container, "[role=alert]")).toBe("Could not reach the Zulip server.");
+        expect(text(container, "[role=alert] .error-page-title")).toBe("Internal server error");
         sessions[1]!.reject(error);
         await vi.advanceTimersByTimeAsync(2000);
         expect(sessions).toHaveLength(3);
@@ -393,11 +393,13 @@ describe("App", () => {
         const container = render_app();
         (await wait_for_session()).reject(new TypeError("Failed to fetch"));
         await vi.waitFor(() => {
-            expect(text(container, "[role=alert]")).toBe("Could not reach the Zulip server.");
+            expect(text(container, "[role=alert] .error-page-title")).toBe(
+                "Could not reach the Zulip server.",
+            );
         });
 
         container
-            .querySelector<HTMLButtonElement>(":scope .app-status-buttons .action-button-primary")!
+            .querySelector<HTMLButtonElement>(":scope .error-page-buttons .action-button-primary")!
             .click();
         const retry = await wait_for_session(2);
         await vi.waitFor(() => {
@@ -410,23 +412,37 @@ describe("App", () => {
     });
 
     it.each([
-        [new ApiError({msg: "Bad Gateway", code: "BAD_RESPONSE", http_status: 502}), "reach"],
-        [new ApiError({msg: "Oops", code: "BAD_REQUEST", http_status: 400}), "load"],
-        [new Error("Invalid register response"), "load"],
-    ])("explains a failed start: %s", async (error, verb) => {
+        {
+            error: new ApiError({msg: "Bad Gateway", code: "BAD_RESPONSE", http_status: 502}),
+            title: "Internal server error",
+            loads_itself: true,
+        },
+        {
+            error: new TypeError("Failed to fetch"),
+            title: "Could not reach the Zulip server.",
+            loads_itself: true,
+        },
+        {
+            error: new ApiError({msg: "Oops", code: "BAD_REQUEST", http_status: 400}),
+            title: "Could not load your Zulip organization.",
+            loads_itself: false,
+        },
+        {
+            error: new Error("Invalid register response"),
+            title: "Could not load your Zulip organization.",
+            loads_itself: false,
+        },
+    ])("explains a failed start: $error", async ({error, title, loads_itself}) => {
         signed_in = true;
         const container = render_app();
         (await wait_for_session()).reject(error);
         await vi.waitFor(() => {
-            expect(text(container, "[role=alert]")).toBe(
-                verb === "reach"
-                    ? "Could not reach the Zulip server."
-                    : "Could not load your Zulip organization.",
-            );
+            expect(text(container, "[role=alert] .error-page-title")).toBe(title);
         });
-        expect(container.querySelectorAll(".app-status-message")).toHaveLength(
-            verb === "reach" ? 2 : 1,
-        );
+        const description = container.querySelector(".error-page-description")?.textContent ?? "";
+        expect(
+            description.endsWith("Zulip will load automatically once it is working again."),
+        ).toBe(loads_itself);
     });
 
     it("logs out after a failed start", async () => {
@@ -438,7 +454,7 @@ describe("App", () => {
         });
 
         const log_out = [
-            ...container.querySelectorAll<HTMLButtonElement>(":scope .app-status-buttons button"),
+            ...container.querySelectorAll<HTMLButtonElement>(":scope .error-page-buttons button"),
         ].find((button) => button.textContent === "Log out")!;
         log_out.click();
         await wait_for_login(container);

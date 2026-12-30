@@ -18,7 +18,8 @@ import {ApiError} from "./api/client.ts";
 import {DEACTIVATED_PAGE_PATH, SERVER_PAGE_PATH} from "./api/server_page.ts";
 import {Button} from "./controls/button.tsx";
 import {$t, set_language} from "./i18n.ts";
-import {CircleAlertIcon} from "./icons.tsx";
+import type {IconComponent} from "./icons.tsx";
+import {CircleAlertIcon, UnplugIcon} from "./icons.tsx";
 import {AppLayout} from "./layout/app_layout.tsx";
 import {leave_for_page, reload_page} from "./leave_page.ts";
 import {LoadingScreen} from "./loading_screen.tsx";
@@ -32,15 +33,16 @@ import {type Session, start_session} from "./state/session.ts";
 import {request_login_page, take_login_page_request} from "./storage/login_page_storage.ts";
 import {signed_out_language} from "./storage/spectator_settings_storage.ts";
 import {clear_stored_api_key} from "./storage/stored_api_key.ts";
-import {EmptyStateIcon} from "./views/empty_state.tsx";
+import {ErrorPage, ErrorPageButtons} from "./views/error_page.tsx";
 
 type SessionState =
     | {kind: "loading"}
     | {kind: "ready"; context: AppContextValue}
     // Loading the app or logging out failed. message says so, and
-    // retry tries it again. retries_itself is set if that also happens
-    // without the user.
-    | {kind: "error"; message: string; retries_itself: boolean; retry: () => Promise<void>};
+    // retry tries it again.
+    | {kind: "error"; message: ErrorMessage; retry: () => Promise<void>};
+
+type ErrorMessage = {icon: IconComponent; title: string; description?: string};
 
 type Attempt = {
     stopped: boolean;
@@ -57,12 +59,31 @@ function is_unauthorized(error: unknown): boolean {
     return error instanceof ApiError && error.http_status === 401;
 }
 
-function session_error_message(error: unknown): string {
-    // fetch() rejects with a TypeError when the network fails.
-    if (error instanceof TypeError || (error instanceof ApiError && error.http_status >= 500)) {
-        return $t({defaultMessage: "Could not reach the Zulip server."});
+function session_error_message(error: unknown): ErrorMessage {
+    if (error instanceof ApiError && error.http_status >= 500) {
+        // As zulip/zulip's web/html/5xx.html.
+        return {
+            icon: UnplugIcon,
+            title: $t({defaultMessage: "Internal server error"}),
+            description: $t({
+                defaultMessage:
+                    "Something went wrong. Sorry about that! Zulip will load automatically once it is working again.",
+            }),
+        };
     }
-    return $t({defaultMessage: "Could not load your Zulip organization."});
+    // fetch() rejects with a TypeError when the network fails.
+    const is_network_error = error instanceof TypeError;
+    return {
+        icon: is_network_error ? UnplugIcon : CircleAlertIcon,
+        title: is_network_error
+            ? $t({defaultMessage: "Could not reach the Zulip server."})
+            : $t({defaultMessage: "Could not load your Zulip organization."}),
+        ...(is_transient_error(error) && {
+            description: $t({
+                defaultMessage: "Zulip will load automatically once it is working again.",
+            }),
+        }),
+    };
 }
 
 // Starts a session for the user this browser is signed in as, and
@@ -177,14 +198,12 @@ function SessionView(props: {
                 leave_for_page(SERVER_PAGE_PATH);
                 return;
             }
-            const retries_itself = is_transient_error(error);
             set_session_state({
                 kind: "error",
                 message: session_error_message(error),
-                retries_itself,
                 retry: async () => start(may_spectate),
             });
-            if (retries_itself) {
+            if (is_transient_error(error)) {
                 await wait_to_retry(error, failures, attempt.wait.signal);
                 if (!attempt.stopped) {
                     await start(may_spectate, failures + 1);
@@ -209,10 +228,12 @@ function SessionView(props: {
             if (!attempt.stopped) {
                 set_session_state({
                     kind: "error",
-                    message: $t({
-                        defaultMessage: "Could not log out. You may still be logged in.",
-                    }),
-                    retries_itself: false,
+                    message: {
+                        icon: CircleAlertIcon,
+                        title: $t({
+                            defaultMessage: "Could not log out. You may still be logged in.",
+                        }),
+                    },
                     retry: end_session,
                 });
             }
@@ -249,36 +270,32 @@ function SessionView(props: {
             <Match when={session_error()}>
                 {(failure) => (
                     <div class="app-status">
-                        <EmptyStateIcon icon={<CircleAlertIcon class="app-icon" />} />
-                        <p class="app-status-message app-status-error" role="alert">
-                            {failure().message}
-                        </p>
-                        <Show when={failure().retries_itself}>
-                            <p class="app-status-message">
-                                {$t({
-                                    defaultMessage:
-                                        "Zulip will load automatically once it is working again.",
-                                })}
-                            </p>
-                        </Show>
-                        <div class="app-status-buttons">
-                            <Button
-                                variant="primary"
-                                onClick={() => {
-                                    void failure().retry();
-                                }}
-                            >
-                                {$t({defaultMessage: "Retry"})}
-                            </Button>
-                            <Button
-                                variant="secondary"
-                                onClick={() => {
-                                    void end_session();
-                                }}
-                            >
-                                {$t({defaultMessage: "Log out"})}
-                            </Button>
-                        </div>
+                        <ErrorPage
+                            is_alert
+                            icon={failure().message.icon}
+                            title={failure().message.title}
+                            title_is_heading
+                            description={failure().message.description}
+                        >
+                            <ErrorPageButtons>
+                                <Button
+                                    variant="primary"
+                                    onClick={() => {
+                                        void failure().retry();
+                                    }}
+                                >
+                                    {$t({defaultMessage: "Retry"})}
+                                </Button>
+                                <Button
+                                    variant="secondary"
+                                    onClick={() => {
+                                        void end_session();
+                                    }}
+                                >
+                                    {$t({defaultMessage: "Log out"})}
+                                </Button>
+                            </ErrorPageButtons>
+                        </ErrorPage>
                     </div>
                 )}
             </Match>
