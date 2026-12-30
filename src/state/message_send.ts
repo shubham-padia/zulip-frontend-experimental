@@ -243,7 +243,12 @@ export function create_message_send(
                 on_sent: options?.on_sent,
             };
             pending_sends.set(local_id, pending);
-            await transmit(local_id, pending);
+            try {
+                await transmit(local_id, pending);
+            } catch (error) {
+                options?.on_failed?.(local_id);
+                throw error;
+            }
             pending_sends.delete(local_id);
         },
 

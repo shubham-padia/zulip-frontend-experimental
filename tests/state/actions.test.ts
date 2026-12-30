@@ -1764,12 +1764,15 @@ describe("send_message", () => {
         const {state, actions} = setup(
             make_app_state({users: {}, messages: {50: make_channel_message({id: 50})}}),
         );
+        const on_failed = vi.fn();
         const sending = actions.send_message(
             {kind: "channel", channel_id: 9, topic: "lunch"},
             "hi",
+            {on_failed},
         );
         expect(state.messages[50.01]).toMatchObject({sender_full_name: "", sender_email: ""});
         await expect(sending).rejects.toMatchObject({code: "BAD_REQUEST"});
+        expect(on_failed).toHaveBeenCalledExactlyOnceWith(50.01);
         expect(state.messages[50.01]).toMatchObject({is_local_echo: true, failed_request: true});
     });
 
