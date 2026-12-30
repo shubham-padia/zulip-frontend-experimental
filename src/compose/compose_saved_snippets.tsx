@@ -6,6 +6,7 @@
 // message being written. Ctrl+' (Cmd+' on a Mac) opens the list from
 // the message field.
 
+import "../controls/current_option.css";
 import "./compose_saved_snippets.css";
 
 import type {JSX} from "@solidjs/web";
@@ -282,6 +283,8 @@ function SavedSnippetsList(props: {
     on_create: () => void;
 }): JSX.Element {
     let filter_input: HTMLInputElement | undefined;
+    // The filter, or the snippet with this id.
+    const [focused, set_focused] = createSignal<"filter" | number | undefined>(undefined);
 
     onSettled(() => {
         if (props.focus_filter) {
@@ -313,7 +316,18 @@ function SavedSnippetsList(props: {
     }
 
     return (
-        <div class="saved-snippets" onKeyDown={on_arrow_key}>
+        <div
+            class="saved-snippets"
+            onKeyDown={on_arrow_key}
+            onFocusIn={(event) => {
+                if (event.target === filter_input) {
+                    set_focused("filter");
+                }
+            }}
+            onFocusOut={() => {
+                set_focused(undefined);
+            }}
+        >
             <FilterField
                 class="saved-snippets-filter"
                 input_class="saved-snippets-filter-input"
@@ -344,14 +358,29 @@ function SavedSnippetsList(props: {
                         </p>
                     }
                 >
-                    {(snippet) => (
-                        <div class="saved-snippet-row" data-saved-snippet-id={snippet.id}>
+                    {(snippet, index) => (
+                        <div
+                            class={[
+                                "saved-snippet-row",
+                                {
+                                    // The one that Enter inserts.
+                                    "current-option":
+                                        focused() === "filter"
+                                            ? index() === 0
+                                            : focused() === snippet.id,
+                                },
+                            ]}
+                            data-saved-snippet-id={snippet.id}
+                        >
                             <button
                                 type="button"
                                 class="popover-menu-item saved-snippet-item"
                                 // Inserting focuses the message field,
                                 // not the button.
                                 data-keep-open=""
+                                onFocus={() => {
+                                    set_focused(snippet.id);
+                                }}
                                 onClick={() => {
                                     props.on_insert(snippet);
                                 }}
