@@ -37,7 +37,7 @@ afterEach(() => {
 
 // The members of group 5. Adding and removing work at once, unless the
 // server refuses.
-function render_finder(refuse = false): HTMLElement {
+function render_finder(refuse = false, before_add?: () => void): HTMLElement {
     const names = [
         "Anna Alder",
         "Anna Birch",
@@ -78,6 +78,7 @@ function render_finder(refuse = false): HTMLElement {
                     subscriber_suggestions(query, state, {pills: [], subscriber_ids: member_ids()})
                 }
                 on_add={async (items) => {
+                    before_add?.();
                     const user_ids = items
                         .flatMap((item) => {
                             if (item.type === "user") {
@@ -249,10 +250,37 @@ describe("MemberFinder", () => {
         expect(finder_notes(container)).toEqual(["Already in, or unknown: Anna Alder, Sam"]);
     });
 
-    it("keeps the Undo of a group that is added again", async () => {
+    it("offers a group again only once somebody of it is left to add", async () => {
         const container = render_finder();
         type_in_finder(container, "beekeepers");
         await click(container, "Add beekeepers");
+        expect(finder_names(container, "Added just now")).toEqual(["beekeepers"]);
+        expect(finder_names(container, "Not in")).toEqual([]);
+        rendered!.update((draft) => {
+            draft.user_groups[5]!.members = [1, 3];
+        });
+        await click(container, "Add beekeepers");
+        // Undo takes out all of them.
+        await click(container, "Undo beekeepers");
+        expect(requests.at(-1)).toEqual([[], [3, 4]]);
+    });
+
+    it("keeps the Undo of a group whose last people somebody else adds first", async () => {
+        const join = (user_ids: number[]): void => {
+            rendered!.update((draft) => {
+                draft.user_groups[5]!.members = [1, ...user_ids];
+            });
+        };
+        let joined: number[] | undefined;
+        const container = render_finder(false, () => {
+            if (joined !== undefined) {
+                join(joined);
+            }
+        });
+        type_in_finder(container, "beekeepers");
+        await click(container, "Add beekeepers");
+        join([3]);
+        joined = [3, 4];
         await click(container, "Add beekeepers");
         await click(container, "Undo beekeepers");
         expect(requests.at(-1)).toEqual([[], [3, 4]]);

@@ -30,7 +30,12 @@ import {use_app} from "../state/app_context.ts";
 import {MatchedQuery} from "../typeahead/matched_text.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
 
-import {FinderRow, finder_entry, finder_entry_name} from "./member_finder_rows.tsx";
+import {
+    FinderRow,
+    finder_entry,
+    finder_entry_name,
+    finder_entry_user_ids,
+} from "./member_finder_rows.tsx";
 import type {Member} from "./members.ts";
 import {
     compare_members,
@@ -272,6 +277,16 @@ export function MemberFinder(props: {
     const adds_several = (item: GroupPillSuggestion): boolean =>
         item.type === "channel" || (item.type === "user_group" && props.takes_groups !== true);
 
+    // Whether all of a group or channel that was added just now are in,
+    // so that nobody of it is left to add.
+    const is_all_added = (item: GroupPillSuggestion): boolean =>
+        adds_several(item) &&
+        listed_as_added().has(item_key(item)) &&
+        finder_entry_user_ids(finder_entry(item), state).every(
+            (user_id) =>
+                member_keys().has(`user:${user_id}`) || state.users[user_id]?.is_active === false,
+        );
+
     // Those who are added one by one come first, and people before bots:
     // Enter never adds a whole channel that merely sounds like a person,
     // nor a person's bot.
@@ -283,6 +298,9 @@ export function MemberFinder(props: {
             const entry = finder_entry(item);
             // Those just removed have a row with "Undo" already.
             if (to_remove().has(item_key(item)) && named() === undefined) {
+                return false;
+            }
+            if (is_all_added(item)) {
                 return false;
             }
             return (
