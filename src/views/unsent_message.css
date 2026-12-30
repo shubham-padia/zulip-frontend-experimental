@@ -18,8 +18,10 @@
     font-feature-settings: normal;
     border-radius: var(--border-radius-message-feed-card);
 
+    /* It scrolls with its card, and its bar is placed in it. */
     > .recipient-header {
-        position: static;
+        position: relative;
+        top: 0;
     }
 }
 
