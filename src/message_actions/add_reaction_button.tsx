@@ -1,6 +1,7 @@
 // The button after a message's reactions that adds one, as Zulip's
 // message_reactions.hbs offers. It shows with the message's
-// controls, and only once the message has reactions.
+// controls, or always on a touch screen, and only once the message has
+// reactions.
 
 import "./message_actions.css";
 

@@ -85,7 +85,7 @@
     border-radius: 50%;
 
     &:active {
-        background-color: var(--color-message-reaction-background-hover);
+        background-color: var(--color-background-quiet-pressed);
     }
 
     /* One the user already gave, as under the message. */
@@ -120,7 +120,7 @@
     border-radius: 12px;
 
     &:active {
-        background-color: var(--color-message-reaction-background-hover);
+        background-color: var(--color-background-quiet-pressed);
     }
 
     & > .popover-menu-item-icon {

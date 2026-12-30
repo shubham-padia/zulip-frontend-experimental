@@ -106,7 +106,8 @@
     /* Hide unnecessary controls, but leave them in the flow. */
     .navbar-icon-button,
     .recipient-header-controls,
-    .message-controls {
+    .message-controls,
+    .message-add-reaction {
         visibility: hidden;
     }
 

@@ -1,6 +1,6 @@
 /* Messages from muted users. The notice is muted italic text, as
    Frosted's .tag, and the Reveal and Hide buttons are pills like
-   Frosted's add reaction button (.rx.add). */
+   the reactions. */
 
 .muted-sender-avatar {
     display: grid;
@@ -65,12 +65,10 @@
     transition:
         opacity 150ms,
         color 150ms,
-        background-color 150ms,
         border-color 150ms;
 
     &:hover {
         color: var(--color-accent-text);
-        background-color: var(--color-message-reaction-background-hover);
         border-color: var(--color-message-reaction-border-hover);
     }
 
