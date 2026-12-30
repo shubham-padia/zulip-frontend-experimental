@@ -49,7 +49,7 @@
     /* A phone has no title row. */
     @container message-sheet (width >= 45.3333em) {
         /* 680px at 15px/1em */
-        .inbox-view .view-tools {
+        .inbox-view .view-tools:not(.inbox-head) {
             position: absolute;
             inset-block-start: 0;
             inset-inline-end: var(--message-row-padding-inline);

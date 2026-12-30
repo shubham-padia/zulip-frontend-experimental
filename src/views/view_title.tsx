@@ -3,7 +3,7 @@
 // message_view_header for them.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Switch} from "solid-js";
+import {Match, Show, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {navigation_icons} from "../icons.tsx";
@@ -11,7 +11,8 @@ import {TitleDescription} from "../layout/title_parts.tsx";
 import type {AppState} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
 
-export type ViewKind = "inbox" | "recent" | "drafts" | "scheduled" | "reminders";
+type TitledView = "recent" | "drafts" | "scheduled" | "reminders";
+export type ViewKind = "inbox" | TitledView;
 
 export function view_name(view: ViewKind): string {
     return {
@@ -23,9 +24,8 @@ export function view_name(view: ViewKind): string {
     }[view]();
 }
 
-function view_description(view: ViewKind): string {
+function view_description(view: TitledView): string {
     return {
-        inbox: () => $t({defaultMessage: "Overview of your conversations with unread messages."}),
         recent: () => $t({defaultMessage: "Overview of ongoing conversations."}),
         drafts: () => $t({defaultMessage: "Messages you started but have not sent yet."}),
         scheduled: () => $t({defaultMessage: "Messages that will be sent at the time you chose."}),
@@ -33,9 +33,8 @@ function view_description(view: ViewKind): string {
     }[view]();
 }
 
-function view_help_path(view: ViewKind): string {
+function view_help_path(view: TitledView): string {
     return {
-        inbox: "/help/inbox",
         recent: "/help/recent-conversations",
         drafts: "/help/view-and-edit-your-message-drafts",
         scheduled: "/help/schedule-a-message",
@@ -53,15 +52,27 @@ export function view_document_title(
     return `${prefix}${view_name(view)} - ${state.realm.realm_name} - Zulip`;
 }
 
-// Uses the narrow title's classes, so that it looks the same.
+// The Inbox's filters are in the title's place, so that only screen
+// readers get its name.
 export function ViewTitle(props: {view: ViewKind}): JSX.Element {
+    const titled_view = (): TitledView | undefined =>
+        props.view === "inbox" ? undefined : props.view;
+    return (
+        <Show
+            when={titled_view()}
+            fallback={<h1 class="visually-hidden">{view_name(props.view)}</h1>}
+        >
+            {(view) => <VisibleTitle view={view()} />}
+        </Show>
+    );
+}
+
+// Uses the narrow title's classes, so that it looks the same.
+function VisibleTitle(props: {view: TitledView}): JSX.Element {
     return (
         <div class="narrow-title">
             <span class="narrow-title-icon">
                 <Switch>
-                    <Match when={props.view === "inbox"}>
-                        <navigation_icons.inbox class="app-icon" />
-                    </Match>
                     <Match when={props.view === "recent"}>
                         <navigation_icons.recent class="app-icon" />
                     </Match>

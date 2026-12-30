@@ -479,7 +479,7 @@ test("the closed box says what starts something new where it has room", async ({
     // Beside the Inbox's list, both stay, as icons.
     await page.setViewportSize({width: 1440, height: 800});
     await page.goto("/#inbox");
-    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
+    await expect(page.getByRole("heading", {name: "Inbox", level: 1})).toBeVisible();
     await expect(start).toBeVisible();
     await expect(start.getByText("Start new conversation")).toBeHidden();
     await expect(direct_message).toBeVisible();
