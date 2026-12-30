@@ -155,6 +155,14 @@ export function set_room(menu: HTMLElement, room: number): void {
 // shows more without scrolling.
 const FIRST_OPTIONS = 10;
 
+// Items under one heading, or without any.
+type OptionGroup<T> = {
+    heading: string | undefined;
+    // Where the group starts in the list.
+    start: number;
+    items: T[];
+};
+
 export function TypeaheadList<T>(props: {
     id: string;
     label: string;
@@ -164,6 +172,9 @@ export function TypeaheadList<T>(props: {
     navigation: TypeaheadNavigation;
     on_select: (item: T, index: number) => void;
     render_item: (item: T) => JSX.Element;
+    // The heading over the item. Items with the same one follow each
+    // other, as one group.
+    heading?: (item: T) => string | undefined;
     // A note after the item, such as "New".
     option_label?: (item: T) => string | undefined;
     footer?: string | undefined;
@@ -186,11 +197,46 @@ export function TypeaheadList<T>(props: {
             ? items()
             : items().slice(0, FIRST_OPTIONS),
     );
+    const groups = createMemo((): OptionGroup<T>[] => {
+        const result: OptionGroup<T>[] = [];
+        for (const [index, item] of drawn_items().entries()) {
+            const heading = props.heading?.(item);
+            const last = result.at(-1);
+            if (last !== undefined && last.heading === heading) {
+                last.items.push(item);
+            } else {
+                result.push({heading, start: index, items: [item]});
+            }
+        }
+        return result;
+    });
+    const heading_id = (group: OptionGroup<T>): string | undefined =>
+        group.heading === undefined ? undefined : `${props.id}-heading-${group.start}`;
     createEffect(
         () => props.navigation.active_index(),
         (index) => {
             scroll_to_option(props.id, index);
         },
+    );
+    const render_option = (item: () => T, index: () => number): JSX.Element => (
+        <TypeaheadOption
+            list_id={props.id}
+            index={index()}
+            count={props.items.length}
+            navigation={props.navigation}
+            class={[
+                "typeahead-item",
+                {"current-option": props.navigation.active_index() === index()},
+            ]}
+            on_pick={() => {
+                props.on_select(item(), index());
+            }}
+        >
+            <MatchedQuery value={() => props.query ?? ""}>{props.render_item(item())}</MatchedQuery>
+            <Show when={props.option_label?.(item())}>
+                {(option_label) => <em class="typeahead-option-label">{option_label()}</em>}
+            </Show>
+        </TypeaheadOption>
     );
     let menu: HTMLDivElement | undefined;
     createEffect(items, () => {
@@ -217,32 +263,36 @@ export function TypeaheadList<T>(props: {
                         }
                     }}
                 >
-                    {/* Rows are kept by position: suggestions are rebuilt on
-                        each keystroke, as fresh objects for the same items. */}
-                    <For each={drawn_items()} keyed={false}>
-                        {(item, index) => (
-                            <TypeaheadOption
-                                list_id={props.id}
-                                index={index}
-                                count={props.items.length}
-                                navigation={props.navigation}
-                                class={[
-                                    "typeahead-item",
-                                    {"current-option": props.navigation.active_index() === index},
-                                ]}
-                                on_pick={() => {
-                                    props.on_select(item(), index);
-                                }}
+                    {/* Groups and rows are kept by position: suggestions are
+                        rebuilt on each keystroke, as fresh objects for the
+                        same items. */}
+                    <For each={groups()} keyed={false}>
+                        {(group) => (
+                            <div
+                                role={group().heading === undefined ? "none" : "group"}
+                                aria-labelledby={heading_id(group())}
                             >
-                                <MatchedQuery value={() => props.query ?? ""}>
-                                    {props.render_item(item())}
-                                </MatchedQuery>
-                                <Show when={props.option_label?.(item())}>
-                                    {(option_label) => (
-                                        <em class="typeahead-option-label">{option_label()}</em>
+                                <Show when={group().heading}>
+                                    {(heading) => (
+                                        <div
+                                            id={heading_id(group())}
+                                            class="typeahead-heading"
+                                            role="presentation"
+                                            // Keep the focus in the field.
+                                            onMouseDown={(event) => {
+                                                event.preventDefault();
+                                            }}
+                                        >
+                                            {heading()}
+                                        </div>
                                     )}
                                 </Show>
-                            </TypeaheadOption>
+                                <For each={group().items} keyed={false}>
+                                    {(item, position) =>
+                                        render_option(item, () => group().start + position)
+                                    }
+                                </For>
+                            </div>
                         )}
                     </For>
                 </div>

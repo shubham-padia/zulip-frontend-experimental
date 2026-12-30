@@ -69,6 +69,17 @@
     scrollbar-color: var(--color-scrollbar-thumb) transparent;
 }
 
+.typeahead-heading {
+    overflow: hidden;
+    padding: 7px 9px 3px;
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
+    line-height: calc(16 / 12);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+}
+
 .typeahead-item {
     display: flex;
     align-items: center;
@@ -83,6 +94,11 @@
     @media (hover: none) {
         min-height: max(44px, var(--scaled-px) * 44);
     }
+}
+
+/* Going up to the first of a group brings back its heading. */
+.typeahead-heading + .typeahead-item {
+    scroll-margin-top: calc(var(--scaled-px) * 16 + 10px);
 }
 
 .typeahead-item-content {
