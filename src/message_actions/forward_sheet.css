@@ -1,0 +1,220 @@
+/* Where to forward a message, on a phone. The sheet is as tall as it
+   gets from the start, and at first moved down, so that pulling it up
+   moves it without laying it out again. */
+
+.forward-sheet {
+    --height-below-screen: 0;
+
+    &:popover-open {
+        display: flex;
+        flex-direction: column;
+        width: calc(var(--scaled-px) * 380);
+        height: min(var(--scaled-px) * 560, 90dvh);
+        padding: 14px 0 0;
+        overflow: hidden;
+    }
+
+    /* The list goes on under the edge of the screen. */
+    &::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        bottom: var(--height-below-screen);
+        height: calc(44px + env(safe-area-inset-bottom));
+        background-image: linear-gradient(
+            to bottom,
+            transparent,
+            var(--color-background-popover-menu)
+        );
+        pointer-events: none;
+    }
+}
+
+/* As specific as popover_sheet.css. */
+:root .forward-sheet.popover-sheet:popover-open {
+    --height-of-sheet: calc(
+        100dvh - var(--header-height) - env(safe-area-inset-top)
+    );
+    --height-below-screen: max(0px, var(--height-of-sheet) - max(56dvh, 340px));
+
+    width: auto;
+    height: var(--height-of-sheet);
+    padding: 8px 0 0;
+    overflow: hidden;
+    background-color: var(--color-background-popover-menu);
+    transform: translateY(var(--height-below-screen));
+    transition: transform var(--duration-dialog) var(--easing-frosted);
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+
+    &.forward-sheet-pulled-up {
+        --height-below-screen: 0;
+    }
+}
+
+:root .forward-sheet.popover-sheet::before {
+    flex: none;
+    margin-block-end: 14px;
+}
+
+.forward-sheet-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.forward-sheet-quote {
+    display: grid;
+    flex: none;
+    justify-items: start;
+    margin-block-end: 14px;
+    margin-inline: 20px;
+    padding-inline-start: 10px;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: calc(19 / 14);
+    border-inline-start: 3px solid var(--color-line-forwarded-message);
+}
+
+.forward-sheet-quote-name,
+.forward-sheet-quote-text,
+.forward-sheet-name,
+.forward-sheet-detail {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.forward-sheet-quote-name {
+    font-weight: 600;
+}
+
+.forward-sheet-quote-text {
+    color: var(--color-text-muted);
+}
+
+.forward-sheet-field {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: max(44px, var(--scaled-px) * 44);
+    margin-block-end: 6px;
+    margin-inline: 16px;
+    padding-inline: 13px;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-filter-field);
+    border-radius: 12px;
+
+    &:focus-within {
+        outline: 2px solid var(--color-border-input-focus);
+        outline-offset: -2px;
+    }
+}
+
+.forward-sheet-field-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+}
+
+.forward-sheet-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    font: inherit;
+    /* Smaller, Safari on phones zooms in. */
+    font-size: max(16px, var(--scaled-px) * 16);
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    outline: 0;
+
+    &::placeholder {
+        color: var(--color-text-muted);
+    }
+}
+
+.forward-sheet-list {
+    flex: 1;
+    min-height: 0;
+    padding-block: 4px
+        calc(
+            44px + env(safe-area-inset-bottom) + var(--height-of-keyboard, 0px)
+        );
+    padding-inline: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.forward-sheet-option {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-height: calc(var(--scaled-px) * 56);
+    padding-inline: 10px;
+    border-radius: 12px;
+    cursor: pointer;
+
+    @media (hover: hover) {
+        &:hover:not(.current-option) {
+            background-color: var(--color-background-quiet-hover);
+        }
+    }
+
+    &:active:not(.current-option) {
+        background-color: var(--color-background-quiet-pressed);
+    }
+}
+
+.forward-sheet-picture {
+    --channel-tile-size: calc(var(--scaled-px) * 40);
+
+    flex: none;
+    width: calc(var(--scaled-px) * 40);
+    height: calc(var(--scaled-px) * 40);
+}
+
+.forward-sheet-box-sign {
+    display: grid;
+    place-items: center;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-filter-field);
+    border-radius: 10px;
+
+    .current-option > & {
+        color: inherit;
+        background-color: var(--color-background-quiet-hover);
+    }
+}
+
+.forward-sheet-box-icon {
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+}
+
+.forward-sheet-lines {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.forward-sheet-name {
+    font-size: calc(var(--scaled-px) * 16);
+    font-weight: 500;
+    line-height: calc(21 / 16);
+}
+
+.forward-sheet-empty-topic {
+    font-style: italic;
+}
+
+.forward-sheet-detail {
+    font-size: calc(var(--scaled-px) * 13.5);
+    line-height: calc(18 / 13.5);
+    color: var(--color-text-muted);
+}

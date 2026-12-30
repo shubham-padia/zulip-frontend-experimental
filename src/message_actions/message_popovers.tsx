@@ -25,6 +25,7 @@ import {RemindMenu} from "../reminders/remind_menu.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
+import {ForwardSheet} from "./forward_sheet.tsx";
 import type {MenuPoint, MenuView, MessageActions} from "./message_actions.ts";
 import {hides_first_control} from "./message_controls.tsx";
 import {menu_items} from "./message_menu_items.tsx";
@@ -306,6 +307,19 @@ export function MessagePopovers(props: {
                             <ReactionPicker
                                 message_id={current().message_id}
                                 anchor={current().anchor}
+                                message_actions={props.message_actions}
+                            />
+                        )}
+                    </Show>
+                )}
+            </Show>
+            <Show when={props.message_actions.forwarding()} keyed>
+                {(forwarded) => (
+                    <Show when={props.root()}>
+                        {(root) => (
+                            <ForwardSheet
+                                forwarded={forwarded}
+                                anchor={root()}
                                 message_actions={props.message_actions}
                             />
                         )}
