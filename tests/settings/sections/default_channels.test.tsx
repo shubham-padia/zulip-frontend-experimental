@@ -131,8 +131,15 @@ describe("DefaultChannelsSettings", () => {
         const remove = rendered.container.querySelector<HTMLButtonElement>(
             ":scope [data-stream-id='1'] .default-channel-remove-button",
         )!;
+        remove.focus();
+        remove.click();
+        flush();
+        // Not disabled, which would take the focus from it.
+        expect(remove.disabled).toBe(false);
         remove.click();
         await settle();
+        expect(routes).toHaveBeenCalledTimes(1);
+        expect(document.activeElement).toBe(remove);
         expect(rendered.container.querySelector("[role=alert]")!.textContent).toBe("Nope");
         fail = false;
         remove.click();

@@ -73,7 +73,7 @@ function UploadedFilesTable(props: {
         });
     });
 
-    function focus_in_row(attachment_id: number | undefined, button: string): void {
+    function focus_in_row(attachment_id: number, button: string): void {
         flush();
         table
             ?.querySelector<HTMLElement>(
@@ -83,27 +83,14 @@ function UploadedFilesTable(props: {
     }
 
     async function delete_file(attachment_id: number): Promise<void> {
-        // Now, as the server's event may take the row before the response.
-        const rows = untrack(shown_rows);
-        const index = rows.findIndex(({id}) => id === attachment_id);
-        const next = rows[index + 1] ?? rows[index - 1];
         is_deleting = true;
         try {
             await delete_attachment(account, attachment_id);
         } finally {
             is_deleting = false;
         }
-        // Unless the user went on to something else, such as the filter.
-        const active = document.activeElement;
-        const has_focus =
-            active === null ||
-            active === document.body ||
-            active.closest(".delete-file-row") !== null;
         props.on_deleted(attachment_id);
         set_asking_id(undefined);
-        if (has_focus) {
-            focus_in_row(next?.id, ".uploaded-file-delete");
-        }
     }
 
     return (

@@ -5,11 +5,12 @@
 import "./settings_table.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, useContext} from "solid-js";
+import {For, Show, createEffect, createMemo, onSettled, useContext} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {EmptyList} from "../views/empty_state.tsx";
 
+import {keep_focus_in_rows} from "./removed_row_focus.ts";
 import {SectionPageContext} from "./section_page.ts";
 import {SettingsIcon} from "./settings_icons.tsx";
 
@@ -98,6 +99,7 @@ export function SettingsTable(props: {
         return `${index} ${sorts[index]?.sort.sorted ?? ""}`;
     });
     createEffect(sorted_by, scroll_to_start, {defer: true});
+    onSettled(() => (wrapper === undefined ? undefined : keep_focus_in_rows(wrapper)));
 
     return (
         <div

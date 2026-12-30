@@ -46,6 +46,7 @@ export function SettingsListHeader(props: {
 export function SettingsAddButton(props: {text: string; on_click: () => void}): JSX.Element {
     return (
         <SettingsButton
+            class="settings-add-button"
             variant="quiet"
             icon={<PlusIcon class="settings-button-icon" />}
             on_click={props.on_click}

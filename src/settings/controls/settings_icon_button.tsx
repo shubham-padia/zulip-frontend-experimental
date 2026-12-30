@@ -18,6 +18,9 @@ export function SettingsIconButton(props: {
     tooltip?: string | undefined;
     intent?: "neutral" | "danger" | "success";
     disabled?: boolean;
+    // While what it does is on its way: it takes no clicks, but keeps
+    // the focus, which a disabled button loses.
+    busy?: boolean;
     class?: string;
     // -1 where Tab has another use.
     tabindex?: number;
@@ -43,9 +46,12 @@ export function SettingsIconButton(props: {
                     props.subject_id === undefined ? undefined : `${id} ${props.subject_id}`
                 }
                 disabled={props.disabled}
+                aria-disabled={props.busy === true ? "true" : undefined}
                 tabindex={props.tabindex}
                 onClick={() => {
-                    props.on_click();
+                    if (props.busy !== true) {
+                        props.on_click();
+                    }
                 }}
             />
         </span>

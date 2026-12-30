@@ -24,17 +24,17 @@
             outline-offset: -2px;
         }
 
-        &:disabled {
+        &:is(:disabled, [aria-disabled="true"]) {
             opacity: 0.4;
             cursor: default;
         }
 
-        &:hover:not(:disabled) {
+        &:hover:not(:disabled, [aria-disabled="true"]) {
             color: var(--color-text-default);
             background-color: var(--color-background-quiet-hover);
         }
 
-        &:active:not(:disabled) {
+        &:active:not(:disabled, [aria-disabled="true"]) {
             background-color: var(--color-background-quiet-pressed);
         }
     }

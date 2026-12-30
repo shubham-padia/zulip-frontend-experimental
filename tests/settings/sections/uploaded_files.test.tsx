@@ -360,6 +360,7 @@ describe("UploadedFilesSection", () => {
         await settle();
         expect(cell_texts(container, 1)).toEqual(["notes.txt", "third.txt", "photo.png"]);
         click(delete_button(container, 3));
+        question_button(container, "Delete").focus();
         click(question_button(container, "Delete"));
         update((draft) => {
             draft.settings_data["attachment_changes"] = {

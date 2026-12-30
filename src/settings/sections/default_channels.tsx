@@ -236,7 +236,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                                                 icon={CloseIcon}
                                                 intent="danger"
                                                 class="default-channel-remove-button"
-                                                disabled={removing() === channel.stream_id}
+                                                busy={removing() === channel.stream_id}
                                                 on_click={() => {
                                                     void remove(channel.stream_id);
                                                 }}
