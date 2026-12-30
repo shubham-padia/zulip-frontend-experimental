@@ -1,4 +1,4 @@
-import {flush} from "solid-js";
+import {createSignal, flush, onCleanup} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {AppLayout} from "../../src/layout/app_layout.tsx";
@@ -38,19 +38,41 @@ vi.mock("../../src/right_sidebar/right_sidebar.tsx", () => ({
         </div>
     ),
 }));
+const [message_feed_error, set_message_feed_error] = createSignal<Error>();
 vi.mock("../../src/message_feed/message_feed.tsx", () => ({
-    MessageFeed: (props: {narrow: unknown}) => (
-        <div class="stub-message-feed">{JSON.stringify(props.narrow)}</div>
-    ),
+    MessageFeed(props: {narrow: unknown}) {
+        const content = (): string => {
+            const error = message_feed_error();
+            if (error !== undefined) {
+                throw error;
+            }
+            return JSON.stringify(props.narrow);
+        };
+        return <div class="stub-message-feed">{content()}</div>;
+    },
 }));
 vi.mock("../../src/layout/overlay_layer.tsx", () => ({
     OverlayLayer: () => <div class="stub-overlay-layer" />,
 }));
 vi.mock("../../src/inbox/inbox_ui.tsx", () => ({
-    InboxView: () => <div class="stub-inbox" />,
+    InboxView: (props: {opens_beside: boolean}) => (
+        <div class="stub-inbox" data-opens-beside={props.opens_beside ? "true" : "false"} />
+    ),
 }));
+const [recent_view_error, set_recent_view_error] = createSignal<Error>();
+const recent_view_cleanup = vi.fn();
 vi.mock("../../src/recent_view/recent_view_ui.tsx", () => ({
-    RecentView: () => <div class="stub-recent-view" />,
+    RecentView() {
+        onCleanup(recent_view_cleanup);
+        const content = (): string => {
+            const error = recent_view_error();
+            if (error !== undefined) {
+                throw error;
+            }
+            return "Recent";
+        };
+        return <div class="stub-recent-view">{content()}</div>;
+    },
 }));
 vi.mock("../../src/drafts/drafts_view.tsx", () => ({
     DraftsView: (props: {previous_narrow: unknown}) => (
@@ -212,7 +234,8 @@ describe("AppLayout", () => {
 
     it("shows Inbox and Recent conversations on the message sheet", async () => {
         const {container, update} = await render_at("#inbox");
-        expect(container.querySelector(":scope .message-sheet > .stub-inbox")).not.toBeNull();
+        const inbox = container.querySelector<HTMLElement>(":scope .message-sheet > .stub-inbox")!;
+        expect(inbox.dataset["opensBeside"]).toBe("false");
         expect(text(container, ".narrow-title-name")).toBe("Inbox");
         expect(text(container, ".narrow-title-description")).toBe(
             "Overview of your conversations with unread messages.",
@@ -334,17 +357,79 @@ describe("AppLayout", () => {
 
     it("shows the view of a channel that cannot be found, not an invalid link", async () => {
         const {container} = await render_at("#topics/channel/999999");
-        expect(container.querySelector("h1.empty-state-title")).toBeNull();
-        expect(text(container, ".empty-state-title")).toBe(
+        expect(container.querySelector("h1.error-page-title")).toBeNull();
+        expect(text(container, ".error-page-title")).toBe(
             "This channel doesn't exist, or you are not allowed to view it.",
         );
+    });
+
+    it("keeps the rest of the app when a view breaks", async () => {
+        stub_media_queries(1440);
+        const report_error = vi.fn();
+        vi.stubGlobal("reportError", report_error);
+        const {container} = await render_at("#recent");
+        const error = new Error("Broken");
+        set_recent_view_error(error);
+        flush();
+        expect(text(container, "[role=alert] .error-page-title")).toBe(
+            "An unknown error occurred.",
+        );
+        expect(report_error).toHaveBeenCalledExactlyOnceWith(error);
+        expect(container.querySelector(".stub-recent-view")).toBeNull();
+        // Its hotkeys and timers go with it.
+        expect(recent_view_cleanup).toHaveBeenCalled();
+
+        await go_to("#feed");
+        expect(narrow_shown(container, ".stub-message-feed")).toEqual({kind: "combined_feed"});
+        await go_to("#recent");
+        expect(container.querySelector(".error-page")).not.toBeNull();
+        await go_to("#inbox");
+        expect(container.querySelector(".error-page")).toBeNull();
+        expect(container.querySelector(".stub-inbox")).not.toBeNull();
+
+        await go_to("#recent");
+        const retry = container.querySelector<HTMLButtonElement>(
+            ":scope .error-page-buttons button",
+        )!;
+        const next_error = new Error("Broken in another way");
+        set_recent_view_error(next_error);
+        report_error.mockClear();
+        retry.click();
+        flush();
+        expect(container.querySelector(".error-page")).not.toBeNull();
+        expect(report_error).toHaveBeenCalledExactlyOnceWith(next_error);
+        set_recent_view_error(undefined);
+        container.querySelector<HTMLButtonElement>(":scope .error-page-buttons button")!.click();
+        flush();
+        expect(text(container, ".stub-recent-view")).toBe("Recent");
+        expect(container.querySelector(".error-page")).toBeNull();
+    });
+
+    it("tries a broken conversation again at another message of it", async () => {
+        stub_media_queries(1440);
+        vi.stubGlobal("reportError", vi.fn());
+        const {container} = await render_at("#narrow/channel/9-design/topic/lunch/near/5");
+        set_message_feed_error(new Error("Broken"));
+        flush();
+        // The conversation's own title is gone with it.
+        expect(text(container, "h1.error-page-title")).toBe("An unknown error occurred.");
+        expect(container.querySelector(".stub-compose-box")).not.toBeNull();
+
+        set_message_feed_error(undefined);
+        await go_to("#narrow/channel/9-design/topic/lunch/near/9");
+        expect(container.querySelector(".error-page")).toBeNull();
+        expect(narrow_shown(container, ".stub-message-feed")).toEqual({
+            kind: "topic",
+            channel_id: 9,
+            topic: "lunch",
+        });
     });
 
     it("says when a link is not valid", async () => {
         stub_media_queries(1440);
         const {container} = await render_at("#narrow/unknown/8");
-        expect(text(container, "h1.empty-state-title")).toBe("Invalid URL");
-        const link = container.querySelector<HTMLAnchorElement>(":scope .empty-state a")!;
+        expect(text(container, "h1.error-page-title")).toBe("Invalid URL");
+        const link = container.querySelector<HTMLAnchorElement>(":scope .error-page a")!;
         expect(link.textContent).toBe("Go to combined feed");
         expect(link.getAttribute("href")).toBe("#feed");
         expect(container.querySelector(".stub-message-feed")).toBeNull();

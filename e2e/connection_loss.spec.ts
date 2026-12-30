@@ -193,7 +193,7 @@ test("a view that could not load tries again by itself", async ({page, me, othel
             : route.fallback());
     });
     await open_topic(page, me, topic);
-    await expect(page.locator(".message-feed-status")).toContainText(
+    await expect(page.locator(".message-feed .error-page-title")).toHaveText(
         "Messages could not be loaded.",
     );
     await expect(feed_text(page)).toHaveText(["Here at last."], {timeout: 15_000});

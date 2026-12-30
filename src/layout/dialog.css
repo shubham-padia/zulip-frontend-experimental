@@ -99,6 +99,10 @@
         }
     }
 
+    .dialog-submit .spinner {
+        color: currentcolor;
+    }
+
     .dialog-body {
         min-height: 0;
         padding: 2px 20px 18px;

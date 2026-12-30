@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import {flush} from "solid-js";
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 
 import type {ImageView, Point} from "../../src/lightbox/pan_zoom.ts";
 import {
@@ -61,7 +61,10 @@ describe("keep_in_view", () => {
 });
 
 describe("create_pan_zoom", () => {
-    function make_frame(pan_zoom: ReturnType<typeof create_pan_zoom>): {
+    function make_frame(
+        pan_zoom: ReturnType<typeof create_pan_zoom>,
+        pointer_type = "mouse",
+    ): {
         touch: (type: "down" | "move" | "end", id: number, x: number, y: number) => void;
         turn_wheel: (delta_y: number, x: number, y: number) => WheelEvent;
     } {
@@ -100,12 +103,47 @@ describe("create_pan_zoom", () => {
                         pointerId: pointer_id,
                         clientX: client_x,
                         clientY: client_y,
+                        pointerType: pointer_type,
                     }),
                 );
                 flush();
             },
         };
     }
+
+    it("tells of a finger that swipes the whole image away", () => {
+        const on_swipe = vi.fn();
+        const pan_zoom = create_pan_zoom(on_swipe);
+        const {touch} = make_frame(pan_zoom, "touch");
+        touch("down", 1, 0, 0);
+        touch("move", 1, -80, 30);
+        expect(pan_zoom.transform()).toBe("translate(-80px, 0px) scale(1)");
+        touch("end", 1, -80, 30);
+        expect(on_swipe.mock.calls).toEqual([["left"]]);
+        expect(pan_zoom.is_reset()).toBe(true);
+        touch("down", 1, 0, 0);
+        touch("move", 1, 80, 0);
+        touch("end", 1, 80, 0);
+        expect(on_swipe).toHaveBeenLastCalledWith("right");
+
+        // Not far enough, or with a second finger or a zoomed image.
+        on_swipe.mockClear();
+        touch("down", 1, 0, 0);
+        touch("move", 1, 40, 0);
+        touch("end", 1, 40, 0);
+        expect(pan_zoom.is_reset()).toBe(true);
+        touch("down", 1, 0, 0);
+        touch("down", 2, 50, 0);
+        touch("move", 2, 100, 0);
+        touch("end", 2, 100, 0);
+        touch("move", 1, 200, 0);
+        touch("end", 1, 200, 0);
+        expect(pan_zoom.zoom()).toBe(2);
+        touch("down", 1, 0, 0);
+        touch("move", 1, 100, 0);
+        touch("end", 1, 100, 0);
+        expect(on_swipe).not.toHaveBeenCalled();
+    });
 
     it("zooms with two fingers, then moves with the one that stays", () => {
         const pan_zoom = create_pan_zoom();

@@ -1,7 +1,7 @@
 // Where the messages of the move dialog go: the channel and topic that
 // the user picks, and what keeps them from moving there.
 
-import {createEffect, createSignal} from "solid-js";
+import {createEffect, createSignal, flush} from "solid-js";
 
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
@@ -118,6 +118,8 @@ export function create_move_destination(options: {
         channel,
         choose_channel(id) {
             set_channel_id(id);
+            // What the user may change depends on the channel.
+            flush();
             if (!can_change_topic()) {
                 set_topic(from.topic);
             }

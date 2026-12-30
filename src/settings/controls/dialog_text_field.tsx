@@ -4,9 +4,10 @@
 import "../sections/org_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createUniqueId} from "solid-js";
+import {createUniqueId} from "solid-js";
 
-import {SettingsFieldError, SettingsTextInput} from "../settings_controls.tsx";
+import {NotedField} from "../../controls/noted_field.tsx";
+import {SettingsTextInput} from "../settings_controls.tsx";
 
 export function DialogTextField(props: {
     // Only where something else refers to it.
@@ -24,29 +25,35 @@ export function DialogTextField(props: {
     on_input: (value: string) => void;
 }): JSX.Element {
     const own_id = createUniqueId();
+    const error_id = createUniqueId();
     const id = (): string => props.id ?? own_id;
     return (
         <>
             <label class="org-list-dialog-label" for={id()}>
                 {props.label}
             </label>
-            <SettingsTextInput
-                id={id()}
-                class={
-                    props.monospace === true
-                        ? "org-list-dialog-input org-list-monospace-input"
-                        : "org-list-dialog-input"
-                }
-                value={props.value}
-                {...(props.placeholder !== undefined && {placeholder: props.placeholder})}
-                {...(props.maxlength !== undefined && {maxlength: props.maxlength})}
-                disabled={props.disabled === true}
-                autofocus={props.autofocus === true}
-                on_input={props.on_input}
-            />
-            <Show when={props.error}>
-                {(error) => <SettingsFieldError>{error()}</SettingsFieldError>}
-            </Show>
+            <NotedField
+                kind="error"
+                note_id={error_id}
+                has_note={props.error !== undefined}
+                note={props.error}
+            >
+                <SettingsTextInput
+                    id={id()}
+                    error_id={props.error === undefined ? undefined : error_id}
+                    class={
+                        props.monospace === true
+                            ? "org-list-dialog-input org-list-monospace-input"
+                            : "org-list-dialog-input"
+                    }
+                    value={props.value}
+                    {...(props.placeholder !== undefined && {placeholder: props.placeholder})}
+                    {...(props.maxlength !== undefined && {maxlength: props.maxlength})}
+                    disabled={props.disabled === true}
+                    autofocus={props.autofocus === true}
+                    on_input={props.on_input}
+                />
+            </NotedField>
         </>
     );
 }

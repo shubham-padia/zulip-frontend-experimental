@@ -52,7 +52,9 @@ function text(parts: BannerPart[]): string {
                   ? "<star>"
                   : part.kind === "bold"
                     ? `**${part.text}**`
-                    : `[${part.text}](${part.path})`,
+                    : part.kind === "start_conversation"
+                      ? `[${part.text}](start_conversation)`
+                      : `[${part.text}](${part.path})`,
         )
         .join("");
 }
@@ -79,7 +81,7 @@ function step_text(step: EmptyNarrowStep): string {
 function banner(
     narrow: Narrow,
     app_state: AppState = state,
-): Pick<EmptyNarrowBanner, "search_words"> & {
+): Pick<EmptyNarrowBanner, "error_page" | "search_words"> & {
     title: string;
     description?: string;
     steps?: string[];
@@ -92,6 +94,9 @@ function banner(
         ...(steps.length > 0 && {steps: steps.map((step) => step_text(step))}),
     };
 }
+
+const error_page = (narrow: Narrow, app_state: AppState = state): EmptyNarrowBanner["error_page"] =>
+    empty_narrow_banner(narrow, app_state).error_page;
 
 function term(
     operator: "is" | "has" | "in" | "channels" | "search" | "topic",
@@ -126,9 +131,11 @@ describe("channel narrows and the combined feed", () => {
             title: "There are no messages here.",
             steps: ["start_conversation channel", "add_subscribers 9"],
         });
-        expect(title({kind: "topic", channel_id: 9, topic: "x"})).toBe(
-            "There are no messages here.",
-        );
+        expect(banner({kind: "topic", channel_id: 9, topic: "x"})).toEqual({
+            error_page: "no_messages",
+            title: "There are no messages here.",
+            description: "Why not [start the conversation](start_conversation)?",
+        });
         expect(
             title(
                 {kind: "channel", channel_id: 20},
@@ -194,17 +201,16 @@ describe("channels the user is not subscribed to", () => {
     });
 
     it("explains private channels the user may not read", () => {
-        expect(
-            title(
-                {kind: "channel", channel_id: 21},
-                {
-                    ...state,
-                    unsubscribed_channels: {
-                        21: make_channel_info({stream_id: 21, invite_only: true}),
-                    },
-                },
-            ),
-        ).toBe("You are not allowed to view messages in this private channel.");
+        const with_private_channel = {
+            ...state,
+            unsubscribed_channels: {21: make_channel_info({stream_id: 21, invite_only: true})},
+        };
+        const not_allowed = "You are not allowed to view messages in this private channel.";
+        expect(title({kind: "channel", channel_id: 21}, with_private_channel)).toBe(not_allowed);
+        // Nor may the user start a conversation in one of its topics.
+        expect(title({kind: "topic", channel_id: 21, topic: "x"}, with_private_channel)).toBe(
+            not_allowed,
+        );
     });
 
     it("explains public channels a guest may not read", () => {
@@ -323,7 +329,11 @@ describe("direct messages", () => {
         expect(banner({kind: "dm", user_ids: [13]})).toEqual({
             title: "You have no direct messages with Former employee.",
         });
-        expect(dm_title([99])).toBe("This user does not exist!");
+        expect(banner({kind: "dm", user_ids: [99]})).toEqual({
+            error_page: "not_found",
+            title: "This user does not exist!",
+            steps: ["recent_conversations"],
+        });
         expect(dm_title([8, 99])).toBe("One or more of these users do not exist!");
         expect(banner({kind: "dm", user_ids: [8, 12]})).toEqual({
             title: "You have no direct messages with these users yet.",
@@ -411,9 +421,11 @@ describe("searches", () => {
             title: "No messages in [your message history](/help/search-for-messages#search-shared-history) mention King Hamlet yet.",
             steps: ["search_public_channels #narrow/channels/public/mentions/8-King-Hamlet"],
         });
-        expect(title(filter({operator: "mentions", operand: 99, negated: false}))).toBe(
-            "This user does not exist!",
-        );
+        expect(banner(filter({operator: "mentions", operand: 99, negated: false}))).toEqual({
+            error_page: "not_found",
+            title: "This user does not exist!",
+            steps: ["recent_conversations"],
+        });
         expect(banner(filter({operator: "has", operand: "link", negated: true}))).toEqual({
             title: history,
             steps: ["search_public_channels #narrow/channels/public/-has/link"],
@@ -473,9 +485,11 @@ describe("searches", () => {
             title: "You haven't received any messages sent by King Hamlet yet.",
             steps: ["search_public_channels #narrow/channels/public/sender/8-King-Hamlet"],
         });
-        expect(title(filter(sender(99)))).toBe(
-            "This user doesn't exist, or you are not allowed to view any of their messages.",
-        );
+        expect(banner(filter(sender(99)))).toEqual({
+            error_page: "not_found",
+            title: "This user doesn't exist, or you are not allowed to view any of their messages.",
+            steps: ["recent_conversations"],
+        });
         expect(banner(filter(sender(11), term("has", "reaction")))).toEqual({
             title: "None of your messages have emoji reactions yet.",
             steps: ["learn_more /help/emoji-reactions"],
@@ -526,7 +540,41 @@ it("offers spectators nothing that takes an account", () => {
         title: "There are no messages here.",
         steps: ["start_conversation channel"],
     });
+    expect(banner({kind: "topic", channel_id: 9, topic: "x"}, spectator_state)).toEqual({
+        error_page: "no_messages",
+        title: "There are no messages here.",
+    });
     expect(banner({kind: "channel", channel_id: 99}, spectator_state)).toEqual({
+        error_page: "not_allowed",
         title: "This is not a [publicly accessible](/help/public-access-option) conversation.",
     });
+});
+
+it("tells links that lead nowhere from views that are empty", () => {
+    for (const narrow of [
+        {kind: "channel", channel_id: 99},
+        {kind: "topic", channel_id: 99, topic: "x"},
+        {kind: "dm", user_ids: [99]},
+        {kind: "dm", user_ids: [8, 99]},
+        filter(sender(99)),
+        filter({operator: "mentions", operand: 99, negated: false}),
+    ] satisfies Narrow[]) {
+        expect(error_page(narrow)).toBe("not_found");
+    }
+    const private_channel = make_channel_info({stream_id: 21, invite_only: true});
+    expect(
+        error_page(
+            {kind: "channel", channel_id: 21},
+            {...state, unsubscribed_channels: {21: private_channel}},
+        ),
+    ).toBe("not_allowed");
+    for (const narrow of [
+        {kind: "combined_feed"},
+        {kind: "channel", channel_id: 9},
+        {kind: "dm", user_ids: [8]},
+        {kind: "starred"},
+        filter(term("search", "x")),
+    ] satisfies Narrow[]) {
+        expect(error_page(narrow)).toBeUndefined();
+    }
 });

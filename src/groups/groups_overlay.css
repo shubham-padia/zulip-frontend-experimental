@@ -197,8 +197,10 @@
 }
 
 .create-group-rename {
-    align-self: flex-start;
-    font-size: calc(var(--scaled-px) * 14);
+    text-align: start;
+    color: inherit;
+    font-size: inherit;
+    text-decoration: underline;
 }
 
 .create-group-subtitle {

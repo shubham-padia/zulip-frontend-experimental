@@ -1,13 +1,18 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
+import type {ComposeRequest} from "../../src/compose/compose_state.ts";
+import {compose_controller} from "../../src/compose/compose_state.ts";
+import * as popover_sheet from "../../src/popovers/popover_sheet.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_user} from "../fixtures/example_user.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_content} from "../fixtures/render_content.tsx";
 
 // jsdom has no modal dialogs; these behave as browsers do for the
 // lightbox's use.
 beforeEach(() => {
+    stub_popover_api();
     loading_images.length = 0;
     vi.stubGlobal(
         "Image",
@@ -52,6 +57,7 @@ async function settle(): Promise<void> {
 }
 
 const GALLERY = [
+    "<p>Two views of the harbor</p>",
     '<div class="message_inline_image"><a href="/user_uploads/2/ab/one.png" title="one.png"><img src="/user_uploads/thumbnail/2/ab/one.png/840x560.webp"></a></div>',
     '<div class="message_inline_image"><a href="/user_uploads/2/ab/two.png" title="two.png"><img src="/user_uploads/thumbnail/2/ab/two.png/840x560.webp"></a></div>',
     '<div class="youtube-video message_inline_image"><a data-id="dQw4w9WgXcQ" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg"></a></div>',
@@ -59,6 +65,33 @@ const GALLERY = [
 
 function lightbox(): HTMLDialogElement {
     return document.querySelector("dialog.lightbox")!;
+}
+
+function text_of(selector: string): string | undefined {
+    return lightbox().querySelector(selector)?.textContent ?? undefined;
+}
+
+function file_shown(): string | undefined {
+    return text_of(".lightbox-file");
+}
+
+function button(name: string): HTMLButtonElement {
+    return lightbox().querySelector(`button[aria-label="${CSS.escape(name)}"]`)!;
+}
+
+function menu_labels(): string[] {
+    return [...document.querySelectorAll(".lightbox-more-menu .popover-menu-item")].map(
+        (item) => item.textContent,
+    );
+}
+
+async function choose_in_menu(label: string): Promise<void> {
+    button("More").click();
+    await settle();
+    [...document.querySelectorAll<HTMLButtonElement>(".lightbox-more-menu .popover-menu-item")]
+        .find((item) => item.textContent === label)!
+        .click();
+    await settle();
 }
 
 function key(name: string): KeyboardEvent {
@@ -74,7 +107,7 @@ async function open_gallery(): Promise<ReturnType<typeof render_content>> {
         message: {sender_id: 8, sender_full_name: "Hamlet"},
     });
     // The feed marks each message's row with its id.
-    app.container.firstElementChild!.setAttribute("data-message-id", "1");
+    app.container.setAttribute("data-message-id", "1");
     await settle();
     const click = new MouseEvent("click", {bubbles: true, cancelable: true});
     app.container.querySelector("img")!.dispatchEvent(click);
@@ -86,11 +119,12 @@ async function open_gallery(): Promise<ReturnType<typeof render_content>> {
 it("opens an uploaded image, then its original, with the sender's name", async () => {
     const app = await open_gallery();
     expect(lightbox().open).toBe(true);
-    expect(lightbox().querySelector(".lightbox-title")!.textContent).toBe("one.png");
+    expect(file_shown()).toBe("one.png");
     expect(
-        lightbox().querySelector<HTMLElement>(".lightbox-title")!.dataset["tooltipNote"],
+        lightbox().querySelector<HTMLElement>(".lightbox-file")!.dataset["tooltipNote"],
     ).toBeUndefined();
-    expect(lightbox().querySelector(".lightbox-sender")!.textContent).toBe("Shared by King Hamlet");
+    expect(text_of(".lightbox-name")).toBe("King Hamlet");
+    expect(text_of(".lightbox-words")).toBe("Two views of the harbor");
     // The preview shows until the original has loaded.
     const src = (): string | null =>
         lightbox().querySelector(".lightbox-image")!.getAttribute("src");
@@ -101,11 +135,11 @@ it("opens an uploaded image, then its original, with the sender's name", async (
     loading_images[0]!.dispatchEvent(new Event("load"));
     flush();
     expect(src()).toBe("/user_uploads/2/ab/one.png");
-    expect(lightbox().querySelectorAll(".lightbox-media-list-item")).toHaveLength(3);
+    expect(text_of(".lightbox-position")).toBe("1 of 3");
     app.dispose();
 });
 
-it("moves between media with the arrows, keys and the media list", async () => {
+it("moves between media with the arrows and keys", async () => {
     const app = await open_gallery();
     const prev = lightbox().querySelector<HTMLButtonElement>(".lightbox-arrow-prev")!;
     const next = lightbox().querySelector<HTMLButtonElement>(".lightbox-arrow-next")!;
@@ -113,7 +147,7 @@ it("moves between media with the arrows, keys and the media list", async () => {
 
     next.click();
     await settle();
-    expect(lightbox().querySelector(".lightbox-title")!.textContent).toBe("two.png");
+    expect(file_shown()).toBe("two.png");
 
     key("ArrowRight");
     expect(next.disabled).toBe(true);
@@ -125,46 +159,60 @@ it("moves between media with the arrows, keys and the media list", async () => {
     expect(lightbox().querySelector(".lightbox-download")).toBeNull();
 
     key("ArrowLeft");
-    lightbox().querySelector<HTMLButtonElement>(".lightbox-media-list-item")!.click();
+    prev.click();
     await settle();
-    expect(lightbox().querySelector(".lightbox-title")!.textContent).toBe("one.png");
-    expect(
-        lightbox().querySelector(".lightbox-media-list-item")!.getAttribute("aria-current"),
-    ).toBe("true");
+    expect(file_shown()).toBe("one.png");
+    expect(text_of(".lightbox-position")).toBe("1 of 3");
+    expect([...lightbox().querySelectorAll(".lightbox-dot")].map((dot) => dot.className)).toEqual([
+        "lightbox-dot lightbox-dot-current",
+        "lightbox-dot",
+        "lightbox-dot",
+    ]);
     app.dispose();
 });
 
-it("zooms images by buttons and keys", async () => {
+it("zooms images by buttons, keys and the menu", async () => {
     const app = await open_gallery();
     const image = (): HTMLElement => lightbox().querySelector(".lightbox-image")!;
-    const zoom_in = lightbox().querySelector<HTMLButtonElement>(".lightbox-zoom-in")!;
-    const reset = lightbox().querySelector<HTMLButtonElement>(".lightbox-zoom-reset")!;
-    expect(reset.disabled).toBe(true);
+    // Only a zoomed image has more to do with its zoom.
+    expect(button("Zoom out")).toBeNull();
+    button("More").click();
+    await settle();
+    expect(menu_labels()).toEqual(["Open"]);
+    // The keys are the menu's while it is open.
+    key("+");
+    key("ArrowRight");
+    expect(image().style.transform).toContain("scale(1)");
+    expect(file_shown()).toBe("one.png");
+    button("More").click();
+    await settle();
+    expect(menu_labels()).toEqual([]);
 
-    zoom_in.click();
+    button("Zoom in").click();
     flush();
-    zoom_in.click();
+    button("Zoom in").click();
     flush();
     expect(image().style.transform).toContain("scale(2");
-    expect(reset.disabled).toBe(false);
-
-    key("-");
-    key("z");
+    button("Zoom out").click();
+    flush();
+    // The button goes, but the focus stays in the lightbox.
+    button("Zoom out").focus();
+    button("Zoom out").click();
+    flush();
     expect(image().style.transform).toContain("scale(1)");
+    expect(document.activeElement).toBe(button("Close"));
 
-    const zoom_out = lightbox().querySelector<HTMLButtonElement>(".lightbox-zoom-out")!;
     for (let step = 0; step < 10; step += 1) {
         key("-");
     }
     expect(image().style.transform).toContain("scale(0.0625)");
-    expect(zoom_out.disabled).toBe(true);
+    expect(button("Zoom out").disabled).toBe(true);
     for (let step = 0; step < 30; step += 1) {
         key("+");
     }
     expect(image().style.transform).toContain("scale(64)");
-    expect(zoom_in.disabled).toBe(true);
-    reset.click();
-    flush();
+    expect(button("Zoom in").disabled).toBe(true);
+    await choose_in_menu("Reset zoom");
     expect(image().style.transform).toContain("scale(1)");
 
     // Keys the lightbox does not use go on to the app.
@@ -172,12 +220,110 @@ it("zooms images by buttons and keys", async () => {
     app.dispose();
 });
 
+it("has the zoom buttons in the menu on a phone", async () => {
+    vi.spyOn(popover_sheet, "is_sheet_mode").mockReturnValue(true);
+    const app = await open_gallery();
+    const transform = (): string =>
+        lightbox().querySelector<HTMLElement>(".lightbox-image")!.style.transform;
+    await choose_in_menu("Zoom in");
+    expect(transform()).toContain("scale(1.4");
+    await choose_in_menu("Zoom out");
+    expect(transform()).toContain("scale(1)");
+    app.dispose();
+});
+
+it("does not close when a press beside the image closes the menu", async () => {
+    const app = await open_gallery();
+    button("More").click();
+    await settle();
+    const stage = lightbox().querySelector(".lightbox-stage")!;
+    const press = async (): Promise<void> => {
+        stage.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        stage.dispatchEvent(new PointerEvent("pointerup", {bubbles: true}));
+        stage.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
+        await settle();
+    };
+    await press();
+    expect(menu_labels()).toEqual([]);
+    expect(lightbox()).not.toBeNull();
+    await press();
+    expect(lightbox()).toBeNull();
+    app.dispose();
+});
+
+it("shows the position in numbers instead of dots among many", async () => {
+    const image = (name: string): string =>
+        `<div class="message_inline_image"><a href="/user_uploads/2/ab/${name}" title="${name}"><img src="/user_uploads/thumbnail/2/ab/${name}/840x560.webp"></a></div>`;
+    const app = render_content([..."abcdefghi"].map((name) => image(`${name}.png`)).join(""));
+    await settle();
+    app.container.querySelector("img")!.click();
+    await settle();
+    expect(lightbox().querySelector(".lightbox-dot")).toBeNull();
+    expect(text_of(".lightbox-pager-position")).toBe("1 of 9");
+    // Outside a message, only the file has a name.
+    expect(text_of(".lightbox-name")).toBe("a.png");
+    expect(button("Reply")).toBeNull();
+    app.dispose();
+});
+
+it("still knows the message after an edit draws its content again", async () => {
+    const app = await open_gallery();
+    app.update((draft) => {
+        draft.messages[1]!.content = `<p>Edited</p>\n${GALLERY}`;
+    });
+    key("ArrowRight");
+    expect(text_of(".lightbox-name")).toBe("King Hamlet");
+    expect(text_of(".lightbox-words")).toBe("Edited Two views of the harbor");
+    expect(button("Reply")).not.toBeNull();
+    app.dispose();
+});
+
+it("replies to the message in its conversation", async () => {
+    const app = await open_gallery();
+    const requests: ComposeRequest[] = [];
+    const compose = compose_controller(app.state);
+    vi.spyOn(compose, "request").mockImplementation((request) => {
+        // The compose box can take the focus.
+        expect(lightbox().open).toBe(false);
+        requests.push(request);
+        return true;
+    });
+    button("Reply").click();
+    await settle();
+    expect(lightbox()).toBeNull();
+    expect(requests).toEqual([
+        {
+            kind: "start",
+            options: {
+                message_type: "channel",
+                trigger: "message_reply",
+                channel_id: 9,
+                topic: "lunch",
+            },
+        },
+    ]);
+    app.dispose();
+});
+
+it("says why the user may not reply", async () => {
+    const app = await open_gallery();
+    app.update((draft) => {
+        draft.channels[9]!.is_archived = true;
+    });
+    const reply = button("Reply");
+    expect(reply.getAttribute("aria-disabled")).toBe("true");
+    expect(reply.dataset["tooltip"]).toBe("You do not have permission to post in this channel.");
+    reply.click();
+    await settle();
+    expect(lightbox()).not.toBeNull();
+    app.dispose();
+});
+
 it("opens and downloads originals from the server", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const link_click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue();
     const app = await open_gallery();
-    lightbox().querySelector<HTMLButtonElement>(".lightbox-open")!.click();
-    await settle();
+    await choose_in_menu("Open");
     expect(open).toHaveBeenCalledWith(
         "/user_uploads/2/ab/one.png",
         "_blank",
@@ -194,7 +340,7 @@ it("opens and downloads originals from the server", async () => {
 
     key("ArrowRight");
     key("ArrowRight");
-    lightbox().querySelector<HTMLButtonElement>(".lightbox-open")!.click();
+    await choose_in_menu("Open");
     expect(open).toHaveBeenLastCalledWith(
         "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         "_blank",
@@ -247,7 +393,7 @@ it("plays uploaded videos", async () => {
     await settle();
     app.container.querySelector("video")!.click();
     await settle();
-    expect(lightbox().querySelector(".lightbox-sender")).toBeNull();
+    expect(text_of(".lightbox-name")).toBe("clip.mp4");
     expect(lightbox().querySelector("video.lightbox-video")!.getAttribute("src")).toBe(
         "/user_uploads/2/ab/clip.mp4",
     );
@@ -260,44 +406,49 @@ it("says when a video, or an image without a preview, could not be loaded", asyn
             '<div class="message_inline_image"><a href="/user_uploads/2/ab/one.png"><img class="image-loading-placeholder" src="/static/images/loading/loader-white.svg"></a></div>' +
             '<div class="message_inline_image"><a href="/user_uploads/2/ab/two.png"><img src="/user_uploads/thumbnail/2/ab/two.png/840x560.webp"></a></div>',
     );
-    const notice = (): string | undefined =>
-        lightbox().querySelector(".toast-text")?.textContent ?? undefined;
+    const notice = (): string | undefined => text_of(".lightbox-failure-title");
     await settle();
     app.container.querySelector("video")!.click();
     await settle();
     expect(notice()).toBeUndefined();
     lightbox().querySelector("video.lightbox-video")!.dispatchEvent(new Event("error"));
     flush();
-    expect(notice()).toBe("Could not fetch clip.mp4.");
+    expect(notice()).toBe("This video didn't load");
+    // Another program may play it.
+    expect(button("Download").disabled).toBe(false);
+    lightbox().querySelector<HTMLButtonElement>(".lightbox-retry")!.click();
+    flush();
+    expect(notice()).toBeUndefined();
+    expect(lightbox().querySelector("video.lightbox-video")).not.toBeNull();
 
     key("ArrowRight");
     expect(notice()).toBeUndefined();
     expect(lightbox().querySelector(".lightbox-spinner")).not.toBeNull();
     loading_images.at(-1)!.dispatchEvent(new Event("error"));
     flush();
-    expect(notice()).toBe("Could not fetch one.png.");
+    expect(notice()).toBe("This image didn't load");
+    expect(button("Zoom in")).toBeNull();
     expect(lightbox().querySelector(".lightbox-spinner")).toBeNull();
+    lightbox().querySelector<HTMLButtonElement>(".lightbox-retry")!.click();
+    flush();
+    expect(notice()).toBeUndefined();
+    loading_images.at(-1)!.dispatchEvent(new Event("load"));
+    flush();
+    expect(lightbox().querySelector(".lightbox-image")!.getAttribute("src")).toBe(
+        "/user_uploads/2/ab/one.png",
+    );
+
+    // Another one's failure comes late.
+    const earlier_image = loading_images.at(-1)!;
 
     // This one has a preview, which stays.
     key("ArrowRight");
     loading_images.at(-1)!.dispatchEvent(new Event("error"));
     flush();
     expect(notice()).toBeUndefined();
+    earlier_image.dispatchEvent(new Event("error"));
+    flush();
+    expect(notice()).toBeUndefined();
     expect(lightbox().querySelector(".lightbox-image")).not.toBeNull();
-    app.dispose();
-});
-
-it("shows a video's first frame in the list of media", async () => {
-    const video = (name: string): string =>
-        `<div class="message_inline_image message_inline_video"><a href="/user_uploads/2/ab/${name}"><video src="/user_uploads/2/ab/${name}"></video></a></div>`;
-    const app = render_content(video("one.mp4") + video("two.mp4"));
-    await settle();
-    app.container.querySelector("video")!.click();
-    await settle();
-    const frames = lightbox().querySelectorAll("video.lightbox-media-list-image");
-    expect([...frames].map((frame) => frame.getAttribute("src"))).toEqual([
-        "/user_uploads/2/ab/one.mp4",
-        "/user_uploads/2/ab/two.mp4",
-    ]);
     app.dispose();
 });

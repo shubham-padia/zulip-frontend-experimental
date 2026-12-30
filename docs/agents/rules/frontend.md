@@ -99,6 +99,8 @@ a shared place once a second part of the app needs it.
 | Waiting, or how far something with a known length is     | `Spinner`, `ProgressRing` in `src/controls/`                                     |
 | A link to an article in the help center                  | `HelpLink` in `src/controls/help_link.tsx`                                       |
 | A form field and its label                               | the classes in `src/controls/field.css`                                          |
+| What is wrong with a field, or follows from its value    | `NotedField` in `src/controls/noted_field.tsx`                                   |
+| A channel to choose in a dialog, from an open list       | `ChannelChoiceList` in `src/channels/channel_choice_list.tsx`                    |
 | A dialog with a form, or to confirm an action            | `FormDialog` in `src/layout/dialog.tsx`                                          |
 | A dialog that shows something                            | `Dialog` in `src/layout/dialog.tsx`                                              |
 | A full-screen overlay                                    | `OverlayModal` in `src/layout/overlay_modal.tsx`                                 |
@@ -122,6 +124,8 @@ a shared place once a second part of the app needs it.
 | People or a channel by name                              | `src/state/find_by_name.ts`                                                      |
 | A list with many rows                                    | `LazyRows` in `src/views/lazy_rows.tsx`                                          |
 | What a view without anything to list shows               | `EmptyState` in `src/views/empty_state.tsx`                                      |
+| What a link that leads nowhere, or a failure, shows      | `ErrorPage` in `src/views/error_page.tsx`                                        |
+| Keeping an error while a view is drawn to that view      | `ViewErrorBoundary` in `src/views/view_error_boundary.tsx`                       |
 | What to do next in such a view, each a row               | `src/views/next_steps.tsx`                                                       |
 | Topic names and keys                                     | `src/topics.ts`                                                                  |
 | Days and durations                                       | `src/dates.ts`                                                                   |

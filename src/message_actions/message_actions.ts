@@ -53,12 +53,14 @@ const UNREAD_COUNT_STEP_SIZE = 25;
 
 // What the message actions menu shows: its items, a question to
 // confirm before deleting the message or marking many messages as
-// unread, or the times to be reminded of the message at.
+// unread, the times to be reminded of the message at, or the reasons
+// to report it for.
 export type MenuView =
     // With shows_readers, the names of who has read the message are
     // open beside their item, or on a phone below it.
     | {kind: "items"; shows_readers?: boolean}
     | {kind: "remind"}
+    | {kind: "report"}
     | {kind: "confirm_delete"}
     | {kind: "confirm_unread"; count: string | undefined};
 
@@ -127,10 +129,6 @@ export type MessageActions = {
     // Opens the menu with who has read the message, as Shift+V opens
     // its read receipts in the web app.
     show_readers: (message_id: number) => void;
-
-    reporting: Accessor<number | undefined>;
-    start_report: (message_id: number) => void;
-    stop_report: () => void;
 
     // A short note for the user, such as a failure. It stays when the
     // action it tells of also changes the view.
@@ -228,7 +226,7 @@ export function shows_readers(message_actions: MessageActions): boolean {
 
 // Whether one of the dialogs that a feed shows for its messages is open.
 export function has_open_dialog(message_actions: MessageActions): boolean {
-    return message_actions.moving() !== undefined || message_actions.reporting() !== undefined;
+    return message_actions.moving() !== undefined;
 }
 
 export function create_message_actions(options: {
@@ -254,7 +252,6 @@ export function create_message_actions(options: {
     const [touch_controls_id, set_touch_controls_id] = createSignal<number | undefined>(undefined);
     const [forwarding, set_forwarding] = createSignal<QuoteOptions | undefined>(undefined);
     const [moving, set_moving] = createSignal<number | undefined>(undefined);
-    const [reporting, set_reporting] = createSignal<number | undefined>(undefined);
     const [reading_prevented, set_reading_prevented] = createSignal(false);
 
     function show_notice(text: string, kind: "done" | "failed"): void {
@@ -525,20 +522,6 @@ export function create_message_actions(options: {
                 view: {kind: "items", shows_readers: true},
                 anchor: undefined,
             });
-        },
-
-        reporting,
-        start_report(message_id) {
-            if (asked_to_log_in(state)) {
-                return;
-            }
-            remember_focus(message_id);
-            set_menu(undefined);
-            set_reporting(message_id);
-        },
-        stop_report() {
-            set_reporting(undefined);
-            restore_focus();
         },
 
         show_notice,

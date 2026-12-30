@@ -72,8 +72,7 @@ function PasswordLogin(props: {
                         autocomplete="username"
                         autofocus={true}
                         required={true}
-                        invalid={submission.is_refused()}
-                        error_id={error_id}
+                        error_id={submission.is_refused() ? error_id : undefined}
                     />
                 </div>
                 <div class="login-form-field">
@@ -86,8 +85,7 @@ function PasswordLogin(props: {
                         on_input={set_password}
                         autocomplete="current-password"
                         required={true}
-                        invalid={submission.is_refused()}
-                        error_id={error_id}
+                        error_id={submission.is_refused() ? error_id : undefined}
                     />
                 </div>
             </LoginFields>

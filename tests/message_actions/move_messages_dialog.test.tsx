@@ -113,10 +113,8 @@ function choose_mode(app: Rendered, value: string): void {
 }
 
 function pick_channel(app: Rendered, name: string): void {
-    app.dialog().querySelector<HTMLElement>(".channel-picker-popover")!.showPopover();
-    flush();
-    const option = [...document.querySelectorAll<HTMLElement>("[role=option]")].find((element) =>
-        element.textContent.includes(name),
+    const option = [...app.dialog().querySelectorAll<HTMLElement>("[role=option]")].find(
+        (element) => element.textContent.includes(name),
     );
     option!.dispatchEvent(new MouseEvent("mousedown", {bubbles: true, cancelable: true}));
     option!.click();
@@ -137,7 +135,7 @@ afterEach(() => {
 describe("which messages move", () => {
     it("splits the topic from a message in its middle", async () => {
         const app = await render_form();
-        expect(text_of(app, ".dialog-title")).toBe("Move messages from #Denmark › lunch");
+        expect(text_of(app, ".dialog-title")).toBe("Move messages from “lunch”");
         expect(select(app).value).toBe("change_later");
         expect(text_of(app, ".message-move-count")).toBe("2 messages will be moved.");
         choose_mode(app, "change_all");
@@ -272,11 +270,16 @@ describe("the destination", () => {
             {topic: "Dinner", max_message_id: 1},
         ];
         const app = await render_form({state});
-        expect(app.dialog().querySelector(".message-move-warning")).toBeNull();
+        expect(app.dialog().querySelector(".field-note")).toBeNull();
         type_topic(app, "dinner");
-        expect(text_of(app, ".message-move-warning")).toContain("already exists");
+        expect(text_of(app, ".field-note-text")).toContain("already exists");
+        // A screen reader reads it with the field, which is fine as it is.
+        expect(topic_input(app).getAttribute("aria-describedby")).toBe(
+            app.dialog().querySelector(".field-note-text")!.id,
+        );
+        expect(topic_input(app).hasAttribute("aria-invalid")).toBe(false);
         choose_mode(app, "change_one");
-        expect(app.dialog().querySelector(".message-move-warning")).toBeNull();
+        expect(app.dialog().querySelector(".field-note")).toBeNull();
         app.dispose();
     });
 
@@ -285,7 +288,7 @@ describe("the destination", () => {
         state.channels[9]!.can_create_topic_group = {direct_members: [], direct_subgroups: []};
         const app = await render_form({state});
         type_topic(app, "dinner");
-        expect(text_of(app, ".message-move-error")).toContain("not allowed to start new topics");
+        expect(text_of(app, ".field-note-text")).toContain("not allowed to start new topics");
         expect(confirm_button(app).disabled).toBe(true);
         app.dispose();
     });
@@ -321,6 +324,33 @@ describe("the destination", () => {
         app.dispose();
     });
 
+    it("focuses the topic after choosing a channel, or the filter if it is fixed", async () => {
+        const state = make_state();
+        state.unsubscribed_channels[20]!.topics_policy = "empty_topic_only";
+        const app = await render_form({state});
+        expect(document.activeElement).toBe(topic_input(app));
+        pick_channel(app, "Rome");
+        expect(document.activeElement?.getAttribute("role")).toBe("combobox");
+        pick_channel(app, "Denmark");
+        expect(document.activeElement).toBe(topic_input(app));
+        app.dispose();
+    });
+
+    it("needs another channel when someone archives the chosen one", async () => {
+        const app = await render_form();
+        pick_channel(app, "Rome");
+        expect(confirm_button(app).disabled).toBe(false);
+        app.update((draft) => {
+            draft.archived_channels[20] = draft.unsubscribed_channels[20]!;
+            delete draft.unsubscribed_channels[20];
+        });
+        expect(text_of(app, ".dialog-error")).toBe(
+            "This channel is no longer available. Choose another one.",
+        );
+        expect(confirm_button(app).disabled).toBe(true);
+        app.dispose();
+    });
+
     it("keeps the topic where the user may not rename it", async () => {
         const state = make_state();
         state.realm.realm_can_move_messages_between_topics_group = {
@@ -333,10 +363,25 @@ describe("the destination", () => {
         app.dispose();
     });
 
+    it("offers no other channel where the user may not move messages there", async () => {
+        const state = make_state();
+        state.realm.realm_can_move_messages_between_channels_group = {
+            direct_members: [],
+            direct_subgroups: [],
+        };
+        const app = await render_form({state});
+        expect(app.dialog().querySelector("[role=option]")).toBeNull();
+        expect(text_of(app, ".channel-choice-name")).toBe("Denmark");
+        expect(text_of(app, ".message-move-channel-reason")).toContain("do not have permission");
+        type_topic(app, "dinner");
+        expect(confirm_button(app).disabled).toBe(false);
+        app.dispose();
+    });
+
     it("renames a topic without offering other channels", async () => {
         const app = await render_form({message_id: undefined, only_topic_edit: true});
-        expect(text_of(app, ".dialog-title")).toBe("Rename #Denmark › lunch");
-        expect(app.dialog().querySelector(".channel-picker-button")).toBeNull();
+        expect(text_of(app, ".dialog-title")).toBe("Rename “lunch”");
+        expect(app.dialog().querySelector(".channel-choice-list")).toBeNull();
         expect(app.dialog().querySelector(".message-move-select")).toBeNull();
         type_topic(app, "dinner");
         confirm_button(app).click();
@@ -452,6 +497,19 @@ describe("time limits", () => {
         await settle();
         expect(text_of(app, ".dialog-error")).toBe("Nope");
         expect(app.closed()).toBe(false);
+        type_topic(app, "supper");
+        expect(app.dialog().querySelector(".dialog-error")).toBeNull();
+        confirm_button(app).click();
+        await settle();
+        expect(text_of(app, ".dialog-error")).toBe("Nope");
+        app.dialog().querySelector<HTMLButtonElement>(".message-move-clear-topic")!.click();
+        flush();
+        expect(app.dialog().querySelector(".dialog-error")).toBeNull();
+        confirm_button(app).click();
+        await settle();
+        expect(text_of(app, ".dialog-error")).toBe("Nope");
+        pick_channel(app, "Rome");
+        expect(app.dialog().querySelector(".dialog-error")).toBeNull();
         app.dispose();
     });
 });
@@ -489,10 +547,24 @@ describe("participants not subscribed to the new channel", () => {
         warning(app)!.querySelector("button")!.click();
         await settle();
         expect(app.actions.calls).toContainEqual(["subscribe_users_to_channel", 20, [8]]);
+        // The button goes away, and its focus with it.
+        expect(document.activeElement).toBe(topic_input(app));
         app.update((draft) => {
             draft.channel_subscribers[20]!.subscribed[8] = true;
         });
         expect(warning(app)).toBeNull();
+        app.dispose();
+    });
+
+    it("leaves the focus where the user went while it subscribes them", async () => {
+        const app = await render_form({state: state_with_participants(), message_id: undefined});
+        pick_channel(app, "Rome");
+        warning(app)!.querySelector("button")!.click();
+        const filter = app.dialog().querySelector<HTMLInputElement>("[role=combobox]")!;
+        filter.focus();
+        await settle();
+        expect(app.actions.calls).toContainEqual(["subscribe_users_to_channel", 20, [8]]);
+        expect(document.activeElement).toBe(filter);
         app.dispose();
     });
 

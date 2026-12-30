@@ -398,6 +398,21 @@ export async function delete_linkifier(user: ZulipUser, linkifier_id: number): P
     });
 }
 
+// The private channel that reports of messages go to. -1 turns reports
+// off. Needs an administrator.
+export async function set_moderation_request_channel(
+    user: ZulipUser,
+    moderation_request_channel_id: number,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/realm",
+        params: {moderation_request_channel_id},
+        schema: success_schema,
+    });
+}
+
 // Archives a channel, which an administrator may do.
 export async function archive_channel(user: ZulipUser, channel_id: number): Promise<void> {
     await request({
@@ -655,6 +670,23 @@ export async function get_topic_message_ids(
         schema: z.object({messages: z.array(z.object({id: z.number()}))}),
     });
     return messages.map((message) => message.id);
+}
+
+// Oldest first: the HTML of a channel's newest messages.
+export async function get_channel_messages(user: ZulipUser, channel: string): Promise<string[]> {
+    const {messages} = await request({
+        auth: user,
+        method: "GET",
+        path: "/messages",
+        params: {
+            anchor: "newest",
+            num_before: 100,
+            num_after: 0,
+            narrow: [{operator: "channel", operand: channel}],
+        },
+        schema: z.object({messages: z.array(z.object({content: z.string()}))}),
+    });
+    return messages.map((message) => message.content);
 }
 
 // Reports the user's presence, as their client would.

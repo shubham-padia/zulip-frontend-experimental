@@ -3,6 +3,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createUniqueId} from "solid-js";
 
+import {NotedField} from "../controls/noted_field.tsx";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
@@ -32,31 +33,11 @@ export function ChannelNameField(props: {
             <label class="create-channel-label" for={name_id}>
                 {$t({defaultMessage: "Channel name"})}
             </label>
-            <input
-                ref={(element) => {
-                    props.ref(element);
-                }}
-                id={name_id}
-                class="field-input"
-                type="text"
-                autocomplete="off"
-                autofocus={true}
-                maxlength={state.realm.max_stream_name_length}
-                value={props.name}
-                aria-invalid={has_error() ? "true" : undefined}
-                aria-describedby={has_error() ? name_error_id : undefined}
-                onInput={(event) => {
-                    props.on_input(event.currentTarget.value);
-                }}
-                onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.isComposing) {
-                        event.preventDefault();
-                        props.on_enter();
-                    }
-                }}
-            />
-            <Show when={has_error()}>
-                <p id={name_error_id} class="create-channel-error">
+            <NotedField
+                kind="error"
+                note_id={name_error_id}
+                has_note={has_error()}
+                note={
                     <Show
                         when={props.conflicting_channel}
                         fallback={
@@ -78,8 +59,32 @@ export function ChannelNameField(props: {
                             />
                         )}
                     </Show>
-                </p>
-            </Show>
+                }
+            >
+                <input
+                    ref={(element) => {
+                        props.ref(element);
+                    }}
+                    id={name_id}
+                    class="field-input"
+                    type="text"
+                    autocomplete="off"
+                    autofocus={true}
+                    maxlength={state.realm.max_stream_name_length}
+                    value={props.name}
+                    aria-invalid={has_error() ? "true" : undefined}
+                    aria-describedby={has_error() ? name_error_id : undefined}
+                    onInput={(event) => {
+                        props.on_input(event.currentTarget.value);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === "Enter" && !event.isComposing) {
+                            event.preventDefault();
+                            props.on_enter();
+                        }
+                    }}
+                />
+            </NotedField>
         </div>
     );
 }

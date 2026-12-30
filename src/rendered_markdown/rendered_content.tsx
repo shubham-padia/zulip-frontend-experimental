@@ -36,6 +36,7 @@ import "./code_blocks.css";
 import "./code_highlight.css";
 import "./embeds.css";
 import "./rendered_markdown.css";
+import "../file_kind.css";
 import "./file_tiles.css";
 import "./quotes.css";
 import {keep_open_quotes, show_quote_picture, toggle_quote} from "./quotes.ts";
@@ -63,7 +64,8 @@ export function RenderedContent(props: {
     content?: string;
     class?: string;
 }): JSX.Element {
-    const {state, actions} = use_app();
+    const app = use_app();
+    const {state, actions} = app;
     const feed_message_ids = use_feed_message_ids();
     const playgrounds = createMemo(() =>
         group_playgrounds_by_language(read_playgrounds(state.settings_data)),
@@ -110,17 +112,6 @@ export function RenderedContent(props: {
         });
     }
 
-    // The sender of the message a preview is in, by their current
-    // name.
-    function sender_full_name(element: Element): string | undefined {
-        const message_id = element.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"];
-        const message = message_id === undefined ? undefined : state.messages[Number(message_id)];
-        if (message === undefined) {
-            return undefined;
-        }
-        return state.users[message.sender_id]?.full_name ?? message.sender_full_name;
-    }
-
     function on_click(event: MouseEvent): void {
         if (!(event.target instanceof Element)) {
             return;
@@ -152,10 +143,7 @@ export function RenderedContent(props: {
         if (media !== undefined) {
             event.preventDefault();
             const feed_media = collect_feed_media(feed_message_ids?.() ?? [], state);
-            open_lightbox({
-                ...collect_lightbox_media(media, feed_media.values().toArray().flat()),
-                sender_full_name,
-            });
+            open_lightbox(collect_lightbox_media(media, feed_media.values().toArray().flat()), app);
             return;
         }
     }

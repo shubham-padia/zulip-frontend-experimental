@@ -275,9 +275,9 @@ describe("TopicPopover actions", () => {
         click(item("Move topic"));
         expect(popover()).toBeNull();
         const dialog = document.querySelector(".message-move-dialog")!;
-        expect(dialog.querySelector(".dialog-title")?.textContent).toBe("Move #Denmark › lunch");
+        expect(dialog.querySelector(".dialog-title")?.textContent).toBe("Move “lunch”");
         expect(dialog.querySelector(".message-move-select")).toBeNull();
-        const input = dialog.querySelector<HTMLInputElement>(":scope input")!;
+        const input = dialog.querySelector<HTMLInputElement>(".topic-input")!;
         input.value = "dinner";
         input.dispatchEvent(new Event("input", {bubbles: true}));
         await settle();

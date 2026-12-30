@@ -3,7 +3,7 @@
 // image or video, or else on the nearest one before it, or else
 // after it, among the messages of the feed.
 
-import type {AppState} from "../state/types.ts";
+import type {AppContextValue} from "../state/app_context.ts";
 
 import {collect_feed_media} from "./feed_media.ts";
 import {open_lightbox} from "./lightbox.tsx";
@@ -13,9 +13,9 @@ import {collect_lightbox_media} from "./lightbox_media.ts";
 export function show_lightbox_near_message(
     message_id: number,
     message_ids: readonly number[],
-    state: AppState,
+    app: AppContextValue,
 ): boolean {
-    const feed_media = collect_feed_media(message_ids, state);
+    const feed_media = collect_feed_media(message_ids, app.state);
     const index = message_ids.indexOf(message_id);
     const nearest_id = [
         ...message_ids.slice(0, index + 1).toReversed(),
@@ -25,16 +25,6 @@ export function show_lightbox_near_message(
     if (media === undefined) {
         return false;
     }
-    open_lightbox({
-        ...collect_lightbox_media(media, feed_media.values().toArray().flat()),
-        sender_full_name(element) {
-            const id = element.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"];
-            const message = id === undefined ? undefined : state.messages[Number(id)];
-            if (message === undefined) {
-                return undefined;
-            }
-            return state.users[message.sender_id]?.full_name ?? message.sender_full_name;
-        },
-    });
+    open_lightbox(collect_lightbox_media(media, feed_media.values().toArray().flat()), app);
     return true;
 }

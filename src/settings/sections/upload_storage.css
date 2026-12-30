@@ -1,0 +1,101 @@
+.upload-storage {
+    --color-upload-storage-own: light-dark(
+        hsl(214deg 70% 47%),
+        hsl(214deg 100% 75%)
+    );
+    --color-upload-storage-others: light-dark(
+        hsl(222deg 38% 69%),
+        hsl(223deg 32% 58%)
+    );
+
+    margin-bottom: 18px;
+    font-size: calc(var(--scaled-px) * 13.5);
+    line-height: 1.4286;
+
+    & > .settings-banner {
+        max-width: none;
+        margin-bottom: 14px;
+        border-color: transparent;
+        background-color: var(--color-background-file-warning);
+        color: var(--color-text-file-warning);
+    }
+}
+
+.upload-storage-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    align-items: center;
+    margin-bottom: 7px;
+}
+
+.upload-storage-total {
+    flex: 1;
+    min-width: calc(var(--scaled-px) * 180);
+
+    strong {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+}
+
+.upload-storage-own {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    color: var(--color-text-muted);
+
+    /* The color of the user's part of the bar. */
+    &::before {
+        content: "";
+        width: calc(var(--scaled-px) * 9);
+        height: calc(var(--scaled-px) * 9);
+        background-color: var(--color-upload-storage-own);
+        border-radius: 3px;
+
+        @media (forced-colors: active) {
+            background-color: Highlight;
+            forced-color-adjust: none;
+        }
+    }
+}
+
+.upload-storage-meter {
+    display: flex;
+    gap: 2px;
+    height: calc(var(--scaled-px) * 8);
+    overflow: hidden;
+    background-color: light-dark(hsl(220deg 37% 92%), hsl(223deg 23% 30%));
+    border-radius: 99px;
+
+    @media (forced-colors: active) {
+        outline: 1px solid CanvasText;
+        forced-color-adjust: none;
+    }
+}
+
+.upload-storage-meter-others {
+    background-color: var(--color-upload-storage-others);
+
+    @media (forced-colors: active) {
+        background-color: GrayText;
+    }
+}
+
+.upload-storage-meter-nearly-full > .upload-storage-meter-others {
+    background-color: hsl(26deg 65% 58%);
+
+    @media (forced-colors: active) {
+        background-color: GrayText;
+    }
+}
+
+/* It shows, however small the user's part is. */
+.upload-storage-meter-own {
+    min-width: 3px;
+    background-color: var(--color-upload-storage-own);
+
+    @media (forced-colors: active) {
+        background-color: Highlight;
+    }
+}

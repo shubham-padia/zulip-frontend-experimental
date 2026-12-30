@@ -61,6 +61,8 @@ export function TopicInput(props: {
     on_select_person?: (user_id: number) => void;
     // The id of the field's error, if it has one.
     error_id?: string | undefined;
+    // The id of what follows from the topic, for one that is fine.
+    note_id?: string | undefined;
     shaking?: boolean;
     on_shake_end?: () => void;
     // For the compose box to focus the field.
@@ -288,7 +290,7 @@ export function TopicInput(props: {
                 placeholder={placeholder()}
                 aria-label={props.label ?? $t({defaultMessage: "Topic"})}
                 aria-invalid={props.error_id === undefined ? undefined : "true"}
-                aria-describedby={props.error_id}
+                aria-describedby={props.error_id ?? props.note_id}
                 onAnimationEnd={() => {
                     set_too_long(false);
                     props.on_shake_end?.();

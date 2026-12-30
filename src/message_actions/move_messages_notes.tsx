@@ -1,11 +1,14 @@
 // What the dialog that moves messages says about the move.
 
+import "../controls/noted_field.css";
+
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import type {MoveTimeLimit} from "../api/messages.ts";
 import {can_subscribe_others} from "../channels/channel_permissions.ts";
 import {$t, intl} from "../i18n.ts";
+import {TriangleAlertIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {get_channel_info} from "../state/channel_info.ts";
 import {$t_jsx} from "../t_jsx.tsx";
@@ -64,8 +67,9 @@ export function UnsubscribedParticipantsWarning(props: {
               );
     };
     return (
-        <div class="message-move-warning message-move-unsubscribed" role="status">
-            <span>{text()}</span>
+        <div class="message-move-unsubscribed noted-field-warning" role="status">
+            <TriangleAlertIcon class="field-note-icon" />
+            <span class="message-move-unsubscribed-text">{text()}</span>
             <Show when={props.channel !== undefined && can_subscribe_others(state, props.channel)}>
                 <button
                     type="button"

@@ -53,33 +53,8 @@ export function chevron_down_icon(): SVGSVGElement {
     return lucide_icon("zulip-icon-chevron-down", [path("m6 9 6 6 6-6")]);
 }
 
-export function chevron_left_icon(): SVGSVGElement {
-    return lucide_icon("zulip-icon-chevron-left", [path("m15 18-6-6 6-6")]);
-}
-
 export function chevron_right_icon(): SVGSVGElement {
     return lucide_icon("zulip-icon-chevron-right", [path("m9 18 6-6-6-6")]);
-}
-
-export function zoom_in_icon(): SVGSVGElement {
-    return lucide_icon("zulip-icon-zoom-in", [
-        {tag: "circle", attributes: {cx: "11", cy: "11", r: "8"}},
-        path("m21 21-4.35-4.35M11 8v6M8 11h6"),
-    ]);
-}
-
-export function zoom_out_icon(): SVGSVGElement {
-    return lucide_icon("zulip-icon-zoom-out", [
-        {tag: "circle", attributes: {cx: "11", cy: "11", r: "8"}},
-        path("m21 21-4.35-4.35M8 11h6"),
-    ]);
-}
-
-export function zoom_reset_icon(): SVGSVGElement {
-    return lucide_icon("zulip-icon-zoom-reset", [
-        path("M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"),
-        path("M3 3v5h5"),
-    ]);
 }
 
 export function external_link_icon(): SVGSVGElement {

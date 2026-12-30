@@ -695,7 +695,7 @@ describe("moving", () => {
         await settle();
         const dialog = document.querySelector<HTMLElement>("dialog.message-move-dialog")!;
         expect(dialog.querySelector(".dialog-title")!.textContent).toBe(
-            "Move messages from #Denmark › lunch",
+            "Move messages from “lunch”",
         );
         // The first of the topic's messages moves the whole topic.
         expect(dialog.querySelector<HTMLSelectElement>(".message-move-select")!.value).toBe(

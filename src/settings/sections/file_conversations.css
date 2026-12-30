@@ -1,0 +1,90 @@
+.file-conversations {
+    display: flex;
+    gap: 2px 6px;
+    align-items: center;
+    min-width: 0;
+}
+
+.file-conversations-all {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.file-conversation {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: var(--border-radius-row);
+    color: var(--color-text-muted);
+    text-decoration: none;
+
+    &:hover {
+        color: var(--color-text-default);
+        text-decoration: underline;
+    }
+}
+
+/* It has its place, and can have the focus, but the number in it would
+   only flash by. */
+.file-conversation-loading:not(:focus-visible) {
+    opacity: 0;
+}
+
+.file-conversation-channel {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 6px;
+    align-items: center;
+    min-width: calc(var(--scaled-px) * 48);
+    color: var(--color-text-default);
+}
+
+.file-conversation-channel-name,
+.file-conversation-topic,
+.file-conversation-people {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The topic gives up its width before the channel does. */
+.file-conversation-topic {
+    flex: 0 1000 auto;
+}
+
+.file-conversation-topic-empty {
+    font-style: italic;
+}
+
+.file-conversation-pictures {
+    flex: none;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+}
+
+.file-conversation-none {
+    color: var(--color-text-muted);
+}
+
+.file-conversations-more {
+    flex: none;
+    min-width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
+    padding: 0 5px;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    background-color: var(--color-background-quiet-hover);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 12);
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--color-background-quiet-selected);
+        color: var(--color-text-default);
+    }
+}

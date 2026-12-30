@@ -49,6 +49,7 @@ export type MessageFetch = Pick<
     | "load_newer"
     | "load_narrow_edge"
     | "find_message_id"
+    | "load_messages"
     | "load_narrow_updates"
     | "find_dm_conversation"
     | "check_narrow_matches"
@@ -72,7 +73,8 @@ export function create_message_fetch(
     message_store: MessageStore,
 ): MessageFetch {
     const {account, state, update, signal} = context;
-    const {fetch_messages, store_messages, forget_stale_messages} = message_store;
+    const {fetch_messages, fetch_messages_by_id, store_messages, forget_stale_messages} =
+        message_store;
 
     async function refresh_narrow_in_background(key: string): Promise<void> {
         try {
@@ -820,6 +822,13 @@ export function create_message_fetch(
 
         async get_topic_message_id(channel_id, topic) {
             return newest_message_id({kind: "topic", channel_id, topic});
+        },
+
+        async load_messages(message_ids) {
+            const response = await fetch_messages_by_id(message_ids);
+            update((draft) => {
+                store_messages(draft, response);
+            });
         },
 
         async get_topic_placement(channel_id, topic, message_id) {

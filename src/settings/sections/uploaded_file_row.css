@@ -1,0 +1,134 @@
+/* The table of the user's uploaded files. */
+
+.settings-table:has(.uploaded-files-name-column) {
+    table-layout: fixed;
+}
+
+.uploaded-files-name-column {
+    width: 32%;
+}
+
+.uploaded-files-date-column {
+    width: calc(var(--scaled-px) * 84 + 24px);
+}
+
+.uploaded-files-size-column {
+    width: calc(var(--scaled-px) * 58 + 24px);
+}
+
+.uploaded-files-actions-column {
+    width: calc(var(--scaled-px) * 62 + 28px);
+}
+
+.settings-table-header-cell.uploaded-files-size-column,
+.uploaded-file-size {
+    text-align: end;
+}
+
+.uploaded-file-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.uploaded-file {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: var(--color-text-default);
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover > .uploaded-file-name {
+        text-decoration: underline;
+    }
+}
+
+.settings-table-cell.delete-file-cell {
+    height: auto;
+    padding: 6px;
+    white-space: normal;
+}
+
+.delete-file-question {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    align-items: center;
+    padding: 10px;
+    border-radius: 10px;
+    background-color: var(--color-background-file-warning);
+    color: var(--color-text-file-warning);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.3846;
+}
+
+.delete-file-text {
+    flex: 1 1 calc(var(--scaled-px) * 260);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.delete-file-title {
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 600;
+}
+
+.delete-file-error {
+    margin-top: 4px;
+    font-weight: 600;
+}
+
+.delete-file-buttons {
+    display: flex;
+    gap: 8px;
+    margin-inline-start: auto;
+}
+
+/* On a phone, the picture stands before the name and the line below
+   it, and the question has wide buttons. */
+@container app (width < 38.4em) {
+    .settings-table-row.uploaded-file-row {
+        min-height: calc(var(--scaled-px) * 58);
+        padding-inline-start: calc(28px + var(--scaled-px) * 32);
+
+        .file-picture {
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: 16px;
+            margin-block: auto;
+        }
+
+        .uploaded-file {
+            display: block;
+        }
+
+        .uploaded-file-name {
+            display: block;
+        }
+    }
+
+    .settings-table-row.delete-file-row {
+        padding: 6px;
+
+        & > .settings-table-cell.delete-file-cell:nth-child(n) {
+            flex: 1;
+            margin: 0;
+            padding: 0;
+            overflow: visible;
+        }
+
+        .file-picture {
+            display: none;
+        }
+
+        .delete-file-buttons {
+            flex: 1 0 100%;
+
+            & > * {
+                flex: 1;
+            }
+        }
+    }
+}

@@ -6,9 +6,7 @@
 // channel typeaheads rank them; shows the filter from more than 3
 // options; and matches the filter anywhere in a name. It can also
 // offer "Direct message", first unless no one may send direct
-// messages, and then shows "DM" while it is chosen. The move dialog
-// gives it its own channels, in their order, as the web app's move
-// dropdown lists them.
+// messages, and then shows "DM" while it is chosen.
 
 import "./channel_picker.css";
 
@@ -38,7 +36,7 @@ import {
 const MIN_ITEMS_TO_SHOW_SEARCH_BOX = 3;
 
 // A channel, with its color where the user is subscribed to it.
-export type PickerChannel = ChannelInfo & {color?: string};
+type PickerChannel = ChannelInfo & {color?: string};
 
 export type ChannelPickerOption = {type: "channel"; channel: PickerChannel} | {type: "dm"};
 
@@ -75,10 +73,6 @@ export function ChannelPicker(props: {
     is_dm?: boolean;
     // Offers "Direct message".
     on_select_dm?: () => void;
-    // The channels to offer, in order, instead of the subscribed
-    // ones.
-    channels?: readonly PickerChannel[];
-    disabled?: boolean;
     // The id of the field's error, if it has one.
     error_id?: string | undefined;
     shaking?: boolean;
@@ -97,8 +91,7 @@ export function ChannelPicker(props: {
     const channel = (): PickerChannel | undefined =>
         props.is_dm === true || props.channel_id === undefined
             ? undefined
-            : (get_channel_info(state, props.channel_id) ??
-              props.channels?.find((option) => option.stream_id === props.channel_id));
+            : get_channel_info(state, props.channel_id);
     const dm_position = (): "first" | "last" | undefined => {
         if (props.on_select_dm === undefined) {
             return undefined;
@@ -113,22 +106,14 @@ export function ChannelPicker(props: {
         if (!open()) {
             return [];
         }
-        const given = props.channels;
-        if (given === undefined) {
-            return get_channel_picker_options(Object.values(state.channels), query(), {
-                selected_stream_id: channel()?.stream_id,
-                dm: dm_position(),
-            });
-        }
-        const cleaned = query().trim().toLowerCase();
-        return given
-            .filter((option) => option.name.toLowerCase().includes(cleaned))
-            .map((option) => ({type: "channel", channel: option}));
+        return get_channel_picker_options(Object.values(state.channels), query(), {
+            selected_stream_id: channel()?.stream_id,
+            dm: dm_position(),
+        });
     });
     const navigation = create_typeahead_navigation(shown_options);
     const show_search = (): boolean =>
-        (props.channels ?? Object.values(state.channels)).length +
-            (dm_position() === undefined ? 0 : 1) >
+        Object.values(state.channels).length + (dm_position() === undefined ? 0 : 1) >
         MIN_ITEMS_TO_SHOW_SEARCH_BOX;
 
     // Ends the placing of the open popover.
@@ -203,7 +188,6 @@ export function ChannelPicker(props: {
                     props.ref?.(element);
                 }}
                 type="button"
-                disabled={props.disabled === true}
                 class={[
                     "channel-picker-button",
                     {

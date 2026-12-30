@@ -1144,19 +1144,19 @@ describe("ChannelsOverlay", () => {
             });
             const [name] = inputs(container);
             submit(container);
-            expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+            expect(container.querySelector(".field-note-text")?.textContent).toBe(
                 "Choose a name for the new channel.",
             );
             expect(name!.getAttribute("aria-invalid")).toBe("true");
             // Names are unique regardless of case, and include channels
             // the user is not subscribed to.
             type(name!, "scotland");
-            expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+            expect(container.querySelector(".field-note-text")?.textContent).toBe(
                 "A channel with this name already exists.",
             );
             submit(container);
             type(name!, "Elsinore");
-            expect(container.querySelector(".create-channel-error")).toBeNull();
+            expect(container.querySelector(".field-note-text")).toBeNull();
             expect(actions.calls).toEqual([]);
         });
 
@@ -1176,7 +1176,7 @@ describe("ChannelsOverlay", () => {
             const {container, actions, update} = await render_overlay("#channels/new", {state});
             const fetch = stub_fetch_sequence([success({})]);
             const [name] = inputs(container);
-            const error = (): Element | null => container.querySelector(".create-channel-error");
+            const error = (): Element | null => container.querySelector(".field-note-text");
             const link = (): string | null | undefined =>
                 error()?.querySelector("a")?.getAttribute("href");
             type(name!, "scotland");
@@ -1316,13 +1316,13 @@ describe("ChannelsOverlay", () => {
             submit(container);
             await next_task();
             flush();
-            expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+            expect(container.querySelector(".field-note-text")?.textContent).toBe(
                 "A channel with this name already exists.",
             );
-            expect(container.querySelector("[role='alert']")).toBeNull();
+            expect(container.querySelector(".create-channel-request-error")).toBeNull();
             expect(document.activeElement).toBe(name);
             type(name, "Elsinore castle");
-            expect(container.querySelector(".create-channel-error")).toBeNull();
+            expect(container.querySelector(".field-note-text")).toBeNull();
         });
 
         it("offers web-public channels where the organization allows them", async () => {

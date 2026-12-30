@@ -1087,11 +1087,11 @@ describe("GroupsOverlay", () => {
             flush();
         };
         submit();
-        expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+        expect(container.querySelector(".field-note-text")?.textContent).toBe(
             "Choose a name for the new user group.",
         );
         type(name, "Hamletcharacters");
-        expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+        expect(container.querySelector(".field-note-text")?.textContent).toBe(
             "A user group with this name already exists.",
         );
         type(name, " Gravediggers ");
@@ -1206,7 +1206,7 @@ describe("GroupsOverlay", () => {
         const {container, actions, update} = await render_overlay("#groups/new", {state});
         const name = container.querySelector<HTMLInputElement>(".field-input")!;
         const error = (): string | undefined =>
-            container.querySelector(".create-channel-error")?.textContent;
+            container.querySelector(".field-note-text")?.textContent;
         type(name, "Leadership");
         expect(error()).toBe("A user group with this name already exists.");
         expect(container.querySelector(".create-group-rename")).toBeNull();

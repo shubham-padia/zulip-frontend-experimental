@@ -9,14 +9,26 @@ import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
 import {channels_settings_edit_url} from "../channels/channels_route.ts";
+import {compose_controller} from "../compose/compose_state.ts";
 import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t} from "../i18n.ts";
-import {EditIcon, SearchIcon, StarIcon, UserPlusIcon, navigation_icons} from "../icons.tsx";
+import type {IconComponent} from "../icons.tsx";
+import {
+    EditIcon,
+    LinkOffIcon,
+    LockIcon,
+    MessageSquareIcon,
+    SearchIcon,
+    StarIcon,
+    UserPlusIcon,
+    navigation_icons,
+} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {EmptyState} from "../views/empty_state.tsx";
+import {ErrorPage, ErrorPageSteps} from "../views/error_page.tsx";
 import {
     BrowseChannelsStep,
     LearnMoreStep,
@@ -26,7 +38,12 @@ import {
     StartConversationStep,
 } from "../views/next_steps.tsx";
 
-import type {BannerPart, EmptyNarrowBanner, EmptyNarrowStep} from "./empty_narrow.ts";
+import type {
+    BannerPart,
+    EmptyNarrowBanner,
+    EmptyNarrowStep,
+    ErrorPageKind,
+} from "./empty_narrow.ts";
 import {empty_narrow_banner, public_channels_hash} from "./empty_narrow.ts";
 
 function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
@@ -43,6 +60,27 @@ function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     );
 }
 
+// A link, as in the web app, since a button would not wrap with the
+// sentence around it.
+function StartConversationLink(props: {children: JSX.Element}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <a
+            href=""
+            class="text-link text-link-strong"
+            onClick={(event) => {
+                event.preventDefault();
+                compose_controller(state).request({
+                    kind: "start",
+                    options: {message_type: "channel", trigger: "empty_feed_message"},
+                });
+            }}
+        >
+            {props.children}
+        </a>
+    );
+}
+
 // The banner is recomputed as a whole when the state changes, so a
 // part renders once.
 function render_part(part: BannerPart): JSX.Element {
@@ -52,6 +90,8 @@ function render_part(part: BannerPart): JSX.Element {
     switch (part.kind) {
         case "help_link":
             return <HelpLink path={part.path}>{part.text}</HelpLink>;
+        case "start_conversation":
+            return <StartConversationLink>{part.text}</StartConversationLink>;
         case "bold":
             return <b>{part.text}</b>;
         default:
@@ -147,29 +187,66 @@ function EmptyNarrowDescription(props: {banner: EmptyNarrowBanner}): JSX.Element
     );
 }
 
+const error_page_icons: Record<ErrorPageKind, IconComponent> = {
+    no_messages: MessageSquareIcon,
+    not_found: LinkOffIcon,
+    not_allowed: LockIcon,
+};
+
+function ErrorPageNotice(props: {
+    error_page: ErrorPageKind;
+    banner: EmptyNarrowBanner;
+}): JSX.Element {
+    return (
+        <ErrorPage
+            icon={error_page_icons[props.error_page]}
+            title={<BannerParts parts={props.banner.title} />}
+            description={
+                props.banner.description === undefined ? undefined : (
+                    <BannerParts parts={props.banner.description} />
+                )
+            }
+        >
+            <Show when={props.banner.steps.length > 0}>
+                <ErrorPageSteps>
+                    <For each={props.banner.steps}>{(step) => render_step(step)}</For>
+                </ErrorPageSteps>
+            </Show>
+        </ErrorPage>
+    );
+}
+
 export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
     const banner = (): EmptyNarrowBanner => empty_narrow_banner(props.narrow, state);
     return (
-        <EmptyState
-            picture={
-                <Show when={props.narrow.kind === "dm" && props.narrow.user_ids}>
-                    {(user_ids) => (
-                        <ConversationPictures
-                            user_ids={user_ids()}
-                            class="message-feed-empty-pictures"
-                        />
-                    )}
-                </Show>
-            }
-            title={<BannerParts parts={banner().title} />}
-            description={
-                (banner().search_words ?? banner().description) === undefined ? undefined : (
-                    <EmptyNarrowDescription banner={banner()} />
-                )
+        <Show
+            when={banner().error_page}
+            fallback={
+                <EmptyState
+                    picture={
+                        <Show when={props.narrow.kind === "dm" && props.narrow.user_ids}>
+                            {(user_ids) => (
+                                <ConversationPictures
+                                    user_ids={user_ids()}
+                                    class="message-feed-empty-pictures"
+                                />
+                            )}
+                        </Show>
+                    }
+                    title={<BannerParts parts={banner().title} />}
+                    description={
+                        (banner().search_words ?? banner().description) ===
+                        undefined ? undefined : (
+                            <EmptyNarrowDescription banner={banner()} />
+                        )
+                    }
+                >
+                    <For each={banner().steps}>{(step) => render_step(step)}</For>
+                </EmptyState>
             }
         >
-            <For each={banner().steps}>{(step) => render_step(step)}</For>
-        </EmptyState>
+            {(error_page) => <ErrorPageNotice error_page={error_page()} banner={banner()} />}
+        </Show>
     );
 }

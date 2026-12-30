@@ -2,26 +2,12 @@
 // tiles with the file's type. Only their style changes, so that
 // copying gives the same text.
 
+import type {FileKind} from "../file_kind.ts";
+import {file_extension, file_kind} from "../file_kind.ts";
 import {$t} from "../i18n.ts";
 
 // Files that have a preview or a player of their own.
-const MEDIA_EXTENSIONS = new Set(
-    "png jpg jpeg jfif gif webp bmp tif tiff heic heif avif ico mp4 webm mov mp3 wav ogg oga flac aac m4a".split(
-        " ",
-    ),
-);
-
-const KIND_OF_EXTENSION: ReadonlyMap<string, string> = new Map(
-    Object.entries({
-        document: "doc docx odt rtf txt md pages",
-        pdf: "pdf",
-        sheet: "csv tsv xls xlsx ods numbers",
-        slides: "ppt pptx odp key",
-        archive: "zip gz tar tgz rar 7z xz bz2",
-    }).flatMap(([kind, extensions]) =>
-        extensions.split(" ").map((extension): [string, string] => [extension, kind]),
-    ),
-);
+const MEDIA_KINDS: ReadonlySet<FileKind> = new Set(["image", "video", "audio"]);
 
 function starts_line(link: Element): boolean {
     let node = link.previousSibling;
@@ -39,6 +25,11 @@ function ends_line(link: Element): boolean {
     return node === null || node.nodeName === "BR";
 }
 
+// Whether a link is all that its line has.
+export function is_on_own_line(link: Element): boolean {
+    return starts_line(link) && ends_line(link);
+}
+
 export function process_file_links(
     content: DocumentFragment,
     // The path of an uploaded file that a URL leads to, if it does.
@@ -46,21 +37,17 @@ export function process_file_links(
 ): void {
     for (const link of content.querySelectorAll<HTMLElement>("a[href]")) {
         const path = upload_path(link.getAttribute("href") ?? "");
-        if (
-            path === undefined ||
-            link.parentElement?.tagName !== "P" ||
-            !starts_line(link) ||
-            !ends_line(link)
-        ) {
+        if (path === undefined || link.parentElement?.tagName !== "P" || !is_on_own_line(link)) {
             continue;
         }
-        const extension = /\.([\da-z]{1,5})$/i.exec(path)?.[1]?.toLowerCase() ?? "";
-        if (MEDIA_EXTENSIONS.has(extension) || link.querySelector("img, video") !== null) {
+        const extension = file_extension(path);
+        const kind = file_kind(path);
+        if (MEDIA_KINDS.has(kind) || link.querySelector("img, video") !== null) {
             continue;
         }
         link.classList.add("file-tile");
         link.dataset["fileType"] =
             extension === "" ? $t({defaultMessage: "File"}) : extension.toUpperCase();
-        link.dataset["fileKind"] = KIND_OF_EXTENSION.get(extension) ?? "other";
+        link.dataset["fileKind"] = kind;
     }
 }

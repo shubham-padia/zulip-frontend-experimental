@@ -1,0 +1,38 @@
+/* The color of each kind of file, wherever a file has a tile. */
+
+.file-tile,
+.file-picture {
+    --color-file: light-dark(hsl(222deg 14% 40%), hsl(222deg 20% 75%));
+
+    &[data-file-kind="pdf"] {
+        --color-file: light-dark(hsl(6deg 63% 46%), hsl(6deg 90% 76%));
+    }
+
+    &[data-file-kind="sheet"] {
+        --color-file: light-dark(hsl(149deg 60% 31%), hsl(149deg 50% 68%));
+    }
+
+    &[data-file-kind="document"] {
+        --color-file: light-dark(hsl(214deg 70% 47%), hsl(214deg 90% 77%));
+    }
+
+    &[data-file-kind="slides"] {
+        --color-file: light-dark(hsl(24deg 80% 42%), hsl(28deg 90% 70%));
+    }
+
+    &[data-file-kind="archive"] {
+        --color-file: light-dark(hsl(259deg 53% 51%), hsl(256deg 100% 83%));
+    }
+
+    &[data-file-kind="image"] {
+        --color-file: light-dark(hsl(149deg 60% 31%), hsl(149deg 50% 68%));
+    }
+
+    &[data-file-kind="video"] {
+        --color-file: light-dark(hsl(251deg 54% 57%), hsl(251deg 90% 82%));
+    }
+
+    &[data-file-kind="audio"] {
+        --color-file: light-dark(hsl(187deg 81% 29%), hsl(187deg 50% 68%));
+    }
+}

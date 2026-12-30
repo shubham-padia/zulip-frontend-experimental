@@ -5,39 +5,33 @@
 // follows attachment events.
 
 import "./personal_lists.css";
-import "../../controls/text_link.css";
+import "./uploaded_files.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
+import {Match, Show, Switch, createMemo, createSignal, flush, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {error_text} from "../../api/error_text.ts";
-import {ButtonLink} from "../../controls/button.tsx";
 import {$t} from "../../i18n.ts";
-import {DownloadIcon, TrashIcon} from "../../icons.tsx";
-import {download_file, upload_download_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
-import {is_current_user_guest, is_organization_admin} from "../../state/permissions.ts";
-import {$t_jsx, bold} from "../../t_jsx.tsx";
+import {is_current_user_guest} from "../../state/permissions.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import type {ServerAttachment} from "../api/attachments.ts";
 import {delete_attachment, get_attachments} from "../api/attachments.ts";
-import {SettingsDialog} from "../controls/settings_dialog.tsx";
-import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {PLAN_TYPE_LIMITED, realm_plan_type} from "../realm_plan.ts";
 import {SettingsBanner, SettingsFilterInput} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {format_settings_date} from "./settings_date.ts";
+import {create_message_lookup} from "./message_lookup.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
+import {UploadStorage} from "./upload_storage.tsx";
+import {DeleteFileRow, UploadedFileRow} from "./uploaded_file_row.tsx";
 import type {Attachment} from "./uploaded_files_data.ts";
 import {
-    bytes_to_size,
     current_attachments,
+    is_nearly_full,
     mib_to_bytes,
-    percentage_used_space,
     sort_mentioned_in,
 } from "./uploaded_files_data.ts";
 
@@ -46,67 +40,154 @@ type Loaded =
     | {kind: "failed"; message: string}
     | {kind: "loaded"; attachments: ServerAttachment[]; upload_space_used: number};
 
-function UploadQuotaBanner(props: {upload_space_used: number}): JSX.Element {
-    const {state} = use_app();
-    const quota = createMemo(() =>
-        read_setting(state.settings_data, "realm_upload_quota_mib", z.nullable(z.number())),
-    );
-    const is_guest = (): boolean => is_current_user_guest(state);
-    const show_upgrade = (): boolean =>
-        realm_plan_type(state.settings_data) === PLAN_TYPE_LIMITED && is_organization_admin(state);
-    return (
-        <Show when={!is_guest() && quota()}>
-            {(quota_mib) => (
-                <SettingsBanner variant="info">
-                    <span class="settings-upload-quota">
-                        {$t(
-                            {
-                                defaultMessage:
-                                    "Your organization is using {percent_used}% of your {upload_quota} file storage quota. Upgrade for more space.",
-                            },
-                            {
-                                percent_used: percentage_used_space(
-                                    props.upload_space_used,
-                                    quota_mib(),
-                                ),
-                                upload_quota: bytes_to_size(mib_to_bytes(quota_mib()), true),
-                            },
-                        )}
-                        <Show when={show_upgrade()}>
-                            <ButtonLink variant="secondary" href="/upgrade/">
-                                {$t({defaultMessage: "Upgrade"})}
-                            </ButtonLink>
-                        </Show>
-                    </span>
-                </SettingsBanner>
-            )}
-        </Show>
-    );
-}
-
-function DeleteAttachmentDialog(props: {
-    attachment: Attachment;
-    on_close: () => void;
+function UploadedFilesTable(props: {
+    attachments: readonly Attachment[];
+    filter: string;
+    // Whether to start with the largest files, for making room, rather
+    // than the newest.
+    largest_first: boolean;
+    on_deleted: (attachment_id: number) => void;
 }): JSX.Element {
-    const {account} = use_app();
+    const {state, account, actions} = use_app();
+    const lookup = create_message_lookup(state, actions);
+    const [asking_id, set_asking_id] = createSignal<number>();
+    let is_deleting = false;
+    // The order stays as the user opened it, or chose it since.
+    const sort = create_table_sort<"name" | "create_time" | "mentioned_in" | "size">(
+        untrack(() => (props.largest_first ? "size" : "create_time")),
+        "descending",
+    );
+    const now = new Date();
+    let table: HTMLDivElement | undefined;
+
+    const shown_rows = createMemo(() => {
+        const query = props.filter.trim().toLocaleLowerCase();
+        const matching = props.attachments.filter((attachment) =>
+            attachment.name.toLocaleLowerCase().includes(query),
+        );
+        return sort.sort(matching, {
+            name: (a, b) => compare_text(a.name, b.name),
+            create_time: (a, b) => compare_numbers(a.create_time, b.create_time),
+            mentioned_in: sort_mentioned_in,
+            size: (a, b) => compare_numbers(a.size, b.size),
+        });
+    });
+
+    function focus_in_row(attachment_id: number | undefined, button: string): void {
+        flush();
+        table
+            ?.querySelector<HTMLElement>(
+                `[data-attachment-id="${CSS.escape(String(attachment_id))}"] ${button}`,
+            )
+            ?.focus();
+    }
+
+    async function delete_file(attachment_id: number): Promise<void> {
+        // Now, as the server's event may take the row before the response.
+        const rows = untrack(shown_rows);
+        const index = rows.findIndex(({id}) => id === attachment_id);
+        const next = rows[index + 1] ?? rows[index - 1];
+        is_deleting = true;
+        try {
+            await delete_attachment(account, attachment_id);
+        } finally {
+            is_deleting = false;
+        }
+        // Unless the user went on to something else, such as the filter.
+        const active = document.activeElement;
+        const has_focus =
+            active === null ||
+            active === document.body ||
+            active.closest(".delete-file-row") !== null;
+        props.on_deleted(attachment_id);
+        set_asking_id(undefined);
+        if (has_focus) {
+            focus_in_row(next?.id, ".uploaded-file-delete");
+        }
+    }
+
     return (
-        <SettingsDialog
-            title={$t({defaultMessage: "Delete file?"})}
-            submit_label={$t({defaultMessage: "Delete"})}
-            submit_variant="danger"
-            on_close={props.on_close}
-            on_submit={async () => delete_attachment(account, props.attachment.id)}
+        <div
+            ref={(element) => {
+                table = element;
+            }}
         >
-            <p class="settings-dialog-text">
-                {$t_jsx(
+            <SettingsTable
+                label={$t({defaultMessage: "Your uploads"})}
+                columns={[
                     {
-                        defaultMessage:
-                            "<strong>{file_name}</strong> will be removed from the messages where it was shared. This action cannot be undone.",
+                        label: $t({defaultMessage: "File"}),
+                        sort: sort.column("name"),
+                        class: "uploaded-files-name-column",
                     },
-                    {file_name: props.attachment.name, strong: bold},
-                )}
-            </p>
-        </SettingsDialog>
+                    {
+                        label: $t({defaultMessage: "Conversation"}),
+                        sort: sort.column("mentioned_in"),
+                    },
+                    {
+                        label: $t({defaultMessage: "Added"}),
+                        sort: sort.column("create_time"),
+                        class: "uploaded-files-date-column",
+                    },
+                    {
+                        label: $t({defaultMessage: "Size"}),
+                        sort: sort.column("size"),
+                        class: "uploaded-files-size-column",
+                    },
+                    {
+                        label: (
+                            <span class="visually-hidden">{$t({defaultMessage: "Actions"})}</span>
+                        ),
+                        class: "uploaded-files-actions-column",
+                    },
+                ]}
+                filter={props.filter}
+                has_rows={shown_rows().length > 0}
+                empty_message={
+                    props.attachments.length === 0
+                        ? $t({defaultMessage: "You have not uploaded any files."})
+                        : $t({defaultMessage: "No uploaded files match your current filter."})
+                }
+            >
+                <LazyRows as="tr" each={shown_rows()} row_key={(attachment) => attachment.id}>
+                    {(attachment) => (
+                        <Show
+                            when={asking_id() === attachment().id}
+                            fallback={
+                                <UploadedFileRow
+                                    attachment={attachment()}
+                                    now={now}
+                                    lookup={lookup}
+                                    on_delete={() => {
+                                        // The open question still has to tell
+                                        // whether it worked.
+                                        if (is_deleting) {
+                                            return;
+                                        }
+                                        const {id} = attachment();
+                                        set_asking_id(id);
+                                        // What cannot be undone does not
+                                        // start at the button that does it.
+                                        focus_in_row(id, ".delete-file-keep");
+                                    }}
+                                />
+                            }
+                        >
+                            <DeleteFileRow
+                                attachment={attachment()}
+                                lookup={lookup}
+                                on_keep={() => {
+                                    const {id} = attachment();
+                                    set_asking_id(undefined);
+                                    focus_in_row(id, ".uploaded-file-delete");
+                                }}
+                                on_delete={async () => delete_file(attachment().id)}
+                            />
+                        </Show>
+                    )}
+                </LazyRows>
+            </SettingsTable>
+        </div>
     );
 }
 
@@ -114,12 +195,8 @@ export function UploadedFilesSection(): JSX.Element {
     const {state, account} = use_app();
     const [loaded, set_loaded] = createSignal<Loaded>({kind: "loading"});
     const [filter, set_filter] = createSignal("");
-    const [deleting, set_deleting] = createSignal<Attachment | undefined>(undefined);
-    const sort = create_table_sort<"name" | "create_time" | "mentioned_in" | "size">(
-        "create_time",
-        "descending",
-    );
-    const now = new Date();
+    // Those deleted here, until the server's events tell of it.
+    const [deleted_ids, set_deleted_ids] = createSignal<ReadonlySet<number>>(new Set());
 
     void (async () => {
         try {
@@ -136,27 +213,35 @@ export function UploadedFilesSection(): JSX.Element {
     };
     const current = createMemo(() => {
         const result = loaded();
-        return result.kind === "loaded"
-            ? current_attachments(state.settings_data, result)
-            : undefined;
+        if (result.kind !== "loaded") {
+            return undefined;
+        }
+        const {attachments, upload_space_used} = current_attachments(state.settings_data, result);
+        return {
+            attachments: attachments.filter(({id}) => !deleted_ids().has(id)),
+            upload_space_used,
+        };
     });
-    const shown_rows = createMemo(() => {
-        const query = filter().trim().toLocaleLowerCase();
-        const matching = (current()?.attachments ?? []).filter((attachment) =>
-            attachment.name.toLocaleLowerCase().includes(query),
+    // In bytes, or null for an organization without a limit.
+    const quota = createMemo(() => {
+        const quota_mib = read_setting(
+            state.settings_data,
+            "realm_upload_quota_mib",
+            z.nullable(z.number()),
         );
-        return sort.sort(matching, {
-            name: (a, b) => compare_text(a.name, b.name),
-            create_time: (a, b) => compare_numbers(a.create_time, b.create_time),
-            mentioned_in: sort_mentioned_in,
-            size: (a, b) => compare_numbers(a.size, b.size),
-        });
+        return typeof quota_mib === "number" ? mib_to_bytes(quota_mib) : null;
     });
 
     return (
-        <div class="settings-personal-list">
-            <Show when={current()}>
-                {(result) => <UploadQuotaBanner upload_space_used={result().upload_space_used} />}
+        <div class="settings-personal-list uploaded-files">
+            <Show when={!is_current_user_guest(state) && current()}>
+                {(result) => (
+                    <UploadStorage
+                        space_used={result().upload_space_used}
+                        own_space_used={result().attachments.reduce((sum, {size}) => sum + size, 0)}
+                        quota={quota()}
+                    />
+                )}
             </Show>
             <SettingsListHeader title={$t({defaultMessage: "Your uploads"})}>
                 <SettingsFilterInput
@@ -178,122 +263,20 @@ export function UploadedFilesSection(): JSX.Element {
                 </Match>
                 <Match when={current()}>
                     {(result) => (
-                        <SettingsTable
-                            label={$t({defaultMessage: "Your uploads"})}
-                            columns={[
-                                {label: $t({defaultMessage: "File"}), sort: sort.column("name")},
-                                {
-                                    label: $t({defaultMessage: "Date uploaded"}),
-                                    sort: sort.column("create_time"),
-                                },
-                                {
-                                    label: $t({defaultMessage: "Mentioned in"}),
-                                    sort: sort.column("mentioned_in"),
-                                },
-                                {
-                                    label: $t({defaultMessage: "Size"}),
-                                    sort: sort.column("size"),
-                                    class: "settings-attachment-size-column",
-                                },
-                                {
-                                    label: $t({defaultMessage: "Actions"}),
-                                    class: "settings-table-actions-header",
-                                },
-                            ]}
+                        <UploadedFilesTable
+                            attachments={result().attachments}
                             filter={filter()}
-                            has_rows={shown_rows().length > 0}
-                            empty_message={
-                                result().attachments.length === 0
-                                    ? $t({defaultMessage: "You have not uploaded any files."})
-                                    : $t({
-                                          defaultMessage:
-                                              "No uploaded files match your current filter.",
-                                      })
+                            largest_first={
+                                !is_current_user_guest(state) &&
+                                is_nearly_full(result().upload_space_used, quota() ?? Infinity)
                             }
-                        >
-                            <LazyRows
-                                as="tr"
-                                each={shown_rows()}
-                                row_key={(attachment) => attachment.id}
-                            >
-                                {(attachment) => (
-                                    <tr class="settings-table-row">
-                                        <td class="settings-table-cell settings-table-cell-wrap settings-attachment-name">
-                                            <a
-                                                class="text-link"
-                                                href={`/user_uploads/${attachment().path_id}`}
-                                                data-tooltip={$t({defaultMessage: "View file"})}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            >
-                                                {attachment().name}
-                                            </a>
-                                        </td>
-                                        <td class="settings-table-cell">
-                                            {format_settings_date(attachment().create_time, now)}
-                                        </td>
-                                        <td class="settings-table-cell settings-table-cell-wrap">
-                                            {/* Phones show an empty cell as none. */}
-                                            <Show when={attachment().message_ids.length > 0}>
-                                                <span class="settings-attachment-messages">
-                                                    <For each={attachment().message_ids}>
-                                                        {(message_id) => (
-                                                            <a
-                                                                class="text-link"
-                                                                href={`#narrow/id/${message_id}`}
-                                                            >
-                                                                #{message_id}
-                                                            </a>
-                                                        )}
-                                                    </For>
-                                                </span>
-                                            </Show>
-                                        </td>
-                                        <td class="settings-table-cell settings-attachment-size-column settings-table-cell-wide-only">
-                                            {bytes_to_size(attachment().size)}
-                                        </td>
-                                        <td class="settings-table-cell settings-table-actions-cell">
-                                            <div class="settings-table-actions">
-                                                <SettingsIconButton
-                                                    label={$t({defaultMessage: "Download"})}
-                                                    icon={DownloadIcon}
-                                                    on_click={() => {
-                                                        const {path_id, name} = attachment();
-                                                        download_file(
-                                                            upload_download_url(
-                                                                `/user_uploads/${path_id}`,
-                                                            ),
-                                                            name,
-                                                        );
-                                                    }}
-                                                />
-                                                <SettingsIconButton
-                                                    label={$t({defaultMessage: "Delete"})}
-                                                    icon={TrashIcon}
-                                                    intent="danger"
-                                                    on_click={() => {
-                                                        set_deleting(attachment());
-                                                    }}
-                                                />
-                                            </div>
-                                        </td>
-                                    </tr>
-                                )}
-                            </LazyRows>
-                        </SettingsTable>
+                            on_deleted={(attachment_id) => {
+                                set_deleted_ids((ids) => new Set([...ids, attachment_id]));
+                            }}
+                        />
                     )}
                 </Match>
             </Switch>
-            <Show when={deleting()} keyed>
-                {(attachment) => (
-                    <DeleteAttachmentDialog
-                        attachment={attachment}
-                        on_close={() => {
-                            set_deleting(undefined);
-                        }}
-                    />
-                )}
-            </Show>
         </div>
     );
 }

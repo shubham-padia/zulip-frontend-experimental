@@ -486,6 +486,42 @@ test("two fingers zoom an image in the media viewer", async ({page, me, othello}
     expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
 });
 
+test("a swipe goes to the next image in the media viewer", async ({page, me, othello}) => {
+    const topic = unique_topic("swipe");
+    const png = new Uint8Array(await page.screenshot());
+    const pictures = [await upload_image(othello, png), await upload_image(othello, png)];
+    await send_channel_message(othello, {channel: CHANNEL, topic}, pictures.join("\n"));
+    await open_topic(page, me, topic);
+    await page.locator(".message-media-preview-image img").first().tap();
+    const viewer = page.getByRole("dialog", {name: "Media viewer"});
+    await expect(viewer.getByText("1 of 2")).toBeAttached();
+    const cdp = await page.context().newCDPSession(page);
+    async function swipe(from_x: number, to_x: number): Promise<void> {
+        await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [{x: from_x, y: 200}],
+        });
+        for (const part of [0.3, 0.6, 1]) {
+            await cdp.send("Input.dispatchTouchEvent", {
+                type: "touchMove",
+                touchPoints: [{x: from_x + (to_x - from_x) * part, y: 205}],
+            });
+        }
+        await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    }
+    await swipe(300, 120);
+    await expect(viewer.getByText("2 of 2")).toBeAttached();
+    // There is no third one.
+    await swipe(300, 120);
+    await expect(viewer.locator(".lightbox-image")).toHaveCSS(
+        "transform",
+        "matrix(1, 0, 0, 1, 0, 0)",
+    );
+    await swipe(120, 300);
+    await expect(viewer.getByText("1 of 2")).toBeAttached();
+    await cdp.detach();
+});
+
 test("a long press on a channel, a view or a tab opens its menu", async ({page}) => {
     await page.goto("/#inbox");
     await page.locator(".left-sidebar-toggle-button").tap();

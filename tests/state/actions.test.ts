@@ -21,7 +21,7 @@ import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
-import {request_url} from "../fixtures/fetch.ts";
+import {request_url, success_response} from "../fixtures/fetch.ts";
 import type {FetchMock} from "../fixtures/server_payloads.ts";
 import {
     requests_of,
@@ -4238,6 +4238,49 @@ describe("navigation views", () => {
             ["DELETE", "/navigation_views/narrow%2Fis%2Fmentioned", {}],
             ["PATCH", "/navigation_views/narrow%2Fis%2Falerted", {is_pinned: "false"}],
         ]);
+    });
+});
+
+describe("load_messages", () => {
+    it("stores messages by id, with the changes that came meanwhile", async () => {
+        const response = Promise.withResolvers<Response>();
+        const fetch_mock = vi.fn(async () => response.promise);
+        vi.stubGlobal("fetch", fetch_mock);
+        const {state, actions} = setup();
+        const loading = actions.load_messages([41, 42]);
+        const [input] = requests_of(fetch_mock);
+        expect(input).toEqual({
+            method: "GET",
+            path: "/messages",
+            params: {
+                message_ids: "[41,42]",
+                apply_markdown: "true",
+                client_gravatar: "false",
+                allow_empty_topic_name: "true",
+            },
+        });
+        actions.note_events([
+            server_event_schema.parse({
+                id: 1,
+                type: "delete_message",
+                message_type: "stream",
+                message_ids: [42],
+                stream_id: 9,
+                topic: "lunch",
+            }),
+        ]);
+        response.resolve(
+            success_response({
+                messages: [
+                    server_stream_message({id: 41, flags: ["read"]}),
+                    server_stream_message({id: 42, flags: ["read"]}),
+                ],
+            }),
+        );
+        await loading;
+        expect(state.messages[41]?.id).toBe(41);
+        expect(state.messages[42]).toBeUndefined();
+        expect(state.narrows).toEqual({});
     });
 });
 

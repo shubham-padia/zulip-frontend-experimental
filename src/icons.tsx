@@ -996,6 +996,53 @@ export function FileCheckIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function FileIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-file">
+            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+            <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+        </Icon>
+    );
+}
+
+export function FileSpreadsheetIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-file-spreadsheet">
+            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+            <path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h2M14 13h2M8 17h2M14 17h2" />
+        </Icon>
+    );
+}
+
+export function FileArchiveIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-file-archive">
+            <path d="M15.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v16a2 2 0 0 0 .274 1.01" />
+            <path d="M14 2v4a2 2 0 0 0 2 2h4M10 7V6M10 12v-1M10 18v-2" />
+            <circle cx="10" cy="20" r="2" />
+        </Icon>
+    );
+}
+
+export function FilmIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-film">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4" />
+        </Icon>
+    );
+}
+
+export function MusicIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-music">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+        </Icon>
+    );
+}
+
 export function SmilePlusIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-smile-bigger">
@@ -1027,6 +1074,46 @@ export function FlagIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-flag">
             <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" />
+        </Icon>
+    );
+}
+
+export function MegaphoneOffIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-megaphone-off">
+            <path d="M11.636 6A13 13 0 0 0 19.4 3.2 1 1 0 0 1 21 4v11.344" />
+            <path d="M14.378 14.357A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h1" />
+            <path d="m2 2 20 20M8 8v6" />
+            <path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14" />
+        </Icon>
+    );
+}
+
+export function ScaleIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-scale">
+            <path d="M12 3v18M7 21h10" />
+            <path d="m19 8 3 8a5 5 0 0 1-6 0zV7M5 8l3 8a5 5 0 0 1-6 0zV7" />
+            <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" />
+        </Icon>
+    );
+}
+
+export function EllipsisIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-ellipsis">
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="19" cy="12" r="1" />
+            <circle cx="5" cy="12" r="1" />
+        </Icon>
+    );
+}
+
+export function CircleCheckIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-check-circle">
+            <circle cx="12" cy="12" r="10" />
+            <path d="m16 9-5.5 5.5L8 12" />
         </Icon>
     );
 }
@@ -1105,6 +1192,30 @@ export function CalendarClockIcon(props: IconProps): JSX.Element {
             <path d="M16 14v2.2l1.6 1M16 2v4M8 2v4M3 10h5" />
             <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5" />
             <circle cx="16" cy="16" r="6" />
+        </Icon>
+    );
+}
+
+export function LinkOffIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-link-2-off">
+            <path d="M9 17H7A5 5 0 0 1 7 7M15 7h2a5 5 0 0 1 4 8M8 12h4M2 2l20 20" />
+        </Icon>
+    );
+}
+
+export function UnplugIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-unplug">
+            <path d="m19 5 3-3M2 22l3-3M7.5 13.5 10 11M10.5 16.5 13 14M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4zM12 6l6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0z" />
+        </Icon>
+    );
+}
+
+export function TriangleAlertIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-triangle-alert">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01" />
         </Icon>
     );
 }
@@ -1529,4 +1640,47 @@ function UnreadMentionsIcon(props: IconProps): JSX.Element {
 // The icon of the Mentions view, red while there are unread mentions.
 export function mentions_icon(unread_mention_count: number): IconComponent {
     return unread_mention_count > 0 ? UnreadMentionsIcon : MentionsIcon;
+}
+
+export function ZoomInIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-zoom-in">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35M11 8v6M8 11h6" />
+        </Icon>
+    );
+}
+
+export function ZoomOutIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-zoom-out">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35M8 11h6" />
+        </Icon>
+    );
+}
+
+export function ZoomResetIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-zoom-reset">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />
+        </Icon>
+    );
+}
+
+export function ReplyIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-reply" directional>
+            <path d="M20 18v-2a4 4 0 0 0-4-4H4M9 17l-5-5 5-5" />
+        </Icon>
+    );
+}
+
+export function ImageOffIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-image-off">
+            <path d="m2 2 20 20M10.41 10.41a2 2 0 1 1-2.83-2.83M13.5 13.5 6 21M18 12l3 3" />
+            <path d="M3.59 3.59A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.41-.59M21 15V5a2 2 0 0 0-2-2H9" />
+        </Icon>
+    );
 }
