@@ -154,6 +154,13 @@ export function $t(
     return active_intl().formatMessage(message, values);
 }
 
+// Whether a message shows in the user's language, for a new text that
+// can fall back to one of Zulip's.
+export function is_translated(message: string): boolean {
+    const {locale, messages} = active_intl();
+    return locale === "en" || locale.startsWith("en-") || Object.hasOwn(messages, message);
+}
+
 // A message with tags, such as "<z-link>Learn more</z-link>", as the
 // parts the caller renders, the way Zulip's $t_html fills tags with
 // HTML. Each tag's function gets the parts inside the tag. A value

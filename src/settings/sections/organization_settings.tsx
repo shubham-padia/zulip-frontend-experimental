@@ -14,7 +14,6 @@ import * as z from "zod/mini";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {get_final_topic_display_name} from "../../topics.ts";
-import {create_picker_texts} from "../controls/picker_texts.ts";
 import {create_pending_changes} from "../pending_changes.tsx";
 import {PLAN_TYPE_SELF_HOSTED} from "../realm_plan.ts";
 import {
@@ -70,17 +69,14 @@ function BillingSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
     const pending = create_pending_changes("billing");
-    const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_owner();
     const billing_group = create_group_field(pending, "can_manage_billing_group");
     const plan_type = use_realm_setting("realm_plan_type", z.number(), 0);
-    const label = (): string => $t({defaultMessage: "Who can manage plans and billing"});
     return (
         <RealmSubsection
             title={$t({defaultMessage: "Billing"})}
             can_edit={can_edit()}
             pending={pending}
-            invalid={texts.any}
             build_request={() =>
                 request_from_changes(pending, {
                     can_manage_billing_group: () => ({
@@ -91,8 +87,8 @@ function BillingSettings(): JSX.Element {
         >
             <GroupSettingField
                 name="can_manage_billing_group"
-                label={label()}
-                label_text={label()}
+                sentence={{defaultMessage: "{who} can manage plans and billing."}}
+                label={$t({defaultMessage: "Who can manage plans and billing"})}
                 field={billing_group}
                 can_edit={can_edit()}
                 help_url={
@@ -100,7 +96,6 @@ function BillingSettings(): JSX.Element {
                         ? "https://zulip.com/help/self-hosted-billing"
                         : help_url("zulip-cloud-billing")
                 }
-                on_text_change={texts.on_text_change("can_manage_billing_group")}
             />
         </RealmSubsection>
     );

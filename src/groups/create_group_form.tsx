@@ -21,7 +21,6 @@ import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
-import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {CreateFormFooter, create_subscribers_loading} from "../settings/create_form.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
@@ -68,7 +67,8 @@ export function CreateGroupForm(): JSX.Element {
         removed_user_ids: [],
         removed_group_ids: [],
     }));
-    const texts = create_picker_texts();
+    // Text in the field for members that is not a pill yet.
+    const [has_member_text, set_has_member_text] = createSignal(false);
     const [show_empty_error, set_show_empty_error] = createSignal(false);
     const [members_error, set_members_error] = createSignal<string>();
     const [request_error, set_request_error] = createSignal<string>();
@@ -198,7 +198,7 @@ export function CreateGroupForm(): JSX.Element {
                 onSubmit={(event) => {
                     event.preventDefault();
                     // The input that has text shows that it is invalid.
-                    if (texts.any()) {
+                    if (has_member_text()) {
                         return;
                     }
                     if (step() === "settings") {
@@ -284,9 +284,6 @@ export function CreateGroupForm(): JSX.Element {
                                     </h4>
                                     <GroupPermissionFields
                                         values={permissions()}
-                                        on_text_change={(setting, has_text) => {
-                                            texts.on_text_change(setting)(has_text);
-                                        }}
                                         on_change={(setting, value) => {
                                             set_permissions((current) => ({
                                                 ...current,
@@ -302,7 +299,7 @@ export function CreateGroupForm(): JSX.Element {
                             input_id={members_id}
                             chosen={members()}
                             disabled={is_busy()}
-                            on_text_change={texts.on_text_change("members")}
+                            on_text_change={set_has_member_text}
                             on_submit={() => {
                                 void submit();
                             }}

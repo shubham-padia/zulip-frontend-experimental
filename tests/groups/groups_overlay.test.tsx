@@ -18,6 +18,17 @@ import {
     press_in_finder,
     type_in_finder,
 } from "../fixtures/member_finder.ts";
+import {
+    can_change_rule,
+    choose_holder,
+    chooser_options,
+    open_chooser,
+    permission_rule,
+    rule_names,
+    rule_text,
+    type_in_chooser,
+} from "../fixtures/permission_rule.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
@@ -26,6 +37,7 @@ let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
     stub_dialog_api();
+    stub_popover_api();
 });
 
 afterEach(async () => {
@@ -246,8 +258,9 @@ describe("GroupsOverlay", () => {
         expect(container.querySelector(".group-settings-details")?.textContent).toMatch(
             /^Created by King Hamlet on .*\. Group ID: 24\.$/,
         );
-        const who_can_manage = container.querySelector(":scope .group-permission-field .pill-name");
-        expect(who_can_manage?.textContent).toBe("King Hamlet");
+        expect(rule_text(permission_rule(container, "Who can administer this group"))).toBe(
+            "King Hamlet can administer this group. / 1 person",
+        );
 
         await go_to("#groups/24/hamletcharacters/members");
         expect(container.querySelector(".group-membership-status")?.textContent).toBe(
@@ -320,25 +333,14 @@ describe("GroupsOverlay", () => {
             state: admin_state(),
         });
         expect(save_button(container)).toBeUndefined();
-        const mention_field = container.querySelectorAll(".group-permission-field")[1]!;
-        expect(mention_field.querySelector(".pill")?.textContent).toBe(
-            "Everyone including guests(3)",
+        const mention = permission_rule(container, "Who can mention this group");
+        expect(rule_text(mention)).toBe(
+            "Everyone including guests can mention this group. / 3 people",
         );
-        mention_field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
-        flush();
-        choose_suggestion(
-            mention_field.querySelector<HTMLInputElement>(".member-pill-input")!,
-            "Moderators",
-        );
-        const leave_field = container.querySelectorAll(".group-permission-field")[5]!;
-        leave_field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
-        flush();
+        choose_holder(mention, "Moderators");
+        expect(rule_names(mention)).toEqual(["Moderators"]);
+        choose_holder(permission_rule(container, "Who can leave this group"), "Nobody");
         const save = save_button(container)!;
-        // Text that is not a pill yet keeps the settings from being saved.
-        const leave_input = leave_field.querySelector<HTMLInputElement>(".member-pill-input")!;
-        type(leave_input, "oth");
-        expect(save.disabled).toBe(true);
-        type(leave_input, "");
         save.click();
         await next_task();
         expect(actions.calls).toEqual([
@@ -361,21 +363,17 @@ describe("GroupsOverlay", () => {
         state.users[11]!.full_name = "Iago";
         state.users[12]!.full_name = "Imogen";
         const {container} = await render_overlay("#groups/24/hamletcharacters/general", {state});
-        const field = container.querySelectorAll(".group-permission-field")[1]!;
-        type(field.querySelector<HTMLInputElement>(".member-pill-input")!, "i");
-        const options = [...field.querySelectorAll('[role="option"]')];
-        expect(options.slice(0, 2).map((option) => option.textContent)).toEqual(["Imogen", "Iago"]);
+        const mention = permission_rule(container, "Who can mention this group");
+        open_chooser(mention);
+        type_in_chooser(mention, "i");
+        expect(chooser_options(mention).slice(0, 2)).toEqual(["Imogen", "Iago"]);
     });
 
     it("drops unsaved permissions once someone else changes them", async () => {
         const {container, update} = await render_overlay("#groups/24/hamletcharacters/general", {
             state: admin_state(),
         });
-        container
-            .querySelectorAll(".group-permission-field")[5]!
-            .querySelector<HTMLButtonElement>(".pill-remove")!
-            .click();
-        flush();
+        choose_holder(permission_rule(container, "Who can leave this group"), "Nobody");
         expect(save_button(container)).toBeDefined();
         update((draft) => {
             draft.user_groups[24]!.can_leave_group = 12;
@@ -402,15 +400,16 @@ describe("GroupsOverlay", () => {
         const state = groups_state();
         state.user_groups[24]!.can_join_group = {direct_members: [], direct_subgroups: []};
         const {container} = await render_overlay("#groups/24/hamletcharacters/general", {state});
-        const fields = [...container.querySelectorAll<HTMLElement>(".group-permission-field")];
-        expect(fields[1]!.querySelector(".pill")?.textContent).toBe("Everyone including guests(3)");
-        expect(fields[1]!.querySelector(".pill-remove")).toBeNull();
-        const nobody = fields[4]!.querySelector<HTMLInputElement>(".member-pill-input")!;
-        expect(nobody.disabled).toBe(true);
-        expect(nobody.placeholder).toBe("Nobody");
-        expect(
-            fields.every((field) => field.querySelector(":scope > [data-tooltip]") !== null),
-        ).toBe(true);
+        const rules = [...container.querySelectorAll<HTMLElement>(".permission-rule")];
+        expect(rules).toHaveLength(6);
+        expect(rule_text(rules[1]!)).toBe(
+            "Everyone including guests can mention this group. / 3 people",
+        );
+        expect(rule_text(rules[4]!)).toBe("Nobody can join this group.");
+        expect(rules.some((rule) => can_change_rule(rule))).toBe(false);
+        expect(new Set(rules.map((rule) => rule.dataset["tooltip"]))).toEqual(
+            new Set(["You do not have permission to edit this setting."]),
+        );
     });
 
     it("renames, deactivates and reactivates a group", async () => {

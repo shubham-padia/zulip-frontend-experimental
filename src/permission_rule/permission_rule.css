@@ -1,0 +1,110 @@
+.permission-rule.permission-rule {
+    padding-block: 12px;
+}
+
+/* The line that a card has between its rows. */
+.create-channel-permission-section > .permission-rule + .permission-rule {
+    border-top: 1px solid var(--color-line);
+}
+
+.permission-rule-sentence {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 17);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+
+    .help-link {
+        margin-inline-start: 6px;
+        vertical-align: -2px;
+    }
+}
+
+.permission-rule-count {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.4;
+}
+
+.permission-rule-name {
+    max-width: 100%;
+    color: var(--color-text-default);
+    font-weight: 600;
+    text-align: start;
+}
+
+.permission-rule-button {
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: inherit;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-color: color-mix(
+        in srgb,
+        var(--color-accent-text) 55%,
+        transparent
+    );
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-accent-text);
+    }
+
+    &.is-open {
+        --color-permission-open: light-dark(
+            hsl(218deg 88% 93%),
+            hsl(219deg 41% 28%)
+        );
+
+        background-color: var(--color-permission-open);
+        box-shadow: 0 0 0 4px var(--color-permission-open);
+    }
+}
+
+.permission-rule-add {
+    display: inline-grid;
+    place-items: center;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
+    margin-inline: 6px 1px;
+    padding: 0;
+    vertical-align: -5px;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-quiet-hover);
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-pressed);
+    }
+}
+
+.permission-rule-add-icon {
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+}
+
+@container app (width < 40em) {
+    .permission-rule-sentence {
+        font-size: calc(var(--scaled-px) * 18);
+    }
+
+    .permission-rule-count {
+        font-size: calc(var(--scaled-px) * 14);
+    }
+
+    .permission-rule-add {
+        width: calc(var(--scaled-px) * 30);
+        height: calc(var(--scaled-px) * 30);
+        vertical-align: -8px;
+    }
+}

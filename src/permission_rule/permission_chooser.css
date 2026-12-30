@@ -1,0 +1,123 @@
+.permission-chooser-popover {
+    max-width: calc(100vw - 16px);
+    padding: 8px;
+}
+
+.permission-chooser {
+    box-sizing: border-box;
+    width: max(
+        calc(var(--scaled-px) * 300),
+        min(var(--permission-rule-width), calc(var(--scaled-px) * 640))
+    );
+    max-width: 100%;
+
+    /* A sheet keeps its height while the list gets shorter. */
+    .popover-sheet > & {
+        width: auto;
+        min-height: min(calc(var(--scaled-px) * 420), 65dvh);
+    }
+}
+
+.permission-chooser-field {
+    max-width: none;
+    margin-block-end: 6px;
+}
+
+.permission-chooser-choices {
+    outline: 0;
+
+    .typeahead-item {
+        gap: 10px;
+        min-height: calc(var(--scaled-px) * 36);
+        padding: 4px 8px;
+        border-radius: 7px;
+    }
+
+    .popover-sheet & .typeahead-item {
+        min-height: max(48px, var(--scaled-px) * 48);
+        font-size: calc(var(--scaled-px) * 16);
+    }
+
+    /* Lower than the options drawn at first, as the rest is drawn once
+       the list scrolls. */
+    .popover-sheet & .typeahead-list {
+        max-height: min(calc(var(--scaled-px) * 430), 55dvh);
+    }
+
+    /* A finger has no option before it taps one, and the first would
+       look like the one that is chosen. */
+    @media (hover: none) {
+        .current-option {
+            --color-text-default: inherit;
+            --color-text-muted: inherit;
+            --color-accent-text: inherit;
+            --color-icon-behind: inherit;
+
+            background-color: transparent;
+        }
+    }
+
+    .typeahead-item[aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+}
+
+.permission-chooser-picture.permission-chooser-picture {
+    flex: none;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
+    object-fit: cover;
+    border-radius: 24%;
+}
+
+.permission-chooser-role {
+    --color-channel: hsl(242deg 95% 73%);
+}
+
+.permission-chooser-text {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    align-items: baseline;
+    min-width: 0;
+}
+
+.permission-chooser-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.permission-chooser-email {
+    flex: 1 2 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.permission-chooser-count {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+}
+
+.permission-chooser-check {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-accent-text);
+
+    .typeahead-item:not([aria-checked="true"]) & {
+        visibility: hidden;
+    }
+}
+
+.permission-chooser-empty {
+    margin: 0;
+    padding: 10px;
+    color: var(--color-text-muted);
+}
