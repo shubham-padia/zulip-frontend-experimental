@@ -155,6 +155,24 @@ it("moves between days with the keyboard", async () => {
     expect(picked_day()).toBe("2026-05-30");
 });
 
+it("keeps the chosen day in view above its foot, also in a window that shrinks", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(90);
+    const shown: string[] = [];
+    Element.prototype.scrollIntoView = function (this: HTMLElement): void {
+        shown.push(`${this.dataset["day"]} above ${this.style.scrollMarginBlockEnd}`);
+    };
+    show_picker();
+    await Promise.resolve();
+    expect(shown).toEqual(["2026-06-09 above 90px"]);
+    window.dispatchEvent(new Event("resize"));
+    expect(shown).toHaveLength(2);
+    dispose?.();
+    window.dispatchEvent(new Event("resize"));
+    expect(shown).toHaveLength(2);
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    vi.restoreAllMocks();
+});
+
 it("turns the month without changing the day", () => {
     show_picker();
     click("Next month");
