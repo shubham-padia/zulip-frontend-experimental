@@ -1,3 +1,5 @@
+import type {Locator} from "@playwright/test";
+
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
     add_reaction,
@@ -120,6 +122,15 @@ test("a reaction that comes while a topic loads shows once it has", async ({page
     await expect(row.getByRole("group", {name: "Reactions"}).getByRole("button")).toHaveCount(1);
 });
 
+// The row can still move under the pointer while the feed opens.
+async function open_message_menu(row: Locator): Promise<void> {
+    await expect(async () => {
+        await row.hover();
+        await row.getByRole("button", {name: "Message actions"}).click({timeout: 1000});
+        await expect(row.page().getByRole("menu")).toBeVisible({timeout: 2000});
+    }).toPass();
+}
+
 test("new messages scroll the feed only while the selected one stays on screen", async ({
     page,
     me,
@@ -139,9 +150,7 @@ test("new messages scroll the feed only while the selected one stays on screen",
     await expect(selected).toHaveAttribute("data-message-id", String(selected_id));
 
     // A menu keeps the feed still.
-    await selected.hover();
-    await selected.getByRole("button", {name: "Message actions"}).click();
-    await expect(page.getByRole("menu")).toBeVisible();
+    await open_message_menu(selected);
     const first_new = await send("While the menu is open.\n\nSecond line.\n\nThird.");
     const new_row = feed.locator(`.message-row[data-message-id="${String(first_new)}"]`);
     await expect(new_row).toBeAttached();
