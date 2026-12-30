@@ -82,6 +82,7 @@
     }
 }
 
+.centered-page-steps:empty,
 .centered-page-buttons:empty {
     display: none;
 }

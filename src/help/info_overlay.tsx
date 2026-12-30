@@ -77,6 +77,7 @@ function NoMatches(props: {
     const others = createMemo(() => props.tabs.filter((tab) => tab.count > 0));
     return (
         <EmptyState
+            icon={SearchIcon}
             title={
                 others().length > 0
                     ? $t({defaultMessage: "No matches in this tab"})

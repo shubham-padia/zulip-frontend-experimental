@@ -9,7 +9,7 @@ import * as z from "zod/mini";
 
 import {FilterField} from "../controls/filter_field.tsx";
 import {$t} from "../i18n.ts";
-import {MarkAsReadIcon, navigation_icons} from "../icons.tsx";
+import {MarkAsReadIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {open_view_confirm} from "../popovers/view_confirm_dialog.tsx";
@@ -195,6 +195,7 @@ export function InboxView(props: {
                     when={search() === ""}
                     fallback={
                         <EmptyState
+                            icon={SearchIcon}
                             title={$t({defaultMessage: "No conversations match your filters."})}
                         >
                             <SearchMessagesStep query={search()} />
@@ -207,6 +208,7 @@ export function InboxView(props: {
                     }
                 >
                     <EmptyState
+                        icon={navigation_icons.inbox}
                         title={$t({
                             defaultMessage: "There are no unread messages in your inbox.",
                         })}

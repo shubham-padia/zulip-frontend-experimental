@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo, merge, omit, onSettled} from "solid-js";
 
 import {IconButton} from "../controls/icon_button.tsx";
+import type {IconComponent} from "../icons.tsx";
 import {CircleAlertIcon, TrashIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {
@@ -222,6 +223,7 @@ export function SendLaterCard(
 export function SendLaterView(props: {
     class: string;
     is_empty: boolean;
+    icon: IconComponent;
     empty_title: string;
     // The help center's article about what the view lists.
     help_path: string;
@@ -269,7 +271,7 @@ export function SendLaterView(props: {
             <Show
                 when={!props.is_empty}
                 fallback={
-                    <EmptyState title={props.empty_title}>
+                    <EmptyState icon={props.icon} title={props.empty_title}>
                         <LearnMoreStep path={props.help_path} />
                     </EmptyState>
                 }

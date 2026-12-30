@@ -122,6 +122,6 @@ describe("EndOfResultsNotice", () => {
         // Even when it hides all of them.
         const notices = await show(channel, make_feed_state(channel, [], limited));
         expect(notices.map((element) => element.textContent)).toEqual([text]);
-        expect(app!.container.querySelector(".empty-state")).toBeNull();
+        expect(app!.container.querySelector(".centered-page")).toBeNull();
     });
 });

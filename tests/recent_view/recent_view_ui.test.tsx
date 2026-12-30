@@ -299,8 +299,10 @@ describe("RecentView", () => {
         compose_controller(state).handle_requests((request) => {
             requests.push(request);
         });
-        expect(container.querySelector(".empty-state")?.textContent).toContain("No conversations.");
-        click(container.querySelector(":scope .empty-state button"));
+        expect(container.querySelector(".centered-page")?.textContent).toContain(
+            "No conversations.",
+        );
+        click(container.querySelector(":scope .centered-page button"));
         expect(requests).toEqual([
             {
                 kind: "start",
@@ -335,11 +337,11 @@ describe("RecentView", () => {
             draft.recent_view_history.status = "failed";
         });
         expect(container.querySelector(".loading-placeholder")).toBeNull();
-        expect(container.querySelector(".empty-state")!.textContent).toContain(
+        expect(container.querySelector(".centered-page")!.textContent).toContain(
             "Could not load conversations.",
         );
         expect(container.textContent).not.toContain("No conversations");
-        click(container.querySelector(":scope .empty-state button"));
+        click(container.querySelector(":scope .centered-page button"));
         expect(actions.calls.at(-1)).toEqual(["load_more_recent_view_history"]);
     });
 
@@ -427,10 +429,10 @@ describe("RecentView", () => {
         search.value = "zzz";
         search.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
-        expect(container.querySelector(".empty-state-title")!.textContent).toBe(
+        expect(container.querySelector(".centered-page-title")!.textContent).toBe(
             "No conversations match your filters.",
         );
-        click(container.querySelector(":scope .empty-state button"));
+        click(container.querySelector(":scope .centered-page button"));
         expect(search.value).toBe("");
         expect(names(container).length).toBeGreaterThan(1);
     });

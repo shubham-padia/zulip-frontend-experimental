@@ -273,6 +273,7 @@ export function ChannelFoldersSection(): JSX.Element {
                     when={shown_folder()}
                     fallback={
                         <EmptyState
+                            icon={FolderIcon}
                             title={$t({defaultMessage: "No channel folders configured."})}
                             description={$t({
                                 defaultMessage:

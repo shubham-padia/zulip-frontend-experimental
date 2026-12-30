@@ -400,11 +400,11 @@ it("explains how to star messages in an empty Starred messages view", async () =
         state: make_feed_state(starred, []),
     });
     await settle();
-    const empty = app.container.querySelector(".empty-state")!;
-    expect(empty.querySelector(".empty-state-title")!.textContent).toBe(
+    const empty = app.container.querySelector(".centered-page")!;
+    expect(empty.querySelector(".centered-page-title")!.textContent).toBe(
         "You have no starred messages.",
     );
-    const help = empty.querySelector(".empty-state-description")!;
+    const help = empty.querySelector(".centered-page-description")!;
     expect(help.textContent).toBe(
         "Starring messages is a good way to keep track of important messages, such as tasks you need to go back to, or useful references. To star a message, hover over a message and click the .",
     );
@@ -423,11 +423,11 @@ it("explains mentions in an empty Mentions view", async () => {
         state: make_feed_state(mentions, []),
     });
     await settle();
-    const empty = app.container.querySelector(".empty-state")!;
-    expect(empty.querySelector(".empty-state-title")!.textContent).toBe(
+    const empty = app.container.querySelector(".centered-page")!;
+    expect(empty.querySelector(".centered-page-title")!.textContent).toBe(
         "This view will show messages where you are mentioned.",
     );
-    expect(empty.querySelector(".empty-state-description")!.textContent).toContain(
+    expect(empty.querySelector(".centered-page-description")!.textContent).toContain(
         "Type @ in the compose box",
     );
     expect(empty.querySelector("a")!.href).toBe(

@@ -22,6 +22,7 @@ import {
     UserPlusIcon,
     navigation_icons,
 } from "../icons.tsx";
+import {narrow_icon} from "../layout/narrow_title.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
@@ -224,6 +225,7 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
         <Switch
             fallback={
                 <EmptyState
+                    icon={narrow_icon(props.narrow, state)}
                     title={<BannerParts parts={banner().title} />}
                     description={banner_description(banner())}
                 >

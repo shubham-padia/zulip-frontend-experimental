@@ -17,7 +17,7 @@ export function ErrorPage(
     return (
         <CenteredPage
             {...omit(props, "icon")}
-            picture={<EmptyStateIcon icon={<props.icon class="app-icon" />} quiet />}
+            picture={<EmptyStateIcon icon={<props.icon class="app-icon" />} />}
         />
     );
 }

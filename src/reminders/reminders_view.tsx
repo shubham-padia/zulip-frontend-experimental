@@ -9,6 +9,7 @@ import {For, createMemo} from "solid-js";
 import {create_today} from "../clock.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
+import {navigation_icons} from "../icons.tsx";
 import {NOTIFICATION_BOT_EMAIL} from "../message_actions/read_receipts.ts";
 import {get_by_email} from "../people.ts";
 import {SendLaterCard, SendLaterView} from "../scheduled_messages/send_later.tsx";
@@ -38,6 +39,7 @@ export function RemindersView(): JSX.Element {
         <SendLaterView
             class="reminders-view"
             is_empty={reminders().length === 0}
+            icon={navigation_icons.reminders}
             empty_title={$t({defaultMessage: "No reminders scheduled."})}
             help_path="/help/schedule-a-reminder"
             first_card={take_reminder_to_show}

@@ -387,7 +387,7 @@ describe("InboxView", () => {
         input(search, "den lun");
         expect(texts(container, ".inbox-row-name")).toEqual(["lunch"]);
         input(search, "nothing");
-        expect(container.querySelector(".empty-state-title")!.textContent).toBe(
+        expect(container.querySelector(".centered-page-title")!.textContent).toBe(
             "No conversations match your filters.",
         );
         expect(texts(container, ".next-step")).toEqual([
@@ -405,7 +405,7 @@ describe("InboxView", () => {
 
     it("says when there is nothing unread", () => {
         const {container} = render_inbox(make_app_state());
-        expect(container.querySelector(".empty-state-title")!.textContent).toBe(
+        expect(container.querySelector(".centered-page-title")!.textContent).toBe(
             "There are no unread messages in your inbox.",
         );
         expect(texts(container, ".next-step")).toEqual([

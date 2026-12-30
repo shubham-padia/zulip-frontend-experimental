@@ -11,6 +11,7 @@ import {compose_drafts} from "../compose/compose_drafts.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
+import {navigation_icons} from "../icons.tsx";
 import {unsent_dm_label} from "../people.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
@@ -143,6 +144,7 @@ export function ScheduledMessagesView(): JSX.Element {
         <SendLaterView
             class="scheduled-messages-view"
             is_empty={scheduled_messages().length === 0}
+            icon={navigation_icons.scheduled}
             empty_title={$t({defaultMessage: "No scheduled messages."})}
             help_path="/help/schedule-a-message"
             hint={

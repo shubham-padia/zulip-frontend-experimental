@@ -208,7 +208,7 @@ describe("UsersSection", () => {
             flush();
         };
         filter_by("nobody");
-        expect(rendered.container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(rendered.container.querySelector(".empty-list-text")!.textContent).toBe(
             "No deactivated users match your filters.",
         );
         filter_by("");
@@ -293,7 +293,7 @@ describe("UsersSection", () => {
         rendered = render_with_app(() => <UsersSection />, {state});
         expect(names(rendered.container)).toEqual([]);
         const empty_message = (): string | undefined =>
-            rendered!.container.querySelector(".settings-empty-state")?.textContent;
+            rendered!.container.querySelector(".empty-list-text")?.textContent;
         expect(empty_message()).toBe("There are no deactivated users.");
     });
 

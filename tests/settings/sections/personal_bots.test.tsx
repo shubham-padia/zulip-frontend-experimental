@@ -202,12 +202,12 @@ describe("PersonalBotsSection", () => {
         expect(button(open_row(container, "Old bot"), "Reactivate")).toBeDefined();
 
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "zzz");
-        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(container.querySelector(".empty-list-text")!.textContent).toBe(
             "No bots match your current filter.",
         );
         await choose_tab(container, "Your bots");
         expect(window.location.hash).toBe("#settings/bots/your-bots");
-        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(container.querySelector(".empty-list-text")!.textContent).toBe(
             "None of your bots match your current filter.",
         );
     });

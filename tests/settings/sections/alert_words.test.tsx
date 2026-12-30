@@ -46,7 +46,7 @@ describe("AlertWordsSection", () => {
         update((draft) => {
             draft.settings_data["alert_words"] = [];
         });
-        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(container.querySelector(".empty-list-text")!.textContent).toBe(
             "There are no current alert words.",
         );
     });

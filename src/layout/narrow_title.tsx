@@ -8,7 +8,7 @@ import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
 import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
-import {ResolvedTopicIcon, SearchIcon, navigation_icons} from "../icons.tsx";
+import {MessageSquareIcon, ResolvedTopicIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import {ConversationPicture} from "../message_feed/conversation_people.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
@@ -299,7 +299,10 @@ function NamedViewTitle(props: {view: NamedView}): JSX.Element {
 }
 
 // The icon of a filter that is a view of its own, by its first term.
-function filter_icon(terms: readonly NarrowCanonicalTerm[]): IconComponent {
+function filter_icon(terms: readonly NarrowCanonicalTerm[], state: AppState): IconComponent {
+    if (filter_title(terms, state) === undefined) {
+        return SearchIcon;
+    }
     switch (sorted_term_types(terms)[0]) {
         case "in-all":
             return navigation_icons.combined_feed;
@@ -329,9 +332,7 @@ function FilterTitle(props: {narrow: Extract<Narrow, {kind: "filter"}>}): JSX.El
     };
     const query = (): string | undefined =>
         title() === undefined ? search_query(props.narrow.terms) : undefined;
-    const Icon = dynamic(() =>
-        title() === undefined ? SearchIcon : filter_icon(props.narrow.terms),
-    );
+    const Icon = dynamic(() => filter_icon(props.narrow.terms, state));
     return (
         <>
             <span class="narrow-title-icon">
@@ -353,6 +354,13 @@ function FilterTitle(props: {narrow: Extract<Narrow, {kind: "filter"}>}): JSX.El
             </Show>
         </>
     );
+}
+
+// The icon of a narrow that is a view, not one conversation or channel.
+export function narrow_icon(narrow: Narrow, state: AppState): IconComponent {
+    return narrow.kind === "filter"
+        ? filter_icon(narrow.terms, state)
+        : (named_view(narrow, state)?.icon ?? MessageSquareIcon);
 }
 
 // The title of a narrow: what the message feed shows.

@@ -62,7 +62,7 @@ test("Inbox lists unread topics live, filters, folds and opens them", async ({
     await expect(row).toHaveCount(1);
     await row.locator(".view-unread-count").click();
     await expect(row).toHaveCount(0);
-    await expect(page.locator(".empty-state-title")).toHaveText(
+    await expect(page.locator(".centered-page-title")).toHaveText(
         "No conversations match your filters.",
     );
     // The row goes before the server has marked the messages.

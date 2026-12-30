@@ -116,7 +116,7 @@ describe("UploadedFilesSection", () => {
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "PHO");
         expect(cell_texts(container, 1)).toEqual(["photo.png"]);
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "zzz");
-        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(container.querySelector(".empty-list-text")!.textContent).toBe(
             "No uploaded files match your current filter.",
         );
     });
@@ -153,7 +153,7 @@ describe("UploadedFilesSection", () => {
         });
         const empty = render_section();
         await settle();
-        expect(empty.container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(empty.container.querySelector(".empty-list-text")!.textContent).toBe(
             "You have not uploaded any files.",
         );
     });

@@ -61,7 +61,7 @@ function render_table(user_ids: number[]): {
             set_filter(text);
             flush();
         },
-        empty_message: () => container.querySelector(".settings-empty-state")?.textContent,
+        empty_message: () => container.querySelector(".empty-list-text")?.textContent,
     };
 }
 

@@ -34,7 +34,7 @@ import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 function UnknownChannel(): JSX.Element {
     return (
         <div class="channels-overlay-settings-empty">
-            <EmptyStateIcon icon={<HashtagIcon class="app-icon" />} quiet />
+            <EmptyStateIcon icon={<HashtagIcon class="app-icon" />} />
             <p class="channels-overlay-settings-empty-text">
                 {$t({
                     defaultMessage:

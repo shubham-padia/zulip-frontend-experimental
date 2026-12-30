@@ -94,7 +94,7 @@ describe("TopicsSection", () => {
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "GENERAL");
         expect(cell_texts(container, 2)).toEqual(["general chat"]);
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "zzz");
-        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(container.querySelector(".empty-list-text")!.textContent).toBe(
             "No topics match your current filter.",
         );
     });
@@ -143,7 +143,7 @@ describe("TopicsSection", () => {
         rendered = render_with_app(() => <TopicsSection />, {
             state: make_app_state(),
         });
-        expect(rendered.container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(rendered.container.querySelector(".empty-list-text")!.textContent).toBe(
             "You have not configured any topics yet.",
         );
     });

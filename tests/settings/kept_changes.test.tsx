@@ -99,11 +99,11 @@ describe("section titles", () => {
         go_to("linkifier-settings");
         type_into(app.container.querySelector(":scope .settings-filter-input")!, "zzzz");
         expect(app.container.querySelector("table")).toBeNull();
-        expect(app.container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(app.container.querySelector(".empty-list-text")!.textContent).toBe(
             "No linkifiers match your current filter.",
         );
         expect(
-            app.container.querySelector(":scope .settings-table-empty .empty-state-icon-tile svg"),
+            app.container.querySelector(":scope .empty-list .empty-state-icon-tile svg"),
         ).not.toBeNull();
     });
 });

@@ -174,6 +174,22 @@ function muted_topics_banner(): PickedBanner {
     };
 }
 
+// A title with a link in it looks like no other title, so the link
+// becomes a step.
+function plain_title(parts: BannerPart[]): {title: BannerPart[]; learn_more: EmptyNarrowStep[]} {
+    const title: BannerPart[] = [];
+    const learn_more: EmptyNarrowStep[] = [];
+    for (const part of parts) {
+        if (typeof part === "object" && part.kind === "help_link") {
+            title.push(part.text);
+            learn_more.push({kind: "learn_more", path: part.path});
+        } else {
+            title.push(part);
+        }
+    }
+    return {title, learn_more};
+}
+
 // With fewer filters there may be results. Most users come to a search
 // of all public channels from one of all messages.
 function wider_searches(terms: readonly NarrowCanonicalTerm[], state: AppState): EmptyNarrowStep[] {
@@ -741,11 +757,15 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
     };
     const {
         show_action,
-        steps = [],
+        steps: own_steps = [],
+        title: title_parts,
         ...banner
     } = terms.length === 1 ? single_term_banner(first, ctx) : multi_term_banner(terms, ctx);
+    const {title, learn_more} = plain_title(title_parts);
+    const steps = [...own_steps, ...learn_more];
     return {
         ...banner,
+        title,
         steps:
             show_action === true
                 ? [

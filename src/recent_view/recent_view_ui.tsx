@@ -18,7 +18,7 @@ import {FilterChip} from "../controls/filter_chip.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t} from "../i18n.ts";
-import {MarkAsUnreadIcon, MessageSquareTextIcon, navigation_icons} from "../icons.tsx";
+import {MarkAsUnreadIcon, MessageSquareTextIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {use_app} from "../state/app_context.ts";
@@ -431,6 +431,7 @@ export function RecentView(): JSX.Element {
                         when={all_conversations().length === 0}
                         fallback={
                             <EmptyState
+                                icon={SearchIcon}
                                 title={$t({defaultMessage: "No conversations match your filters."})}
                             >
                                 <Show when={search().trim() !== ""}>
@@ -440,7 +441,10 @@ export function RecentView(): JSX.Element {
                             </EmptyState>
                         }
                     >
-                        <EmptyState title={$t({defaultMessage: "No conversations."})}>
+                        <EmptyState
+                            icon={navigation_icons.recent}
+                            title={$t({defaultMessage: "No conversations."})}
+                        >
                             <StartConversationStep
                                 message_type="channel"
                                 trigger="new_conversation"
@@ -470,6 +474,7 @@ export function RecentView(): JSX.Element {
                                 when={rows().length > 0}
                                 fallback={
                                     <EmptyState
+                                        icon={navigation_icons.recent}
                                         title={$t({
                                             defaultMessage: "Could not load conversations.",
                                         })}

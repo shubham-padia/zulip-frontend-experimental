@@ -19,6 +19,19 @@
     }
 }
 
+/* As high as the view, so that an EmptyState is in its middle. */
+:is(.view-page, .drafts-view):has(.centered-page) {
+    display: flex;
+    flex-direction: column;
+
+    > .view-page-content {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+    }
+}
+
 .view-tools {
     /* As high as the search field, also on touch screens. */
     --view-tool-height: calc(var(--scaled-px) * 36);

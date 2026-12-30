@@ -68,7 +68,7 @@ test("Inbox opens conversations beside its list", async ({page, me, othello}) =>
     await page.goto("/#recent");
     await expect(page.getByRole("table", {name: "Recent conversations"})).toBeVisible();
     await page.goto("/#inbox");
-    await expect(list.locator(".empty-state-title")).toHaveText(
+    await expect(list.locator(".centered-page-title")).toHaveText(
         "No conversations match your filters.",
     );
     // There is none to click.

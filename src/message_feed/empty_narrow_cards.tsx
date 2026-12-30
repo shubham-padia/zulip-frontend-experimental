@@ -24,7 +24,7 @@ import {find_channel} from "../state/channel_info.ts";
 import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
 import {show_user_profile} from "../user_profile/user_profile_request.ts";
-import {CenteredPage, CenteredPageButtons} from "../views/centered_page.tsx";
+import {CenteredPage, CenteredPageButtons, CenteredPageSteps} from "../views/centered_page.tsx";
 import {EmptyStateIcon} from "../views/empty_state.tsx";
 import {StepLookContext} from "../views/next_steps.tsx";
 
@@ -148,7 +148,6 @@ function ChannelCard(props: CardProps & {channel_id: number}): JSX.Element {
                                     icon_class="app-icon"
                                 />
                             }
-                            quiet
                         />
                     }
                     title={<span dir="auto">{channel().name}</span>}
@@ -192,7 +191,7 @@ function SearchCard(
 ): JSX.Element {
     return (
         <CenteredPage
-            picture={<EmptyStateIcon icon={<SearchIcon class="app-icon" />} quiet />}
+            picture={<EmptyStateIcon icon={<SearchIcon class="app-icon" />} />}
             title={props.title}
             details={
                 <>
@@ -239,7 +238,7 @@ function SearchCard(
                 )
             }
         >
-            <CardButtons>{props.children}</CardButtons>
+            <CenteredPageSteps>{props.children}</CenteredPageSteps>
         </CenteredPage>
     );
 }

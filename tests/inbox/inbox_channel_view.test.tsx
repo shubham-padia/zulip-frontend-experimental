@@ -106,10 +106,10 @@ describe("InboxChannelView", () => {
             draft.topics[9] = [];
         });
         // No empty text while loading.
-        expect(container.querySelector(".empty-state")).toBeNull();
+        expect(container.querySelector(".centered-page")).toBeNull();
         request.resolve(undefined);
         await settle();
-        expect(container.querySelector(".empty-state-title")?.textContent).toBe(
+        expect(container.querySelector(".centered-page-title")?.textContent).toBe(
             "There are no topics in this view.",
         );
     });
@@ -119,7 +119,7 @@ describe("InboxChannelView", () => {
         await settle();
         const search = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         input(search, "zzz");
-        expect(container.querySelector(".empty-state-title")?.textContent).toBe(
+        expect(container.querySelector(".centered-page-title")?.textContent).toBe(
             "No topics match your filters.",
         );
         input(search, "cas");
@@ -151,7 +151,7 @@ describe("InboxChannelView", () => {
         const {container} = render_view(9, {state});
         await settle();
         const click_step = (text: string): void => {
-            [...container.querySelectorAll<HTMLButtonElement>(":scope .empty-state button")]
+            [...container.querySelectorAll<HTMLButtonElement>(":scope .centered-page button")]
                 .find((button) => button.textContent === text)!
                 .click();
             flush();
@@ -160,13 +160,13 @@ describe("InboxChannelView", () => {
         input(search, "zzz");
         click_step("Clear filter");
         expect(search.value).toBe("");
-        expect(container.querySelector(".empty-state-title")?.textContent).toBe(
+        expect(container.querySelector(".centered-page-title")?.textContent).toBe(
             "There are no topics in this view.",
         );
         // The only topic is muted.
         click_step("Show all topics");
         expect(texts(container, ".inbox-row-name")).toEqual(["plays"]);
-        expect(container.querySelector(".empty-state")).toBeNull();
+        expect(container.querySelector(".centered-page")).toBeNull();
     });
 
     it("focuses its search with y, and keeps Shift+M on its rows", async () => {

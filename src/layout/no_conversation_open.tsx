@@ -13,7 +13,7 @@ import {EmptyStateIcon} from "../views/empty_state.tsx";
 export function NoConversationOpen(): JSX.Element {
     return (
         <div class="no-conversation-open">
-            <EmptyStateIcon icon={<navigation_icons.inbox class="app-icon" />} quiet />
+            <EmptyStateIcon icon={<navigation_icons.inbox class="app-icon" />} />
             <p class="no-conversation-open-title">{$t({defaultMessage: "No conversation open"})}</p>
             <p class="no-conversation-open-text">
                 {$t({defaultMessage: "Click one to read it here."})}

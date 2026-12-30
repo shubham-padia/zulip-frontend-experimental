@@ -8,7 +8,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, useContext} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {EmptyStateIcon} from "../views/empty_state.tsx";
+import {EmptyList} from "../views/empty_state.tsx";
 
 import {SectionPageContext} from "./section_page.ts";
 import {SettingsIcon} from "./settings_icons.tsx";
@@ -56,16 +56,15 @@ function SortButton(props: {
 export function SettingsTableEmpty(props: {children: JSX.Element}): JSX.Element {
     const page = useContext(SectionPageContext);
     return (
-        <div class="settings-table-empty">
-            <Show when={page}>
-                {(current) => (
-                    <EmptyStateIcon
-                        icon={<SettingsIcon name={current().icon} class="app-icon" />}
-                    />
-                )}
-            </Show>
-            <p class="settings-empty-state">{props.children}</p>
-        </div>
+        <EmptyList
+            icon={
+                <Show when={page}>
+                    {(current) => <SettingsIcon name={current().icon} class="app-icon" />}
+                </Show>
+            }
+        >
+            {props.children}
+        </EmptyList>
     );
 }
 

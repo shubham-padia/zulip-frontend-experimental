@@ -50,7 +50,7 @@ describe("MutedUsersSection", () => {
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "oth");
         expect(row_names(container)).toEqual(["Othello, the Moor of Venice"]);
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "nobody");
-        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(container.querySelector(".empty-list-text")!.textContent).toBe(
             "No users match your current filter.",
         );
     });
@@ -86,7 +86,7 @@ describe("MutedUsersSection", () => {
         update((draft) => {
             draft.muted_users = {};
         });
-        expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
+        expect(container.querySelector(".empty-list-text")!.textContent).toBe(
             "You have not muted any users yet.",
         );
     });

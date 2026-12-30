@@ -138,7 +138,7 @@ describe("InfoOverlayDialog", () => {
         overlay.open("message-formatting");
         flush();
         expect(rows()).toEqual([]);
-        expect(dialog.querySelector(".empty-state-title")!.textContent).toBe(
+        expect(dialog.querySelector(".centered-page-title")!.textContent).toBe(
             "No matches in this tab",
         );
         // The tabs that have it are one press away.
@@ -153,7 +153,7 @@ describe("InfoOverlayDialog", () => {
         expect(document.activeElement).toBe(dialog.querySelector(".info-overlay-body"));
         expect(overlay.tab()).toBe("search-filters");
         type("nothing has this");
-        expect(dialog.querySelector(".empty-state-title")!.textContent).toBe("No matches");
+        expect(dialog.querySelector(".centered-page-title")!.textContent).toBe("No matches");
         expect(dialog.querySelector(".next-step")).toBeNull();
         overlay.open("message-formatting");
         flush();

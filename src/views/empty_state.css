@@ -1,65 +1,9 @@
-/* A column in the middle of the view, whose texts start at one edge. */
-.empty-state {
-    --empty-state-inset: 10px;
-
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    gap: 6px;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: calc(var(--scaled-px) * 360 + 48px);
-    margin-inline: auto;
-    padding: 72px 24px;
-    color: var(--color-text-empty-list-message);
-    text-align: start;
-
-    & p {
-        margin: 0;
-        padding-inline: var(--empty-state-inset);
-    }
-}
-
-.empty-state-title {
-    font-size: calc(var(--scaled-px) * 20);
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: -0.014em;
-    overflow-wrap: anywhere;
-    color: var(--color-text-default);
-}
-
-.empty-state-description {
-    line-height: 1.5;
-}
-
-.empty-state-steps {
-    align-self: stretch;
-    margin-top: 12px;
-
-    /* A button, unlike a row, has an edge to line up with the text. */
-    > .button {
-        margin-inline-start: var(--empty-state-inset);
-    }
-}
-
 .empty-state-icon-tile {
     display: grid;
+    flex: none;
     place-items: center;
     width: calc(var(--scaled-px) * 52);
     height: calc(var(--scaled-px) * 52);
-    margin-bottom: 4px;
-    color: var(--color-accent-text);
-    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
-    border-radius: 8px;
-
-    .app-icon {
-        width: calc(var(--scaled-px) * 24);
-        height: calc(var(--scaled-px) * 24);
-    }
-}
-
-.empty-state-icon-tile-quiet {
     margin-bottom: 8px;
     color: var(--color-text-muted);
     background-color: var(--color-background-title-tile);
@@ -69,4 +13,18 @@
         width: calc(var(--scaled-px) * 26);
         height: calc(var(--scaled-px) * 26);
     }
+}
+
+.empty-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 36px 24px;
+    text-align: center;
+}
+
+.empty-list-text {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 14);
 }

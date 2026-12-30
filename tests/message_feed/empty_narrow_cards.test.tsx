@@ -27,7 +27,7 @@ function render(
     overrides: Partial<AppState> = {},
 ): ReturnType<typeof render_with_app> & {
     text: (selector: string) => string | undefined;
-    // The labels of the buttons and links below the card.
+    // The labels of the buttons or rows below the card.
     button_labels: () => string[];
 } {
     const app = render_with_app(() => <EmptyNarrowNotice narrow={narrow} />, {
@@ -38,9 +38,11 @@ function render(
         text: (selector) =>
             app.container.querySelector(selector)?.textContent.replaceAll("\u{202F}", " "),
         button_labels: () =>
-            [...app.container.querySelectorAll(":scope .centered-page-buttons > *")].map(
-                (action) => action.textContent,
-            ),
+            [
+                ...app.container.querySelectorAll(
+                    ":scope :is(.centered-page-buttons, .centered-page-steps) > *",
+                ),
+            ].map((action) => action.textContent),
     };
 }
 
@@ -186,7 +188,7 @@ it("shows what a search without results looked for, and how to widen it", () => 
         "Remove “-dm-including: King Hamlet, Unknown user”",
         "Search all messages for “summer party”",
     ]);
-    expect(app.container.querySelector("a.action-button-secondary")!.getAttribute("href")).toBe(
+    expect(app.container.querySelector("a.next-step")!.getAttribute("href")).toBe(
         "#narrow/search/summer.20party/channel/9-design",
     );
     app.dispose();
@@ -208,12 +210,15 @@ it("names the filter to remove by its channel", () => {
 it("links an empty search to the same search in all public channels", () => {
     const app = render({kind: "filter", terms: [search("lunch")]});
     expect(app.text(".centered-page-title")).toBe("No search results from your message history.");
+    expect(app.button_labels()).toEqual(["Search all public channels", "Learn more"]);
     expect(
-        app.container.querySelector<HTMLAnchorElement>(":scope .centered-page-title a")!.href,
-    ).toBe("http://localhost:9991/help/search-for-messages#search-shared-history");
-    const action = app.container.querySelector(":scope .centered-page-buttons a")!;
-    expect(action.textContent).toBe("Search all public channels");
-    expect(action.getAttribute("href")).toBe("#narrow/channels/public/search/lunch");
+        [...app.container.querySelectorAll<HTMLAnchorElement>(":scope .centered-page-steps a")].map(
+            (step) => step.href,
+        ),
+    ).toEqual([
+        "http://localhost:3000/#narrow/channels/public/search/lunch",
+        "http://localhost:9991/help/search-for-messages#search-shared-history",
+    ]);
     app.dispose();
 });
 

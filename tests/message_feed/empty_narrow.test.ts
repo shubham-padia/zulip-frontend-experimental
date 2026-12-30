@@ -320,8 +320,11 @@ describe("views", () => {
 
     it("gives a negated term no text of its own", () => {
         expect(banner(filter({operator: "is", operand: "starred", negated: true}))).toEqual({
-            title: "No search results from [your message history](/help/search-for-messages#search-shared-history).",
-            steps: ["search_public_channels #narrow/channels/public/-is/starred"],
+            title: "No search results from your message history.",
+            steps: [
+                "search_public_channels #narrow/channels/public/-is/starred",
+                "learn_more /help/search-for-messages#search-shared-history",
+            ],
         });
     });
 });
@@ -408,32 +411,45 @@ describe("direct messages", () => {
 });
 
 describe("searches", () => {
-    const history =
-        "No search results from [your message history](/help/search-for-messages#search-shared-history).";
+    // The link in Zulip's title is a step.
+    const history = "No search results from your message history.";
 
     it("offers to search all public channels when results may be incomplete", () => {
         expect(banner(filter(term("search", "x")))).toEqual({
             title: history,
-            steps: ["search_public_channels #narrow/channels/public/search/x"],
+            steps: [
+                "search_public_channels #narrow/channels/public/search/x",
+                "learn_more /help/search-for-messages#search-shared-history",
+            ],
         });
         expect(banner(filter(term("has", "link")))).toEqual({
             title: history,
-            steps: ["search_public_channels #narrow/channels/public/has/link"],
+            steps: [
+                "search_public_channels #narrow/channels/public/has/link",
+                "learn_more /help/search-for-messages#search-shared-history",
+            ],
         });
         expect(banner(filter(term("search", "x"), term("is", "resolved")))).toEqual({
             title: history,
             steps: [
                 "search_public_channels #narrow/channels/public/search/x/is/resolved",
                 "remove_term is #narrow/search/x",
+                "learn_more /help/search-for-messages#search-shared-history",
             ],
         });
         expect(banner(filter(term("is", "resolved")))).toEqual({
-            title: "No topics in [your history](/help/search-for-messages#search-shared-history) are marked as resolved.",
-            steps: ["search_public_channels #narrow/channels/public/is/resolved"],
+            title: "No topics in your history are marked as resolved.",
+            steps: [
+                "search_public_channels #narrow/channels/public/is/resolved",
+                "learn_more /help/search-for-messages#search-shared-history",
+            ],
         });
         expect(banner(filter({operator: "mentions", operand: 8, negated: false}))).toEqual({
-            title: "No messages in [your message history](/help/search-for-messages#search-shared-history) mention King Hamlet yet.",
-            steps: ["search_public_channels #narrow/channels/public/mentions/8-King-Hamlet"],
+            title: "No messages in your message history mention King Hamlet yet.",
+            steps: [
+                "search_public_channels #narrow/channels/public/mentions/8-King-Hamlet",
+                "learn_more /help/search-for-messages#search-shared-history",
+            ],
         });
         expect(banner(filter({operator: "mentions", operand: 99, negated: false}))).toEqual({
             error_page: "not_found",
@@ -442,14 +458,20 @@ describe("searches", () => {
         });
         expect(banner(filter({operator: "has", operand: "link", negated: true}))).toEqual({
             title: history,
-            steps: ["search_public_channels #narrow/channels/public/-has/link"],
+            steps: [
+                "search_public_channels #narrow/channels/public/-has/link",
+                "learn_more /help/search-for-messages#search-shared-history",
+            ],
         });
     });
 
     it("names the common words the server left out", () => {
         expect(banner(filter(term("search", "The lunch plans")))).toEqual({
             title: history,
-            steps: ["search_public_channels #narrow/channels/public/search/The.20lunch.20plans"],
+            steps: [
+                "search_public_channels #narrow/channels/public/search/The.20lunch.20plans",
+                "learn_more /help/search-for-messages#search-shared-history",
+            ],
             search_words: [
                 {word: "The", is_stop_word: true},
                 {word: "lunch", is_stop_word: false},
@@ -475,7 +497,10 @@ describe("searches", () => {
             title: "No search results.",
             steps: ["remove_term is #narrow/search/x"],
         });
-        expect(banner(filter(term("is", "alerted")))).toEqual({title: history});
+        expect(banner(filter(term("is", "alerted")))).toEqual({
+            title: history,
+            steps: ["learn_more /help/search-for-messages#search-shared-history"],
+        });
         expect(
             banner(filter({operator: "channel", operand: 9, negated: false}, term("search", "x"))),
         ).toEqual({
@@ -577,7 +602,8 @@ it("offers spectators nothing that takes an account", () => {
     });
     expect(banner({kind: "channel", channel_id: 99}, spectator_state)).toEqual({
         error_page: "not_allowed",
-        title: "This is not a [publicly accessible](/help/public-access-option) conversation.",
+        title: "This is not a publicly accessible conversation.",
+        steps: ["learn_more /help/public-access-option"],
     });
 });
 

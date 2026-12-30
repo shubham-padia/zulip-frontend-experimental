@@ -10,7 +10,7 @@ import {get_channel_topics} from "../api/messages.ts";
 import {FilterField} from "../controls/filter_field.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {LinkOffIcon, navigation_icons} from "../icons.tsx";
+import {LinkOffIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscribed_channel} from "../state/channel_info.ts";
 import type {ChannelInfo, TopicSummary} from "../state/types.ts";
@@ -199,6 +199,7 @@ export function InboxChannelView(props: {channel_id: number}): JSX.Element {
                                 when={search(channel_id()) === ""}
                                 fallback={
                                     <EmptyState
+                                        icon={SearchIcon}
                                         title={$t({
                                             defaultMessage: "No topics match your filters.",
                                         })}
@@ -213,6 +214,7 @@ export function InboxChannelView(props: {channel_id: number}): JSX.Element {
                                 }
                             >
                                 <EmptyState
+                                    icon={navigation_icons.channel}
                                     title={$t({
                                         defaultMessage: "There are no topics in this view.",
                                     })}
