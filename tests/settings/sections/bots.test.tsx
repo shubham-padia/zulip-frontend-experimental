@@ -380,6 +380,58 @@ describe("OrganizationBotsSection", () => {
         expect(container.textContent).toContain("Hook Bot");
     });
 
+    it("closes only the question about a new API key on Esc", async () => {
+        const answer = Promise.withResolvers<Response>();
+        stub_fetch_routes({
+            ...key_routes,
+            "/json/bots/30/api_key/regenerate": async () => answer.promise,
+        });
+        rendered = render_with_app(
+            () => (
+                <div role="dialog">
+                    <OrganizationBotsSection />
+                </div>
+            ),
+            {state: bots_state()},
+        );
+        const details = open_row(rendered.container, "Commit Bot");
+        await vi.waitFor(() => {
+            flush();
+            expect(button(details, "New key")!.disabled).toBe(false);
+        });
+        // Whether something took the key, before it closes the settings.
+        const press_esc = (): boolean => {
+            const event = new KeyboardEvent("keydown", {
+                key: "Escape",
+                bubbles: true,
+                cancelable: true,
+            });
+            document.activeElement!.dispatchEvent(event);
+            flush();
+            return event.defaultPrevented;
+        };
+        button(details, "New key")!.click();
+        flush();
+        expect(document.activeElement).toBe(button(details, "Cancel"));
+        expect(press_esc()).toBe(true);
+        expect(details.textContent).not.toContain("Generate a new API key?");
+        expect(document.activeElement).toBe(button(details, "New key"));
+        expect(press_esc()).toBe(false);
+
+        // The question stays while the new key is on its way.
+        button(details, "New key")!.click();
+        flush();
+        button(details, "Generate new key")!.click();
+        flush();
+        expect(press_esc()).toBe(true);
+        expect(details.textContent).toContain("Generate a new API key?");
+        answer.resolve(success_response({api_key: "new-key"}));
+        await vi.waitFor(() => {
+            flush();
+            expect(details.textContent).not.toContain("Generate a new API key?");
+        });
+    });
+
     it("downloads a zuliprc with the bot's API key", async () => {
         stub_fetch_routes(key_routes);
         const links: HTMLAnchorElement[] = [];

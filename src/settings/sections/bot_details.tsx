@@ -8,6 +8,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createEffect, createSignal} from "solid-js";
 
 import {CopyField} from "../../controls/copy_field.tsx";
+import {hotkey_priority, use_hotkeys} from "../../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../../i18n.ts";
 import {
     ArrowRightIcon,
@@ -153,6 +154,24 @@ function OwnerKey(props: {
         },
         {defer: true},
     );
+    // Esc closes the question before it closes the settings, wherever
+    // in them the focus is.
+    use_hotkeys({
+        keys: ["Escape"],
+        priority: hotkey_priority.overlay + 1,
+        while_typing: true,
+        overlay: () => element?.closest("[role=dialog]") ?? undefined,
+        run() {
+            if (!asking()) {
+                return false;
+            }
+            // Once the new key is on its way, there is nothing to cancel.
+            if (!key.regenerating()) {
+                set_asking(false);
+            }
+            return true;
+        },
+    });
     return (
         <div
             ref={(new_element) => {
