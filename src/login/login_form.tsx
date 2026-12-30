@@ -6,14 +6,14 @@ import "../controls/text_link.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, untrack} from "solid-js";
 
-import {Button, ButtonLink} from "../controls/button.tsx";
+import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {SettingsPasswordInput} from "../settings/controls/settings_password_input.tsx";
 import {SettingsTextInput} from "../settings/settings_controls.tsx";
 
 import type {CodeStep, ExternalLoginMethod, LoginOptions} from "./login_api.ts";
 import {external_login_href, log_in} from "./login_api.ts";
-import {LoginCard, LoginErrors, SpectateLink} from "./login_card.tsx";
+import {LoginButton, LoginCard, LoginErrors, LoginFields, SpectateLink} from "./login_card.tsx";
 import {create_login_submission, refusal_errors} from "./login_submission.ts";
 
 function username_label(kind: LoginOptions["username_kind"]): string {
@@ -37,6 +37,7 @@ function PasswordLogin(props: {
 }): JSX.Element {
     const username_id = createUniqueId();
     const password_id = createUniqueId();
+    const error_id = createUniqueId();
     const [username, set_username] = createSignal("");
     const [password, set_password] = createSignal("");
     const submission = create_login_submission({
@@ -58,48 +59,51 @@ function PasswordLogin(props: {
     });
     return (
         <form class="login-form" onSubmit={submission.on_submit}>
-            <LoginErrors errors={submission.errors()} />
-            <div class="login-form-field">
-                <label class="login-form-label" for={username_id}>
-                    {username_label(props.options.username_kind)}
-                </label>
-                <SettingsTextInput
-                    id={username_id}
-                    type={props.options.username_kind === "email" ? "email" : "text"}
-                    value={username()}
-                    on_input={set_username}
-                    autocomplete="username"
-                    autofocus={true}
-                    required={true}
-                />
-            </div>
-            <div class="login-form-field login-form-password-field">
-                <label class="login-form-label" for={password_id}>
-                    {$t({defaultMessage: "Password"})}
-                </label>
-                <SettingsPasswordInput
-                    id={password_id}
-                    value={password()}
-                    on_input={set_password}
-                    autocomplete="current-password"
-                    required={true}
-                />
-                {/* Shown above the field, but after it for the keyboard. */}
-                <Show when={props.options.can_reset_password}>
-                    <button
-                        type="button"
-                        class="text-link login-card-link login-form-forgot"
-                        onClick={() => {
-                            props.on_forgot_password(username());
-                        }}
-                    >
-                        {$t({defaultMessage: "Forgot your password?"})}
-                    </button>
-                </Show>
-            </div>
-            <Button type="submit" variant="primary" disabled={submission.pending()}>
+            <LoginFields wrong={submission.is_refused()}>
+                <div class="login-form-field">
+                    <label class="login-form-label" for={username_id}>
+                        {username_label(props.options.username_kind)}
+                    </label>
+                    <SettingsTextInput
+                        id={username_id}
+                        type={props.options.username_kind === "email" ? "email" : "text"}
+                        value={username()}
+                        on_input={set_username}
+                        autocomplete="username"
+                        autofocus={true}
+                        required={true}
+                        error_id={submission.is_refused() ? error_id : undefined}
+                    />
+                </div>
+                <div class="login-form-field">
+                    <label class="login-form-label" for={password_id}>
+                        {$t({defaultMessage: "Password"})}
+                    </label>
+                    <SettingsPasswordInput
+                        id={password_id}
+                        value={password()}
+                        on_input={set_password}
+                        autocomplete="current-password"
+                        required={true}
+                        error_id={submission.is_refused() ? error_id : undefined}
+                    />
+                </div>
+            </LoginFields>
+            <LoginErrors id={error_id} errors={submission.errors()} />
+            <LoginButton pending={submission.pending()}>
                 {$t({defaultMessage: "Log in"})}
-            </Button>
+            </LoginButton>
+            <Show when={props.options.can_reset_password}>
+                <button
+                    type="button"
+                    class="text-link login-card-link login-form-forgot"
+                    onClick={() => {
+                        props.on_forgot_password(username());
+                    }}
+                >
+                    {$t({defaultMessage: "Forgot your password?"})}
+                </button>
+            </Show>
         </form>
     );
 }
@@ -160,74 +164,76 @@ export function LoginForm(props: {
             subtitle={
                 props.options.realm.description_html === "" ? props.options.realm.url : undefined
             }
-        >
-            <Show when={props.options.realm.description_html}>
-                {(html) => (
-                    <div
-                        class="login-card-lead login-realm-description"
-                        dir="auto"
-                        // The server renders and sanitizes the description.
-                        // eslint-disable-next-line solid/no-innerhtml
-                        innerHTML={html()}
-                    />
-                )}
-            </Show>
-            <Show
-                when={has_methods()}
-                fallback={
-                    <p class="login-card-footer">
-                        {$t({
-                            defaultMessage:
-                                "No authentication backends are enabled on this server yet, so it is impossible to log in!",
-                        })}
-                    </p>
-                }
-            >
-                <Show when={props.options.external_methods.length > 0}>
-                    <div class="login-external-methods">
-                        <For each={props.options.external_methods}>
-                            {(method) => (
-                                <ExternalLogin
-                                    method={method}
-                                    only={is_only_method()}
-                                    short={props.options.external_methods.length > 1}
-                                />
-                            )}
-                        </For>
-                    </div>
-                    <Show when={props.options.password_login}>
-                        <p class="login-divider">{$t({defaultMessage: "or"})}</p>
+            lead={
+                <Show when={props.options.realm.description_html}>
+                    {(html) => (
+                        <div
+                            class="login-card-lead login-realm-description"
+                            dir="auto"
+                            // The server renders and sanitizes the description.
+                            // eslint-disable-next-line solid/no-innerhtml
+                            innerHTML={html()}
+                        />
+                    )}
+                </Show>
+            }
+            footer={
+                <>
+                    <Show when={!has_methods()}>
+                        <p class="login-card-footer">
+                            {$t({
+                                defaultMessage:
+                                    "No authentication backends are enabled on this server yet, so it is impossible to log in!",
+                            })}
+                        </p>
                     </Show>
+                    <Show when={props.options.sign_up_url}>
+                        {(url) => (
+                            <p class="login-card-footer">
+                                <a class="text-link login-card-link" href={url().href}>
+                                    {$t({defaultMessage: "Sign up"})}
+                                </a>
+                            </p>
+                        )}
+                    </Show>
+                    <Show when={props.options.invite_required}>
+                        <p class="login-card-footer">
+                            {$t({
+                                defaultMessage:
+                                    "Don't have an account yet? You need to be invited to join this organization.",
+                            })}
+                        </p>
+                    </Show>
+                    <Show when={props.options.spectator_access}>
+                        <SpectateLink on_spectate={props.on_spectate} />
+                    </Show>
+                </>
+            }
+        >
+            <Show when={props.options.password_login}>
+                <PasswordLogin
+                    options={props.options}
+                    initial_errors={props.initial_errors}
+                    on_login={props.on_login}
+                    on_code_needed={props.on_code_needed}
+                    on_forgot_password={props.on_forgot_password}
+                />
+                <Show when={props.options.external_methods.length > 0}>
+                    <p class="login-divider">{$t({defaultMessage: "or"})}</p>
                 </Show>
-                <Show when={props.options.password_login}>
-                    <PasswordLogin
-                        options={props.options}
-                        initial_errors={props.initial_errors}
-                        on_login={props.on_login}
-                        on_code_needed={props.on_code_needed}
-                        on_forgot_password={props.on_forgot_password}
-                    />
-                </Show>
             </Show>
-            <Show when={props.options.sign_up_url}>
-                {(url) => (
-                    <p class="login-card-footer">
-                        <a class="text-link login-card-link" href={url().href}>
-                            {$t({defaultMessage: "Sign up"})}
-                        </a>
-                    </p>
-                )}
-            </Show>
-            <Show when={props.options.invite_required}>
-                <p class="login-card-footer">
-                    {$t({
-                        defaultMessage:
-                            "Don't have an account yet? You need to be invited to join this organization.",
-                    })}
-                </p>
-            </Show>
-            <Show when={props.options.spectator_access}>
-                <SpectateLink on_spectate={props.on_spectate} />
+            <Show when={props.options.external_methods.length > 0}>
+                <div class="login-external-methods">
+                    <For each={props.options.external_methods}>
+                        {(method) => (
+                            <ExternalLogin
+                                method={method}
+                                only={is_only_method()}
+                                short={props.options.external_methods.length > 1}
+                            />
+                        )}
+                    </For>
+                </div>
             </Show>
         </LoginCard>
     );

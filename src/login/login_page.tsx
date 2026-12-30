@@ -76,20 +76,20 @@ export function LoginPage(props: {
     return (
         <Switch>
             <Match when={options_state().kind === "loading"}>
-                <LoginCard>
-                    <LoginStatus message={$t({defaultMessage: "Loading…"})} />
-                </LoginCard>
+                <LoginCard footer={<LoginStatus message={$t({defaultMessage: "Loading…"})} />} />
             </Match>
             <Match when={options_state().kind === "failed"}>
-                <LoginCard>
-                    <LoginStatus
-                        message={$t({defaultMessage: "Could not reach the Zulip server."})}
-                        failed={true}
-                        on_retry={() => {
-                            void load_options();
-                        }}
-                    />
-                </LoginCard>
+                <LoginCard
+                    footer={
+                        <LoginStatus
+                            message={$t({defaultMessage: "Could not reach the Zulip server."})}
+                            failed={true}
+                            on_retry={() => {
+                                void load_options();
+                            }}
+                        />
+                    }
+                />
             </Match>
             <Match when={options()}>
                 {(loaded) => (

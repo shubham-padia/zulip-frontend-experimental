@@ -13,12 +13,19 @@ function unknown_error(): string {
 export type LoginSubmission = {
     pending: Accessor<boolean>;
     errors: Accessor<string[]>;
+    // Whether the errors are about what the user typed, and not about
+    // the connection, say.
+    is_refused: Accessor<boolean>;
     on_submit: (event: SubmitEvent) => void;
 };
 
-// The server's errors, or one for when it gave none.
+// The server's errors. An answer without any is not a refusal of what
+// the user typed, but something else that went wrong.
 export function refusal_errors(errors: string[]): string[] {
-    return errors.length > 0 ? errors : [unknown_error()];
+    if (errors.length === 0) {
+        throw new Error("The server refused to log in without a reason.");
+    }
+    return errors;
 }
 
 export function create_login_submission(options: {
@@ -31,12 +38,16 @@ export function create_login_submission(options: {
 }): LoginSubmission {
     const [pending, set_pending] = createSignal(false);
     const [errors, set_errors] = createSignal<string[]>(options.initial_errors ?? []);
+    const [is_refused, set_is_refused] = createSignal(false);
 
     async function run(submitter: HTMLElement | null): Promise<void> {
         set_pending(true);
         set_errors([]);
+        set_is_refused(false);
         try {
-            set_errors(await options.submit(submitter));
+            const refusals = await options.submit(submitter);
+            set_errors(refusals);
+            set_is_refused(refusals.length > 0);
         } catch (error) {
             set_errors([
                 // fetch() rejects with a TypeError when the network
@@ -57,6 +68,7 @@ export function create_login_submission(options: {
     return {
         pending,
         errors,
+        is_refused,
         on_submit(event) {
             event.preventDefault();
             // A password manager may fill in the form and submit it at

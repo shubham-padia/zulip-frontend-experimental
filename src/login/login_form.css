@@ -1,46 +1,131 @@
 .login-form {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
 
     .login-card-error {
-        margin: 0;
+        margin: -4px 0 0;
+    }
+
+    .login-button {
+        gap: 9px;
+        margin-block-start: 4px;
+
+        /* Its spinner shows that it can't be pressed again. */
+        &[aria-busy="true"] {
+            opacity: 1;
+        }
+    }
+
+    .login-button > .spinner {
+        color: inherit;
+    }
+}
+
+.login-form-text {
+    margin: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* The fields in one frame, with a line between them. */
+.login-form-fields {
+    --color-login-field-focus: light-dark(
+        var(--color-action),
+        hsl(214deg 90% 68%)
+    );
+
+    border: 1px solid var(--color-line-strong);
+    border-radius: 12px;
+}
+
+.login-form-fields-wrong {
+    /* A frame of two colors would look like a mistake. */
+    --color-login-field-focus: var(--color-danger);
+
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+/* The name lies over the field, so that a press or the color of a
+   filled in password covers all of its half. */
+.login-form-field {
+    position: relative;
+
+    & + & {
+        border-block-start: 1px solid var(--color-line-strong);
     }
 
     .settings-password-input {
+        display: flex;
         width: 100%;
     }
 
-    .action-button {
-        margin-top: 2px;
+    .field-input.settings-text-input {
+        height: calc(var(--scaled-px) * 55);
+        padding-block: calc(var(--scaled-px) * 24) calc(var(--scaled-px) * 7);
+        padding-inline: 14px;
+        font-size: calc(var(--scaled-px) * 15);
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+
+        &:focus {
+            box-shadow: inset 0 0 0 2px var(--color-login-field-focus);
+
+            @media (forced-colors: active) {
+                outline: 2px solid Highlight;
+                outline-offset: -2px;
+            }
+        }
+
+        @container app (width < 51.2em) {
+            height: calc(var(--scaled-px) * 60);
+            padding-block-start: calc(var(--scaled-px) * 26);
+            font-size: calc(var(--scaled-px) * 16.5);
+        }
     }
-}
 
-.login-form-field {
-    display: grid;
-    gap: 7px;
-}
+    .field-input.settings-password-input-field {
+        padding-inline-end: calc(var(--scaled-px) * 48);
+    }
 
-.login-form-label,
-.login-form-forgot {
-    font-size: calc(var(--scaled-px) * 14);
+    &:first-child .field-input {
+        border-start-start-radius: 11px;
+        border-start-end-radius: 11px;
+    }
+
+    &:last-child .field-input {
+        border-end-start-radius: 11px;
+        border-end-end-radius: 11px;
+    }
+
+    .settings-password-input-toggle {
+        inset-inline-end: calc(var(--scaled-px) * 6);
+        color: var(--color-text-muted);
+    }
 }
 
 .login-form-label {
-    font-weight: 500;
+    position: absolute;
+    inset-block-start: calc(var(--scaled-px) * 8);
+    inset-inline: 14px;
+    z-index: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(var(--scaled-px) * 12.5);
+    line-height: calc(16 / 12.5);
+    color: var(--color-text-muted);
+    pointer-events: none;
 }
 
-/* The link stands at the end of the label's line. */
-.login-form-password-field {
-    grid-template-columns: 1fr auto;
+.login-form-forgot {
+    align-self: center;
+    font-size: calc(var(--scaled-px) * 14);
 
-    .settings-password-input {
-        grid-column: 1 / -1;
-    }
-
-    .login-form-forgot {
-        grid-area: 1 / 2;
-        font-weight: 400;
+    @container app (width < 51.2em) {
+        font-size: calc(var(--scaled-px) * 16);
     }
 }
 
@@ -73,9 +158,9 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    margin: 24px 0;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-faint);
+    margin: 16px 0;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-text-muted);
 
     &::before,
     &::after {
@@ -83,37 +168,48 @@
         flex: 1;
         border-top: 1px solid var(--color-line);
     }
-
-    @container app (width < 51.2em) {
-        margin: 18px 0;
-    }
 }
 
-/* All of an organization's services at once, two in a line. The last
-   of an odd number gets a line of its own. */
+/* All of an organization's services at once: up to three in a line, if
+   their names are short, and four in two lines. */
 .login-external-methods {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
 }
 
-.login-external-method {
+.login-external-method.action-button {
+    flex: 1 0 auto;
+    gap: 7px;
     min-width: 0;
-    gap: 10px;
+    max-width: 100%;
+    min-height: calc(var(--scaled-px) * 38);
+    padding-inline: 11px;
     white-space: normal;
 
-    &:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
+    &:not(:only-child) {
+        font-size: calc(var(--scaled-px) * 14);
+
+        @container app (width < 51.2em) {
+            min-height: calc(var(--scaled-px) * 46);
+            font-size: calc(var(--scaled-px) * 14.5);
+        }
+    }
+
+    &:first-child:nth-last-child(4),
+    &:first-child:nth-last-child(4) ~ & {
+        flex-basis: 40%;
     }
 
     &.action-button-secondary {
-        background-color: var(--color-background-control);
-    }
+        color: var(--color-text-default);
+        border-color: var(--color-line-strong);
 
-    @container app (width < 51.2em) {
-        gap: 8px;
-        padding-inline: 8px;
-        letter-spacing: -0.02em;
+        @media (hover: hover) {
+            &:hover {
+                background-color: var(--color-background-quiet-hover);
+            }
+        }
     }
 }
 
@@ -127,8 +223,8 @@
 .login-external-method-icon {
     box-sizing: border-box;
     flex: none;
-    width: calc(var(--scaled-px) * 22);
-    height: calc(var(--scaled-px) * 22);
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
     object-fit: contain;
     /* The logos are made for a white background, and some are black. */
     padding: 2px;
