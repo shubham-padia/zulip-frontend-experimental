@@ -75,7 +75,9 @@
     /* Holds what is only for screen readers, which else would make the
        whole dialog scroll. */
     position: relative;
+    display: flex;
     flex: 1;
+    flex-direction: column;
     padding: 0 30px 24px;
     overflow-y: auto;
 
@@ -138,6 +140,7 @@
     }
 
     .info-overlay-header {
+        padding-block-start: 6px;
         padding-inline: 20px 6px;
 
         .line-tab {

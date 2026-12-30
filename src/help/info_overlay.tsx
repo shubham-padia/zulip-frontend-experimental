@@ -29,6 +29,8 @@ import {
 import {$t} from "../i18n.ts";
 import {CloseIcon, SearchIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
+import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
+import {create_media_query} from "../layout/media_query.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {Tabs} from "../layout/tabs.tsx";
 import {watch_leaving_view} from "../routing/on_leave_view.ts";
@@ -45,6 +47,8 @@ import type {InfoOverlay} from "./info_overlay_state.ts";
 import {MessageFormattingHelp} from "./message_formatting.tsx";
 import {formatting_sections, formatting_text} from "./message_formatting_rows.ts";
 import {SearchFiltersHelp, filter_sections, filter_text} from "./search_filters.tsx";
+
+type HelpTab = {key: InfoTab; label: string; short_label: string; count: number};
 
 // As Zulip's info_overlay.print_current_pane: prints the tab's
 // content alone, under its title, rather than the page behind the
@@ -124,20 +128,27 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
     const shortcuts = createMemo(() => find_in_help(all_shortcuts(), shortcut_text, query()));
     const formatting = createMemo(() => find_in_help(all_formatting(), formatting_text, query()));
     const filters = createMemo(() => find_in_help(all_filters(), filter_text, query()));
-    const tabs = createMemo((): {key: InfoTab; label: string; count: number}[] => [
+    // On a phone, short names keep the tabs on one line.
+    const has_long_names = create_media_query(() =>
+        min_width_query(640, user_font_size_px(state.settings_data)),
+    );
+    const tabs = createMemo((): HelpTab[] => [
         {
             key: "keyboard-shortcuts",
             label: $t({defaultMessage: "Keyboard shortcuts"}),
+            short_label: $t({defaultMessage: "Shortcuts"}),
             count: count_rows(shortcuts()),
         },
         {
             key: "message-formatting",
             label: $t({defaultMessage: "Message formatting"}),
+            short_label: $t({defaultMessage: "Formatting"}),
             count: count_rows(formatting()),
         },
         {
             key: "search-filters",
             label: $t({defaultMessage: "Search filters"}),
+            short_label: $t({defaultMessage: "Search filters"}),
             count: count_rows(filters()),
         },
     ]);
@@ -273,11 +284,11 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                     <Tabs
                         label={$t({defaultMessage: "Help"})}
                         value={current_tab()}
-                        tabs={
-                            is_finding()
-                                ? tabs()
-                                : tabs().map((tab) => ({...tab, count: undefined}))
-                        }
+                        tabs={tabs().map((tab) => ({
+                            key: tab.key,
+                            label: has_long_names() ? tab.label : tab.short_label,
+                            count: is_finding() ? tab.count : undefined,
+                        }))}
                         panel_id={panel_id}
                         on_change={(tab) => {
                             props.overlay.open(tab);

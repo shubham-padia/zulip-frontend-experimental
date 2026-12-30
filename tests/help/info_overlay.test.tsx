@@ -7,6 +7,7 @@ import {info_overlay} from "../../src/help/info_overlay_state.ts";
 import {set_language} from "../../src/i18n.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {set_window_width, stub_media_queries} from "../fixtures/media_query.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -14,12 +15,14 @@ let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
     stub_dialog_api();
+    stub_media_queries(1024);
 });
 
 afterEach(() => {
     rendered?.dispose();
     rendered = undefined;
     window.location.hash = "";
+    vi.unstubAllGlobals();
 });
 
 function Overlay(): JSX.Element {
@@ -175,6 +178,20 @@ describe("InfoOverlayDialog", () => {
         flush();
         expect(field.value).toBe("");
         expect(tabs()).toEqual(["Keyboard shortcuts", "Message formatting", "Search filters"]);
+    });
+
+    it("gives its tabs short names on a phone", () => {
+        const {app, dialog} = render_overlay();
+        info_overlay(app.state).open("message-formatting");
+        set_window_width(390);
+        flush();
+        expect([...dialog.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual([
+            "Shortcuts",
+            "Formatting",
+            "Search filters",
+        ]);
+        // The dialog keeps the whole name.
+        expect(dialog.getAttribute("aria-label")).toBe("Message formatting");
     });
 
     it("switches tabs in reading order", () => {
