@@ -242,6 +242,11 @@
     }
 }
 
+/* Room for the star. */
+.message-row:has(.message-control-starred) > .message-sender {
+    padding-inline-end: calc(var(--message-control-size) * 2 + 2px);
+}
+
 .message-status-text {
     display: inline;
 
