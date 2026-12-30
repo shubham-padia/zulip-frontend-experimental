@@ -26,12 +26,11 @@
     border-radius: 9px;
     pointer-events: none;
 
-    .message-row:is(
-            :focus-within,
-            .message-row-popover-open,
-            .message-row-touch-controls
-        )
-        & {
+    /* On a touch screen with a keyboard. */
+    :where(.message-feed-selects-with-keys)
+        .message-row-selected:focus-within
+        &,
+    .message-row:is(.message-row-popover-open, .message-row-touch-controls) & {
         padding: 2px;
         background-color: var(--color-background-message-controls);
         border-width: 1px;
@@ -46,9 +45,9 @@
     }
 
     /* Only one message shows them: the one under the pointer or, while
-       keys move the selection, the selected one. A touch screen, where a
-       hover would stick and the selection follows every tap, shows them
-       for a tapped message. */
+       keys move the selection or the focus, or a menu is open, the
+       selected one. A touch screen, where a hover would stick and the
+       selection follows every tap, shows them for a tapped message. */
     @media (hover: hover) {
         .message-feed-selects-with-keys .message-row-selected &,
         .message-feed:not(.message-feed-selects-with-keys)
@@ -110,12 +109,10 @@
         outline-offset: -2px;
     }
 
-    .message-row:is(
-            :focus-within,
-            .message-row-popover-open,
-            .message-row-touch-controls
-        )
-        & {
+    :where(.message-feed-selects-with-keys)
+        .message-row-selected:focus-within
+        &,
+    .message-row:is(.message-row-popover-open, .message-row-touch-controls) & {
         opacity: 1;
         transform: none;
     }
@@ -272,12 +269,10 @@
         outline-offset: var(--focus-ring-outline-offset);
     }
 
-    .message-row:is(
-            :focus-within,
-            .message-row-popover-open,
-            .message-row-touch-controls
-        )
-        & {
+    :where(.message-feed-selects-with-keys)
+        .message-row-selected:focus-within
+        &,
+    .message-row:is(.message-row-popover-open, .message-row-touch-controls) & {
         opacity: 1;
     }
 

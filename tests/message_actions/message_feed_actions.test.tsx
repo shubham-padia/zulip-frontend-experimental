@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import type {ComposeRequest} from "../../src/compose/compose_state.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
+import {install_keyboard_used} from "../../src/keyboard_used.ts";
 import {LONG_PRESS_MS} from "../../src/long_press.ts";
 import {
     close_edit_history,
@@ -198,6 +199,50 @@ describe("message controls", () => {
         row(app, 1).click();
         flush();
         expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
+        app.dispose();
+    });
+});
+
+describe("which message shows its controls", () => {
+    // The selected one, else the one under the pointer.
+    const is_selected_one = (app: RenderedApp): boolean =>
+        app.container
+            .querySelector(".message-feed")!
+            .classList.contains("message-feed-selects-with-keys");
+    const move_pointer = (app: RenderedApp, x: number): void => {
+        row(app, 2).dispatchEvent(new PointerEvent("pointermove", {bubbles: true, clientX: x}));
+        flush();
+    };
+
+    it("is the one with the focus until the pointer moves, after a key", async () => {
+        install_keyboard_used(document);
+        const app = await render_feed();
+        press("Tab");
+        control(app, 1, "menu").focus();
+        flush();
+        expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
+        expect(is_selected_one(app)).toBe(true);
+        move_pointer(app, 5);
+        expect(is_selected_one(app)).toBe(false);
+
+        control(app, 1, "star").dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        control(app, 1, "star").focus();
+        flush();
+        expect(is_selected_one(app)).toBe(false);
+        app.dispose();
+    });
+
+    it("is the one whose menu or emoji picker is open", async () => {
+        const app = await render_feed();
+        for (const name of ["menu", "react"]) {
+            control(app, 1, name).click();
+            await settle();
+            move_pointer(app, name === "menu" ? 5 : 6);
+            expect(is_selected_one(app)).toBe(true);
+            control(app, 1, name).click();
+            await settle();
+            expect(is_selected_one(app)).toBe(false);
+        }
         app.dispose();
     });
 });
@@ -858,6 +903,7 @@ describe("moving", () => {
     it("does not bring a message's controls into view on a phone", async () => {
         stub_media_queries(390);
         const app = await render_feed();
+        control(app, 1, "menu").dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
         control(app, 1, "menu").focus();
         control(app, 1, "menu").click();
         await settle();
