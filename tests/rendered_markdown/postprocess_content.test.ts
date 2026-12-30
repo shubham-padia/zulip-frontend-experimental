@@ -336,6 +336,10 @@ describe("postprocess_content", () => {
             '<p><audio controls preload="metadata" src="/user_uploads/2/ab/song.mp3" title="song.mp3"></audio> <audio src="https://example.com/a.ogg"></audio></p>',
         );
         const [uploaded, external] = root.querySelectorAll(".media-audio-wrapper");
+        // Shown below the player, but not part of the message's text.
+        expect(uploaded!.getAttribute("data-name")).toBe("song.mp3");
+        expect(uploaded!.textContent).toBe("");
+        expect(external!.hasAttribute("data-name")).toBe(false);
         const audio = uploaded!.querySelector("audio")!;
         expect(audio.classList.contains("media-audio-element")).toBe(true);
         expect(audio.hasAttribute("controls")).toBe(true);
