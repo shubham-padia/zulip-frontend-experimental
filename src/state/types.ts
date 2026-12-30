@@ -767,6 +767,11 @@ export type AppActions = {
         content: string,
         scheduled_delivery_timestamp: number,
     ) => Promise<number>;
+    // Moves a scheduled message to another time.
+    reschedule_message: (
+        scheduled_message_id: number,
+        scheduled_delivery_timestamp: number,
+    ) => Promise<void>;
     delete_scheduled_message: (scheduled_message_id: number) => Promise<void>;
     // Schedules a reminder about a message, and returns its id. The
     // server's event adds it to the state.

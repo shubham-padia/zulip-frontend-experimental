@@ -52,6 +52,7 @@ export function make_fake_actions(): AppActions & {
             await Promise.resolve();
             return 70;
         },
+        reschedule_message: record("reschedule_message"),
         delete_scheduled_message: record("delete_scheduled_message"),
         async create_reminder(message_id: number, timestamp: number, note: string) {
             calls.push(["create_reminder", message_id, timestamp, note]);
