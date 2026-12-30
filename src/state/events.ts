@@ -649,7 +649,7 @@ function set_channel_archived(draft: AppState, stream_id: number, is_archived: b
     }
 }
 
-function apply_stream(draft: AppState, event: EventOf<"stream">): void {
+function apply_stream(draft: AppState, event: EventOf<"stream">, effects: EventEffects): void {
     if (event.op === "create") {
         for (const stream of event.streams) {
             if (draft.channels[stream.stream_id] !== undefined) {
@@ -688,6 +688,7 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     if (channel === undefined) {
         return;
     }
+    const had_public_history = channel.history_public_to_subscribers;
     const group_setting = group_setting_value_schema.safeParse(event.value);
     const nullable_number = z.nullable(z.number()).safeParse(event.value);
     if (string_value.success) {
@@ -750,6 +751,18 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     }
     if (event.history_public_to_subscribers !== undefined) {
         channel.history_public_to_subscribers = event.history_public_to_subscribers;
+    }
+    if (channel.history_public_to_subscribers && !had_public_history) {
+        // Messages from before the user subscribed do not come with
+        // events. They load as the user scrolls up.
+        for (const key of channel_narrow_keys(draft, channel.stream_id)) {
+            const narrow_messages = draft.narrows[key];
+            if (narrow_messages === undefined || narrow_messages.message_ids.length === 0) {
+                effects.stale_narrow_keys.add(key);
+            } else {
+                narrow_messages.found_oldest = false;
+            }
+        }
     }
     if (event.rendered_description !== undefined) {
         channel.rendered_description = event.rendered_description;
@@ -1106,7 +1119,7 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
             apply_subscription(draft, event, effects);
             return;
         case "stream":
-            apply_stream(draft, event);
+            apply_stream(draft, event, effects);
             return;
         case "channel_folder":
             apply_channel_folder(draft, event);
