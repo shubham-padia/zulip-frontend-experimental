@@ -96,7 +96,7 @@
     }
 }
 
-.user-card .user-card-main-action {
+:is(.user-card, .user-group-popover) .user-card-main-action {
     flex: 1;
     justify-content: center;
     width: auto;
