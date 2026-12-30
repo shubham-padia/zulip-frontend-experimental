@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
@@ -138,8 +139,9 @@ export function MessageProblems(props: {
                             </span>
                             <Show when={props.split}>
                                 {(split) => (
-                                    <button
-                                        type="button"
+                                    <Button
+                                        variant="quiet"
+                                        size="small"
                                         class="message-problem-fix"
                                         onClick={() => {
                                             split().split();
@@ -152,7 +154,7 @@ export function MessageProblems(props: {
                                             },
                                             {count: split().count()},
                                         )}
-                                    </button>
+                                    </Button>
                                 )}
                             </Show>
                         </li>
@@ -184,15 +186,16 @@ export function MessageProblems(props: {
                                 </span>
                                 <Show when={file().problem.fix}>
                                     {(how) => (
-                                        <button
-                                            type="button"
+                                        <Button
+                                            variant="quiet"
+                                            size="small"
                                             class="message-problem-fix"
                                             onClick={() => {
                                                 fix(file().label, how());
                                             }}
                                         >
                                             {fix_text(how())}
-                                        </button>
+                                        </Button>
                                     )}
                                 </Show>
                             </li>
@@ -205,15 +208,16 @@ export function MessageProblems(props: {
                                     defaultMessage: "The rest opens once this message is sent",
                                 })}
                             </span>
-                            <button
-                                type="button"
+                            <Button
+                                variant="quiet"
+                                size="small"
                                 class="message-problem-fix"
                                 onClick={() => {
                                     props.split?.put_back();
                                 }}
                             >
                                 {$t({defaultMessage: "Put it back"})}
-                            </button>
+                            </Button>
                         </li>
                     </Show>
                 </ul>
