@@ -11,12 +11,22 @@ import {For, Show} from "solid-js";
 import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t} from "../i18n.ts";
-import {EditIcon, SearchIcon, StarIcon, UserPlusIcon, navigation_icons} from "../icons.tsx";
+import type {IconComponent} from "../icons.tsx";
+import {
+    EditIcon,
+    LinkOffIcon,
+    LockIcon,
+    SearchIcon,
+    StarIcon,
+    UserPlusIcon,
+    navigation_icons,
+} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {EmptyState} from "../views/empty_state.tsx";
+import {ErrorPage, ErrorPageSteps} from "../views/error_page.tsx";
 import {
     BrowseChannelsStep,
     LearnMoreStep,
@@ -26,7 +36,12 @@ import {
     StartConversationStep,
 } from "../views/next_steps.tsx";
 
-import type {BannerPart, EmptyNarrowBanner, EmptyNarrowStep} from "./empty_narrow.ts";
+import type {
+    BannerPart,
+    EmptyNarrowBanner,
+    EmptyNarrowStep,
+    ErrorPageKind,
+} from "./empty_narrow.ts";
 import {empty_narrow_banner, public_channels_hash} from "./empty_narrow.ts";
 
 function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
@@ -147,29 +162,60 @@ function EmptyNarrowDescription(props: {banner: EmptyNarrowBanner}): JSX.Element
     );
 }
 
+const error_page_icons: Record<ErrorPageKind, IconComponent> = {
+    not_found: LinkOffIcon,
+    not_allowed: LockIcon,
+};
+
+function ErrorPageNotice(props: {
+    error_page: ErrorPageKind;
+    banner: EmptyNarrowBanner;
+}): JSX.Element {
+    return (
+        <ErrorPage
+            icon={error_page_icons[props.error_page]}
+            title={<BannerParts parts={props.banner.title} />}
+        >
+            <Show when={props.banner.steps.length > 0}>
+                <ErrorPageSteps>
+                    <For each={props.banner.steps}>{(step) => render_step(step)}</For>
+                </ErrorPageSteps>
+            </Show>
+        </ErrorPage>
+    );
+}
+
 export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
     const banner = (): EmptyNarrowBanner => empty_narrow_banner(props.narrow, state);
     return (
-        <EmptyState
-            picture={
-                <Show when={props.narrow.kind === "dm" && props.narrow.user_ids}>
-                    {(user_ids) => (
-                        <ConversationPictures
-                            user_ids={user_ids()}
-                            class="message-feed-empty-pictures"
-                        />
-                    )}
-                </Show>
-            }
-            title={<BannerParts parts={banner().title} />}
-            description={
-                (banner().search_words ?? banner().description) === undefined ? undefined : (
-                    <EmptyNarrowDescription banner={banner()} />
-                )
+        <Show
+            when={banner().error_page}
+            fallback={
+                <EmptyState
+                    picture={
+                        <Show when={props.narrow.kind === "dm" && props.narrow.user_ids}>
+                            {(user_ids) => (
+                                <ConversationPictures
+                                    user_ids={user_ids()}
+                                    class="message-feed-empty-pictures"
+                                />
+                            )}
+                        </Show>
+                    }
+                    title={<BannerParts parts={banner().title} />}
+                    description={
+                        (banner().search_words ?? banner().description) ===
+                        undefined ? undefined : (
+                            <EmptyNarrowDescription banner={banner()} />
+                        )
+                    }
+                >
+                    <For each={banner().steps}>{(step) => render_step(step)}</For>
+                </EmptyState>
             }
         >
-            <For each={banner().steps}>{(step) => render_step(step)}</For>
-        </EmptyState>
+            {(error_page) => <ErrorPageNotice error_page={error_page()} banner={banner()} />}
+        </Show>
     );
 }

@@ -25,6 +25,7 @@ import {
     go_to_next_unread_topic,
 } from "../hotkeys/next_unread_navigation.ts";
 import {$t} from "../i18n.ts";
+import {UnplugIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {ConversationName, NarrowTitle} from "../layout/narrow_title.tsx";
 import {SheetTitle} from "../layout/sheet_title.tsx";
@@ -54,7 +55,7 @@ import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo, Message, SearchMatch} from "../state/types.ts";
 import {array_compare} from "../util.ts";
-import {EmptyState} from "../views/empty_state.tsx";
+import {ErrorPage, ErrorPageButtons} from "../views/error_page.tsx";
 
 import {message_condense} from "./condense.ts";
 import {copy_context, install_copy_handler} from "./copy_messages.ts";
@@ -1850,10 +1851,12 @@ function NarrowFeed(props: {
                         <MessageFeedLoading />
                     </Show>
                     <Show when={state_view() === "error"}>
-                        <div class="message-feed-status" role="alert">
-                            <EmptyState
-                                title={$t({defaultMessage: "Messages could not be loaded."})}
-                            >
+                        <ErrorPage
+                            icon={UnplugIcon}
+                            is_alert
+                            title={$t({defaultMessage: "Messages could not be loaded."})}
+                        >
+                            <ErrorPageButtons>
                                 <Button
                                     variant="secondary"
                                     class="message-feed-retry"
@@ -1863,8 +1866,8 @@ function NarrowFeed(props: {
                                 >
                                     {$t({defaultMessage: "Retry"})}
                                 </Button>
-                            </EmptyState>
-                        </div>
+                            </ErrorPageButtons>
+                        </ErrorPage>
                     </Show>
                     <Show when={state_view() === "empty"}>
                         <Show

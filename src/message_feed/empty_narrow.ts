@@ -43,7 +43,12 @@ export type EmptyNarrowStep =
     | {kind: "recent_conversations"}
     | {kind: "learn_more"; path: string};
 
+// Why there is nothing behind a link, which the view then says in the
+// middle, as an error page.
+export type ErrorPageKind = "not_found" | "not_allowed";
+
 export type EmptyNarrowBanner = {
+    error_page?: ErrorPageKind;
     title: BannerPart[];
     description?: BannerPart[];
     steps: EmptyNarrowStep[];
@@ -232,6 +237,7 @@ function empty_channel_banner(channel: ChannelInfo, state: AppState): PickedBann
 function channel_missing_banner(state: AppState): PickedBanner {
     if (state.is_spectator) {
         return {
+            error_page: "not_allowed",
             title: $t_parts(
                 {
                     defaultMessage:
@@ -242,6 +248,7 @@ function channel_missing_banner(state: AppState): PickedBanner {
         };
     }
     return {
+        error_page: "not_found",
         title: [
             $t({defaultMessage: "This channel doesn't exist, or you are not allowed to view it."}),
         ],
@@ -343,10 +350,18 @@ function multi_term_banner(
 function dm_error_banner(user_ids: readonly number[], state: AppState): PickedBanner | undefined {
     const missing_count = user_ids.filter((user_id) => state.users[user_id] === undefined).length;
     if (missing_count === 1 && user_ids.length === 1) {
-        return {title: [$t({defaultMessage: "This user does not exist!"})]};
+        return {
+            error_page: "not_found",
+            title: [$t({defaultMessage: "This user does not exist!"})],
+            steps: [{kind: "recent_conversations"}],
+        };
     }
     if (missing_count > 0) {
-        return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
+        return {
+            error_page: "not_found",
+            title: [$t({defaultMessage: "One or more of these users do not exist!"})],
+            steps: [{kind: "recent_conversations"}],
+        };
     }
     const error = check_dm_permissions_and_get_error_string(user_ids, state);
     if (error === undefined) {
@@ -480,6 +495,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
                     }
                     if (channel.invite_only) {
                         return {
+                            error_page: "not_allowed",
                             title: [
                                 $t({
                                     defaultMessage:
@@ -508,7 +524,11 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
         case "mentions": {
             const user = state.users[term.operand];
             if (user === undefined) {
-                return {title: [$t({defaultMessage: "This user does not exist!"})]};
+                return {
+                    error_page: "not_found",
+                    title: [$t({defaultMessage: "This user does not exist!"})],
+                    steps: [{kind: "recent_conversations"}],
+                };
             }
             return {
                 title: $t_parts<BannerPart>(
@@ -530,12 +550,14 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
             const sender = state.users[term.operand];
             if (sender === undefined) {
                 return {
+                    error_page: "not_found",
                     title: [
                         $t({
                             defaultMessage:
                                 "This user doesn't exist, or you are not allowed to view any of their messages.",
                         }),
                     ],
+                    steps: [{kind: "recent_conversations"}],
                 };
             }
             return {
