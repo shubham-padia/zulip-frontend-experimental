@@ -173,8 +173,9 @@
         cursor: default;
     }
 
-    /* Only its icon, with the text cut off after it. */
-    @container message-sheet (width < 30em) {
+    /* Only its icon, with the text cut off after it, where the text would
+       leave the filter less room than its own needs. */
+    @container message-sheet (width < 33em) {
         --inbox-mark-read-padding: calc(
             (var(--view-tool-height) - var(--inbox-mark-read-icon-size)) / 2
         );
