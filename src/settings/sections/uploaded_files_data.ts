@@ -105,10 +105,15 @@ export function mib_to_bytes(mib: number): number {
     return mib * 1024 * 1024;
 }
 
-// The share of the quota used, in percent with one decimal, such as
-// "12.5".
-export function percentage_used_space(upload_space_used: number, quota_mib: number): string {
-    return ((100 * upload_space_used) / mib_to_bytes(quota_mib)).toFixed(1);
+// The share of the quota used, in percent. Both are in bytes.
+export function percentage_used_space(space_used: number, quota: number): number {
+    return (100 * space_used) / quota;
+}
+
+const NEARLY_FULL_PERCENT = 95;
+
+export function is_nearly_full(space_used: number, quota: number): boolean {
+    return percentage_used_space(space_used, quota) >= NEARLY_FULL_PERCENT;
 }
 
 // By the first message, files in no message last.
