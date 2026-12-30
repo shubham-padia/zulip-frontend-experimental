@@ -1,76 +1,61 @@
-/* The banner fits itself to this width. */
-.mark-read-banner-area {
-    container: mark-read-banner-area / inline-size;
-    flex: none;
-
-    /* As wide as the cards above it. */
-    .message-feed-cards > & {
-        margin-inline: var(--message-feed-cards-margin);
-    }
-}
-
-/* As the compose box's upload banners: an accent tint on the sheet,
-   below the feed's messages. */
+/* The strip between the feed's title and its messages, as wide as the
+   sheet, with its text over the messages. */
 .mark-read-banner {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 8px;
-    margin: 6px 12px 0;
-    padding-block: 4px;
-    padding-inline: 12px 4px;
+    gap: 10px;
+    min-height: calc(var(--scaled-px) * 44);
+    box-sizing: border-box;
+    padding-block: 7px;
+    padding-inline: calc(
+            var(--message-feed-cards-margin) + var(--message-row-padding-inline)
+        )
+        calc(var(--message-feed-cards-margin) + 12px);
     font-size: calc(var(--scaled-px) * 14);
+    line-height: calc(var(--scaled-px) * 20);
     color: var(--color-text-default);
     background-color: color-mix(
         in srgb,
         var(--color-accent) 8%,
         var(--color-background-sheet)
     );
-    border-radius: var(--border-radius-message);
 }
 
 .mark-read-banner-text {
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
+
+    strong {
+        font-weight: 600;
+    }
 }
 
-/* On a phone the button follows the text on its last line. */
-@container mark-read-banner-area (width < 30.9333em) {
-    /* 464px at 15px/1em */
-    .mark-read-banner {
-        position: relative;
-        display: block;
-        padding-inline-end: calc(var(--scaled-px) * 36);
-        font-size: calc(var(--scaled-px) * 13);
-        line-height: calc(var(--scaled-px) * 20);
-    }
+.mark-read-banner-marked {
+    background-color: var(--color-background-copied-quiet);
+}
 
-    .mark-read-banner-text {
-        display: inline;
-    }
+.mark-read-banner-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 17);
+    height: calc(var(--scaled-px) * 17);
+    color: var(--color-text-copied-quiet);
+}
 
-    .mark-read-banner .action-button-small {
-        height: calc(var(--scaled-px) * 20);
-        margin-inline-start: 12px;
-        padding-inline: 8px;
-        font-size: inherit;
-    }
+.mark-read-banner-details {
+    box-sizing: border-box;
+    width: min(calc(var(--scaled-px) * 300), 100vw - 24px);
+    padding: 14px;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: calc(var(--scaled-px) * 20);
+}
 
-    /* As much room as a finger needs, over what is around them. */
-    .mark-read-banner-text a,
-    .mark-read-banner .action-button-small {
-        position: relative;
+.mark-read-banner-reason {
+    margin: 0 0 12px;
 
-        &::after {
-            content: "";
-            position: absolute;
-            inset: -12px -2px;
-        }
-    }
-
-    .mark-read-banner-dismiss {
-        position: absolute;
-        inset-block-start: 2px;
-        inset-inline-end: 4px;
+    /* In a sentence, the color alone does not tell a link. */
+    .text-link {
+        text-decoration: underline;
     }
 }
