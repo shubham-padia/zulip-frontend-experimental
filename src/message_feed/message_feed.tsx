@@ -39,6 +39,10 @@ import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_right_click} from "../message_actions/message_right_click.ts";
 import {use_message_touch} from "../message_actions/message_touch.ts";
+import {
+    ToolbarEmojisContext,
+    create_toolbar_emojis,
+} from "../message_actions/toolbar_reactions.tsx";
 import {is_conversation_view, is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -765,6 +769,7 @@ function NarrowFeed(props: {
     // While keys move the selection, the selected message shows the
     // controls, and not the one under the pointer.
     const [selects_with_keys, set_selects_with_keys] = createSignal(false);
+    const toolbar_emojis = create_toolbar_emojis(state, selects_with_keys);
     let pointer = {x: 0, y: 0};
     // Scrolling under a pointer that rests may send this event too.
     function note_pointer_move({clientX: x, clientY: y}: PointerEvent): void {
@@ -1687,232 +1692,234 @@ function NarrowFeed(props: {
 
     return (
         <MessageActionsContext value={message_actions}>
-            <FeedMessageIdsContext value={message_ids}>
-                <div
-                    ref={(element) => {
-                        root = element;
-                    }}
-                    class={[
-                        "message-feed",
-                        {
-                            "message-feed-cards":
-                                !is_conversation_view(props.narrow) && state_view() !== "empty",
-                            "message-feed-selects-with-keys": selects_with_keys(),
-                            "message-feed-opening": !reveal.is_shown(),
-                        },
-                    ]}
-                    data-narrow-kind={props.narrow.kind}
-                    onPointerMove={note_pointer_move}
-                >
-                    <SheetTitle>
-                        <Show
-                            when={title_message()}
-                            fallback={<NarrowTitle narrow={props.narrow} />}
-                        >
-                            {(message) => (
-                                <>
-                                    <ConversationName narrow={props.narrow} />
-                                    <RecipientHeader
-                                        message={message()}
-                                        narrow={props.narrow}
-                                        topic_edits={topic_edits}
-                                        is_title={true}
-                                    />
-                                </>
-                            )}
-                        </Show>
-                    </SheetTitle>
-                    <Show when={state_view() === "messages"}>
-                        <VList
-                            ref={list}
-                            class="message-feed-list"
-                            // Over the list's own "block", for the CSS
-                            // that keeps a short feed at the bottom.
-                            style={{display: "flex"}}
-                            data={list_items()}
-                            itemSize={estimated_block_height()}
-                            cache={initial_heights()}
-                            shift={prepended()}
-                            keepMounted={kept_blocks()}
-                            onScroll={(offset) => {
-                                untrack(() => {
-                                    on_scroll(offset);
-                                });
-                            }}
-                            onResize={() => {
-                                keep_at_bottom();
-                                void load_older_near_top(can_load_older());
-                                void load_newer_near_bottom(can_load_newer());
-                            }}
-                        >
-                            {(key) =>
-                                key === BOOKEND_ITEM ? (
-                                    <Show when={channel_id()}>
-                                        {(id) => (
-                                            <TrailingBookend
-                                                narrow={props.narrow}
-                                                channel_id={id()}
-                                                message_ids={message_ids()}
-                                                beside_button={
-                                                    next_conversation_mode() !== undefined
-                                                }
-                                                observe_size={observe_block_size}
-                                            />
-                                        )}
-                                    </Show>
-                                ) : key === TYPING_ITEM ? (
-                                    <TypingNotifications
-                                        narrow={props.narrow}
-                                        observe_size={observe_block_size}
-                                    />
-                                ) : (
+            <ToolbarEmojisContext value={toolbar_emojis}>
+                <FeedMessageIdsContext value={message_ids}>
+                    <div
+                        ref={(element) => {
+                            root = element;
+                        }}
+                        class={[
+                            "message-feed",
+                            {
+                                "message-feed-cards":
+                                    !is_conversation_view(props.narrow) && state_view() !== "empty",
+                                "message-feed-selects-with-keys": selects_with_keys(),
+                                "message-feed-opening": !reveal.is_shown(),
+                            },
+                        ]}
+                        data-narrow-kind={props.narrow.kind}
+                        onPointerMove={note_pointer_move}
+                    >
+                        <SheetTitle>
+                            <Show
+                                when={title_message()}
+                                fallback={<NarrowTitle narrow={props.narrow} />}
+                            >
+                                {(message) => (
                                     <>
-                                        <Show
-                                            when={
-                                                is_oldest_loaded() &&
-                                                !loading_older_shown() &&
-                                                key === block_keys()[0]
-                                            }
-                                        >
-                                            <div class="message-feed-start-notices">
-                                                <EndOfResultsNotice narrow={props.narrow} />
-                                                <Show when={narrow_messages()?.history_limited}>
-                                                    <HistoryLimitNotice />
-                                                </Show>
-                                            </div>
-                                            <TopicStart narrow={props.narrow} />
-                                        </Show>
-                                        <Show when={block_by_key().get(key)}>
-                                            {(block) => (
-                                                <BlockView
-                                                    block={block()}
-                                                    first={key === block_keys()[0]}
-                                                    beside_button={
-                                                        key === block_keys().at(-1) &&
-                                                        next_conversation_mode() !== undefined
-                                                    }
-                                                    stuck={key === stuck_key()}
-                                                    topic_edits={topic_edits}
+                                        <ConversationName narrow={props.narrow} />
+                                        <RecipientHeader
+                                            message={message()}
+                                            narrow={props.narrow}
+                                            topic_edits={topic_edits}
+                                            is_title={true}
+                                        />
+                                    </>
+                                )}
+                            </Show>
+                        </SheetTitle>
+                        <Show when={state_view() === "messages"}>
+                            <VList
+                                ref={list}
+                                class="message-feed-list"
+                                // Over the list's own "block", for the CSS
+                                // that keeps a short feed at the bottom.
+                                style={{display: "flex"}}
+                                data={list_items()}
+                                itemSize={estimated_block_height()}
+                                cache={initial_heights()}
+                                shift={prepended()}
+                                keepMounted={kept_blocks()}
+                                onScroll={(offset) => {
+                                    untrack(() => {
+                                        on_scroll(offset);
+                                    });
+                                }}
+                                onResize={() => {
+                                    keep_at_bottom();
+                                    void load_older_near_top(can_load_older());
+                                    void load_newer_near_bottom(can_load_newer());
+                                }}
+                            >
+                                {(key) =>
+                                    key === BOOKEND_ITEM ? (
+                                        <Show when={channel_id()}>
+                                            {(id) => (
+                                                <TrailingBookend
                                                     narrow={props.narrow}
-                                                    now={now()}
-                                                    selected_id={selection.selected_id()}
-                                                    faded={compose_fade.is_faded(
-                                                        block().header_message_id,
-                                                    )}
-                                                    read_tracker={read_tracker}
-                                                    revealed_messages={revealed_messages}
-                                                    search_matches={
-                                                        narrow_messages()?.search_matches
+                                                    channel_id={id()}
+                                                    message_ids={message_ids()}
+                                                    beside_button={
+                                                        next_conversation_mode() !== undefined
                                                     }
                                                     observe_size={observe_block_size}
                                                 />
                                             )}
                                         </Show>
-                                    </>
-                                )
-                            }
-                        </VList>
-                        <Show when={loading_older_shown()}>
-                            <div class="message-feed-loading-older" role="status">
-                                {$t({defaultMessage: "Loading…"})}
-                            </div>
-                        </Show>
-                    </Show>
-                    {/* At the list's end, above the banners. */}
-                    <div class="scroll-to-bottom-button-place">
-                        <ScrollToBottomButtonView
-                            mode={scroll_button_mode()}
-                            ref={(element) => {
-                                scroll_button_element = element;
-                            }}
-                            on_click={() => {
-                                switch (scroll_button_mode()) {
-                                    case "next_unread_topic":
-                                        go_to_next_unread_topic(state, props.narrow, {
-                                            only_followed_topics: false,
-                                        });
-                                        break;
-                                    case "next_unread_direct_message":
-                                        go_to_next_unread_direct_message(state, props.narrow);
-                                        break;
-                                    default:
-                                        scroll_button.hide();
-                                        navigation.to_bottom();
+                                    ) : key === TYPING_ITEM ? (
+                                        <TypingNotifications
+                                            narrow={props.narrow}
+                                            observe_size={observe_block_size}
+                                        />
+                                    ) : (
+                                        <>
+                                            <Show
+                                                when={
+                                                    is_oldest_loaded() &&
+                                                    !loading_older_shown() &&
+                                                    key === block_keys()[0]
+                                                }
+                                            >
+                                                <div class="message-feed-start-notices">
+                                                    <EndOfResultsNotice narrow={props.narrow} />
+                                                    <Show when={narrow_messages()?.history_limited}>
+                                                        <HistoryLimitNotice />
+                                                    </Show>
+                                                </div>
+                                                <TopicStart narrow={props.narrow} />
+                                            </Show>
+                                            <Show when={block_by_key().get(key)}>
+                                                {(block) => (
+                                                    <BlockView
+                                                        block={block()}
+                                                        first={key === block_keys()[0]}
+                                                        beside_button={
+                                                            key === block_keys().at(-1) &&
+                                                            next_conversation_mode() !== undefined
+                                                        }
+                                                        stuck={key === stuck_key()}
+                                                        topic_edits={topic_edits}
+                                                        narrow={props.narrow}
+                                                        now={now()}
+                                                        selected_id={selection.selected_id()}
+                                                        faded={compose_fade.is_faded(
+                                                            block().header_message_id,
+                                                        )}
+                                                        read_tracker={read_tracker}
+                                                        revealed_messages={revealed_messages}
+                                                        search_matches={
+                                                            narrow_messages()?.search_matches
+                                                        }
+                                                        observe_size={observe_block_size}
+                                                    />
+                                                )}
+                                            </Show>
+                                        </>
+                                    )
                                 }
+                            </VList>
+                            <Show when={loading_older_shown()}>
+                                <div class="message-feed-loading-older" role="status">
+                                    {$t({defaultMessage: "Loading…"})}
+                                </div>
+                            </Show>
+                        </Show>
+                        {/* At the list's end, above the banners. */}
+                        <div class="scroll-to-bottom-button-place">
+                            <ScrollToBottomButtonView
+                                mode={scroll_button_mode()}
+                                ref={(element) => {
+                                    scroll_button_element = element;
+                                }}
+                                on_click={() => {
+                                    switch (scroll_button_mode()) {
+                                        case "next_unread_topic":
+                                            go_to_next_unread_topic(state, props.narrow, {
+                                                only_followed_topics: false,
+                                            });
+                                            break;
+                                        case "next_unread_direct_message":
+                                            go_to_next_unread_direct_message(state, props.narrow);
+                                            break;
+                                        default:
+                                            scroll_button.hide();
+                                            navigation.to_bottom();
+                                    }
+                                }}
+                            />
+                        </div>
+                        <Show
+                            when={
+                                state_view() === "loading" ||
+                                (state_view() === "messages" && !reveal.is_shown())
+                            }
+                        >
+                            <MessageFeedLoading />
+                        </Show>
+                        <Show when={state_view() === "error"}>
+                            <ErrorPage
+                                icon={UnplugIcon}
+                                is_alert
+                                title={$t({defaultMessage: "Messages could not be loaded."})}
+                            >
+                                <ErrorPageButtons>
+                                    <Button
+                                        variant="secondary"
+                                        class="message-feed-retry"
+                                        onClick={() => {
+                                            void load();
+                                        }}
+                                    >
+                                        {$t({defaultMessage: "Retry"})}
+                                    </Button>
+                                </ErrorPageButtons>
+                            </ErrorPage>
+                        </Show>
+                        <Show when={state_view() === "empty"}>
+                            <Show
+                                when={narrow_messages()?.history_limited}
+                                fallback={<EmptyNarrowNotice narrow={props.narrow} />}
+                            >
+                                <HistoryLimitNotice />
+                            </Show>
+                        </Show>
+                        <Show when={older_unreads.first_unread_id()}>
+                            {(message_id) => (
+                                <OlderUnreadsBanner
+                                    on_jump={() => {
+                                        open_narrow_near(state, props.narrow, message_id());
+                                    }}
+                                />
+                            )}
+                        </Show>
+                        <Show when={state_view() === "messages" && banner_reason()}>
+                            {(reason) => (
+                                <MarkReadBanner
+                                    reason={reason()}
+                                    on_mark_as_read={mark_view_as_read}
+                                    on_dismiss={() => {
+                                        set_banner_dismissed(true);
+                                    }}
+                                />
+                            )}
+                        </Show>
+                        <Show when={state_view() !== "messages"}>
+                            <TypingNotifications narrow={props.narrow} />
+                        </Show>
+                        <MessagePopovers message_actions={message_actions} root={() => root} />
+                        <MessageNotice message_actions={message_actions} />
+                        <EditLastMessageHotkey
+                            state={state}
+                            message_actions={message_actions}
+                            message_ids={message_ids}
+                            marks_as_read={() => current_not_marking_reason() === undefined}
+                            select_and_scroll={(message_id) => {
+                                navigation.select(message_id, {scroll: true});
                             }}
                         />
                     </div>
-                    <Show
-                        when={
-                            state_view() === "loading" ||
-                            (state_view() === "messages" && !reveal.is_shown())
-                        }
-                    >
-                        <MessageFeedLoading />
-                    </Show>
-                    <Show when={state_view() === "error"}>
-                        <ErrorPage
-                            icon={UnplugIcon}
-                            is_alert
-                            title={$t({defaultMessage: "Messages could not be loaded."})}
-                        >
-                            <ErrorPageButtons>
-                                <Button
-                                    variant="secondary"
-                                    class="message-feed-retry"
-                                    onClick={() => {
-                                        void load();
-                                    }}
-                                >
-                                    {$t({defaultMessage: "Retry"})}
-                                </Button>
-                            </ErrorPageButtons>
-                        </ErrorPage>
-                    </Show>
-                    <Show when={state_view() === "empty"}>
-                        <Show
-                            when={narrow_messages()?.history_limited}
-                            fallback={<EmptyNarrowNotice narrow={props.narrow} />}
-                        >
-                            <HistoryLimitNotice />
-                        </Show>
-                    </Show>
-                    <Show when={older_unreads.first_unread_id()}>
-                        {(message_id) => (
-                            <OlderUnreadsBanner
-                                on_jump={() => {
-                                    open_narrow_near(state, props.narrow, message_id());
-                                }}
-                            />
-                        )}
-                    </Show>
-                    <Show when={state_view() === "messages" && banner_reason()}>
-                        {(reason) => (
-                            <MarkReadBanner
-                                reason={reason()}
-                                on_mark_as_read={mark_view_as_read}
-                                on_dismiss={() => {
-                                    set_banner_dismissed(true);
-                                }}
-                            />
-                        )}
-                    </Show>
-                    <Show when={state_view() !== "messages"}>
-                        <TypingNotifications narrow={props.narrow} />
-                    </Show>
-                    <MessagePopovers message_actions={message_actions} root={() => root} />
-                    <MessageNotice message_actions={message_actions} />
-                    <EditLastMessageHotkey
-                        state={state}
-                        message_actions={message_actions}
-                        message_ids={message_ids}
-                        marks_as_read={() => current_not_marking_reason() === undefined}
-                        select_and_scroll={(message_id) => {
-                            navigation.select(message_id, {scroll: true});
-                        }}
-                    />
-                </div>
-            </FeedMessageIdsContext>{" "}
+                </FeedMessageIdsContext>
+            </ToolbarEmojisContext>
         </MessageActionsContext>
     );
 }

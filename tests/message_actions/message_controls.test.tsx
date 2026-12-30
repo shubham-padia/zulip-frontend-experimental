@@ -41,7 +41,7 @@ it("stops offering to edit once the time for it is up", () => {
                 },
                 revealed_messages: {is_revealed: () => false},
             });
-            return <MessageControls message={message} message_actions={message_actions} />;
+            return <MessageControls message={message} message_actions={message_actions} was_used />;
         },
         {state: app_state},
     );
