@@ -240,6 +240,28 @@
     }
 }
 
+/* Whether the user follows the topic, after its name, which gives way
+   to it. */
+.recipient-header-topic-place {
+    display: flex;
+    grid-column: topic-start;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.recipient-header-followed {
+    flex: none;
+    height: calc(var(--scaled-px) * 15);
+    color: var(--color-text-muted);
+
+    > .app-icon {
+        display: block;
+        width: calc(var(--scaled-px) * 15);
+        height: calc(var(--scaled-px) * 15);
+    }
+}
+
 /* The topic renamed in place, as the web app's inline topic edit:
    the field takes the topic's place, with its save and cancel
    buttons. */
@@ -422,7 +444,11 @@
             display: none;
         }
 
-        > :is(.recipient-header-topic, .recipient-header-topic-edit) {
+        > :is(
+            .recipient-header-topic,
+            .recipient-header-topic-place,
+            .recipient-header-topic-edit
+        ) {
             grid-row: 2;
             grid-column: topic-start;
         }

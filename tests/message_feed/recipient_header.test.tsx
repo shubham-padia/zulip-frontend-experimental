@@ -18,6 +18,7 @@ import {make_app_state} from "../fixtures/app_state.ts";
 import {press_esc_in_dialog} from "../fixtures/dialog.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {make_fake_actions} from "../fixtures/fake_actions.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
@@ -514,6 +515,25 @@ it("changes the topic's visibility policy from the header", () => {
     header.querySelector<HTMLButtonElement>(".popover-choice")!.click();
     flush();
     expect(actions.calls).toEqual([["set_topic_visibility_policy", 9, "lunch", "followed"]]);
+});
+
+it("marks a topic that the user follows, but not in its title, which has a button", () => {
+    const message = make_channel_message({id: 1, stream_id: 9, topic: "lunch"});
+    const [is_title, set_is_title] = createSignal(false);
+    const app = render_with_app(() => (
+        <RecipientHeader message={message} narrow={combined_feed} is_title={is_title()} />
+    ));
+    const mark = (): Element | null => app.container.querySelector(".recipient-header-followed");
+    expect(mark()).toBeNull();
+    app.update((draft) => {
+        draft.user_topics = make_user_topics({9: {lunch: "followed"}});
+    });
+    expect(mark()!.getAttribute("aria-label")).toBe("You follow this topic.");
+    expect(app.container.querySelector("a.recipient-header-topic")!.textContent).toBe("lunch");
+    set_is_title(true);
+    flush();
+    expect(mark()).toBeNull();
+    app.dispose();
 });
 
 it("offers no topic actions in a direct message header", () => {

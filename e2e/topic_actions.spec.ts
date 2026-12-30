@@ -150,9 +150,10 @@ test("a long channel name shows whole beside a short topic, and shares its room 
             .locator(".recipient-header-channel-name")
             .boundingBox();
         const topic_box = await header("Postmortem")
-            .locator(".recipient-header-topic")
+            .locator(".recipient-header-topic-place")
             .boundingBox();
-        // The channel's half holds its icon too.
+        // The channel's half holds its icon too, and the topic's the
+        // bell of a followed topic.
         expect(Math.abs((channel_box?.width ?? 0) - (topic_box?.width ?? 0))).toBeLessThan(2);
     } finally {
         await archive_channel(me, channel_id);
