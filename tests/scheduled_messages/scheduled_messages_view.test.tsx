@@ -1,4 +1,5 @@
-import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+import {flush} from "solid-js";
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {vivid_channel_color} from "../../src/channel_color.ts";
 import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_message_editing.ts";
@@ -18,7 +19,13 @@ beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn();
 });
 
+beforeEach(() => {
+    vi.useFakeTimers({toFake: ["Date", "setInterval", "clearInterval"]});
+    vi.setSystemTime(new Date(2026, 11, 1, 10));
+});
+
 afterEach(() => {
+    vi.useRealTimers();
     rendered?.dispose();
     rendered = undefined;
 });
@@ -58,8 +65,15 @@ function render_view(state = make_state()): RenderedApp {
     return rendered;
 }
 
-function texts(container: HTMLElement, selector: string): string[] {
+function texts(container: Element, selector: string): string[] {
     return [...container.querySelectorAll(selector)].map((element) => element.textContent);
+}
+
+// The day in each card's header, with the time below it.
+function send_at_texts(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".scheduled-message")].map((card) =>
+        texts(card, ".scheduled-message-date, .scheduled-message-time").join(" "),
+    );
 }
 
 function key(element: Element, key_name: string): void {
@@ -70,13 +84,10 @@ describe("ScheduledMessagesView", () => {
     it("lists the messages, the next one to be sent first", () => {
         const {container} = render_view();
         expect(texts(container, ".recipient-header")).toEqual([
-            "You and Iago, King HamletDec 2, 2026 at 9:00 AM",
-            "DenmarklunchDec 2, 2026 at 4:00 PM",
+            "You and Iago, King HamletDec 2",
+            "DenmarklunchDec 2",
         ]);
-        expect(texts(container, ".scheduled-message-time")).toEqual([
-            "Dec 2, 2026 at 9:00 AM",
-            "Dec 2, 2026 at 4:00 PM",
-        ]);
+        expect(send_at_texts(container)).toEqual(["Dec 2 9:00 AM", "Dec 2 4:00 PM"]);
         expect(texts(container, ".scheduled-message-content")).toEqual(["Psst", "Pizza at noon"]);
         const channel_message = container.querySelector<HTMLElement>(
             "[data-scheduled-message-id='70']",
@@ -127,6 +138,15 @@ describe("ScheduledMessagesView", () => {
         expect(texts(container, ".recipient-header-dm-label")).toEqual(["You"]);
     });
 
+    it("follows the day while it is open", () => {
+        const {container} = render_view();
+        expect(send_at_texts(container)[0]).toBe("Dec 2 9:00 AM");
+        vi.setSystemTime(new Date(2026, 11, 2, 8));
+        vi.advanceTimersByTime(60_000);
+        flush();
+        expect(send_at_texts(container)[0]).toBe("Today 9:00 AM");
+    });
+
     it("updates live, and says when there are none", () => {
         const {container, update} = render_view();
         update((draft) => {
@@ -135,10 +155,7 @@ describe("ScheduledMessagesView", () => {
                 message.scheduled_delivery_timestamp = seconds(2026, 12, 1, 16);
             }
         });
-        expect(texts(container, ".scheduled-message-time")).toEqual([
-            "Dec 1, 2026 at 4:00 PM",
-            "Dec 2, 2026 at 9:00 AM",
-        ]);
+        expect(send_at_texts(container)).toEqual(["Today 4:00 PM", "Dec 2 9:00 AM"]);
         update((draft) => {
             draft.scheduled_messages = {};
         });
@@ -196,6 +213,20 @@ describe("ScheduledMessagesView", () => {
             draft.scheduled_messages = {};
         });
         expect(container.querySelector(".card-list-hint")).toBeNull();
+    });
+
+    it("opens a message from anywhere on its card but its buttons", async () => {
+        const {container, state, actions} = render_view();
+        const editing = scheduled_message_editing(state);
+        const card = container.querySelector(":scope [data-scheduled-message-id='70']")!;
+        card.querySelector<HTMLElement>(".recipient-header-topic")!.click();
+        await vi.waitFor(() => {
+            expect(editing.take_request()?.scheduled_message_id).toBe(70);
+        });
+        card.querySelector<HTMLElement>(".scheduled-message-delete")!.click();
+        expect(editing.take_request()).toBeUndefined();
+        expect(actions.calls).toHaveLength(2);
+        window.location.hash = "";
     });
 
     it("unschedules a message to edit it in its conversation", async () => {

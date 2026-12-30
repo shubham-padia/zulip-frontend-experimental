@@ -101,7 +101,7 @@ export function UnsentMessage(props: {
     sender_id: number | undefined;
     // For a sender whom the client does not know.
     sender_name?: string;
-    time?: JSX.Element;
+    time: JSX.Element;
     // The buttons before the time.
     controls: JSX.Element;
     // The text.
@@ -130,11 +130,11 @@ export function UnsentMessage(props: {
                         {sender()?.full_name ?? props.sender_name}
                     </span>
                 </span>
-                <span class="unsent-message-controls">{props.controls}</span>
-                <Show when={props.time}>
-                    <span class="message-time">{props.time}</span>
-                </Show>
+                <span class="message-time">{props.time}</span>
                 <div class="message-body">{props.children}</div>
+                {/* After the text, so that Tab goes from a message to its
+                    own buttons. */}
+                <span class="unsent-message-controls">{props.controls}</span>
             </div>
         </div>
     );
