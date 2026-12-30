@@ -23,15 +23,7 @@ import {error_text} from "../../api/error_text.ts";
 import {HelpLink} from "../../controls/help_link.tsx";
 import {absolute_time, relative_time_string} from "../../dates.ts";
 import {$t} from "../../i18n.ts";
-import {
-    CheckIcon,
-    ChevronDownIcon,
-    LinkIcon,
-    MailIcon,
-    PlusIcon,
-    SendIcon,
-    TrashIcon,
-} from "../../icons.tsx";
+import {CheckIcon, ChevronDownIcon, LinkIcon, MailIcon, SendIcon, TrashIcon} from "../../icons.tsx";
 import {can_invite_users, can_invite_users_by_email} from "../../invite/invite_form.ts";
 import {open_invite_dialog} from "../../invite/invite_state.ts";
 import {Tabs} from "../../layout/tabs.tsx";
@@ -55,7 +47,7 @@ import {LazyRows} from "../../views/lazy_rows.tsx";
 import type {Invite} from "../api/users.ts";
 import {get_invites, resend_invite, revoke_invite} from "../api/users.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
-import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsSortButton} from "../controls/settings_sort_button.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {RichRowCell, RichRowPicture, RichRowSign, RowMenuButton} from "../rich_rows.tsx";
@@ -63,7 +55,6 @@ import {SaveStatusIndicator, create_save_status, error_message} from "../save_st
 import {
     FailureBanner,
     SettingsBanner,
-    SettingsButton,
     SettingsFilterInput,
     SettingsSelect,
 } from "../settings_controls.tsx";
@@ -103,13 +94,7 @@ function open_card_of_row(event: MouseEvent & {currentTarget: HTMLElement}): voi
 
 function InviteButton(): JSX.Element {
     return (
-        <SettingsButton
-            variant="brand"
-            icon={<PlusIcon class="settings-button-icon" />}
-            on_click={open_invite_dialog}
-        >
-            {$t({defaultMessage: "Invite"})}
-        </SettingsButton>
+        <SettingsAddButton text={$t({defaultMessage: "Invite"})} on_click={open_invite_dialog} />
     );
 }
 
