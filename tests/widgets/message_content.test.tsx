@@ -236,12 +236,16 @@ it("shows a todo list, and checks tasks off", () => {
         app.container.querySelector<HTMLInputElement>(".todo-task-checkbox")!;
     expect(app.container.querySelector(".todo-task-text")!.textContent).toBe("Dishes: after lunch");
 
+    const open_count = (): string => app.container.querySelector(".todo-open-count")!.textContent;
+    expect(open_count()).toBe("1 open");
+
     checkbox().click();
     expect(sent_events(app)).toEqual([{type: "strike", key: "0,canned"}]);
     // The box follows the server.
     expect(checkbox().checked).toBe(false);
     receive(app, 12, {type: "strike", key: "0,canned"});
     expect(checkbox().checked).toBe(true);
+    expect(open_count()).toBe("All done");
     expect(
         app.container.querySelector(".todo-task-label")!.classList.contains("todo-task-completed"),
     ).toBe(true);
@@ -250,6 +254,9 @@ it("shows a todo list, and checks tasks off", () => {
 
 it("adds tasks, but not unnamed or duplicate ones", () => {
     const app = render_widget(8, todo);
+    expect(app.container.querySelector(".todo-new-task")).toBeNull();
+    app.container.querySelector<HTMLButtonElement>(".widget-start-adding")!.click();
+    flush();
     const task = app.container.querySelector<HTMLInputElement>(".todo-new-task")!;
     const desc = app.container.querySelector<HTMLInputElement>(".todo-new-desc")!;
     const add = app.container.querySelector<HTMLButtonElement>(".todo-add-task")!;
@@ -273,6 +280,15 @@ it("adds tasks, but not unnamed or duplicate ones", () => {
     expect([task.value, desc.value]).toEqual(["", ""]);
     expect(app.container.querySelector(".widget-error")).toBeNull();
     expect(document.activeElement).toBe(task);
+
+    type_into(task, "Dishes");
+    press(desc, "Escape");
+    expect(app.container.querySelector(".todo-new-task")).toBeNull();
+    const start = app.container.querySelector<HTMLButtonElement>(".widget-start-adding")!;
+    expect(document.activeElement).toBe(start);
+    start.click();
+    flush();
+    expect(app.container.querySelector<HTMLInputElement>(".todo-new-task")!.value).toBe("");
     app.dispose();
 });
 
@@ -348,6 +364,8 @@ it("keeps what the user typed when it could not be sent", async () => {
     document.body.replaceChildren();
 
     const todo_app = render_offline(11, todo);
+    find(".widget-start-adding").click();
+    flush();
     type_into(find(".todo-new-task"), "Cook");
     type_into(find(".todo-new-desc"), "for ten");
     find(".todo-add-task").click();
@@ -458,7 +476,7 @@ it("keeps what the user typed while the message is out of sight", () => {
     for (const [data, open, fields] of [
         [poll, ".widget-start-adding", [".poll-new-option"]],
         [poll, ".widget-edit-title", [".widget-title-input"]],
-        [todo, undefined, [".todo-new-task", ".todo-new-desc"]],
+        [todo, ".widget-start-adding", [".todo-new-task", ".todo-new-desc"]],
     ] as const) {
         const [is_shown, set_shown] = createSignal(true);
         const app = render_with_app(
@@ -481,10 +499,8 @@ it("keeps what the user typed while the message is out of sight", () => {
         );
         const find = (selector: string): HTMLInputElement | null =>
             app.container.querySelector(selector);
-        if (open !== undefined) {
-            find(open)!.click();
-            flush();
-        }
+        find(open)!.click();
+        flush();
         for (const field of fields) {
             type_into(find(field)!, `Typed ${field}`);
         }
