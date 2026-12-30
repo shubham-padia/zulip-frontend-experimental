@@ -6,7 +6,7 @@
 }
 
 .phone-dms {
-    --lazy-row-height: max(64px, var(--scaled-px) * 64);
+    --lazy-row-height: var(--phone-row-height);
 
     margin: 0;
     padding: 0 0 12px;
@@ -15,7 +15,7 @@
 
 .phone-dm {
     display: flex;
-    gap: 12px;
+    gap: var(--phone-row-gap);
     align-items: center;
     box-sizing: border-box;
     min-height: var(--lazy-row-height);
@@ -36,11 +36,11 @@
 }
 
 .phone-dm-icon {
-    --conversation-picture-radius: 11px;
+    --conversation-picture-radius: 12px;
 
     flex: none;
-    width: calc(var(--scaled-px) * 40);
-    height: calc(var(--scaled-px) * 40);
+    width: var(--phone-row-picture-size);
+    height: var(--phone-row-picture-size);
 }
 
 .phone-dm-pictures {
@@ -48,56 +48,8 @@
     height: 100%;
 }
 
-.phone-dm-text {
-    flex: 1;
-    min-width: 0;
-}
-
-.phone-dm-line {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    min-width: 0;
-}
-
-.phone-dm-name,
-.phone-dm-message {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.phone-dm-name {
-    font-size: calc(var(--scaled-px) * 16);
-    line-height: calc(21 / 16);
-    letter-spacing: -0.011em;
-
-    .phone-dm-unread & {
-        font-weight: 600;
-    }
-}
-
-.phone-dm-message {
-    color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 14);
-    line-height: calc(19 / 14);
-
-    .phone-dm-unread & {
-        color: var(--color-text-default);
-    }
-}
-
 .phone-dm-you {
     color: var(--color-text-muted);
-}
-
-.phone-dm-time {
-    flex: none;
-    color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 12);
-    font-variant-numeric: tabular-nums;
 }
 
 .phone-dm-status-emoji {

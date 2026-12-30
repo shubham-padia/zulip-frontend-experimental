@@ -14,7 +14,6 @@ import {ConversationPictures} from "../conversation_pictures.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {AllMessagesIcon} from "../icons.tsx";
-import {format_compact_time} from "../message_feed/time_format.ts";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -28,6 +27,7 @@ import {create_dm_filter} from "./dm_filter.ts";
 import type {DmListItem} from "./dm_list_data.ts";
 import {last_dm} from "./dm_list_data.ts";
 import {dm_feed_hash} from "./dm_section_actions.tsx";
+import {PhoneRowText} from "./phone_row.tsx";
 import {SidebarFilter} from "./sidebar_filter.tsx";
 import {UnreadCount, UnreadMentionMarker} from "./sidebar_row_parts.tsx";
 
@@ -100,9 +100,9 @@ function PhoneDmRow(props: {item: DmListItem; today: Date; is_highlighted: boole
                         {(presence) => <PresenceDot status={presence()} />}
                     </Show>
                 </span>
-                <span class="phone-dm-text">
-                    <span class="phone-dm-line">
-                        <span dir="auto" class="phone-dm-name">
+                <PhoneRowText
+                    name={
+                        <>
                             <span
                                 class={{
                                     "deactivated-person-name":
@@ -128,29 +128,20 @@ function PhoneDmRow(props: {item: DmListItem; today: Date; is_highlighted: boole
                                     </>
                                 )}
                             </Show>
-                        </span>
-                        <Show when={last_message()}>
-                            {(message) => (
-                                <time class="phone-dm-time">
-                                    {format_compact_time(
-                                        message().timestamp,
-                                        props.today,
-                                        state.user_settings.twenty_four_hour_time,
-                                    )}
-                                </time>
-                            )}
-                        </Show>
-                    </span>
-                    <span class="phone-dm-line">
-                        <span dir="auto" class="phone-dm-message">
-                            {last_line()}
-                        </span>
-                        <Show when={props.item.has_unread_mention}>
-                            <UnreadMentionMarker />
-                        </Show>
-                        <UnreadCount count={props.item.unread_count} />
-                    </span>
-                </span>
+                        </>
+                    }
+                    timestamp={last_message()?.timestamp}
+                    today={props.today}
+                    detail={last_line()}
+                    marks={
+                        <>
+                            <Show when={props.item.has_unread_mention}>
+                                <UnreadMentionMarker />
+                            </Show>
+                            <UnreadCount count={props.item.unread_count} />
+                        </>
+                    }
+                />
             </a>
         </li>
     );
