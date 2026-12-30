@@ -569,6 +569,20 @@ describe("ChannelsOverlay", () => {
             expect(inputs(container)[0]!.autofocus).toBe(true);
         });
 
+        it("opens at its start, though the name has the focus", async () => {
+            // A browser scrolls to what gets the focus.
+            const scroll = (event: FocusEvent): void => {
+                if (event.target instanceof Element) {
+                    event.target.closest(".create-channel-page")!.scrollTop = 40;
+                }
+            };
+            document.addEventListener("focusin", scroll);
+            const {container} = await render_overlay("#channels/new", {state: creator_state()});
+            expect(document.activeElement).toBe(inputs(container)[0]);
+            expect(container.querySelector(".create-channel-page")!.scrollTop).toBe(0);
+            document.removeEventListener("focusin", scroll);
+        });
+
         it("offers to create the channel that a search did not find", async () => {
             const {container} = await render_overlay("#channels/all", {state: creator_state()});
             const create = (): Element | null =>

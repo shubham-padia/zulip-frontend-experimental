@@ -110,12 +110,19 @@ export function CreateChannelForm(props: {
     const [renaming, set_renaming] = createSignal<ChannelInfo>();
 
     let name_input: HTMLInputElement | undefined;
+    let page: HTMLDivElement | undefined;
     let description_input: HTMLTextAreaElement | undefined;
 
     // In an overlay that opens on this form, which takes no focus before
-    // that, the name's autofocus does it.
+    // that, the name's autofocus does it. In a low window, either scrolls
+    // to the name, past the start of what comes before it.
     onSettled(() => {
         name_input?.focus();
+        queueMicrotask(() => {
+            if (page !== undefined) {
+                page.scrollTop = 0;
+            }
+        });
     });
 
     open_channel_once_created({
@@ -220,7 +227,12 @@ export function CreateChannelForm(props: {
                     void submit();
                 }}
             >
-                <div class="create-channel-page">
+                <div
+                    ref={(element) => {
+                        page = element;
+                    }}
+                    class="create-channel-page"
+                >
                     <Show when={!are_purposes_first()}>{name_field()}</Show>
                     <Show when={settings.purposes().length > 1}>
                         <ChannelPurposeChoice
