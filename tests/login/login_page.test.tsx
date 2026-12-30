@@ -536,6 +536,10 @@ describe("LoginPage", () => {
         ])("shows %s", async (_name, reply, message) => {
             const container = await render_reset_form(reply);
             await expect_alert(container, message);
+            // Only a refused address is marked as wrong.
+            expect(container.querySelector("[aria-invalid]") !== null).toBe(
+                message === "Enter a valid email address.",
+            );
         });
 
         it("is not offered for passwords that Zulip does not keep", async () => {
