@@ -4,16 +4,16 @@
 // people who voted chose it.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, flush, untrack} from "solid-js";
+import {For, Show, createMemo, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
-import {CheckIcon, PlusIcon} from "../icons.tsx";
+import {CheckIcon} from "../icons.tsx";
 import {get_display_full_name} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
-import {EditableWidgetTitle} from "./widget_controls.tsx";
+import {EditableWidgetTitle, StartAddingButton, create_widget_adding} from "./widget_controls.tsx";
 import type {Poll, WidgetOutboundData} from "./widget_data.ts";
 import {create_next_idx} from "./widget_data.ts";
 import {create_widget_text} from "./widget_text.ts";
@@ -40,23 +40,12 @@ export function PollWidget(props: {
     const voter_count = createMemo(
         () => new Set(props.poll.options.flatMap(({voter_ids}) => voter_ids)).size,
     );
-    // Whether the field for a new option is open.
-    const [adding, set_adding] = createSignal(untrack(new_option) !== "");
-    let option_input: HTMLInputElement | undefined;
-    let start_adding_button: HTMLButtonElement | undefined;
-
-    function start_adding(): void {
-        set_adding(true);
-        flush();
-        option_input?.focus();
-    }
-
-    function stop_adding(): void {
-        set_new_option("");
-        set_adding(false);
-        flush();
-        start_adding_button?.focus();
-    }
+    const adding = create_widget_adding({
+        has_text: () => new_option() !== "",
+        clear() {
+            set_new_option("");
+        },
+    });
 
     function voter_names(voter_ids: number[]): string {
         return voter_ids.map((user_id) => get_display_full_name(user_id, state)).join(", ");
@@ -74,7 +63,7 @@ export function PollWidget(props: {
             option,
         });
         // To try again, unless the user went on.
-        if (!is_sent && adding() && new_option() === "") {
+        if (!is_sent && adding.is_open() && new_option() === "") {
             set_new_option(option);
         }
     }
@@ -150,7 +139,7 @@ export function PollWidget(props: {
                     }}
                 </For>
             </ul>
-            <div class="poll-footer">
+            <div class="widget-footer poll-footer">
                 <span>
                     {$t(
                         {
@@ -160,26 +149,12 @@ export function PollWidget(props: {
                         {count: voter_count()},
                     )}
                 </span>{" "}
-                <Show when={!adding()}>
-                    <button
-                        ref={(element) => {
-                            start_adding_button = element;
-                        }}
-                        type="button"
-                        class="poll-start-adding"
-                        onClick={start_adding}
-                    >
-                        <PlusIcon class="app-icon" />
-                        {$t({defaultMessage: "Add option"})}
-                    </button>
-                </Show>
+                <StartAddingButton label={$t({defaultMessage: "Add option"})} adding={adding} />
             </div>
-            <Show when={adding()}>
+            <Show when={adding.is_open()}>
                 <div class="widget-add-bar">
                     <input
-                        ref={(element) => {
-                            option_input = element;
-                        }}
+                        ref={adding.field_ref}
                         type="text"
                         class="widget-input poll-new-option"
                         placeholder={$t({defaultMessage: "New option"})}
@@ -194,7 +169,7 @@ export function PollWidget(props: {
                                 event.preventDefault();
                                 void add_option();
                             } else if (event.key === "Escape") {
-                                stop_adding();
+                                adding.stop();
                             }
                         }}
                     />

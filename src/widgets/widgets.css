@@ -237,7 +237,7 @@ button.poll-vote {
     text-align: end;
 }
 
-.poll-footer {
+.widget-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -247,7 +247,7 @@ button.poll-vote {
     color: var(--color-text-faint);
 }
 
-.poll-start-adding {
+.widget-start-adding {
     display: flex;
     align-items: center;
     gap: 6px;
