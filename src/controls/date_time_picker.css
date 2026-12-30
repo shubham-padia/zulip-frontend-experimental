@@ -20,6 +20,24 @@
         align-items: center;
         gap: 2px;
         padding-inline-start: 9px;
+
+        @media (hover: none) {
+            gap: 16px;
+            padding-inline-end: 8px;
+        }
+    }
+
+    /* A finger reaches the buttons past their edges. */
+    @media (hover: none) {
+        .date-time-picker-month .icon-button {
+            position: relative;
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset: -8px;
+            }
+        }
     }
 
     .date-time-picker-month-name {
