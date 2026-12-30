@@ -9,6 +9,7 @@ let dispose: (() => void) | undefined;
 afterEach(() => {
     dispose?.();
     dispose = undefined;
+    document.documentElement.dir = "";
     vi.restoreAllMocks();
 });
 
@@ -44,4 +45,49 @@ it("scrolls to the selected tab only where the tabs don't all fit", async () => 
     flush();
     await next_frame();
     expect(scrolled_to).toEqual(["Two"]);
+});
+
+it("moves between the tabs with the arrow keys, past disabled ones", () => {
+    const [value, set_value] = createSignal<"one" | "two" | "three" | "four">("one");
+    const app = render_with_app(() => (
+        <Tabs
+            label="Parts"
+            value={value()}
+            tabs={[
+                {key: "one", label: "One"},
+                {key: "two", label: "Two", disabled: true},
+                {key: "three", label: "Three"},
+                {key: "four", label: "Four"},
+            ]}
+            on_change={set_value}
+        />
+    ));
+    dispose = app.dispose;
+    const press = (key: string): boolean => {
+        const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true});
+        app.container.querySelector("[aria-selected='true']")!.dispatchEvent(event);
+        flush();
+        return event.defaultPrevented;
+    };
+    expect(press("ArrowRight")).toBe(true);
+    expect(value()).toBe("three");
+    expect(document.activeElement?.textContent).toBe("Three");
+    press("ArrowLeft");
+    expect(value()).toBe("one");
+    // As in Zulip, the keys stop at either end.
+    press("ArrowLeft");
+    expect(value()).toBe("one");
+    press("ArrowRight");
+    press("ArrowRight");
+    press("ArrowRight");
+    expect(value()).toBe("four");
+    // The page keeps the other keys.
+    expect(press("ArrowDown")).toBe(false);
+    expect(value()).toBe("four");
+
+    // The next tab is to the left on a right-to-left page.
+    document.documentElement.dir = "rtl";
+    press("ArrowRight");
+    expect(value()).toBe("three");
+    expect(document.activeElement?.textContent).toBe("Three");
 });
