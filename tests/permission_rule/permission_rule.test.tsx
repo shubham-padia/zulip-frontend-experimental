@@ -323,9 +323,10 @@ it("tells apart people of the same name by their email", () => {
     const {rule} = render_rule(9, {state});
     open_chooser(rule);
     type_in_chooser(rule, "sam");
-    expect(
-        [...rule.querySelectorAll(".permission-chooser-email")].map((email) => email.textContent),
-    ).toEqual(["a@zulip.com", "b@zulip.com"]);
+    expect([...rule.querySelectorAll(".chooser-email")].map((email) => email.textContent)).toEqual([
+        "a@zulip.com",
+        "b@zulip.com",
+    ]);
 });
 
 it("opens from each name and from the button that adds, and gives the focus back", async () => {
@@ -349,7 +350,7 @@ it("opens from each name and from the button that adds, and gives the focus back
     press_in_chooser(rule, "Enter");
     press_in_chooser(rule, "Escape");
     await settle();
-    expect(rule.querySelector(".permission-chooser")).toBeNull();
+    expect(rule.querySelector(".chooser")).toBeNull();
     expect(document.activeElement).toBe(rule.querySelector(".permission-rule-button"));
 });
 
@@ -373,11 +374,11 @@ it("closes with a press on the sentence, or once the user may not change it", ()
     open_chooser(rule);
     rule.querySelector<HTMLElement>(".permission-rule-count")!.click();
     flush();
-    expect(rule.querySelector(".permission-chooser")).toBeNull();
+    expect(rule.querySelector(".chooser")).toBeNull();
     open_chooser(rule);
     set_disabled(true);
     flush();
-    expect(rule.querySelector(".permission-chooser")).toBeNull();
+    expect(rule.querySelector(".chooser")).toBeNull();
     expect(rule.querySelector("button")).toBeNull();
     expect(rule_text(rule)).toBe("Moderators can create groups. / 3 people");
 });

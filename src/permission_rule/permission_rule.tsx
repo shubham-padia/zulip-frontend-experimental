@@ -253,7 +253,7 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
                         keeps_anchor_in_view={true}
                         label={props.label}
                         role="dialog"
-                        class="permission-chooser-popover"
+                        class="chooser-popover"
                         on_close={close}
                         return_focus={() => {
                             const key = open_key();

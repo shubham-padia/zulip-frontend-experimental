@@ -39,14 +39,14 @@ export function open_chooser(rule: Element): void {
 }
 
 export function chooser_field(rule: Element): HTMLInputElement {
-    return rule.querySelector<HTMLInputElement>(":scope .permission-chooser input")!;
+    return rule.querySelector<HTMLInputElement>(":scope .chooser input")!;
 }
 
 // The names in the open chooser, with a check mark at those chosen.
 export function chooser_options(rule: Element): string[] {
     return [...rule.querySelectorAll<HTMLElement>('[role="option"]')].map(
         (option) =>
-            `${option.querySelector(".permission-chooser-name")!.textContent}${option.ariaChecked === "true" ? " ✓" : ""}`,
+            `${option.querySelector(".chooser-name")!.textContent}${option.ariaChecked === "true" ? " ✓" : ""}`,
     );
 }
 
@@ -59,7 +59,7 @@ export function type_in_chooser(rule: Element, text: string): void {
 
 export function press_in_chooser(rule: Element, key: string): KeyboardEvent {
     const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true});
-    (chooser_field(rule) ?? rule.querySelector(".permission-chooser")).dispatchEvent(event);
+    (chooser_field(rule) ?? rule.querySelector(".chooser")).dispatchEvent(event);
     flush();
     return event;
 }
@@ -67,18 +67,18 @@ export function press_in_chooser(rule: Element, key: string): KeyboardEvent {
 // Opens the chooser, unless it is open, clicks the choice of this name,
 // and closes it.
 export function choose_holder(rule: Element, name: string): void {
-    if (rule.querySelector(".permission-chooser") === null) {
+    if (rule.querySelector(".chooser") === null) {
         open_chooser(rule);
     }
     const option = [...rule.querySelectorAll<HTMLElement>('[role="option"]')].find(
-        (element) => element.querySelector(".permission-chooser-name")!.textContent === name,
+        (element) => element.querySelector(".chooser-name")!.textContent === name,
     );
     if (option === undefined) {
         throw new Error(`No choice ${name}`);
     }
     option.click();
     flush();
-    rule.querySelector(".permission-chooser")!.dispatchEvent(
+    rule.querySelector(".chooser")!.dispatchEvent(
         new KeyboardEvent("keydown", {key: "Escape", bubbles: true, cancelable: true}),
     );
     flush();

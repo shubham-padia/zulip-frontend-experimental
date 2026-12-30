@@ -1,4 +1,6 @@
-.permission-chooser-popover {
+/* A field that finds, and the list below it, in a popover. */
+
+.chooser-popover {
     max-width: calc(100vw - 16px);
     max-height: var(--popover-room, calc(100dvh - 16px));
     padding: 8px;
@@ -10,11 +12,11 @@
     }
 }
 
-.permission-chooser {
+.chooser {
     box-sizing: border-box;
     width: max(
         calc(var(--scaled-px) * 300),
-        min(var(--permission-rule-width), calc(var(--scaled-px) * 640))
+        min(var(--chooser-width), calc(var(--scaled-px) * 640))
     );
     max-width: 100%;
     display: flex;
@@ -28,13 +30,13 @@
     }
 }
 
-.permission-chooser-field {
+.chooser-field {
     flex: none;
     max-width: none;
     margin-block-end: 6px;
 }
 
-.permission-chooser-choices {
+.chooser-options {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -82,7 +84,7 @@
     }
 }
 
-.permission-chooser-picture.permission-chooser-picture {
+.chooser-picture.chooser-picture {
     flex: none;
     width: calc(var(--scaled-px) * 26);
     height: calc(var(--scaled-px) * 26);
@@ -90,11 +92,11 @@
     border-radius: 24%;
 }
 
-.permission-chooser-role {
+.chooser-role {
     --color-channel: hsl(242deg 95% 73%);
 }
 
-.permission-chooser-text {
+.chooser-text {
     display: flex;
     flex: 1;
     gap: 6px;
@@ -102,14 +104,14 @@
     min-width: 0;
 }
 
-.permission-chooser-name {
+.chooser-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.permission-chooser-email {
+.chooser-email {
     flex: 1 2 0;
     min-width: 0;
     overflow: hidden;
@@ -119,13 +121,13 @@
     white-space: nowrap;
 }
 
-.permission-chooser-count {
+.chooser-count {
     flex: none;
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
 }
 
-.permission-chooser-check {
+.chooser-check {
     flex: none;
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
@@ -136,7 +138,7 @@
     }
 }
 
-.permission-chooser-empty {
+.chooser-empty {
     margin: 0;
     padding: 10px;
     color: var(--color-text-muted);
