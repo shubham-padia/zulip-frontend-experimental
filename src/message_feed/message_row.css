@@ -43,6 +43,80 @@
         }
     }
 
+    /* Zulip's unread marker: a bar on the left edge. It gets thin once
+       the message is read, and fades slowly, in one piece with those
+       that are read at the same time. */
+    &::before {
+        content: "";
+        position: absolute;
+        top: var(--message-unread-bar-top, 2px);
+        bottom: var(--message-unread-bar-bottom, 2px);
+        inset-inline-start: var(--message-unread-bar-inline-start);
+        width: calc(var(--scaled-px) * 4);
+        background-color: var(--color-unread-marker);
+        border-radius: var(--message-unread-bar-top-radius, 4px)
+            var(--message-unread-bar-top-radius, 4px)
+            var(--message-unread-bar-bottom-radius, 4px)
+            var(--message-unread-bar-bottom-radius, 4px);
+        opacity: 0;
+        transform: scaleX(0.5);
+        transform-origin: calc(50% - 50% * var(--inline-direction));
+        /* It keeps its length and ends until it is gone, and then takes
+           others at once, which is not an animation. */
+        /* stylelint-disable plugin/no-low-performance-animation-properties */
+        transition:
+            opacity 900ms ease,
+            transform 200ms ease,
+            top 0s 900ms,
+            bottom 0s 900ms,
+            border-radius 0s 900ms;
+        /* stylelint-enable plugin/no-low-performance-animation-properties */
+        pointer-events: none;
+    }
+
+    &.message-row-unread::before {
+        opacity: 1;
+        transform: none;
+        transition:
+            opacity 200ms ease,
+            transform 200ms ease;
+    }
+
+    /* The bars of messages that follow one another are one line, also
+       past the line for a new day, and where a long conversation is cut
+       into blocks. */
+    &:where(
+        :has(+ .message-row-unread, + .date-divider + .message-row-unread),
+        .recipient-block-bar-goes-below
+            > .recipient-block-messages
+            > :last-child
+    ) {
+        --message-unread-bar-bottom: 0;
+        --message-unread-bar-bottom-radius: 0;
+    }
+
+    &:where(
+        .message-row-unread + *,
+        .recipient-block-bar-from-above
+            > .recipient-block-messages
+            > :first-child
+    ) {
+        --message-unread-bar-top: -1px;
+        --message-unread-bar-top-radius: 0;
+    }
+
+    &:where(
+        .message-row-unread + .date-divider + *,
+        .recipient-block-bar-from-above
+            > .recipient-block-messages
+            > .date-divider:first-child
+            + *
+    ) {
+        /* The height of the line for a new day, and its margin. */
+        --message-unread-bar-top: calc(var(--scaled-px) * -24 - 13px);
+        --message-unread-bar-top-radius: 0;
+    }
+
     /* The conversation's header would cover the controls any higher,
        and they would cover the word on a line for new messages. */
     &:is(
@@ -53,37 +127,6 @@
         .new-messages-line + *
     ) {
         --message-controls-raised-top: -2px;
-    }
-
-    /* Zulip's unread marker: an accent bar on the left edge, as
-       Frosted's, which fades slowly once the message is read. */
-    &::before {
-        content: "";
-        position: absolute;
-        top: 2px;
-        bottom: var(--message-unread-bar-bottom, 2px);
-        inset-inline-start: var(
-            --message-unread-bar-inline-start,
-            calc(var(--message-row-padding-inline) / 3)
-        );
-        width: calc(var(--scaled-px) * 3);
-        background-color: var(--color-unread-marker);
-        border-radius: 3px;
-        opacity: 0;
-        transition: opacity 900ms ease;
-        pointer-events: none;
-    }
-
-    &.message-row-unread::before {
-        opacity: 1;
-        transition-duration: 200ms;
-    }
-
-    /* The bar goes on through the messages of one sender, over the
-       rounded end of the one above. */
-    &.message-row-unread
-        + &.message-row-unread:not(.message-row-includes-sender)::before {
-        top: -8px;
     }
 
     /* A message sent from here, not yet confirmed by the server. */
