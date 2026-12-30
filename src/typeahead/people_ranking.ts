@@ -9,7 +9,7 @@ import type {MessageOutline} from "../state/message_outlines.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {get_display_group_name, get_recursive_group_members} from "../state/user_groups.ts";
 import {topic_key} from "../topics.ts";
-import {strcmp} from "../util.ts";
+import {name_key, strcmp} from "../util.ts";
 
 import {create_lazy_snapshot} from "./lazy_snapshot.ts";
 import type {LazySnapshot} from "./lazy_snapshot.ts";
@@ -126,20 +126,28 @@ export function create_recency_snapshot(state: RecencyState): LazySnapshot<Recen
 }
 
 // A channel's topics, newest first, as far as the client knows them,
-// for suggestions that must not wait: the server's list, if it is
-// loaded, otherwise the topics of the loaded messages.
+// for suggestions that must not wait. The store lists only the newest
+// ones until the whole list is fetched, so those of the loaded messages
+// are added.
 export function get_recent_topic_names(
     state: Pick<AppState, "topics">,
     get_recency: () => Pick<Recency, "channel_topics">,
     channel_id: number,
 ): string[] {
-    const listed = state.topics[channel_id];
-    if (listed !== undefined) {
-        return listed.map((summary) => summary.topic);
+    const from_messages = [...(get_recency().channel_topics.get(channel_id) ?? [])].map(
+        ([topic, max_message_id]) => ({topic, max_message_id}),
+    );
+    const newest_first = [...(state.topics[channel_id] ?? []), ...from_messages].toSorted(
+        (a, b) => b.max_message_id - a.max_message_id,
+    );
+    // Each name once, in the spelling of its newest message.
+    const names = new Map<string, string>();
+    for (const {topic} of newest_first) {
+        if (!names.has(name_key(topic))) {
+            names.set(name_key(topic), topic);
+        }
     }
-    return [...(get_recency().channel_topics.get(channel_id) ?? [])]
-        .toSorted((a, b) => b[1] - a[1])
-        .map(([topic]) => topic);
+    return names.values().toArray();
 }
 
 // Where the user is writing: a channel and topic, or neither for a

@@ -92,19 +92,20 @@ describe("build_recency", () => {
 });
 
 describe("get_recent_topic_names", () => {
-    it("has the topics the server listed, or else those of the loaded messages", () => {
+    it("has the listed topics and those of the loaded messages", () => {
         const state = make_app_state({
-            topics: {9: [{topic: "listed", max_message_id: 9}]},
+            topics: {9: [{topic: "Listed", max_message_id: 9}], 10: []},
             messages: {
                 1: make_channel_message({id: 1, stream_id: 9, topic: "lunch"}),
+                8: make_channel_message({id: 8, stream_id: 9, topic: "listed"}),
                 2: make_channel_message({id: 2, stream_id: 10, topic: "older"}),
                 3: make_channel_message({id: 3, stream_id: 10, topic: "newer"}),
-                4: make_channel_message({id: 4, stream_id: 10, topic: "newer"}),
+                4: make_channel_message({id: 4, stream_id: 10, topic: "Newer"}),
             },
         });
         const get_recency = (): Recency => build_recency(state);
-        expect(get_recent_topic_names(state, get_recency, 9)).toEqual(["listed"]);
-        expect(get_recent_topic_names(state, get_recency, 10)).toEqual(["newer", "older"]);
+        expect(get_recent_topic_names(state, get_recency, 9)).toEqual(["Listed", "lunch"]);
+        expect(get_recent_topic_names(state, get_recency, 10)).toEqual(["Newer", "older"]);
         expect(get_recent_topic_names(state, get_recency, 11)).toEqual([]);
     });
 });
