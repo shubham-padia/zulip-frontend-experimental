@@ -8,7 +8,7 @@ import type {AppState} from "../../../src/state/types.ts";
 import {UserProfileOverlay} from "../../../src/user_profile/user_profile.tsx";
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_user} from "../../fixtures/example_user.ts";
-import {stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
@@ -18,6 +18,7 @@ let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
     stub_popover_api();
+    Element.prototype.scrollIntoView = vi.fn();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -98,6 +99,27 @@ function row(container: HTMLElement, name: string): HTMLElement {
     )!;
 }
 
+// Opens the bot's row, and returns the row of its details.
+function open_row(container: HTMLElement, name: string): HTMLElement {
+    row(container, name).querySelector<HTMLButtonElement>("button[aria-expanded]")!.click();
+    flush();
+    return container.querySelector<HTMLElement>(".settings-bot-details-row")!;
+}
+
+function button(root: HTMLElement, label: string): HTMLButtonElement | undefined {
+    return [...root.querySelectorAll("button")].find(
+        (element) => element.textContent === label || element.ariaLabel === label,
+    );
+}
+
+function button_labels(root: HTMLElement): string[] {
+    return Array.from(root.querySelectorAll("button"), (element) => element.textContent);
+}
+
+const key_routes = {
+    "/json/bots/30/api_key": (): Response => success_response({api_key: "SECRET"}),
+};
+
 describe("OrganizationBotsSection", () => {
     it("lists all active bots with their owners and types", () => {
         rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
@@ -111,19 +133,6 @@ describe("OrganizationBotsSection", () => {
         expect(row(container, "Notification Bot").textContent).toContain("No owner");
         expect(row(container, "Hook Bot").textContent).toContain("King Hamlet");
         expect(row(container, "Hook Bot").textContent).toContain("Incoming webhook");
-        // System bots cannot be managed.
-        const system_manage = row(container, "Notification Bot").querySelector<HTMLButtonElement>(
-            "[aria-label='Manage bot']",
-        )!;
-        expect(system_manage.disabled).toBe(true);
-        expect(system_manage.parentElement!.dataset["tooltip"]).toBe("This bot cannot be managed.");
-        // Only the owner downloads the zuliprc of a generic bot.
-        expect(
-            row(container, "Commit Bot").querySelector("[aria-label='Download zuliprc']"),
-        ).not.toBeNull();
-        expect(
-            row(container, "Hook Bot").querySelector("[aria-label='Download zuliprc']"),
-        ).toBeNull();
     });
 
     it("filters by status and text, and shows your bots", async () => {
@@ -168,16 +177,104 @@ describe("OrganizationBotsSection", () => {
         expect(container.textContent).toContain("Commit Bot");
     });
 
+    it("opens one row at a time to what the user may do with the bot", async () => {
+        stub_fetch_routes(key_routes);
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
+        const {container} = rendered;
+        const own = open_row(container, "Commit Bot");
+        await settle();
+        expect(own.querySelector(".bot-key-hidden")).not.toBeNull();
+        expect(button_labels(own).filter((label) => label !== "")).toEqual([
+            "New key",
+            "Download zuliprc",
+            "Edit",
+            "Deactivate",
+        ]);
+
+        // An administrator manages the bots of others, without their keys.
+        const others = open_row(container, "Hook Bot");
+        expect(own.isConnected).toBe(false);
+        expect(others.querySelector(".copy-field")).toBeNull();
+        expect(button_labels(others)).toEqual([
+            "Generate URL for integration",
+            "Edit",
+            "Deactivate",
+        ]);
+
+        const system = open_row(container, "Notification Bot");
+        expect(system.textContent).toContain("This bot cannot be managed.");
+        expect(button_labels(system)).toEqual(["View profile"]);
+
+        // The row can be pressed anywhere, but its owner opens a card.
+        row(container, "Notification Bot").click();
+        flush();
+        expect(container.querySelector(".settings-bot-details-row")).toBeNull();
+        button(row(container, "Hook Bot"), "King Hamlet")!.click();
+        flush();
+        expect(container.querySelector(".settings-bot-details-row")).toBeNull();
+    });
+
     it("lets members manage only their own bots", () => {
+        stub_fetch_routes({
+            "/json/bots/31/api_key": () => success_response({api_key: "HOOKKEY"}),
+        });
         rendered = render_with_app(() => <OrganizationBotsSection />, {
             state: bots_state({current_user_id: 8}),
         });
-        expect(
-            row(rendered.container, "Commit Bot").querySelector("[aria-label='Manage bot']"),
-        ).toBeNull();
-        expect(
-            row(rendered.container, "Hook Bot").querySelector("[aria-label='Manage bot']"),
-        ).not.toBeNull();
+        const others = open_row(rendered.container, "Commit Bot");
+        expect(button_labels(others)).toEqual(["View profile"]);
+        button(others, "View profile")!.click();
+        rendered.update((draft) => {
+            draft.users[30]!.is_active = false;
+        });
+        const details = rendered.container.querySelector<HTMLElement>(".settings-bot-details-row")!;
+        expect(button_labels(details)).toEqual(["View profile"]);
+        expect(button(open_row(rendered.container, "Hook Bot"), "Edit")).toBeDefined();
+    });
+
+    it("shows the key when asked to, and replaces it after a question", async () => {
+        let response = (): Response =>
+            json_response(400, {result: "error", msg: "Try later", code: "BAD_REQUEST"});
+        stub_fetch_routes({
+            ...key_routes,
+            "/json/bots/30/api_key/regenerate": () => response(),
+        });
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
+        const details = open_row(rendered.container, "Commit Bot");
+        expect(button(details, "New key")!.disabled).toBe(true);
+        await settle();
+        expect(details.textContent).not.toContain("SECRET");
+        button(details, "Show API key")!.click();
+        flush();
+        expect(details.querySelector("code")!.textContent).toBe("SECRET");
+        button(details, "Hide API key")!.click();
+        flush();
+        expect(details.textContent).not.toContain("SECRET");
+
+        button(details, "New key")!.click();
+        flush();
+        expect(details.textContent).toContain("This invalidates the current API key.");
+        expect(document.activeElement).toBe(button(details, "Cancel"));
+        button(details, "Cancel")!.click();
+        flush();
+        expect(document.activeElement).toBe(button(details, "New key"));
+
+        button(details, "New key")!.click();
+        flush();
+        button(details, "Generate new key")!.click();
+        await settle();
+        expect(details.querySelector("[role=alert]")!.textContent).toBe(
+            "Failed to generate new API key: Try later",
+        );
+        response = () => success_response({api_key: "NEWKEY"});
+        button(details, "New key")!.click();
+        flush();
+        button(details, "Generate new key")!.click();
+        await settle();
+        expect(details.querySelector("[role=alert]")).toBeNull();
+        button(details, "Show API key")!.click();
+        flush();
+        expect(details.querySelector("code")!.textContent).toBe("NEWKEY");
     });
 
     it("edits a bot's owner in the profile's form", async () => {
@@ -193,9 +290,7 @@ describe("OrganizationBotsSection", () => {
             ),
             {state: bots_state()},
         );
-        row(rendered.container, "Hook Bot")
-            .querySelector<HTMLButtonElement>("[aria-label='Manage bot']")!
-            .click();
+        button(open_row(rendered.container, "Hook Bot"), "Edit")!.click();
         flush();
         // The profile opens over the settings, which keep their hash.
         expect(window.location.hash).toBe("#organization/bots");
@@ -220,12 +315,11 @@ describe("OrganizationBotsSection", () => {
 
     it("deactivates a bot after a confirmation", async () => {
         const fetch_mock = stub_fetch_routes({
+            ...key_routes,
             "/json/bots/30": () => success_response({}),
         });
         rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
-        row(rendered.container, "Commit Bot")
-            .querySelector<HTMLButtonElement>("[aria-label='Deactivate bot']")!
-            .click();
+        button(open_row(rendered.container, "Commit Bot"), "Deactivate")!.click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain("Deactivate Commit Bot?");
@@ -243,8 +337,9 @@ describe("OrganizationBotsSection", () => {
         rendered.update((draft) => {
             draft.users[30]!.is_active = false;
         });
-        const commit_bot = row(container, "Commit Bot");
-        expect(commit_bot.querySelector("[aria-label='Reactivate bot']")).not.toBeNull();
+        const details = open_row(container, "Commit Bot");
+        expect(details.textContent).toContain("Deactivated");
+        expect(button_labels(details)).toEqual(["Reactivate", "Edit"]);
 
         const status = container.querySelector<HTMLSelectElement>(
             "select[aria-label='Filter by status']",
@@ -259,9 +354,7 @@ describe("OrganizationBotsSection", () => {
     });
 
     it("downloads a zuliprc with the bot's API key", async () => {
-        stub_fetch_routes({
-            "/json/bots/30/api_key": () => success_response({api_key: "SECRET"}),
-        });
+        stub_fetch_routes(key_routes);
         const links: HTMLAnchorElement[] = [];
         const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
             this: HTMLAnchorElement,
@@ -269,9 +362,7 @@ describe("OrganizationBotsSection", () => {
             links.push(this);
         });
         rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
-        row(rendered.container, "Commit Bot")
-            .querySelector<HTMLButtonElement>("[aria-label='Download zuliprc']")!
-            .click();
+        button(open_row(rendered.container, "Commit Bot"), "Download zuliprc")!.click();
         await settle();
         expect(links).toHaveLength(1);
         const link = links[0]!;
@@ -295,9 +386,8 @@ describe("OrganizationBotsSection", () => {
                 ],
             }),
         });
-        const generate = "[aria-label='Generate URL for integration']";
-        expect(row(rendered.container, "Commit Bot").querySelector(generate)).toBeNull();
-        row(rendered.container, "Hook Bot").querySelector<HTMLButtonElement>(generate)!.click();
+        const details = open_row(rendered.container, "Hook Bot");
+        button(details, "Generate URL for integration")!.click();
         await settle();
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain("Generate URL for an integration");

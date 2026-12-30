@@ -763,6 +763,33 @@
         hsl(0deg 0% 100%),
         hsl(225deg 32% 11%)
     );
+    /* A row of a list that has opened to show more. Not see-through, as
+       its two halves overlap. */
+    --color-background-open-row: light-dark(
+        hsl(222deg 71% 97%),
+        hsl(223deg 22% 19%)
+    );
+    --color-border-open-row: light-dark(
+        hsl(221deg 53% 89%),
+        hsl(222deg 17% 25%)
+    );
+    /* A value that is about to be replaced, and what replaces it. */
+    --color-background-replaced-value: light-dark(
+        hsl(30deg 100% 93%),
+        hsl(28deg 39% 20%)
+    );
+    --color-text-replaced-value: light-dark(
+        hsl(29deg 100% 27%),
+        hsl(27deg 100% 77%)
+    );
+    --color-background-new-value: light-dark(
+        hsl(219deg 100% 95%),
+        hsl(219deg 48% 25%)
+    );
+    --color-text-new-value: light-dark(
+        hsl(216deg 71% 40%),
+        hsl(213deg 100% 82%)
+    );
     --color-background-keyboard-hint: light-dark(
         hsl(0deg 0% 0% / 3%),
         hsl(0deg 0% 100% / 6%)
