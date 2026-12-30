@@ -114,8 +114,8 @@
 }
 
 .search-window-input {
-    flex: 1 0 calc(var(--scaled-px) * 100);
-    min-width: calc(var(--scaled-px) * 100);
+    flex: 1 0 calc(var(--scaled-px) * 60);
+    min-width: calc(var(--scaled-px) * 60);
     height: calc(var(--scaled-px) * 26);
     margin: 0;
     padding: 0;
@@ -125,6 +125,10 @@
     background: none;
     border: 0;
     outline: none;
+
+    &:placeholder-shown {
+        flex-basis: calc(var(--scaled-px) * 130);
+    }
 
     &::placeholder {
         color: var(--color-text-muted);
