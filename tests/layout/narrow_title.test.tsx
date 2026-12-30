@@ -233,18 +233,16 @@ describe("NarrowTitle", () => {
         expect(text(container, ".narrow-title-archived")).toBe("(archived)");
     });
 
-    it("names an unknown channel", () => {
-        const {container} = render_title({kind: "channel", channel_id: 99});
-        expect(text(container, ".narrow-title-name")).toBe("Unknown channel");
-        expect(text(container, ".narrow-title-description")).toBe(
-            "This channel does not exist or is private.",
-        );
-    });
-
-    it("names an unknown channel's topic without the description", () => {
-        const {container} = render_title({kind: "topic", channel_id: 99, topic: "lunch"});
-        expect(text(container, ".narrow-title-name")).toBe("Unknown channel");
-        expect(container.querySelector(".narrow-title-description")).toBeNull();
+    it("names an unknown channel, and leaves it to the view to say more", () => {
+        for (const narrow of [
+            {kind: "channel", channel_id: 99},
+            {kind: "topic", channel_id: 99, topic: "lunch"},
+        ] as const) {
+            const {container} = render_title(narrow);
+            expect(text(container, ".narrow-title-name")).toBe("Unknown channel");
+            expect(container.querySelector(".narrow-title-description")).toBeNull();
+            rendered?.dispose();
+        }
     });
 
     it.each([

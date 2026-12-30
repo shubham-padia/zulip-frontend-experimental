@@ -152,11 +152,6 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                         <navigation_icons.channel class="app-icon" />
                     </span>
                     <h1 class="narrow-title-name">{$t({defaultMessage: "Unknown channel"})}</h1>
-                    <Show when={props.topic === undefined}>
-                        <DescriptionLine>
-                            {$t({defaultMessage: "This channel does not exist or is private."})}
-                        </DescriptionLine>
-                    </Show>
                 </>
             }
         >
