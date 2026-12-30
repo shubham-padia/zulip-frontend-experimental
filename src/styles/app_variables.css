@@ -115,6 +115,10 @@
         var(--message-row-padding-inline) + var(--avatar-size) +
             var(--message-row-column-gap)
     );
+    /* From the sheet's edge to the bar beside unread messages. */
+    --message-unread-bar-inline-start: calc(
+        var(--message-row-padding-inline) / 3
+    );
     /* Longer lines are hard to read. */
     --message-text-max-width: calc(var(--scaled-px) * 760);
     /* The room on each side of a feed of several conversations, and of
