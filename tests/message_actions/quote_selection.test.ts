@@ -6,6 +6,7 @@ import {
     get_quote_menu_selection,
     selected_quote_target,
 } from "../../src/message_actions/quote_selection.ts";
+import {process_file_links} from "../../src/rendered_markdown/file_chips.ts";
 
 const context = {
     user_full_name: () => undefined,
@@ -47,6 +48,17 @@ afterEach(() => {
 });
 
 describe("selected_quote_target", () => {
+    it("takes a file's name as text, as in a link without a chip", () => {
+        const template = document.createElement("template");
+        template.innerHTML = '<p><a href="/user_uploads/2/a.pdf">a.pdf</a></p>';
+        process_file_links(template.content, (href) => href);
+        const content = message_row(1, template.innerHTML);
+        const link = content.querySelector(".file-chip")!;
+        const name = [...link.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+        select(name!, 0, name!, 5);
+        expect(selected_quote_target(context)).toEqual({message_ids: [1], markdown: "a.pdf"});
+    });
+
     it("converts a selection inside the message to Markdown", () => {
         const content = message_row(1, "<p>Hello <strong>bold</strong> world</p>");
         const paragraph = content.querySelector("p")!;

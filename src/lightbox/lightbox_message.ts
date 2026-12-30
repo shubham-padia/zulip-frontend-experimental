@@ -8,7 +8,7 @@ import {is_same_day} from "../dates.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {format_message_time, format_recipient_date} from "../message_feed/time_format.ts";
 import {sorted_other_user_ids} from "../people.ts";
-import {is_on_own_line} from "../rendered_markdown/file_tiles.ts";
+import {is_on_own_line} from "../rendered_markdown/file_chips.ts";
 import {message_text} from "../rendered_markdown/message_text.ts";
 import type {AppState, Message} from "../state/types.ts";
 
