@@ -508,8 +508,10 @@
     /* Sets the dark theme's tooltip off a dark feed. */
     --color-border-tooltip: light-dark(transparent, hsl(0deg 0% 100% / 10%));
 
-    /* Focus: one accent ring for every control. */
-    --focus-ring-outline: 2px solid var(--color-accent);
+    /* Focus: one accent ring for every control. base.css takes the first
+       away after a press of the pointer. */
+    --focus-ring-outline: var(--text-field-focus-outline);
+    --text-field-focus-outline: 2px solid var(--color-accent);
     --focus-ring-outline-offset: 2px;
 
     /* A collapsed section's unread count sits on a faint pill. */

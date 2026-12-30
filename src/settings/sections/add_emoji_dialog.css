@@ -49,7 +49,7 @@
     cursor: text;
 
     &:focus-within {
-        outline: var(--focus-ring-outline);
+        outline: var(--text-field-focus-outline);
         outline-offset: 0;
     }
 
