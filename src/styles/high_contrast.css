@@ -72,8 +72,10 @@
         color: GrayText;
     }
 
-    /* The bar beside a quote is a background. */
-    .rendered-markdown :is(blockquote, .quote-source)::before {
+    /* The bar beside a quote and the dots of who is typing are
+       backgrounds. */
+    .rendered-markdown :is(blockquote, .quote-source)::before,
+    .typing-notifications-dot {
         background-color: CanvasText;
     }
 }
