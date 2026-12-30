@@ -60,6 +60,11 @@
     box-sizing: border-box;
 }
 
+/* With the padding, as tall as the other fields of its row. */
+.dm-recipient-field .pill {
+    --pill-height: calc(var(--scaled-px) * 28);
+}
+
 .dm-recipient-field .pill:last-child {
     /* Leaves room for the field, the button and their gaps, unless
        too little of the name would be left. */
