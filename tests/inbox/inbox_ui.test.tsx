@@ -4,6 +4,7 @@ import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 import {INBOX_COLLAPSED_KEY, INBOX_FILTER_KEY, InboxView} from "../../src/inbox/inbox_ui.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
+import {ViewConfirmDialog} from "../../src/popovers/view_confirm_dialog.tsx";
 import {
     close_beside_inbox,
     link_beside_inbox,
@@ -15,6 +16,7 @@ import type {AppState} from "../../src/state/types.ts";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
 import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
+import {press_esc_in_dialog} from "../fixtures/dialog.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_user} from "../fixtures/example_user.ts";
@@ -85,6 +87,38 @@ function press(target: Element, key: string, init: KeyboardEventInit = {}): void
 }
 
 describe("InboxView", () => {
+    it("asks which messages to mark as read, while any are unread", () => {
+        rendered = render_with_app(
+            () => (
+                <>
+                    <InboxView />
+                    <ViewConfirmDialog />
+                </>
+            ),
+            {state: make_state()},
+        );
+        const {container, update} = rendered;
+        const button = container.querySelector<HTMLButtonElement>(".inbox-mark-read-button")!;
+        expect(button.textContent).toBe("Mark all as read");
+        button.click();
+        flush();
+        const dialog = document.querySelector<HTMLElement>(".view-confirm-dialog")!;
+        expect(dialog.textContent).toContain("Which messages do you want to mark as read?");
+        press_esc_in_dialog(dialog);
+
+        update((draft) => {
+            for (const message_id of Object.keys(draft.unread_message_ids)) {
+                remove_unread(draft, Number(message_id));
+            }
+        });
+        // It stays, so that it can keep the focus.
+        expect(button.isConnected).toBe(true);
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+        button.click();
+        flush();
+        expect(document.querySelector(".view-confirm-dialog")).toBeNull();
+    });
+
     it("shows direct messages, then channels in folders", () => {
         const {container} = render_inbox();
         expect(texts(container, ".inbox-group-name")).toEqual([

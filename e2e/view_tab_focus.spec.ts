@@ -18,8 +18,10 @@ test("Tab goes into Inbox and Recent conversations, then moves natively", async 
     // navbar.
     await page.keyboard.press("Tab");
     await expect(inbox_first_row.locator("[data-nav-col]").first()).toBeFocused();
-    // From there, Shift+Tab goes back to the search box, and the
-    // arrow keys go on from where Tab left the focus.
+    // From there, Shift+Tab goes back over the tools to the search box,
+    // and the arrow keys go on from where Tab left the focus.
+    await page.keyboard.press("Shift+Tab");
+    await expect(inbox.getByRole("button", {name: "Mark all as read"})).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     const inbox_search = inbox.getByRole("textbox", {name: "Filter by name"});
     await expect(inbox_search).toBeFocused();

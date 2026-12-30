@@ -1,5 +1,11 @@
 import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
-import {get_message_flags, get_topic_message_ids, send_channel_message} from "./zulip_api.ts";
+import {
+    dev_login_cookies,
+    get_message_flags,
+    get_topic_message_ids,
+    send_channel_message,
+    send_direct_message,
+} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
 
@@ -61,6 +67,25 @@ test("Inbox lists unread topics live, filters, folds and opens them", async ({
     );
     // The row goes before the server has marked the messages.
     await expect.poll(async () => get_message_flags(me, second_id)).toContain("read");
+});
+
+test("Inbox marks all messages as read", async ({page, new_user, othello}) => {
+    const message_id = await send_direct_message(othello, [new_user.user_id], "Welcome.");
+    await page.context().addCookies(await dev_login_cookies(new_user.email));
+    // A new user starts in the conversation with the welcome bot.
+    await page.goto("/");
+    await expect(page.getByRole("heading", {level: 1})).toHaveText("Welcome Bot");
+    await page.getByRole("link", {name: /^Inbox/}).click();
+    await expect(page.locator(".inbox-row", {hasText: "Othello"})).toHaveCount(1);
+    const button = page.getByRole("button", {name: "Mark all as read"});
+    await button.click();
+    const dialog = page.getByRole("dialog", {name: "Choose messages to mark as read"});
+    await dialog.getByRole("combobox").selectOption("All messages");
+    await dialog.getByRole("button", {name: "Confirm"}).click();
+    await expect(page.locator(".inbox-row")).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+    await expect(button).toBeFocused();
+    await expect.poll(async () => get_message_flags(new_user, message_id)).toContain("read");
 });
 
 test("Recent conversations lists conversations live, filters and opens them", async ({
