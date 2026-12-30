@@ -42,6 +42,13 @@ test("moves a topic to another channel from its menu", async ({page, me, othello
     await expect(
         dialog.getByRole("checkbox", {name: "Send automated notice to old topic"}),
     ).not.toBeChecked();
+    // Each notice has a line of its own.
+    const [old_notice, new_notice] = await Promise.all([
+        dialog.getByText("Send automated notice to old topic").boundingBox(),
+        dialog.getByText("Send automated notice to new topic").boundingBox(),
+    ]);
+    expect(new_notice!.x).toBe(old_notice!.x);
+    expect(new_notice!.y).toBeGreaterThanOrEqual(old_notice!.y + old_notice!.height);
     await dialog.locator(".dialog-submit").click();
     await expect(dialog).toBeHidden();
 
