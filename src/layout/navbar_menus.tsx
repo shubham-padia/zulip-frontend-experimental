@@ -291,7 +291,7 @@ export function GearMenu(props: {
                 fallback={
                     <>
                         <Show when={props.loads_appearance_controls}>
-                            <AppearanceControls />
+                            <AppearanceControls in_menu={true} />
                         </Show>
                         <NavbarMenuButton
                             icon={GlobeIcon}

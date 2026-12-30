@@ -18,7 +18,7 @@ import {is_organization_admin} from "../../state/permissions.ts";
 import {update_user_settings} from "../api/account.ts";
 import {update_realm_user_settings_defaults, update_users_settings} from "../api/user_settings.ts";
 import {SaveDiscardButtons, create_pending_changes} from "../pending_changes.tsx";
-import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
+import {SaveStatusIndicator, create_save_status, error_message} from "../save_status.tsx";
 import {SettingsSelect} from "../settings_controls.tsx";
 import type {SettingValue, SettingsSource} from "../user_settings_fields.ts";
 import {read_source_setting, settings_object} from "../user_settings_fields.ts";
@@ -103,7 +103,10 @@ function map_overrides(
     );
 }
 
-function create_user_binding(): SettingsBinding {
+// The status of a save shows beside the title of its subsection.
+// Controls without one pass on_failure, to say why a change was not
+// saved.
+export function create_user_binding(on_failure?: (message: string) => void): SettingsBinding {
     const {state, account, actions} = use_app();
     const save_status = create_save_status();
     const server_value = (name: string): unknown =>
@@ -144,7 +147,12 @@ function create_user_binding(): SettingsBinding {
             ),
         }));
         const saved = await save_status.run(async () => {
-            await update_user_settings(account, values);
+            try {
+                await update_user_settings(account, values);
+            } catch (error) {
+                on_failure?.(error_message(error));
+                throw error;
+            }
         });
         set_overrides((all) =>
             map_overrides(all, (override, name) => {
