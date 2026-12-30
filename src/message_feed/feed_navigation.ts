@@ -8,7 +8,8 @@ import type {Accessor} from "solid-js";
 import {onSettled} from "solid-js";
 import type {VListHandle} from "virtua/solid";
 
-import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {is_keyboard_used} from "../keyboard_used.ts";
 
 import type {FeedSelection, RenderedRow, VisibleArea} from "./message_selection.ts";
 import {
@@ -150,14 +151,14 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         return delta;
     }
 
-    // A focused control, such as after its menu closed, would take
+    // A focused control, such as a reaction after a click, would take
     // Enter for the message that the selection left.
     function leave_message_control(): void {
         const focused = document.activeElement;
         if (
             focused instanceof HTMLElement &&
-            focused.matches(".message-control") &&
-            focused.closest(".message-row") !== null
+            focused.closest(".message-row") !== null &&
+            !is_typing_target(focused)
         ) {
             focused.blur();
         }
@@ -172,7 +173,12 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         const previous_id = selection.current_id();
         shown_id = undefined;
         selection.set_selected_id(message_id);
-        if (message_id !== previous_id) {
+        // The Tab key may scroll to what it focuses, which keeps the
+        // focus then.
+        if (
+            message_id !== previous_id &&
+            (!is_keyboard_used() || document.activeElement?.matches(".message-control") === true)
+        ) {
             leave_message_control();
         }
         const passed = passed_message_ids(options.message_ids(), previous_id, message_id);
@@ -329,6 +335,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
                 return false;
             }
             options.stop_positioning();
+            leave_message_control();
             switch (key) {
                 case "ArrowDown":
                 case "J":

@@ -91,7 +91,8 @@ function make_feed(
         const row = document.createElement("div");
         row.className = "message-row";
         row.dataset["messageId"] = String(index + 1);
-        row.innerHTML = '<button class="message-control">Actions</button>';
+        row.innerHTML =
+            '<button class="message-control">Actions</button><button class="message-reaction">1</button><input>';
         const row_top = top;
         set_rect(row, () => ({top: row_top - scroll.offset, height}));
         top += height;
@@ -264,12 +265,13 @@ describe("the arrow keys and j and k", () => {
 
     it("take the focus off a control of the message that they leave", () => {
         make_feed({selected_id: 2});
-        const control = document.querySelector<HTMLElement>(
-            '[data-message-id="2"] .message-control',
-        )!;
-        control.focus();
-        press("j");
-        expect(document.activeElement).toBe(document.body);
+        for (const selector of [".message-control", ".message-reaction"]) {
+            for (const key of ["j", "k", "PageDown"]) {
+                document.querySelector<HTMLElement>(`[data-message-id="2"] ${selector}`)!.focus();
+                press(key);
+                expect(document.activeElement).toBe(document.body);
+            }
+        }
     });
 
     it("do nothing without a selected message", () => {
@@ -452,6 +454,29 @@ describe("scrolling", () => {
         vi.advanceTimersToNextFrame();
         vi.advanceTimersToNextFrame();
         expect(feed.selection.current_id()).toBe(6);
+    });
+
+    it("takes the focus off a control after a click, but not off a field", () => {
+        const feed = make_feed();
+        const keeps_focus = (selector: string): boolean => {
+            feed.selection.set_selected_id(1);
+            const element = document.querySelector<HTMLElement>(
+                `[data-message-id="1"] ${selector}`,
+            )!;
+            element.focus();
+            feed.scroll_to(1000);
+            feed.navigation.on_scroll();
+            vi.advanceTimersToNextFrame();
+            expect(feed.selection.current_id()).toBe(11);
+            return document.activeElement === element;
+        };
+        expect(keeps_focus(".message-reaction")).toBe(false);
+        expect(keeps_focus("input")).toBe(true);
+        // The Tab key may have scrolled the feed.
+        document.documentElement.classList.add("keyboard-used");
+        expect(keeps_focus(".message-reaction")).toBe(true);
+        expect(keeps_focus(".message-control")).toBe(false);
+        document.documentElement.classList.remove("keyboard-used");
     });
 
     it("waits while the feed follows its end", () => {
