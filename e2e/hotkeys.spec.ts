@@ -111,7 +111,11 @@ test("a notice can be pressed over a window that opens after it", async ({page, 
     await page.keyboard.press("Shift+M");
     const undo = page.getByRole("button", {name: "Undo mute"});
     await expect(undo).toBeVisible();
-    // The notice itself takes no keys.
+    // The notice takes no keys, and Undo is one Tab away.
+    await page.keyboard.press("Tab");
+    await expect(undo).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(undo).not.toBeFocused();
     await page.keyboard.press("/");
     await expect(page.getByRole("dialog").getByRole("combobox").first()).toBeFocused();
     await undo.click();

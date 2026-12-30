@@ -18,6 +18,7 @@ import {CheckIcon, CircleAlertIcon} from "../icons.tsx";
 import {is_keyboard_used} from "../keyboard_used.ts";
 
 import {Spinner} from "./spinner.tsx";
+import {keep_focus_of_toast, offer_toast_to_keyboard, watch_toast_keys} from "./toast_keys.ts";
 import {keep_on_top} from "./toast_layer.ts";
 import {follow_message_box} from "./toast_place.ts";
 
@@ -53,7 +54,9 @@ function set_toasts(new_toasts: readonly object[]): void {
             const stack = toast_stack();
             const leave_top = keep_on_top(stack);
             const leave_box = follow_message_box(stack);
+            const leave_keys = watch_toast_keys(stack);
             stop_following = () => {
+                leave_keys();
                 leave_box();
                 leave_top();
             };
@@ -90,8 +93,10 @@ export function Toast(props: {
     const toast = {};
     onSettled(() => {
         set_toasts([...toasts, toast]);
+        offer_toast_to_keyboard();
         return () => {
             set_toasts(toasts.filter((other) => other !== toast));
+            keep_focus_of_toast();
         };
     });
     const is_newest = (): boolean => {

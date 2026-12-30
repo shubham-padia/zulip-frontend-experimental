@@ -102,6 +102,24 @@ it("moves the focus of the keyboard to the toasts that it opens", () => {
     expect(document.activeElement?.textContent).toBe("Undo");
 });
 
+it("leads a Tab to the newest toast's own button before the older ones", () => {
+    mark_keyboard_used();
+    dispose = render(
+        () => (
+            <ToastRegion>
+                <Toast>First</Toast>
+                <Toast actions={<button class="toast-action">Undo</button>}>Second</Toast>
+            </ToastRegion>
+        ),
+        document.body,
+    );
+    flush();
+    press("Tab");
+    expect(document.activeElement?.textContent).toBe("Undo");
+    press("Tab");
+    expect(document.activeElement?.textContent).toBe("+1");
+});
+
 it("shows whether it worked, or still runs", () => {
     const [kind, set_kind] = createSignal<ToastKind>("in_progress");
     dispose = render(() => <Toast kind={kind()}>Working…</Toast>, document.body);
@@ -293,4 +311,114 @@ it("stays over what opens, and in an open dialog", async () => {
     flush();
     expect(stack.parentElement).toBe(document.body);
     expect(is_popover_open(stack)).toBe(false);
+});
+
+function press(key: string, options: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...options});
+    document.activeElement!.dispatchEvent(event);
+    return event;
+}
+
+it("has its buttons one Tab away after a key, and leads back from them", async () => {
+    const [undoes, set_undoes] = createSignal(false);
+    document.body.innerHTML = '<div id="root"></div><button id="before"></button><textarea />';
+    dispose = render(
+        () => (
+            <ToastRegion>
+                <Show when={undoes()}>
+                    <Toast
+                        actions={
+                            <>
+                                <button class="toast-action">Undo</button>
+                                <button class="toast-action">Close</button>
+                            </>
+                        }
+                    >
+                        Muted
+                    </Toast>
+                </Show>
+            </ToastRegion>
+        ),
+        document.querySelector("#root")!,
+    );
+    function open(): void {
+        set_undoes(false);
+        flush();
+        set_undoes(true);
+        flush();
+    }
+    const focused = (): string | undefined => document.activeElement?.textContent;
+    const before = document.querySelector<HTMLElement>("#before")!;
+
+    // After a press of the mouse, Tab stays what it is.
+    before.focus();
+    open();
+    expect(press("Tab").defaultPrevented).toBe(false);
+
+    mark_keyboard_used();
+    open();
+    document.querySelector("textarea")!.focus();
+    expect(press("Tab").defaultPrevented).toBe(false);
+    before.focus();
+    expect(press("Tab", {shiftKey: true}).defaultPrevented).toBe(false);
+    expect(press("Tab").defaultPrevented).toBe(true);
+    expect(focused()).toBe("Undo");
+    press("Tab");
+    expect(focused()).toBe("Close");
+    expect(press("Enter").defaultPrevented).toBe(false);
+    press("Tab");
+    expect(document.activeElement).toBe(before);
+    // Only once.
+    expect(press("Tab").defaultPrevented).toBe(false);
+
+    open();
+    press("Tab");
+    press("Escape");
+    expect(document.activeElement).toBe(before);
+
+    // Undo takes the toast away.
+    open();
+    press("Tab");
+    set_undoes(false);
+    flush();
+    await next_task();
+    expect(document.activeElement).toBe(before);
+
+    // From nowhere, it leads back there.
+    before.blur();
+    open();
+    press("Tab");
+    press("Escape");
+    expect(document.activeElement).toBe(document.body);
+
+    // A press of its button leaves the focus where it is.
+    document.querySelector("textarea")!.focus();
+    open();
+    const undo = document.querySelector(".toast-action")!;
+    for (const [target, is_prevented] of [
+        [undo, true],
+        [document.querySelector(".toast-text")!, false],
+    ] as const) {
+        const mousedown = new MouseEvent("mousedown", {bubbles: true, cancelable: true});
+        target.dispatchEvent(mousedown);
+        expect(mousedown.defaultPrevented).toBe(is_prevented);
+    }
+    // And the focus that a key took there still goes back.
+    before.focus();
+    press("Tab");
+    undo.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+    set_undoes(false);
+    flush();
+    await next_task();
+    expect(document.activeElement).toBe(before);
+
+    // The user has gone elsewhere.
+    before.focus();
+    open();
+    press("Tab");
+    document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+    set_undoes(false);
+    flush();
+    await next_task();
+    expect(document.activeElement).toBe(document.body);
 });
