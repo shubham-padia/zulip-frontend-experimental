@@ -178,15 +178,19 @@ export function ComposeBox(props: {
         },
     });
 
-    // The draft has no placeholders of files that did not upload.
+    // The draft has no placeholders of files that did not upload, and has
+    // pasted text that the user was still asked about.
     onSettled(() => {
-        const remove = compose.set_content_to_keep((is_leaving) =>
-            is_leaving ? uploads.finish() : uploads.finished_content(),
-        );
+        const content_to_keep = (is_leaving: boolean): string | undefined =>
+            banners.with_waiting_text(
+                is_leaving ? uploads.finish() : uploads.finished_content(),
+                is_leaving,
+            );
+        const remove = compose.set_content_to_keep(content_to_keep);
         return () => {
             remove();
             // The message stays open where the page has no box.
-            const kept = uploads.finish();
+            const kept = content_to_keep(true);
             if (kept !== undefined) {
                 compose.set_content(kept);
             }
@@ -735,7 +739,9 @@ export function ComposeBox(props: {
                                     errors.clear("content");
                                     update_typing(text);
                                     typeahead.on_input();
-                                    banners.on_input();
+                                    if (!uploads.is_updating_chips()) {
+                                        banners.on_input();
+                                    }
                                 }}
                                 onFocus={() => {
                                     set_content_focused(true);
