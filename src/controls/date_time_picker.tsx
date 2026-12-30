@@ -83,6 +83,10 @@ export function DateTimePicker(props: {
     after?: Date;
     twenty_four_hour_time: boolean;
     submit_label: string;
+    // What the button says instead while a time is chosen, such as "Send
+    // Friday, 2:30 PM". The foot then needs no words for the time, and
+    // has the field to type it in their place.
+    submit_label_at?: ((time: Date) => string) | undefined;
     on_choose: (time: Date) => void;
     // More about the chosen moment, above the foot.
     details?: ((time: () => Date) => JSX.Element) | undefined;
@@ -188,6 +192,80 @@ export function DateTimePicker(props: {
         }
     }
 
+    const submit_says_when = (): boolean => props.submit_label_at !== undefined;
+    function submit_label(): string {
+        const time = chosen();
+        return time !== undefined && !is_too_early(time) && props.submit_label_at !== undefined
+            ? props.submit_label_at(time)
+            : props.submit_label;
+    }
+
+    const foot_status = (): JSX.Element => (
+        <span
+            id={foot_id}
+            class={{
+                "date-time-picker-error": !can_choose(),
+                // The button says it, but not to a screen reader when it
+                // changes.
+                "visually-hidden": submit_says_when() && can_choose(),
+            }}
+            role="status"
+        >
+            {foot_text()}
+        </span>
+    );
+    const time_controls = (): JSX.Element => (
+        <div class="date-time-picker-time">
+            <label for={time_id} class={{"visually-hidden": submit_says_when()}}>
+                {$t({defaultMessage: "Time"})}
+            </label>
+            <IconButton
+                label={$t({defaultMessage: "Quarter of an hour earlier"})}
+                icon={MinusIcon}
+                disabled={chosen() === undefined}
+                onClick={() => {
+                    step_time(-1);
+                }}
+            />
+            <input
+                id={time_id}
+                class="field-input date-time-picker-time-input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                value={time_text()}
+                aria-invalid={can_choose() ? undefined : "true"}
+                aria-describedby={foot_id}
+                onFocus={(event) => {
+                    event.currentTarget.select();
+                }}
+                onInput={(event) => {
+                    set_time_text(event.currentTarget.value);
+                }}
+                onChange={() => {
+                    const time = chosen();
+                    if (time !== undefined) {
+                        set_time_text(time_text_of(time));
+                    }
+                }}
+                onKeyDown={(event) => {
+                    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                        event.preventDefault();
+                        step_time(event.key === "ArrowUp" ? 1 : -1);
+                    }
+                }}
+            />
+            <IconButton
+                label={$t({defaultMessage: "Quarter of an hour later"})}
+                icon={PlusIcon}
+                disabled={chosen() === undefined}
+                onClick={() => {
+                    step_time(1);
+                }}
+            />
+        </div>
+    );
+
     onSettled(() => {
         // After the popover takes focus for itself.
         queueMicrotask(focus_day);
@@ -272,62 +350,28 @@ export function DateTimePicker(props: {
                     )}
                 </For>
             </div>
-            <div class="date-time-picker-time">
-                <label for={time_id}>{$t({defaultMessage: "Time"})}</label>
-                <IconButton
-                    label={$t({defaultMessage: "Quarter of an hour earlier"})}
-                    icon={MinusIcon}
-                    disabled={chosen() === undefined}
-                    onClick={() => {
-                        step_time(-1);
-                    }}
-                />
-                <input
-                    id={time_id}
-                    class="field-input date-time-picker-time-input"
-                    type="text"
-                    autocomplete="off"
-                    spellcheck="false"
-                    value={time_text()}
-                    aria-invalid={can_choose() ? undefined : "true"}
-                    aria-describedby={foot_id}
-                    onFocus={(event) => {
-                        event.currentTarget.select();
-                    }}
-                    onInput={(event) => {
-                        set_time_text(event.currentTarget.value);
-                    }}
-                    onChange={() => {
-                        const time = chosen();
-                        if (time !== undefined) {
-                            set_time_text(time_text_of(time));
-                        }
-                    }}
-                    onKeyDown={(event) => {
-                        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-                            event.preventDefault();
-                            step_time(event.key === "ArrowUp" ? 1 : -1);
-                        }
-                    }}
-                />
-                <IconButton
-                    label={$t({defaultMessage: "Quarter of an hour later"})}
-                    icon={PlusIcon}
-                    disabled={chosen() === undefined}
-                    onClick={() => {
-                        step_time(1);
-                    }}
-                />
-            </div>
+            <Show when={!submit_says_when()}>{time_controls()}</Show>
             <Show when={can_choose() ? chosen() : undefined}>
                 {(time) => props.details?.(time)}
             </Show>
-            <div class="date-time-picker-foot">
-                <span id={foot_id} class={{"date-time-picker-error": !can_choose()}} role="status">
-                    {foot_text()}
-                </span>
-                <Button type="submit" variant="primary" size="small" disabled={!can_choose()}>
-                    {props.submit_label}
+            <Show when={submit_says_when()}>{foot_status()}</Show>
+            <div
+                class={[
+                    "date-time-picker-foot",
+                    {"date-time-picker-foot-with-time": submit_says_when()},
+                ]}
+            >
+                <Show when={submit_says_when()} fallback={foot_status()}>
+                    {time_controls()}
+                </Show>
+                <Button
+                    type="submit"
+                    variant="primary"
+                    size="small"
+                    class="date-time-picker-submit"
+                    disabled={!can_choose()}
+                >
+                    {submit_label()}
                 </Button>
             </div>
         </form>

@@ -6,7 +6,6 @@ import {EnterSendsMenu} from "../../src/compose/compose_send_menu.tsx";
 import type {ScheduleChoice} from "../../src/scheduled_messages/schedule_options.tsx";
 import {
     date_time_picker,
-    picker_foot,
     picker_submit,
     time_field,
     type_time,
@@ -307,7 +306,7 @@ describe("EnterSendsMenu's schedule items", () => {
         click(menu_items().at(-1)!);
         await Promise.resolve();
         expect(document.activeElement?.closest(".date-time-picker")).not.toBeNull();
-        expect(picker_foot()).toBe("Tue, Dec 1, 9:00 AM");
+        expect(picker_submit().textContent).toBe("Send today, 9:00 AM");
         click(picker_submit());
         expect(choices).toEqual([{timestamp: seconds(2026, 12, 1, 9), below_minimum: false}]);
 

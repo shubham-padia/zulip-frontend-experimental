@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {
     format_send_at_time,
+    format_send_later_time,
     get_filtered_send_opts,
     scheduled_message_compose_options,
     scheduled_message_narrow,
@@ -72,6 +73,23 @@ describe("get_filtered_send_opts", () => {
             ["Wednesday, 09:00", seconds(2026, 12, 2, 9)],
             ["December 7, 09:00", seconds(2026, 12, 7, 9)],
         ]);
+    });
+});
+
+describe("format_send_later_time", () => {
+    it("names the day as briefly as is clear", () => {
+        // A Tuesday.
+        const now = new Date(2026, 11, 1, 23, 30);
+        const format = (...date: [number, number, number]): string =>
+            format_send_later_time(new Date(...date, 14, 30), now, false);
+        expect(format(2026, 11, 1)).toBe("today, 2:30 PM");
+        expect(format(2026, 11, 2)).toBe("tomorrow, 2:30 PM");
+        expect(format(2026, 11, 3)).toBe("Thursday, 2:30 PM");
+        expect(format(2026, 11, 7)).toBe("Monday, 2:30 PM");
+        // Not Tuesday, which could be today.
+        expect(format(2026, 11, 8)).toBe("Dec 8, 2:30 PM");
+        expect(format(2027, 10, 30)).toBe("Nov 30, 2:30 PM");
+        expect(format(2027, 11, 1)).toBe("Dec 1, 2027, 2:30 PM");
     });
 });
 

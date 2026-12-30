@@ -28,6 +28,7 @@ export function RemindMenu(props: {
         <SendLaterPages
             heading={$t({defaultMessage: "Remind me"})}
             twenty_four_hour_time={state.user_settings.twenty_four_hour_time}
+            submit_label_at={(time) => $t({defaultMessage: "Remind me {time}"}, {time})}
             on_choose={({timestamp}) => {
                 props.message_actions.schedule_reminder(props.message_id, timestamp, note().trim());
             }}

@@ -26,6 +26,7 @@ import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 import type {SendLaterOption} from "./scheduled_messages_data.ts";
 import {
     MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
+    format_send_later_time,
     get_filtered_send_opts,
 } from "./scheduled_messages_data.ts";
 
@@ -64,6 +65,9 @@ export function initial_custom_time(now: Date): Date {
 export function SendLaterPages(props: {
     heading: string;
     twenty_four_hour_time: boolean;
+    // What the button for a custom time says, such as "Send tomorrow,
+    // 9:00 AM".
+    submit_label_at: (send_later_time: string) => string;
     on_choose: (choice: ScheduleChoice) => void;
     // What time a custom one is for the readers of the message.
     reader_times?: ((time: () => Date) => JSX.Element) | undefined;
@@ -149,6 +153,15 @@ export function SendLaterPages(props: {
                     after={now()}
                     twenty_four_hour_time={props.twenty_four_hour_time}
                     submit_label={$t({defaultMessage: "Schedule"})}
+                    submit_label_at={(time) =>
+                        props.submit_label_at(
+                            format_send_later_time(
+                                new Date(custom_time_choice(time, now()).timestamp * 1000),
+                                now(),
+                                props.twenty_four_hour_time,
+                            ),
+                        )
+                    }
                     on_choose={(time) => {
                         props.on_choose(custom_time_choice(time, new Date()));
                     }}

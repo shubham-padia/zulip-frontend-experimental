@@ -4,7 +4,7 @@
 // scheduled_messages_feed_ui.ts (Apache-2.0).
 
 import type {ComposeStartOptions} from "../compose/compose_state.ts";
-import {time_format_options} from "../dates.ts";
+import {calendar_days_between, time_format_options} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState, ScheduledMessage} from "../state/types.ts";
@@ -34,6 +34,28 @@ function day_and_time(day: string, time: Date, twenty_four_hour_time: boolean): 
         {defaultMessage: "{day}, {time}"},
         {day, time: intl.formatTime(time, time_format_options(twenty_four_hour_time))},
     );
+}
+
+// When something is sent, as briefly as is clear, such as "tomorrow,
+// 9:00 AM", "Friday, 2:30 PM" and "Jan 12, 2:30 PM", for the middle of
+// a sentence.
+export function format_send_later_time(
+    time: Date,
+    now: Date,
+    twenty_four_hour_time: boolean,
+): string {
+    const days_ahead = calendar_days_between(now, time);
+    const day =
+        days_ahead <= 1
+            ? intl.formatRelativeTime(days_ahead, "day", {numeric: "auto"})
+            : days_ahead < 7
+              ? intl.formatDate(time, {weekday: "long"})
+              : intl.formatDate(time, {
+                    day: "numeric",
+                    month: "short",
+                    ...(days_ahead >= 365 && {year: "numeric"}),
+                });
+    return day_and_time(day, time, twenty_four_hour_time);
 }
 
 // The web app's preset times, but mostly three: what is left of today,

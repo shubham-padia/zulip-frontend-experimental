@@ -152,6 +152,9 @@ export function EnterSendsMenu(props: {
                                             twenty_four_hour_time={
                                                 props.schedule?.twenty_four_hour_time === true
                                             }
+                                            submit_label_at={(time) =>
+                                                $t({defaultMessage: "Send {time}"}, {time})
+                                            }
                                             on_choose={schedule}
                                             reader_times={props.schedule?.reader_times}
                                         />

@@ -117,6 +117,7 @@ describe("ReaderTimes", () => {
                 <SendLaterPages
                     heading="Schedule message"
                     twenty_four_hour_time={false}
+                    submit_label_at={(time) => time}
                     on_choose={vi.fn()}
                     reader_times={(time) => (
                         <ReaderTimes recipient={{kind: "dm", user_ids: [20]}} time={time()} />

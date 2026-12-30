@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {pick_day, picker_foot, picker_submit, type_time} from "../fixtures/date_time_picker.ts";
+import {pick_day, picker_submit, type_time} from "../fixtures/date_time_picker.ts";
 import {
     clean_up_feed_environment,
     control,
@@ -109,9 +109,10 @@ describe("Remind me about this", () => {
         await settle();
         expect(document.activeElement?.closest(".date-time-picker")).not.toBeNull();
         // An hour ahead.
-        expect(picker_foot()).toBe("Fri, Dec 4, 9:00 AM");
+        expect(picker_submit().textContent).toBe("Remind me today, 9:00 AM");
         pick_day("2026-12-24");
         type_time("6:30 pm");
+        expect(picker_submit().textContent).toBe("Remind me Dec 24, 6:30 PM");
         picker_submit().click();
         await settle();
         expect(app.actions.calls).toContainEqual([
