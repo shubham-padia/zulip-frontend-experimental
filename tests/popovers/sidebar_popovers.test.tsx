@@ -313,10 +313,15 @@ describe("ChannelPopover", () => {
         await vi.waitFor(() => {
             expect(document.activeElement).toBe(swatches[0]);
         });
-        const press = (key: string, init: KeyboardEventInit = {}): void => {
-            document.activeElement!.dispatchEvent(
-                new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...init}),
-            );
+        const press = (key: string, init: KeyboardEventInit = {}): boolean => {
+            const event = new KeyboardEvent("keydown", {
+                key,
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            document.activeElement!.dispatchEvent(event);
+            return event.defaultPrevented;
         };
         for (const [key, index] of [
             ["ArrowRight", 1],
@@ -330,7 +335,9 @@ describe("ChannelPopover", () => {
             press(key);
             expect(document.activeElement).toBe(swatches[index]);
         }
-        press("ArrowRight", {ctrlKey: true});
+        // Other keys are left to the page.
+        expect(press("ArrowRight", {ctrlKey: true})).toBe(false);
+        expect(press("x")).toBe(false);
         expect(document.activeElement).toBe(swatches[18]);
         press("ArrowDown");
         expect(document.activeElement).toBe(item(element, "Custom color"));
