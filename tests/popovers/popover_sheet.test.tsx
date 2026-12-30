@@ -166,6 +166,22 @@ describe("popover sheets", () => {
         vi.stubGlobal("ResizeObserver", undefined);
     });
 
+    it("stay without their anchor, which a popover on a wide screen follows", () => {
+        for (const [width, stays] of [
+            [375, true],
+            [1024, false],
+        ] as const) {
+            set_window_width(width);
+            const {popover, close} = open_popover();
+            document.querySelector("button")!.remove();
+            // As when a phone's keyboard opens.
+            window.dispatchEvent(new Event("resize"));
+            flush();
+            expect(popover() !== null).toBe(stays);
+            close();
+        }
+    });
+
     it("follow the window across the breakpoint", () => {
         const {popover} = open_popover();
         const element = popover()!;

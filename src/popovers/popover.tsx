@@ -73,12 +73,10 @@ function anchor_element(anchor: PopoverAnchor): HTMLElement {
     return anchor instanceof HTMLElement ? anchor : anchor.element;
 }
 
-// Whether a scroll took the anchor out of what scrolled. A sheet
-// leaves its anchor, so it stays.
+// Whether a scroll took the anchor out of what scrolled.
 function is_scrolled_away(anchor: PopoverAnchor, event: Event): boolean {
     const scroller = event.target;
     if (
-        is_sheet_mode() ||
         event.type !== "scroll" ||
         !(scroller instanceof HTMLElement) ||
         !scroller.contains(anchor_element(anchor))
@@ -354,15 +352,16 @@ export function Popover(
             close("outside");
         };
         // The anchor may scroll or be redrawn; a popover whose anchor
-        // left the page or is out of view closes.
+        // left the page or is out of view closes. A sheet doesn't stand
+        // by its anchor, so it stays.
         const on_layout_change = (event: Event): void => {
             // Its own content scrolled.
             if (event.target instanceof Node && element.contains(event.target)) {
                 return;
             }
             if (
-                !anchor_element(props.anchor).isConnected ||
-                is_scrolled_away(props.anchor, event)
+                !is_sheet_mode() &&
+                (!anchor_element(props.anchor).isConnected || is_scrolled_away(props.anchor, event))
             ) {
                 props.on_close("outside");
                 return;
