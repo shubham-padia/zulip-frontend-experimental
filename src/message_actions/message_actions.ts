@@ -140,6 +140,8 @@ export type MessageActions = {
     // Lets the feed mark messages as read again, as the web app's
     // resume_reading.
     resume_reading: () => void;
+    // As the web app's prevent_reading.
+    prevent_reading: () => void;
 
     toggle_starred: (message_id: number) => void;
     can_toggle_link_previews: (message: Message) => boolean;
@@ -528,6 +530,9 @@ export function create_message_actions(options: {
         reading_prevented,
         resume_reading() {
             set_reading_prevented(false);
+        },
+        prevent_reading() {
+            set_reading_prevented(true);
         },
 
         toggle_starred(message_id) {
