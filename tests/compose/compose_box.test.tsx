@@ -2331,6 +2331,70 @@ describe("uploads", () => {
         expect(chip_texts(container)).toEqual([]);
     });
 
+    it("goes on asking about a long paste when an upload ends", async () => {
+        const uploads = pending_uploads();
+        const {container} = mount(topic_narrow, {actions: uploads.actions});
+        choose_files(container, [text_file()]);
+        const text = "word ".repeat(3000);
+        dispatch(textarea(container), "paste", transfer({text}));
+        await settle();
+        const question = "Paste text directly or convert to a file?";
+        expect(banners(container)).toEqual([question]);
+        const paste_button = document.activeElement;
+        expect(paste_button?.textContent).toBe("Paste");
+
+        uploads.finish("notes.txt");
+        await settle();
+        expect(chip_texts(container)).toEqual(["notes.txt"]);
+        expect(banners(container)).toEqual([question]);
+        expect(document.activeElement).toBe(paste_button);
+
+        // Nor when the user adds files or writes on, as the text is not
+        // in the message yet.
+        choose_files(container, [text_file("more.txt")]);
+        type(textarea(container), `${textarea(container).value}Log: `);
+        expect(chip_texts(container)).toEqual(["notes.txt", "more.txt0%"]);
+        expect(banners(container)).toEqual([question]);
+        click(container, ".compose-banner-paste-button");
+        expect(textarea(container).value).toMatch(new RegExp(`Log: ${text}$`));
+        expect(banners(container)).toEqual([]);
+    });
+
+    it("keeps what was typed when pasted text becomes a file", async () => {
+        const {container} = mount(topic_narrow, {actions: pending_uploads().actions});
+        dispatch(textarea(container), "paste", transfer({text: "word ".repeat(3000)}));
+        await settle();
+        type(textarea(container), "See");
+        click(container, ".compose-banner-paste-button + button");
+        expect(field_with_files(container)).toBe("See\n‹PastedText.txt›\n");
+    });
+
+    it("saves pasted text with the draft while it asks about it", async () => {
+        const {container, app} = mount(topic_narrow);
+        type(textarea(container), "See");
+        const text = "word".repeat(3000);
+        dispatch(textarea(container), "paste", transfer({text}));
+        await settle();
+        click(container, ".compose-close-button");
+        const contents = Object.values(compose_drafts(app.state).get_all()).map(
+            ({content}) => content,
+        );
+        expect(contents).toEqual([`See\n\n${text}`]);
+        click(container, ".compose-reply-button");
+        expect(textarea(container).value.trimEnd()).toBe(`See\n\n${text}`);
+        expect(banners(container)).toEqual([]);
+    });
+
+    it("pastes text that waits for an answer before the next long text", async () => {
+        const {container} = mount(topic_narrow);
+        const first = "first ".repeat(1000);
+        dispatch(textarea(container), "paste", transfer({text: first}));
+        await settle();
+        dispatch(textarea(container), "paste", transfer({text: "next ".repeat(2000)}));
+        expect(textarea(container).value).toBe(first);
+        expect(banners(container)).toEqual(["Paste text directly or convert to a file?"]);
+    });
+
     it("opens the box for files dropped elsewhere in the app", () => {
         const {container, calls} = mount(topic_narrow, {open: false});
         expect(is_open(container)).toBe(false);

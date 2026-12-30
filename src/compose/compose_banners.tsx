@@ -31,6 +31,7 @@ import {paste_context} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {compose_controller} from "./compose_state.ts";
 import type {ComposeError} from "./compose_validate.ts";
+import type {LongPasteBanner} from "./long_paste_banner.tsx";
 import {create_long_paste_banner} from "./long_paste_banner.tsx";
 import {create_sent_toast} from "./sent_toast.tsx";
 
@@ -51,6 +52,8 @@ export type ComposeBanners = {
     // For the textarea's events. on_paste may take over the paste.
     on_paste: (event: ClipboardEvent, textarea: HTMLTextAreaElement) => void;
     on_input: () => void;
+    // For a message that is saved for later, as LongPasteBanner has it.
+    with_waiting_text: LongPasteBanner["with_waiting_text"];
     // Before a message is sent, and once the server has it.
     on_sending: () => void;
     on_sent: (to: ComposeRecipient, sent: SentMessage) => void;
@@ -82,6 +85,7 @@ export function create_compose_banners(options: {
     const [notice, set_notice] = createSignal<SentNotice | undefined>(undefined);
     const long_paste = create_long_paste_banner({
         get_textarea: options.get_textarea,
+        content: options.content,
         upload_file: options.upload_file,
         paste_context: () => paste_context(state),
     });
@@ -228,6 +232,7 @@ export function create_compose_banners(options: {
         ),
         on_paste: long_paste.on_paste,
         on_input: long_paste.on_input,
+        with_waiting_text: long_paste.with_waiting_text,
         on_sending() {
             // As Zulip's clear_message_sent_banners.
             set_notice(undefined);
