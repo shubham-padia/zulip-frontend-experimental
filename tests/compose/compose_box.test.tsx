@@ -1897,6 +1897,19 @@ describe("preview", () => {
         return container.querySelector(".compose-preview");
     }
 
+    it("leaves Enter to the links and buttons of a message in it", async () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "**hi**");
+        click(container, ".compose-formatting-toggle");
+        click(container, ".compose-preview-button");
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const link = document.createElement("a");
+        preview(container)!.append(link);
+        expect(press_key(link, "Enter").defaultPrevented).toBe(false);
+        expect(preview(container)).not.toBeNull();
+        expect(press_key(preview(container)!, "Enter").defaultPrevented).toBe(true);
+    });
+
     it("shows the server's rendering in place of the textarea", async () => {
         const {container, calls} = mount(topic_narrow);
         type(textarea(container), "**hi**");

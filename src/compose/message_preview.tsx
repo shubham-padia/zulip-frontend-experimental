@@ -201,7 +201,11 @@ export function create_message_preview(options: {
                         aria-label={$t({defaultMessage: "Message preview"})}
                         aria-busy={current().pending ? "true" : undefined}
                         onKeyDown={(event) => {
-                            if (event.key === "Enter") {
+                            // What is in the message has its own use for it.
+                            const in_control =
+                                event.target instanceof Element &&
+                                event.target.closest("a, button, [role=button]") !== null;
+                            if (event.key === "Enter" && !in_control) {
                                 event.preventDefault();
                                 handle_enter(event);
                             }
