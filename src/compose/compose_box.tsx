@@ -170,6 +170,7 @@ export function ComposeBox(props: {
         content,
         set_content: compose.set_content,
         is_new_message: true,
+        has_chips_for_links: true,
         before_upload() {
             if (preview.is_shown()) {
                 preview.hide();
