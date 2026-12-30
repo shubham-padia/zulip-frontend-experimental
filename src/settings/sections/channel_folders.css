@@ -207,6 +207,18 @@
         min-width: 0;
         overflow-x: auto;
         scrollbar-width: none;
+        /* What goes past the end fades, and the last one can be scrolled
+           clear of that. */
+        padding-inline-end: 20px;
+        mask-image: linear-gradient(to left, transparent, hsl(0deg 0% 0%) 20px);
+
+        &:dir(rtl) {
+            mask-image: linear-gradient(
+                to right,
+                transparent,
+                hsl(0deg 0% 0%) 20px
+            );
+        }
     }
 
     .channel-folder-button {

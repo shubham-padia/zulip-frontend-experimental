@@ -61,6 +61,23 @@
     margin-block: 2px 14px;
 }
 
+/* On a phone, tabs that go past the end fade there, and the last one can
+   be scrolled clear of that. */
+@container app (width < 38.4em) {
+    .settings-section-tabs {
+        padding-inline-end: 20px;
+        mask-image: linear-gradient(to left, transparent, hsl(0deg 0% 0%) 20px);
+
+        &:dir(rtl) {
+            mask-image: linear-gradient(
+                to right,
+                transparent,
+                hsl(0deg 0% 0%) 20px
+            );
+        }
+    }
+}
+
 .settings-nav {
     min-height: 0;
     margin: 0;
