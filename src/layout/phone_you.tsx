@@ -28,7 +28,7 @@ import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {role_name} from "../user_roles.ts";
 import {UserStatusDialog, user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
-import {PhoneAppearanceControls} from "./deferred_appearance_controls.tsx";
+import {AppearanceControls} from "./deferred_appearance_controls.tsx";
 import {PersonalAvatar, PersonalStatus, use_personal_account} from "./personal_account.tsx";
 
 function YouLink(props: {href: string; icon: JSX.Element; label: string}): JSX.Element {
@@ -136,7 +136,7 @@ function YouPage(props: {on_organization: () => void; on_help: () => void}): JSX
                 </label>
             </div>
             <div class="phone-you-card phone-you-appearance">
-                <PhoneAppearanceControls />
+                <AppearanceControls in_menu={false} />
             </div>
             <div class="phone-you-card">
                 <YouLink

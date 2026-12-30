@@ -19,7 +19,7 @@ import type {AppActions, AppState, Message, ScheduledMessage} from "../../src/st
 import {view_reply_target} from "../../src/views/reply_target.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {add_menu_item, use_tool} from "../fixtures/compose_tools.tsx";
-import {pick_day, picker_submit} from "../fixtures/date_time_picker.ts";
+import {pick_day, picked_day, picker_submit, type_time} from "../fixtures/date_time_picker.ts";
 import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group, system_group_ids} from "../fixtures/example_group.ts";
@@ -1288,6 +1288,7 @@ describe("keyboard shortcuts", () => {
         expect(press_key(document.body, "r").defaultPrevented).toBe(true);
         expect(is_open(container)).toBe(false);
         expect(feedback.current()).toEqual({
+            kind: "failed",
             title: "Reply not allowed",
             text: "You don't have permission to reply to this conversation.",
         });
@@ -1725,6 +1726,16 @@ describe("toolbar", () => {
         const other = press_key(buttons[0]!, "a");
         expect(other.defaultPrevented).toBe(false);
     });
+
+    it("leaves the arrow keys in the + menu to the menu", () => {
+        const {container} = mount(topic_narrow);
+        const poll = add_menu_item("compose-add-poll-item", container)!;
+        poll.focus();
+        press_key(poll, "End");
+        expect(document.activeElement?.closest(".compose-add-menu")).not.toBeNull();
+        press_key(document.activeElement!, "Home");
+        expect(document.activeElement?.closest(".compose-add-menu")).not.toBeNull();
+    });
 });
 
 describe("poll and to-do list buttons", () => {
@@ -1867,8 +1878,9 @@ describe("poll and to-do list buttons", () => {
         type(textarea(container), "Some text");
         const button = add_menu_item("compose-add-poll-item", container)!;
         expect(button.getAttribute("aria-disabled")).toBe("true");
-        expect(button.textContent).toBe("Add poll");
-        expect(button.dataset["tooltip"]).toBe("A poll must be an entire message.");
+        expect(button.textContent).toBe("Poll");
+        expect(button.getAttribute("aria-label")).toBe("Add poll");
+        expect(button.dataset["tooltipNote"]).toBe("A poll must be an entire message.");
         button.click();
         flush();
         expect(dialog()).toBeNull();
@@ -2470,6 +2482,7 @@ describe("uploads", () => {
         state.realm.max_file_upload_size_mib = 0;
         const {container, calls} = mount(topic_narrow, {state});
         expect(container.querySelector(".compose-upload-files-button")).toBeNull();
+        expect(add_menu_item("compose-files-item", container)).toBeNull();
         dispatch(textarea(container), "paste", transfer({files: [text_file()]}));
         expect(upload_texts(container)).toEqual([
             "File and image uploads have been disabled for this organization.",
@@ -2553,16 +2566,18 @@ describe("uploads", () => {
         expect(textarea(container).value).toBe("[Uploading notes.txt…]()\n");
     });
 
-    it("opens the file chooser from its button", () => {
+    it("opens the file chooser from its button and from the + menu", () => {
         const {container} = mount(topic_narrow);
         const input = container.querySelector<HTMLInputElement>(".compose-file-input")!;
-        let opened = false;
+        let opened = 0;
         input.addEventListener("click", (event) => {
-            opened = true;
+            opened += 1;
             event.preventDefault();
         });
         click(container, ".compose-upload-files-button");
-        expect(opened).toBe(true);
+        expect(opened).toBe(1);
+        use_tool("compose-files-item", container);
+        expect(opened).toBe(2);
         choose_files(container, []);
         expect(container.querySelector(".compose-uploads")).toBeNull();
     });
@@ -2662,6 +2677,35 @@ describe("scheduling", () => {
         return container.querySelector(".compose-schedule-banner-text")?.textContent;
     }
 
+    // The card about the message that waits to be sent.
+    function card_texts(container: HTMLElement): Record<string, string | null> | undefined {
+        const card = container.querySelector(".waiting-message");
+        if (card === null) {
+            return undefined;
+        }
+        const part = (name: string): Element => card.querySelector(`:scope .${name}`)!;
+        return {
+            day: part("waiting-message-day").getAttribute("aria-label"),
+            tile: part("waiting-message-day").textContent,
+            title: part("waiting-message-title").textContent,
+            content: part("waiting-message-content").textContent,
+        };
+    }
+
+    // As the server's event does.
+    function add_scheduled_message(app: ReturnType<typeof mount>["app"], timestamp: number): void {
+        app.update((draft) => {
+            draft.scheduled_messages[70] = make_scheduled_message({
+                scheduled_message_id: 70,
+                stream_id: 9,
+                topic: "lunch",
+                content: "Lunch **tomorrow**?",
+                rendered_content: "<p>Lunch <strong>tomorrow</strong>?</p>",
+                scheduled_delivery_timestamp: timestamp,
+            });
+        });
+    }
+
     it("schedules the message, then empties the box", async () => {
         const {container, calls} = mount(topic_narrow);
         type(textarea(container), "Lunch tomorrow?\n");
@@ -2675,14 +2719,12 @@ describe("scheduling", () => {
         await settle();
         expect(textarea(container).value).toBe("");
         expect(is_open(container)).toBe(true);
-        expect(banner_text(container)).toBe(
-            "Your message has been scheduled for Dec 2, 2026 at 9:00 AM. View scheduled messages",
-        );
-        expect(
-            container
-                .querySelector(":scope .compose-schedule-banner-text .text-link")
-                ?.getAttribute("href"),
-        ).toBe("#scheduled");
+        expect(card_texts(container)).toEqual({
+            day: "Wednesday, December 2, 2026",
+            tile: "Wed2",
+            title: "Goes out at 9:00 AM",
+            content: "Lunch tomorrow?",
+        });
         expect(document.activeElement).toBe(textarea(container));
     });
 
@@ -2734,7 +2776,7 @@ describe("scheduling", () => {
             type(textarea(container), "Lunch tomorrow? Or today?");
             await answer();
             expect(textarea(container).value).toBe("Lunch tomorrow? Or today?");
-            expect(banner_text(container)).toContain("Your message has been scheduled");
+            expect(card_texts(container)?.["content"]).toBe("Lunch tomorrow?");
             expect(Object.values(compose_drafts(app.state).get_all())).toMatchObject([
                 {content: "Lunch tomorrow? Or today?", is_sending_saving: false},
             ]);
@@ -2841,19 +2883,12 @@ describe("scheduling", () => {
         type(textarea(container), "Lunch tomorrow?");
         schedule_tomorrow(container);
         await settle();
-        app.update((draft) => {
-            draft.scheduled_messages[70] = make_scheduled_message({
-                scheduled_message_id: 70,
-                stream_id: 9,
-                topic: "lunch",
-                content: "Lunch tomorrow?",
-                scheduled_delivery_timestamp: tomorrow_at_nine,
-            });
-        });
-        click(container, ".compose-schedule-banner .action-button");
+        add_scheduled_message(app, tomorrow_at_nine);
+        click(container, ".waiting-message-cancel");
         await settle();
+        expect(card_texts(container)).toBeUndefined();
         expect(calls).toContainEqual(["delete_scheduled_message", 70]);
-        expect(textarea(container).value).toBe("Lunch tomorrow?");
+        expect(textarea(container).value).toBe("Lunch **tomorrow**?");
         expect(banner_text(container)).toBe("This message is no longer scheduled to be sent.");
         const again = container.querySelector<HTMLButtonElement>(
             ":scope .compose-schedule-banner .action-button",
@@ -2870,25 +2905,189 @@ describe("scheduling", () => {
         expect(calls.filter((call) => call[0] === "schedule_message")).toHaveLength(2);
     });
 
-    it("hides the success banner once its message is deleted, or on dismiss", async () => {
-        const {container, app} = mount(topic_narrow);
+    it("changes when the message goes out", async () => {
+        const {container, calls, app} = mount(topic_narrow);
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        add_scheduled_message(app, tomorrow_at_nine);
+        click(container, ".waiting-message-change");
+        click(document.body, '[data-send-later-option="custom"]');
+        // The calendar starts at the time that the message has.
+        expect(picked_day()).toBe("2026-12-02");
+        type_time("2:30 pm");
+        expect(picker_submit().textContent).toBe("Send tomorrow, 2:30 PM");
+        picker_submit().click();
+        await settle();
+        const half_past_two = new Date(2026, 11, 2, 14, 30).getTime() / 1000;
+        expect(calls).toContainEqual(["reschedule_message", 70, half_past_two]);
+        expect(document.activeElement).toBe(container.querySelector(".waiting-message-change"));
+        // The card follows the server's event, whoever made the change.
+        add_scheduled_message(app, half_past_two);
+        expect(card_texts(container)?.["title"]).toBe("Goes out at 2:30 PM");
+        add_scheduled_message(app, new Date(2027, 0, 12, 16).getTime() / 1000);
+        expect(card_texts(container)).toMatchObject({tile: "Jan12", title: "Goes out at 4:00 PM"});
+    });
+
+    it("tells what time it is for the readers when the message moves", async () => {
+        const state = make_app_state();
+        state.users[8]!.timezone = "Asia/Kolkata";
+        const {container, app} = mount({kind: "dm", user_ids: [8]}, {state});
         type(textarea(container), "Lunch tomorrow?");
         schedule_tomorrow(container);
         await settle();
         app.update((draft) => {
-            draft.scheduled_messages[70] = make_scheduled_message({scheduled_message_id: 70});
+            draft.scheduled_messages[70] = make_scheduled_message({
+                scheduled_message_id: 70,
+                type: "private",
+                scheduled_delivery_timestamp: tomorrow_at_nine,
+            });
         });
-        expect(banner_text(container)).toContain("Your message has been scheduled");
+        click(container, ".waiting-message-change");
+        click(document.body, '[data-send-later-option="custom"]');
+        expect(document.querySelectorAll(".waiting-message-times .reader-times-row")).toHaveLength(
+            1,
+        );
+    });
+
+    it("shows the message without its Markdown", async () => {
+        const {container, app} = mount(topic_narrow);
+        type(textarea(container), "Lunch **tomorrow**?");
+        schedule_tomorrow(container);
+        await settle();
+        add_scheduled_message(app, tomorrow_at_nine);
+        const content = (): string | null | undefined => card_texts(container)?.["content"];
+        expect(content()).toBe("Lunch tomorrow?");
+        const set_rendered = (rendered_content: string): void => {
+            app.update((draft) => {
+                draft.scheduled_messages[70]!.rendered_content = rendered_content;
+            });
+        };
+        // Zulip renders math as MathML with its TeX, and as HTML.
+        set_rendered(
+            '<p>Is <span class="katex"><math><mi>x</mi><annotation>x^2</annotation></math>' +
+                '<span class="katex-html">x2</span></span>?</p>',
+        );
+        expect(content()).toBe("Is x^2?");
+        // An image has no text of its own.
+        set_rendered('<p><img src="/lunch.png"></p>');
+        expect(content()).toBe("Lunch **tomorrow**?");
+    });
+
+    it("keeps the message on Cancel, even before the server's event about it", async () => {
+        const {container, calls} = mount({kind: "dm", user_ids: [12]});
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        expect(textarea(container).value).toBe("");
+        click(container, ".waiting-message-cancel");
+        await settle();
+        expect(calls).toContainEqual(["delete_scheduled_message", 70]);
+        expect(textarea(container).value).toBe("Lunch tomorrow?");
+        expect(banner_text(container)).toBe("This message is no longer scheduled to be sent.");
+    });
+
+    it("shows a second message whose event is yet to come", async () => {
+        const actions = make_fake_actions();
+        const ids = [70, 71];
+        actions.schedule_message = async () => {
+            await Promise.resolve();
+            return ids.shift()!;
+        };
+        const {container, app} = mount(topic_narrow, {actions});
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        add_scheduled_message(app, tomorrow_at_nine);
+        type(textarea(container), "And cake.");
+        schedule_tomorrow(container);
+        await settle();
+        expect(card_texts(container)?.["content"]).toBe("And cake.");
+    });
+
+    it("closes the card in another conversation, and when sending failed", async () => {
+        const {container, app, set_narrow} = mount({kind: "dm", user_ids: [12]});
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        expect(card_texts(container)).toBeDefined();
+        set_narrow({kind: "dm", user_ids: [8]});
+        flush();
+        expect(card_texts(container)).toBeUndefined();
+
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        add_scheduled_message(app, tomorrow_at_nine);
+        expect(card_texts(container)).toBeDefined();
+        // The choice of another time goes with it, and gives the focus back.
+        click(container, ".waiting-message-change");
+        app.update((draft) => {
+            draft.scheduled_messages[70]!.failed = true;
+        });
+        expect(card_texts(container)).toBeUndefined();
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
+    it("explains a time that was moved to the soonest that the server allows", async () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "Lunch tomorrow?");
+        click(container, ".compose-send-options");
+        click(document.body, '[role="menuitem"]');
+        click(document.body, '[data-send-later-option="custom"]');
+        type_time("8:02 am");
+        expect(picker_submit().textContent).toBe("Send today, 8:05 AM");
+        picker_submit().click();
+        await settle();
+        expect(card_texts(container)?.["title"]).toBe("Goes out at 8:05 AM");
+        expect(container.querySelector(":scope .waiting-message-text p")?.textContent).toBe(
+            "Messages must be scheduled at least 5 minutes in the future.",
+        );
+    });
+
+    it("says why the time could not be changed", async () => {
+        const actions = make_fake_actions();
+        actions.reschedule_message = async () => {
+            await Promise.resolve();
+            throw new ApiError({
+                msg: "Scheduled message was already sent",
+                code: "BAD_REQUEST",
+                http_status: 400,
+            });
+        };
+        const {container} = mount(topic_narrow, {actions});
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        click(container, ".waiting-message-change");
+        click(document.body, '[data-send-later-option="monday_nine_am"]');
+        await settle();
+        expect(banner_text(container)).toBe("Scheduled message was already sent");
+        expect(card_texts(container)?.["title"]).toBe("Goes out at 9:00 AM");
+    });
+
+    it("hides the card once its message is sent or deleted, or on dismiss", async () => {
+        const {container, app} = mount(topic_narrow);
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        add_scheduled_message(app, tomorrow_at_nine);
+        expect(card_texts(container)).toBeDefined();
+        // The focus stays where the user has gone on to work.
+        const elsewhere = document.createElement("input");
+        document.body.append(elsewhere);
+        elsewhere.focus();
         app.update((draft) => {
             draft.scheduled_messages = {};
         });
-        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+        expect(card_texts(container)).toBeUndefined();
+        expect(document.activeElement).toBe(elsewhere);
 
         type(textarea(container), "Again");
         schedule_tomorrow(container);
         await settle();
-        click(container, ".compose-schedule-banner-dismiss");
-        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+        click(container, ".waiting-message-dismiss");
+        expect(card_texts(container)).toBeUndefined();
         expect(document.activeElement).toBe(textarea(container));
     });
 
@@ -2899,14 +3098,14 @@ describe("scheduling", () => {
         await settle();
         type(textarea(container), "Now");
         click(container, ".compose-send-button");
-        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+        expect(container.querySelector(".waiting-message")).toBeNull();
 
         type(textarea(container), "Later");
         schedule_tomorrow(container);
         await settle();
         click(container, ".compose-close-button");
         click(container, ".compose-reply-button");
-        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+        expect(container.querySelector(".waiting-message")).toBeNull();
     });
 });
 
@@ -2967,8 +3166,8 @@ describe("editing a scheduled message", () => {
         ]);
         await settle();
         expect(textarea(container).value).toBe("");
-        expect(banner_text(container)).toContain(
-            "Your message has been scheduled for Dec 2, 2026 at 4:00 PM.",
+        expect(container.querySelector(".waiting-message-title")?.textContent).toBe(
+            "Goes out at 4:00 PM",
         );
     });
 
@@ -2995,7 +3194,7 @@ describe("editing a scheduled message", () => {
         edit(app, direct_message);
         expect(textarea(container).value).toBe("Psst");
         click(container, ".compose-schedule-banner-dismiss");
-        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+        expect(container.querySelector(".waiting-message")).toBeNull();
         click(container, ".compose-send-options");
         const labels = [...document.querySelectorAll('[role="menuitem"]')].map(
             (item) => item.textContent,
@@ -3016,7 +3215,7 @@ describe("editing a scheduled message", () => {
             {kind: "channel", channel_id: 9, topic: "lunch"},
             "Pizza?",
         ]);
-        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+        expect(container.querySelector(".waiting-message")).toBeNull();
     });
 
     it("forgets the earlier time when the box closes", () => {
@@ -3027,6 +3226,6 @@ describe("editing a scheduled message", () => {
         edit(app, channel_message);
         click(container, ".compose-close-button");
         click(container, ".compose-reply-button");
-        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
+        expect(container.querySelector(".waiting-message")).toBeNull();
     });
 });

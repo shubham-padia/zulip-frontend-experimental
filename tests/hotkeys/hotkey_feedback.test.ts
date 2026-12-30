@@ -59,3 +59,47 @@ it("keeps a notice while the pointer is on it", () => {
     flush();
     expect(feedback.current()).toBeUndefined();
 });
+
+it("keeps a notice that waits behind the next ones, for its own time", () => {
+    vi.useFakeTimers();
+    const feedback = hotkey_feedback(make_app_state());
+    const sent = {text: "Sent to lunch", waits: true, duration_ms: 10_000};
+    const moved = {text: "Message moved"};
+    feedback.show(sent);
+    vi.advanceTimersByTime(3000);
+    feedback.show(moved);
+    flush();
+    expect(feedback.all()).toEqual([sent, moved]);
+    expect(feedback.current()).toEqual(moved);
+    vi.advanceTimersByTime(4000);
+    flush();
+    expect(feedback.all()).toEqual([sent]);
+    feedback.show(moved);
+    feedback.hide();
+    flush();
+    expect(feedback.all()).toEqual([sent]);
+    vi.advanceTimersByTime(3000);
+    flush();
+    expect(feedback.all()).toEqual([]);
+
+    feedback.show(sent);
+    feedback.hide(sent);
+    flush();
+    expect(feedback.all()).toEqual([]);
+});
+
+it("lets the other notices go after the one under the pointer is closed", () => {
+    vi.useFakeTimers();
+    const feedback = hotkey_feedback(make_app_state());
+    const first = {text: "Sent to lunch", waits: true};
+    const second = {text: "Sent to dinner", waits: true};
+    feedback.show(first);
+    feedback.show(second);
+    feedback.hold();
+    feedback.hide(second);
+    flush();
+    expect(feedback.all()).toEqual([first]);
+    vi.advanceTimersByTime(4000);
+    flush();
+    expect(feedback.all()).toEqual([]);
+});

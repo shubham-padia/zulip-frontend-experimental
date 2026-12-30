@@ -231,7 +231,7 @@ it("deletes drafts, and undoes the deletion", () => {
     button(app.container, ".draft-delete-button").click();
     flush();
     expect(card_texts(app.container)).toHaveLength(1);
-    expect(document.querySelector(".drafts-toast-message")?.textContent).toBe(
+    expect(document.querySelector(".drafts-toast .toast-text")?.textContent).toBe(
         "1 draft was deleted.",
     );
     button(document.body, ".drafts-toast-undo-button").click();
@@ -288,7 +288,7 @@ it("selects drafts to delete many at once", () => {
     delete_selected()!.click();
     flush();
     expect(card_texts(app.container)).toHaveLength(1);
-    expect(document.querySelector(".drafts-toast-message")?.textContent).toBe(
+    expect(document.querySelector(".drafts-toast .toast-text")?.textContent).toBe(
         "2 drafts were deleted.",
     );
     button(document.body, ".drafts-toast-close-button").click();

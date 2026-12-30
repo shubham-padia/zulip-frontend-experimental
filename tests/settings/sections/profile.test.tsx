@@ -134,7 +134,6 @@ describe("ProfileSection", () => {
         expect(container.querySelector<HTMLImageElement>(".image-upload-image")?.src).toMatch(
             /iago-medium\.png$/,
         );
-        expect(container.querySelector(".image-upload-delete")).not.toBeNull();
     });
 
     it("saves the name and other settings at once", async () => {
@@ -295,7 +294,6 @@ describe("ProfileSection", () => {
         });
         expect(field_control(container, "Name")).toHaveProperty("value", "Iago 2");
         expect(field_control(container, "Phone number")).toHaveProperty("value", "+44");
-        expect(container.querySelector(".image-upload-delete")).toBeNull();
         expect(container.querySelector(".profile-avatar-source")?.textContent).toBe(
             "Avatar from Gravatar",
         );
@@ -350,69 +348,6 @@ describe("ProfileSection", () => {
         expect(field.querySelector("label")!.dataset["tooltip"]).toBe(
             "This profile field is required.",
         );
-    });
-
-    it("uploads an avatar, and checks its size and type first", async () => {
-        const fetch_mock = stub_fetch_routes({
-            "/json/users/me/avatar": () => success_response({avatar_url: "/new.png"}),
-        });
-        const {container} = render_profile();
-        const file_input = container.querySelector<HTMLInputElement>(".image-upload-input")!;
-        const choose = async (file: File): Promise<void> => {
-            Object.defineProperty(file_input, "files", {value: [file], configurable: true});
-            file_input.dispatchEvent(new Event("change", {bubbles: true}));
-            await settle();
-        };
-        await choose(new File(["x"], "notes.txt", {type: "text/plain"}));
-        expect(container.querySelector(".image-upload-error")?.textContent).toBe(
-            "File type is not supported.",
-        );
-        await choose(new File([new Uint8Array(6 * 1024 * 1024)], "big.png", {type: "image/png"}));
-        expect(container.querySelector(".image-upload-error")?.textContent).toBe(
-            "File size must be at most 5 MiB.",
-        );
-        expect(fetch_mock).not.toHaveBeenCalled();
-        await choose(new File(["png"], "me.png", {type: "image/png"}));
-        expect(fetch_mock).toHaveBeenCalledOnce();
-        expect(fetch_mock.mock.calls[0]![1]?.body).toBeInstanceOf(FormData);
-        expect(container.querySelector(".image-upload-error")).toBeNull();
-    });
-
-    it("shows a failed avatar upload's error", async () => {
-        stub_fetch_routes({
-            "/json/users/me/avatar": () =>
-                Response.json(
-                    {result: "error", msg: "Avatar changes are disabled", code: "BAD_REQUEST"},
-                    {status: 400},
-                ),
-        });
-        const {container} = render_profile();
-        const file_input = container.querySelector<HTMLInputElement>(".image-upload-input")!;
-        Object.defineProperty(file_input, "files", {
-            value: [new File(["png"], "me.png", {type: "image/png"})],
-        });
-        file_input.dispatchEvent(new Event("change", {bubbles: true}));
-        await settle();
-        expect(container.querySelector(".image-upload-error")?.textContent).toBe(
-            "Avatar changes are disabled",
-        );
-    });
-
-    it("deletes the avatar after confirmation", async () => {
-        const fetch_mock = stub_fetch_routes({
-            "/json/users/me/avatar": () => success_response({}),
-        });
-        const {container} = render_profile();
-        container.querySelector<HTMLButtonElement>(".image-upload-delete")!.click();
-        flush();
-        const dialog = container.querySelector("dialog")!;
-        expect(dialog.textContent).toContain(
-            "Are you sure you want to delete your profile picture?",
-        );
-        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
-        await settle();
-        expect(fetch_mock.mock.calls[0]![1]?.method).toBe("DELETE");
-        expect(container.querySelector("dialog")).toBeNull();
     });
 
     it("previews the profile", () => {

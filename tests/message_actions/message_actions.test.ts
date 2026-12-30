@@ -5,6 +5,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {error_text} from "../../src/api/error_text.ts";
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import {
     create_message_actions,
@@ -26,6 +27,8 @@ afterEach(() => {
 
 function setup(options: {state?: AppState; actions?: Partial<AppActions>; narrow?: Narrow} = {}): {
     message_actions: MessageActions;
+    // The notice shown to the user.
+    notice: () => string | undefined;
     actions: ReturnType<typeof make_fake_actions>;
     dispose: () => void;
 } {
@@ -46,7 +49,11 @@ function setup(options: {state?: AppState; actions?: Partial<AppActions>; narrow
             selection: {selected_id, set_selected_id, read: vi.fn()},
             revealed_messages: {is_revealed: () => false},
         });
-        return {message_actions, actions, dispose};
+        const notice = (): string | undefined => {
+            const text = hotkey_feedback(state).current()?.text;
+            return typeof text === "string" ? text : undefined;
+        };
+        return {message_actions, notice, actions, dispose};
     });
 }
 
@@ -236,8 +243,10 @@ describe("a message being edited", () => {
     });
 
     it("opens again with a failed edit, or tells about it in another view", async () => {
-        const save = async (narrow: Narrow): Promise<MessageActions> => {
-            const {message_actions, dispose} = setup({
+        const save = async (
+            narrow: Narrow,
+        ): Promise<Pick<ReturnType<typeof setup>, "message_actions" | "notice">> => {
+            const {message_actions, notice, dispose} = setup({
                 narrow,
                 actions: {
                     async edit_message(_message_id, _content, options) {
@@ -250,15 +259,15 @@ describe("a message being edited", () => {
             await message_actions.save_edit(2, "New", "Old");
             await settle();
             dispose();
-            return message_actions;
+            return {message_actions, notice};
         };
         const here = await save(combined_feed);
-        expect(here.edit_mode(2)).toBe("edit");
-        expect(here.selected_id()).toBe(2);
+        expect(here.message_actions.edit_mode(2)).toBe("edit");
+        expect(here.message_actions.selected_id()).toBe(2);
         expect(here.notice()).toBeUndefined();
         const elsewhere = await save({kind: "channel", channel_id: 9});
-        expect(elsewhere.edit_mode(2)).toBe("edit");
-        expect(elsewhere.notice()?.text).toBeDefined();
+        expect(elsewhere.message_actions.edit_mode(2)).toBe("edit");
+        expect(elsewhere.notice()).toBeDefined();
     });
 });
 
@@ -293,27 +302,27 @@ describe("a spectator", () => {
 });
 
 describe("message operations", () => {
-    it("shows a notice for a few seconds", () => {
-        vi.useFakeTimers();
-        const {message_actions, dispose} = setup();
-        message_actions.show_notice("Message link copied!");
-        flush();
-        expect(message_actions.notice()?.text).toBe("Message link copied!");
-        vi.advanceTimersByTime(3500);
-        flush();
-        expect(message_actions.notice()).toBeUndefined();
-        dispose();
-        vi.useRealTimers();
-    });
-
     it("tells when a reminder will come", async () => {
-        const {message_actions, actions, dispose} = setup();
+        const {message_actions, notice, actions, dispose} = setup();
         message_actions.toggle_menu(1);
         message_actions.schedule_reminder(1, 1_764_500_000, "Bring soup");
         await settle();
         expect(message_actions.menu()).toBeUndefined();
         expect(actions.calls).toEqual([["create_reminder", 1, 1_764_500_000, "Bring soup"]]);
-        expect(message_actions.notice()?.text).toMatch(/^Your reminder has been scheduled for /);
+        expect(notice()).toMatch(/^Your reminder has been scheduled for /);
+        dispose();
+    });
+
+    it("forwards only a message that is there, and only once", async () => {
+        const {message_actions, notice, actions, dispose} = setup();
+        message_actions.forward({message_ids: [99]});
+        flush();
+        expect(message_actions.forwarding()).toBeUndefined();
+        // As a second tap on a sheet that is about to close.
+        message_actions.forward_to({kind: "channel", channel_id: 9, topic: "lunch"});
+        await settle();
+        expect(actions.calls).toEqual([]);
+        expect(notice()).toBeUndefined();
         dispose();
     });
 
@@ -375,7 +384,7 @@ describe("message operations", () => {
     });
 
     it("tells the user when a request fails", async () => {
-        const {message_actions, dispose} = setup({
+        const {message_actions, notice, dispose} = setup({
             actions: {
                 async delete_message() {
                     await Promise.resolve();
@@ -393,12 +402,10 @@ describe("message operations", () => {
         });
         message_actions.delete_message(1);
         await settle();
-        expect(message_actions.notice()?.text).toBe(
-            "You don't have permission to delete this message",
-        );
+        expect(notice()).toBe("You don't have permission to delete this message");
         message_actions.toggle_starred(1);
         await settle();
-        expect(message_actions.notice()?.text).toBe("Could not star the message.");
+        expect(notice()).toBe("Could not star the message.");
         dispose();
     });
 
@@ -407,17 +414,17 @@ describe("message operations", () => {
             await Promise.resolve();
         });
         vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
-        const {message_actions, dispose} = setup();
+        const {message_actions, notice, dispose} = setup();
         message_actions.copy_link(1);
         await settle();
         expect(write_text).toHaveBeenCalledWith(
             "http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/near/1",
         );
-        expect(message_actions.notice()?.text).toBe("Message link copied!");
+        expect(notice()).toBe("Message link copied!");
         write_text.mockRejectedValueOnce(new Error("denied"));
         message_actions.copy_link(1);
         await settle();
-        expect(message_actions.notice()?.text).toBe("Could not copy the link.");
+        expect(notice()).toBe("Could not copy the link.");
         message_actions.copy_link(99);
         dispose();
     });
@@ -466,7 +473,7 @@ describe("mark_as_unread", () => {
 
     it("tells the user when it fails", async () => {
         const narrow: Narrow = {kind: "dm", user_ids: [8]};
-        const {message_actions, dispose} = setup({
+        const {message_actions, notice, dispose} = setup({
             narrow,
             actions: {
                 async mark_as_unread_from() {
@@ -477,7 +484,7 @@ describe("mark_as_unread", () => {
         });
         message_actions.mark_as_unread(1);
         await settle();
-        expect(message_actions.notice()?.text).toBe("Could not mark the messages as unread.");
+        expect(notice()).toBe("Could not mark the messages as unread.");
         dispose();
     });
 });

@@ -1,0 +1,97 @@
+/* A card on its own above the compose box, since the message in it has
+   left the box. */
+.waiting-message {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 6px;
+    padding: 8px;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.35;
+    color: var(--color-text-default);
+    background-color: color-mix(
+        in srgb,
+        var(--color-accent) 10%,
+        var(--color-background-sheet)
+    );
+    border-radius: var(--border-radius-sheet);
+
+    @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+    }
+}
+
+.waiting-message-day {
+    display: grid;
+    flex: none;
+    place-content: center;
+    justify-items: center;
+    box-sizing: border-box;
+    min-width: calc(var(--scaled-px) * 42);
+    min-height: calc(var(--scaled-px) * 42);
+    padding-inline: 4px;
+    font-size: calc(var(--scaled-px) * 17);
+    font-weight: 600;
+    line-height: 1.12;
+    color: var(--color-on-action);
+    background-color: var(--color-action);
+    border-radius: 10px;
+}
+
+.waiting-message-day-name {
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
+}
+
+.waiting-message-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.waiting-message-title {
+    font-weight: 600;
+}
+
+.waiting-message-content {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-text-muted);
+}
+
+.waiting-message-actions {
+    display: flex;
+    flex: none;
+}
+
+.waiting-message-dismiss {
+    margin-inline-start: -8px;
+}
+
+/* The words and the two actions don't fit beside each other. */
+@container app (width < 38em) {
+    .waiting-message {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        row-gap: 0;
+    }
+
+    .waiting-message-text {
+        flex: 1 1 0;
+    }
+
+    .waiting-message-content {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        white-space: normal;
+    }
+
+    .waiting-message-actions {
+        order: 1;
+        flex: 1 0 100%;
+        /* The first word starts where the message does. */
+        padding-inline-start: calc(var(--scaled-px) * 42 + 4px);
+    }
+}

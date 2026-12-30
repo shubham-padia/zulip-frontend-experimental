@@ -73,6 +73,7 @@ export function TopicControls(props: {
                     was_resolved
                         ? $t({defaultMessage: "Could not unresolve topic"})
                         : $t({defaultMessage: "Could not resolve topic"}),
+                    "failed",
                 );
             }
         })();
@@ -83,9 +84,12 @@ export function TopicControls(props: {
         void (async () => {
             try {
                 await copy_conversation_link(state, url, topic());
-                message_actions?.show_notice($t({defaultMessage: "Copied!"}));
+                message_actions?.show_notice($t({defaultMessage: "Copied!"}), "done");
             } catch {
-                message_actions?.show_notice($t({defaultMessage: "Could not copy the link."}));
+                message_actions?.show_notice(
+                    $t({defaultMessage: "Could not copy the link."}),
+                    "failed",
+                );
             }
         })();
     }

@@ -255,6 +255,23 @@ it("scrolls to the chosen channel, and as far as the highlight needs", async () 
     app.dispose();
 });
 
+it("scrolls up as far as a row above needs", async () => {
+    mock_layout();
+    const app = render_list();
+    const list = app.container.querySelector("[role=listbox]")!;
+    await Promise.resolve();
+    // To the last row, and back to the one before it.
+    press(app, "ArrowDown");
+    await Promise.resolve();
+    press(app, "ArrowDown");
+    await Promise.resolve();
+    list.scrollTop = 3 * row_height;
+    press(app, "ArrowUp");
+    await Promise.resolve();
+    expect(list.scrollTop).toBe(2 * row_height);
+    app.dispose();
+});
+
 it("goes back to the chosen channel when the filter is cleared", async () => {
     mock_layout();
     const app = render_list();

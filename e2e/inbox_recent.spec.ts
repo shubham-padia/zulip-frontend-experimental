@@ -1,5 +1,11 @@
 import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
-import {get_message_flags, get_topic_message_ids, send_channel_message} from "./zulip_api.ts";
+import {
+    dev_login_cookies,
+    get_message_flags,
+    get_topic_message_ids,
+    send_channel_message,
+    send_direct_message,
+} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
 
@@ -11,10 +17,10 @@ test("Inbox lists unread topics live, filters, folds and opens them", async ({
     const topic = unique_topic("inbox");
     await send_channel_message(othello, {channel: CHANNEL, topic}, "One.");
     await page.goto("/#inbox");
-    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
+    await expect(page.getByRole("heading", {level: 1})).toHaveText("Inbox");
     await expect(page).toHaveTitle(/Inbox - /);
 
-    const search = page.getByRole("textbox", {name: "Filter", exact: true});
+    const search = page.getByRole("textbox", {name: "Filter by name"});
     await search.fill(topic);
     const row = page.locator(".inbox-row", {hasText: topic});
     await expect(row).toHaveCount(1);
@@ -32,7 +38,7 @@ test("Inbox lists unread topics live, filters, folds and opens them", async ({
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(row).toBeHidden();
     await page.reload();
-    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
+    await expect(page.getByRole("heading", {level: 1})).toHaveText("Inbox");
     // Filter first: the channel has many other e2e topics, and with
     // all of them shown, every step waits on rendering them.
     await search.fill(topic);
@@ -61,6 +67,25 @@ test("Inbox lists unread topics live, filters, folds and opens them", async ({
     );
     // The row goes before the server has marked the messages.
     await expect.poll(async () => get_message_flags(me, second_id)).toContain("read");
+});
+
+test("Inbox marks all messages as read", async ({page, new_user, othello}) => {
+    const message_id = await send_direct_message(othello, [new_user.user_id], "Welcome.");
+    await page.context().addCookies(await dev_login_cookies(new_user.email));
+    // A new user starts in the conversation with the welcome bot.
+    await page.goto("/");
+    await expect(page.getByRole("heading", {level: 1})).toHaveText("Welcome Bot");
+    await page.getByRole("link", {name: /^Inbox/}).click();
+    await expect(page.locator(".inbox-row", {hasText: "Othello"})).toHaveCount(1);
+    const button = page.getByRole("button", {name: "Mark all as read"});
+    await button.click();
+    const dialog = page.getByRole("dialog", {name: "Choose messages to mark as read"});
+    await dialog.getByRole("combobox").selectOption("All messages");
+    await dialog.getByRole("button", {name: "Confirm"}).click();
+    await expect(page.locator(".inbox-row")).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+    await expect(button).toBeFocused();
+    await expect.poll(async () => get_message_flags(new_user, message_id)).toContain("read");
 });
 
 test("Recent conversations lists conversations live, filters and opens them", async ({
@@ -118,7 +143,7 @@ test("Recent conversations lists conversations live, filters and opens them", as
 
 test("Inbox starts a new conversation from its compose box", async ({page, me}) => {
     await page.goto("/#inbox");
-    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
+    await expect(page.getByRole("heading", {level: 1})).toHaveText("Inbox");
     await page.locator(".compose-new-conversation-button").click();
     // As in the web app, the channel picker opens by itself.
     const popover = page.getByRole("dialog", {name: "Select a channel"});
@@ -144,7 +169,7 @@ test("Inbox and Recent reply to the focused row's conversation", async ({page, o
     const topic = unique_topic("reply target");
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Reply here.");
     await page.goto("/#inbox");
-    const search = page.getByRole("textbox", {name: "Filter", exact: true});
+    const search = page.getByRole("textbox", {name: "Filter by name"});
     await search.fill(topic);
     const reply_button = page.locator(".compose-reply-button");
     await expect(reply_button).toHaveText("Compose message");
@@ -177,7 +202,7 @@ test("The reply target follows the focus when its row goes", async ({page, othel
     await send_channel_message(othello, {channel: CHANNEL, topic: `${base} a`}, "One.");
     await send_channel_message(othello, {channel: CHANNEL, topic: `${base} b`}, "Two.");
     await page.goto("/#inbox");
-    await page.getByRole("textbox", {name: "Filter", exact: true}).fill(base);
+    await page.getByRole("textbox", {name: "Filter by name"}).fill(base);
     const rows = page.locator(".inbox-row");
     await expect(rows).toHaveCount(2);
     const first_topic = await rows.first().locator(".inbox-row-name").textContent();

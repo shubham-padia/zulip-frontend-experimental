@@ -483,6 +483,17 @@ export function QuoteIcon(props: IconProps): JSX.Element {
     );
 }
 
+// The quotation marks of the message actions; QuoteIcon is the
+// formatting of a text.
+export function QuoteMessageIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-quote-message">
+            <path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
+            <path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
+        </Icon>
+    );
+}
+
 export function ForwardIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-forward-message" directional>
@@ -575,6 +586,14 @@ export function RetryIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-refresh-cw">
             <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5" />
+        </Icon>
+    );
+}
+
+export function RotateIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-rotate-cw">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5" />
         </Icon>
     );
 }
@@ -839,6 +858,16 @@ export function MoreVerticalIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function MoreHorizontalIcon(props: IconProps): JSX.Element {
+    return (
+        <SolidIcon class={props.class} icon_class="zulip-icon-more-horizontal">
+            <circle fill="currentcolor" cx="5" cy="12" r="2" />
+            <circle fill="currentcolor" cx="12" cy="12" r="2" />
+            <circle fill="currentcolor" cx="19" cy="12" r="2" />
+        </SolidIcon>
+    );
+}
+
 export function LogInIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-log-in">
@@ -964,6 +993,32 @@ export function MonitorIcon(props: IconProps): JSX.Element {
         <Icon class={props.class} icon_class="zulip-icon-monitor">
             <rect width="20" height="14" x="2" y="3" rx="2" />
             <path d="M8 21h8M12 17v4" />
+        </Icon>
+    );
+}
+
+export function VolumeIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-volume">
+            <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+            <path d="M16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728" />
+        </Icon>
+    );
+}
+
+export function SortIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-sort">
+            <path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16" />
+        </Icon>
+    );
+}
+
+export function SmartphoneIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-smartphone">
+            <rect width="14" height="20" x="5" y="2" rx="2" />
+            <path d="M12 18h.01" />
         </Icon>
     );
 }
@@ -1182,6 +1237,24 @@ export function CalendarIcon(props: IconProps): JSX.Element {
         <Icon class={props.class} icon_class="zulip-icon-calendar">
             <path d="M8 2v4M16 2v4M3 10h18" />
             <rect width="18" height="18" x="3" y="4" rx="2" />
+        </Icon>
+    );
+}
+
+export function SunIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-sun">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </Icon>
+    );
+}
+
+export function SunriseIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-sunrise">
+            <path d="M12 2v8m-7.07.93 1.41 1.41M2 18h2m16 0h2m-2.93-7.07-1.41 1.41M22 22H2M8 6l4-4 4 4" />
+            <path d="M16 18a4 4 0 0 0-8 0" />
         </Icon>
     );
 }

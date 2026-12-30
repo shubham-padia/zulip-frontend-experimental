@@ -42,11 +42,6 @@
     white-space: normal;
 }
 
-.org-list-button-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-}
-
 .org-list-monospace {
     /* A pattern reads left to right in any language. */
     direction: ltr;
@@ -144,21 +139,4 @@
     direction: ltr;
     font-family: var(--font-family-mono);
     font-size: calc(var(--scaled-px) * 14);
-}
-
-/* A channel's name with its privacy icon. */
-.org-list-channel {
-    display: inline-flex;
-    gap: 10px;
-    align-items: center;
-    max-width: 100%;
-}
-
-.org-list-channel-tile {
-    --channel-tile-size: calc(var(--scaled-px) * 26);
-}
-
-.org-list-channel-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
 }

@@ -9,9 +9,10 @@ import * as z from "zod/mini";
 
 import {FilterField} from "../controls/filter_field.tsx";
 import {$t} from "../i18n.ts";
-import {navigation_icons} from "../icons.tsx";
+import {MarkAsReadIcon, navigation_icons} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {pm_lookup_key_from_user_ids} from "../people.ts";
+import {open_view_confirm} from "../popovers/view_confirm_dialog.tsx";
 import {use_app} from "../state/app_context.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {topic_key} from "../topics.ts";
@@ -88,6 +89,8 @@ export function InboxView(props: {
             },
         ),
     );
+    // Also those that the filters or the user's settings hide.
+    const has_unreads = createMemo(() => Object.keys(state.unread_message_ids).length > 0);
     const is_empty = (): boolean =>
         data().direct_messages.rows.length === 0 && data().folders.length === 0;
 
@@ -155,14 +158,37 @@ export function InboxView(props: {
             has_open_conversation={props.open_narrow !== undefined}
             open_key={open_key()}
         >
-            <div class="view-tools" role="group" aria-label={$t({defaultMessage: "Inbox filters"})}>
+            <div
+                class="view-tools inbox-head"
+                role="group"
+                aria-label={$t({defaultMessage: "Inbox filters"})}
+            >
                 <TopicsFilterDropdown filter={filter()} on_change={change_filter} />
                 <FilterField
                     value={search()}
-                    placeholder={$t({defaultMessage: "Filter"})}
-                    label={$t({defaultMessage: "Filter"})}
+                    placeholder={$t({defaultMessage: "Filter by name"})}
+                    label={$t({defaultMessage: "Filter by name"})}
                     on_input={change_search}
                 />
+                <button
+                    type="button"
+                    class="inbox-mark-read-button"
+                    data-nav-tool=""
+                    // Keeps the focus when the last message is read.
+                    aria-disabled={has_unreads() ? undefined : "true"}
+                    // Where there is only room for its icon.
+                    data-tooltip={$t({defaultMessage: "Mark all as read"})}
+                    data-tooltip-truncated=""
+                    aria-haspopup="dialog"
+                    onClick={(event) => {
+                        if (has_unreads()) {
+                            open_view_confirm("mark_all_as_read", event.currentTarget);
+                        }
+                    }}
+                >
+                    <MarkAsReadIcon class="inbox-mark-read-icon" />
+                    <span>{$t({defaultMessage: "Mark all as read"})}</span>
+                </button>
             </div>
             <Show when={is_empty()}>
                 <Show

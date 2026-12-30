@@ -78,10 +78,7 @@
 
 /* The controls load a moment after the page. */
 .phone-you-appearance {
-    min-height: calc(
-        max(42px, var(--scaled-px) * 42) + 24px +
-            max(44px, var(--scaled-px) * 44)
-    );
+    min-height: calc(max(44px, var(--scaled-px) * 44) + 249px);
 }
 
 .phone-you-row {

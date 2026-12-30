@@ -26,6 +26,7 @@ beforeEach(() => {
     stub_dialogs();
     window.location.hash = "#settings/bots";
     stub_popover_api();
+    Element.prototype.scrollIntoView = vi.fn();
 });
 
 afterEach(async () => {
@@ -146,12 +147,18 @@ function profile(): HTMLDialogElement {
     return document.querySelector("dialog.user-profile")!;
 }
 
-// Opens the bot's Manage bot tab in its profile.
-function manage(container: HTMLElement, name: string): void {
+// Opens the bot's row, and returns the row of its details.
+function open_row(container: HTMLElement, name: string): HTMLElement {
     const row = [...container.querySelectorAll<HTMLElement>(":scope tr")].find((element) =>
         element.textContent.includes(name),
     )!;
-    click(row.querySelector<HTMLButtonElement>("button[aria-label='Manage bot']")!);
+    click(row.querySelector<HTMLButtonElement>("button[aria-expanded]")!);
+    return container.querySelector<HTMLElement>(".settings-bot-details-row")!;
+}
+
+// Opens the bot's Manage bot tab in its profile.
+function manage(container: HTMLElement, name: string): void {
+    click(button(open_row(container, name), "Edit"));
 }
 
 function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: number): unknown {
@@ -177,10 +184,6 @@ describe("PersonalBotsSection", () => {
         expect(window.location.hash).toBe("#settings/bots/all-bots");
         expect(container.querySelector("table")!.getAttribute("aria-label")).toBe("All bots");
         expect(bot_names(container)).toEqual(["Alpha hook", "Hamlet's bot", "Zed bot"]);
-        // A member may not act on another user's bot.
-        expect(
-            container.querySelectorAll(":scope tbody tr:nth-child(2) td:last-child button"),
-        ).toHaveLength(0);
 
         click(container.querySelectorAll<HTMLButtonElement>(":scope th button")[3]!);
         expect(cell_texts(container, 3)).toEqual(["Iago", "Iago", "King Hamlet"]);
@@ -196,7 +199,7 @@ describe("PersonalBotsSection", () => {
             "deactivated",
         );
         expect(bot_names(container)).toEqual(["Old bot"]);
-        expect(container.querySelector("button[aria-label='Reactivate bot']")).not.toBeNull();
+        expect(button(open_row(container, "Old bot"), "Reactivate")).toBeDefined();
 
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "zzz");
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
@@ -299,24 +302,25 @@ describe("PersonalBotsSection", () => {
     it("deactivates and reactivates a bot", async () => {
         const fetch_mock = stub_fetch_routes({
             "/json/bots/31": () => success_response({}),
+            "/json/bots/31/api_key": () => success_response({api_key: "secret"}),
             "/json/users/33/reactivate": () => success_response({}),
         });
         const {container} = render_section();
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Deactivate bot']")!);
+        click(button(open_row(container, "Alpha hook"), "Deactivate"));
         expect(dialog().querySelector("h2")!.textContent).toBe("Deactivate Alpha hook?");
         click(dialog().querySelector<HTMLButtonElement>("button[type=submit]")!);
         await settle();
-        expect(fetch_mock.mock.calls[0]![1]!.method).toBe("DELETE");
+        expect(fetch_mock.mock.calls.at(-1)![1]!.method).toBe("DELETE");
 
         select_value(
             container.querySelector<HTMLSelectElement>(".settings-bots-status-select")!,
             "deactivated",
         );
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Reactivate bot']")!);
+        click(button(open_row(container, "Old bot"), "Reactivate"));
         expect(dialog().querySelector("strong")!.textContent).toBe("Old bot");
         click(dialog().querySelector<HTMLButtonElement>("button[type=submit]")!);
         await settle();
-        expect(fetch_mock.mock.calls[1]![1]!.method).toBe("POST");
+        expect(fetch_mock.mock.calls.at(-1)![1]!.method).toBe("POST");
         expect(container.querySelector("dialog")).toBeNull();
     });
 
@@ -406,7 +410,7 @@ describe("PersonalBotsSection", () => {
                 realm_bots: [{user_id: 30, api_key: "old-key"}],
             },
         });
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Download zuliprc']")!);
+        click(button(open_row(container, "Zed bot"), "Download zuliprc"));
         await settle();
         const link = links[0]!;
         expect(link.download).toBe("zuliprc");
@@ -438,23 +442,30 @@ describe("PersonalBotsSection", () => {
                 json_response(400, {result: "error", msg: "No key", code: "BAD_REQUEST"}),
         });
         const {container} = render_section();
-        click(container.querySelector<HTMLButtonElement>("button[aria-label='Download zuliprc']")!);
+        const details = open_row(container, "Zed bot");
         await settle();
-        expect(container.querySelector(".settings-banner")!.textContent).toBe("No key");
+        const errors = (): string[] =>
+            Array.from(details.querySelectorAll("[role=alert]"), (alert) => alert.textContent);
+        // The key could not be fetched either.
+        expect(errors()).toEqual(["No key"]);
+        click(button(details, "Download zuliprc"));
+        await settle();
+        expect(errors()).toEqual(["No key", "No key"]);
     });
-    it("generates an integration URL with an incoming webhook's API key", async () => {
+
+    it("generates an integration URL for whoever may manage an incoming webhook", async () => {
         stub_fetch_routes({
-            "/json/bots/33/api_key": () => success_response({api_key: "hook-key"}),
+            "/json/bots/32/api_key": () => success_response({api_key: "hook-key"}),
         });
-        const {container} = render_section();
-        const generate = "button[aria-label='Generate URL for integration']";
-        // Only for incoming webhooks: the active list has none.
-        expect(container.querySelector(generate)).toBeNull();
-        select_value(
-            container.querySelector<HTMLSelectElement>(".settings-select")!,
-            "deactivated",
-        );
-        click(container.querySelector<HTMLButtonElement>(generate)!);
+        const label = "Generate URL for integration";
+        const member = render_section();
+        await choose_tab(member.container, "All bots");
+        expect(button(open_row(member.container, "Hamlet's bot"), label)).toBeUndefined();
+        member.dispose();
+        const admin = render_section({role: 200});
+        await choose_tab(admin.container, "All bots");
+        expect(button(open_row(admin.container, "Alpha hook"), label)).toBeUndefined();
+        click(button(open_row(admin.container, "Hamlet's bot"), label));
         await settle();
         expect(dialog().textContent).toContain("Generate URL for an integration");
         choose_dropdown_option(
@@ -462,16 +473,5 @@ describe("PersonalBotsSection", () => {
             "Sentry",
         );
         expect(dialog().textContent).toContain("/api/v1/external/sentry?api_key=hook-key");
-    });
-
-    it("offers the integration URL only to who may manage the bot", async () => {
-        const {container} = render_section();
-        await choose_tab(container, "All bots");
-        const generate = "button[aria-label='Generate URL for integration']";
-        expect(container.querySelector(generate)).toBeNull();
-        rendered!.dispose();
-        const admin = render_section({role: 200});
-        await choose_tab(admin.container, "All bots");
-        expect(admin.container.querySelectorAll(generate)).toHaveLength(1);
     });
 });

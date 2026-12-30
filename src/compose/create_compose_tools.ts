@@ -3,7 +3,7 @@
 // compose_control_buttons.hbs (Apache-2.0).
 
 import {$t} from "../i18n.ts";
-import {PollIcon, TodoListIcon} from "../icons.tsx";
+import {AttachmentIcon, PollIcon, TodoListIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 
 import {create_call_tools} from "./compose_call_tools.tsx";
@@ -24,7 +24,8 @@ function create_widget_tools(options: {
     return [
         {
             class: "compose-add-poll-item",
-            label: () => $t({defaultMessage: "Add poll"}),
+            label: {defaultMessage: "Add poll"},
+            word: {defaultMessage: "Poll"},
             note: () => $t({defaultMessage: "A poll must be an entire message."}),
             icon: PollIcon,
             is_disabled,
@@ -34,7 +35,8 @@ function create_widget_tools(options: {
         },
         {
             class: "compose-add-todo-item",
-            label: () => $t({defaultMessage: "Add to-do list"}),
+            label: {defaultMessage: "Add to-do list"},
+            word: {defaultMessage: "To-do"},
             note: () => $t({defaultMessage: "A to-do list must be an entire message."}),
             icon: TodoListIcon,
             is_disabled,
@@ -49,6 +51,7 @@ export type ComposeToolsOptions = {
     // The message being written.
     content: () => string;
     recipient: () => ComposeRecipient;
+    choose_files: () => void;
     tools: TextareaTools;
     focus: () => void;
     on_error: (message: string) => void;
@@ -61,13 +64,21 @@ export function create_compose_tools(options: ComposeToolsOptions): ComposeTool[
     const {content, recipient, focus, on_error, on_widget} = options;
     const {insert_inline, insert_block} = options.tools;
     return [
-        ...(on_widget === undefined ? [] : create_widget_tools({content, on_widget})),
+        {
+            class: "compose-files-item",
+            label: {defaultMessage: "Upload files"},
+            word: {defaultMessage: "Files"},
+            icon: AttachmentIcon,
+            is_offered: () => state.realm.max_file_upload_size_mib > 0,
+            use: options.choose_files,
+        },
+        create_gif_tool({insert_block, focus}),
         create_time_tool({
             twenty_four_hour_time: () => state.user_settings.twenty_four_hour_time,
             insert_inline,
         }),
+        ...(on_widget === undefined ? [] : create_widget_tools({content, on_widget})),
         create_saved_snippets_tool({content, insert_inline, focus}),
         ...create_call_tools({recipient, insert_block, on_error}),
-        create_gif_tool({insert_block, focus}),
     ];
 }

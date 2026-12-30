@@ -40,19 +40,48 @@ test("schedules, edits and deletes a scheduled message", async ({page, me}) => {
     await field.fill("See you tomorrow.");
     await page.locator(".compose-send-options").click();
     await page.getByRole("menuitem", {name: "Schedule message"}).click();
-    await page.getByRole("menuitem", {name: /^Tomorrow at 9:00/}).click();
+    await page.getByRole("menuitem", {name: /^Tomorrow morning/}).click();
 
-    const banner = page.locator(".compose-schedule-banner");
-    await expect(banner).toContainText("Your message has been scheduled for");
+    const waiting = page.locator(".waiting-message");
+    await expect(waiting).toContainText("Goes out at 9:00");
     await expect(field).toHaveValue("");
     await expect
         .poll(async () => (await get_scheduled_messages(me)).map((message) => message.content))
         .toEqual(["See you tomorrow."]);
-    await expect(page.locator(".scheduled-messages-indicator")).toHaveText(
-        "You have 1 scheduled message for this conversation.",
-    );
 
-    await banner.getByRole("link", {name: "View scheduled messages"}).click();
+    // The keyboard reaches the card from the box, and stays with them.
+    await expect(field).toBeFocused();
+    const dismiss = waiting.getByRole("button", {name: "Dismiss"});
+    await expect(async () => {
+        await page.keyboard.press("Shift+Tab");
+        await expect(dismiss).toBeFocused({timeout: 100});
+    }).toPass();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    const change = waiting.getByRole("button", {name: "Change"});
+    await expect(change).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(change).toBeFocused();
+    await change.click();
+    await page.getByRole("menuitem", {name: "Another day or time"}).click();
+    await page.getByRole("textbox", {name: "Time", exact: true}).fill("10:30 am");
+    await page.getByRole("button", {name: /^Send tomorrow, 10:30/}).click();
+    await expect(waiting).toContainText("Goes out at 10:30");
+    const now = new Date();
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10, 30);
+    await expect
+        .poll(async () =>
+            (await get_scheduled_messages(me)).map(
+                (message) => message.scheduled_delivery_timestamp,
+            ),
+        )
+        .toEqual([tomorrow.getTime() / 1000]);
+
+    const indicator = page.locator(".scheduled-messages-indicator");
+    await expect(indicator).toBeHidden();
+    await dismiss.click();
+    await expect(indicator).toHaveText("You have 1 scheduled message for this conversation.");
+    await indicator.getByRole("link").click();
     await expect(page.locator(".narrow-title-name")).toHaveText("Scheduled messages");
     const card = page.locator(".scheduled-message");
     await expect(card).toHaveCount(1);
@@ -63,10 +92,11 @@ test("schedules, edits and deletes a scheduled message", async ({page, me}) => {
     await card.locator(".scheduled-message-body").click();
     await expect(page).toHaveURL(/\/topic\//);
     await expect(field).toHaveValue("See you tomorrow.");
+    const banner = page.locator(".compose-schedule-banner");
     await expect(banner).toContainText("This message is no longer scheduled to be sent.");
     await field.fill("See you tomorrow at nine.");
     await banner.getByRole("button", {name: /^Schedule for/u}).click();
-    await expect(banner).toContainText("Your message has been scheduled for");
+    await expect(waiting).toContainText("Goes out at 10:30");
     await expect
         .poll(async () => (await get_scheduled_messages(me)).map((message) => message.content))
         .toEqual(["See you tomorrow at nine."]);

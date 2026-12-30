@@ -26,7 +26,7 @@ function kept_unread(state: AppState): Set<number> {
 }
 
 function show_done_feedback(state: AppState, text: string): void {
-    hotkey_feedback(state).show({title: $t({defaultMessage: "You're done!"}), text});
+    hotkey_feedback(state).show({kind: "done", title: $t({defaultMessage: "You're done!"}), text});
 }
 
 export function go_to_next_unread_topic(

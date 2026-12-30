@@ -46,6 +46,35 @@ describe("SettingsDialog", () => {
         expect(document.activeElement?.tagName).toBe("INPUT");
     });
 
+    it("takes files dropped anywhere on it, and leaves text to its fields", () => {
+        const on_drop_files = vi.fn();
+        const behind = vi.fn();
+        rendered = render_with_app(() => (
+            <div onDrop={behind}>
+                <SettingsDialog title="Emoji" on_close={vi.fn()} on_drop_files={on_drop_files}>
+                    <input type="text" />
+                </SettingsDialog>
+            </div>
+        ));
+        const input = rendered.container.querySelector("input")!;
+        // jsdom has no DragEvent.
+        function send(type: string, files: File[]): Event {
+            const event = new Event(type, {bubbles: true, cancelable: true});
+            Object.defineProperty(event, "dataTransfer", {
+                value: {files, types: files.length > 0 ? ["Files"] : ["text/plain"]},
+            });
+            input.dispatchEvent(event);
+            return event;
+        }
+        const file = new File(["cake"], "cake.png", {type: "image/png"});
+        expect(send("dragover", [file]).defaultPrevented).toBe(true);
+        expect(send("drop", [file]).defaultPrevented).toBe(true);
+        expect(send("dragover", []).defaultPrevented).toBe(false);
+        expect(send("drop", []).defaultPrevented).toBe(false);
+        expect(on_drop_files.mock.calls).toEqual([[[file]]]);
+        expect(behind).not.toHaveBeenCalled();
+    });
+
     it("submits, and closes once the action succeeds", async () => {
         const on_submit = vi.fn(async (): Promise<void> => {
             await Promise.resolve();

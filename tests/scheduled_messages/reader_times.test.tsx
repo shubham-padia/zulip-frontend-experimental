@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ReaderTimes} from "../../src/scheduled_messages/reader_times.tsx";
 import {message_readers, reader_time} from "../../src/scheduled_messages/reader_times_data.ts";
-import {CustomTimeForm} from "../../src/scheduled_messages/schedule_options.tsx";
+import {SendLaterPages} from "../../src/scheduled_messages/schedule_options.tsx";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -20,6 +20,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
     rendered?.dispose();
     rendered = undefined;
@@ -109,11 +110,14 @@ describe("ReaderTimes", () => {
     });
 
     it("follows the time in the form to choose one", () => {
+        vi.useFakeTimers({toFake: ["Date"]});
+        vi.setSystemTime(new Date(2027, 5, 1, 8));
         rendered = render_with_app(
             () => (
-                <CustomTimeForm
-                    now={new Date(new Date().getFullYear() + 1, 5, 1, 8)}
+                <SendLaterPages
+                    heading="Schedule message"
                     twenty_four_hour_time={false}
+                    submit_label_at={(time) => time}
                     on_choose={vi.fn()}
                     reader_times={(time) => (
                         <ReaderTimes recipient={{kind: "dm", user_ids: [20]}} time={time()} />
@@ -123,6 +127,8 @@ describe("ReaderTimes", () => {
             {state: make_state()},
         );
         const {container} = rendered;
+        container.querySelector<HTMLElement>('[data-send-later-option="custom"]')!.click();
+        flush();
         const shown_time = (): string | undefined =>
             container.querySelector("li")?.lastElementChild?.textContent.replace("\u{202F}", " ");
         expect(shown_time()).toMatch(/2:30 PM$/);

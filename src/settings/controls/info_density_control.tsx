@@ -53,12 +53,13 @@ export function InfoDensityButton(props: {
     binding: SettingsBinding;
     setting: InformationDensitySetting;
     action: InfoDensityAction;
-    class: string;
+    class: JSX.ClassValue;
     is_menu_item?: boolean;
     // Whether the value follows the icon.
     shows_value?: boolean;
 }): JSX.Element {
     const value = (): number => density_value(props.binding, props.setting);
+    const shown_value = (): string => display_value(props.setting, value());
     const target = (): number => info_density_target(props.setting, value(), props.action);
     const has_nothing_to_do = (): boolean => target() === value();
     const tooltip = (): InfoDensityTooltip | undefined =>
@@ -88,6 +89,7 @@ export function InfoDensityButton(props: {
             data-tooltip={tooltip()?.text}
             data-tooltip-note={tooltip()?.note}
             aria-label={action_label(props.setting, props.action)}
+            aria-description={props.shows_value === true ? shown_value() : undefined}
             onClick={() => {
                 if (!has_nothing_to_do()) {
                     void props.binding.set(props.setting, target());
@@ -96,7 +98,11 @@ export function InfoDensityButton(props: {
         >
             <PreferenceIcon name={icon_name()} class="info-density-icon" />
             <Show when={props.shows_value}>
-                <span class="info-density-value">{display_value(props.setting, value())}</span>
+                {/* Else the sign would follow the number in a language
+                    written from right to left. */}
+                <span class="info-density-value" dir="ltr">
+                    {shown_value()}
+                </span>
             </Show>
         </button>
     );

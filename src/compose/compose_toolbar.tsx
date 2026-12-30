@@ -18,6 +18,7 @@ import {ComposeAddMenu} from "./compose_add_menu.tsx";
 import type {FormatType} from "./compose_format.ts";
 import type {ComposeToolsOptions} from "./create_compose_tools.ts";
 import {create_compose_tools} from "./create_compose_tools.ts";
+import {UploadFilesButton} from "./create_uploads.tsx";
 import {FormattingButton} from "./formatting_button.tsx";
 import {ToolbarScroller} from "./toolbar_scroller.tsx";
 
@@ -39,6 +40,10 @@ function enabled_buttons(toolbar: HTMLElement): HTMLButtonElement[] {
 // Arrow keys, Home and End move between the toolbar's enabled
 // buttons. Tab does too, as in Zulip.
 function on_toolbar_keydown(event: KeyboardEvent & {currentTarget: HTMLElement}): void {
+    // Keys in the + menu come here too, through its portal.
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) {
+        return;
+    }
     const buttons = enabled_buttons(event.currentTarget);
     const current = buttons.findIndex((button) => button === document.activeElement);
     let next: number;
@@ -119,11 +124,15 @@ export function ComposeToolbar(props: {
     on_emoji: (anchor: HTMLButtonElement) => void;
     on_mention: () => void;
     // What the + menu offers.
-    add_options: ComposeToolsOptions;
-    upload: JSX.Element;
+    add_options: Omit<ComposeToolsOptions, "choose_files">;
+    upload_files: (files: File[]) => void;
     preview: JSX.Element;
 }): JSX.Element {
-    const add_tools = create_compose_tools(untrack(() => props.add_options));
+    let file_input: HTMLInputElement | undefined;
+    const add_tools = create_compose_tools({
+        ...untrack(() => props.add_options),
+        choose_files: () => file_input?.click(),
+    });
     const [shows_formatting, set_shows_formatting] = createSignal(
         load_saved(SHOWS_FORMATTING_STORAGE_KEY, z.boolean()) ?? false,
     );
@@ -142,7 +151,15 @@ export function ComposeToolbar(props: {
         >
             <div class="compose-toolbar-main icon-button-strip">
                 <ComposeAddMenu tools={add_tools} disabled={props.preview_mode} />
-                {props.upload}
+                <UploadFilesButton
+                    disabled={props.preview_mode}
+                    input_ref={(input) => {
+                        file_input = input;
+                    }}
+                    on_files={(files) => {
+                        props.upload_files(files);
+                    }}
+                />
                 <button
                     type="button"
                     class="compose-toolbar-button compose-emoji-button"

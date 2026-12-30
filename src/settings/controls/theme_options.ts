@@ -4,7 +4,7 @@ import {color_scheme_codes} from "../user_settings_fields.ts";
 export type ThemeOption = {
     code: number;
     label: string;
-    // The label's one word, below a small picture.
+    // The label's one word, where there is little room.
     short_label: string;
     // The second line of the option's tooltip.
     note?: string;

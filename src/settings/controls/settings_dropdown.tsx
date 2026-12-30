@@ -27,7 +27,7 @@ import {
 import {vivid_channel_color} from "../../channel_color.ts";
 import {$t} from "../../i18n.ts";
 import type {IconComponent} from "../../icons.tsx";
-import {ChannelIcon} from "../../icons.tsx";
+import {ChannelIcon, PlusIcon} from "../../icons.tsx";
 import {watch_back} from "../../popovers/sheet_gestures.ts";
 import type {ChannelInfo} from "../../state/types.ts";
 import {MatchedQuery, MatchedText} from "../../typeahead/matched_text.tsx";
@@ -256,6 +256,9 @@ export function SettingsDropdown<T extends number | string>(props: {
     options: readonly SettingsDropdownOption<T>[];
     on_change: (value: T) => void;
     disabled?: boolean;
+    // Looks like a button that adds to a list, for a choice that adds
+    // to one instead of staying in the field.
+    adds_to_list?: boolean;
     // Shown when the value is not one of the options.
     text_if_value_not_in_options?: string;
     search_placeholder?: string;
@@ -425,7 +428,12 @@ export function SettingsDropdown<T extends number | string>(props: {
                 }}
                 id={props.id}
                 type="button"
-                class="field-input field-select settings-dropdown-button"
+                class={[
+                    "settings-dropdown-button",
+                    props.adds_to_list === true
+                        ? "settings-dropdown-add-button"
+                        : "field-input field-select",
+                ]}
                 disabled={props.disabled}
                 aria-label={props.label}
                 aria-haspopup="listbox"
@@ -451,6 +459,9 @@ export function SettingsDropdown<T extends number | string>(props: {
                     when={current()}
                     fallback={
                         <span class="settings-dropdown-label">
+                            <Show when={props.adds_to_list === true}>
+                                <PlusIcon class="settings-dropdown-icon" />
+                            </Show>
                             <span class="settings-dropdown-name">
                                 {props.text_if_value_not_in_options ?? ""}
                             </span>

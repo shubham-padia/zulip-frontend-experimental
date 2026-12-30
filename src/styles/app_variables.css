@@ -424,16 +424,25 @@
         hsl(227deg 60% 12% / 46%),
         hsl(221deg 30% 2% / 62%)
     );
-    /* Toasts: a dark bar at the bottom. */
+    /* Toasts: a dark pill above the message box. */
     --color-background-toast: light-dark(
-        hsl(225deg 7% 14%),
-        hsl(222deg 24% 25%)
+        hsl(225deg 47% 17%),
+        hsl(224deg 32% 25%)
     );
-    --color-border-toast: light-dark(transparent, hsl(0deg 0% 100% / 10%));
+    --color-background-toast-hover: hsl(0deg 0% 100% / 14%);
+    --color-background-toast-pressed: hsl(0deg 0% 100% / 22%);
     --color-text-toast: hsl(0deg 0% 100%);
-    --color-text-toast-action: hsl(214deg 100% 80%);
-    --box-shadow-toast: 0 4px 14px
-        light-dark(hsl(0deg 0% 0% / 22%), hsl(0deg 0% 0% / 50%));
+    --color-text-toast-detail: hsl(223deg 44% 81%);
+    --color-text-toast-action: hsl(216deg 100% 83%);
+    --color-toast-done: hsl(146deg 51% 67%);
+    --color-toast-failed: hsl(351deg 100% 81%);
+    --box-shadow-toast:
+        0 0 0 1px light-dark(transparent, hsl(0deg 0% 100% / 12%)),
+        0 10px 28px -8px hsl(0deg 0% 0% / 47%);
+    --color-line-forwarded-message: light-dark(
+        hsl(216deg 61% 77%),
+        hsl(217deg 30% 48%)
+    );
 
     /* Tooltips: a dark label. */
     --color-background-tooltip: light-dark(
@@ -481,6 +490,24 @@
     --color-background-message-selected: light-dark(
         hsl(219deg 100% 94.5%),
         hsl(221deg 41% 25%)
+    );
+    /* Messages that mention the user by name, and those that mention
+       their group or everyone. */
+    --color-background-direct-mention: light-dark(
+        hsl(243deg 100% 96.3%),
+        hsl(238deg 33% 22%)
+    );
+    --color-background-direct-mention-hover: light-dark(
+        hsl(243deg 100% 95%),
+        hsl(238deg 33% 25%)
+    );
+    --color-background-group-mention: light-dark(
+        hsl(180deg 43% 93%),
+        hsl(187deg 33% 16%)
+    );
+    --color-background-group-mention-hover: light-dark(
+        hsl(180deg 43% 91%),
+        hsl(187deg 33% 19%)
     );
     --color-unread-marker: light-dark(
         hsl(216deg 70% 47%),
@@ -563,23 +590,29 @@
     );
     --color-text-message-blockquote-border: var(--color-line-strong);
     --color-text-other-mention: var(--color-accent-text);
-    --color-text-self-direct-mention: var(--color-mention-text);
-    --color-text-self-group-mention: var(--color-text-self-direct-mention);
+    --color-text-self-direct-mention: light-dark(
+        hsl(240deg 49% 50%),
+        hsl(239deg 100% 86%)
+    );
+    --color-text-self-group-mention: light-dark(
+        hsl(184deg 75% 22%),
+        hsl(184deg 59% 73%)
+    );
     --color-background-text-direct-mention: light-dark(
         hsl(210deg 94% 42% / 9%),
         hsl(208deg 100% 66% / 15%)
     );
     --color-background-text-self-direct-mention: light-dark(
-        hsl(45deg 100% 85%),
-        hsl(43deg 56% 27%)
+        hsl(243deg 100% 92%),
+        hsl(239deg 32% 38%)
+    );
+    --color-background-text-self-group-mention: light-dark(
+        hsl(182deg 45% 84%),
+        hsl(184deg 43% 25%)
     );
     --color-background-text-hover-direct-mention: light-dark(
         hsl(210deg 94% 42% / 17%),
         hsl(208deg 100% 66% / 28%)
-    );
-    --color-background-text-group-mention: light-dark(
-        hsl(183deg 60% 45% / 16%),
-        hsl(183deg 52% 40% / 20%)
     );
     --color-markdown-link: var(--color-accent-text);
     --color-markdown-link-decoration: color-mix(
@@ -681,9 +714,6 @@
     --color-accent-text: light-dark(hsl(210deg 94% 40%), hsl(208deg 100% 75%));
     --color-accent-hover: light-dark(hsl(210deg 94% 36%), hsl(208deg 100% 72%));
     --color-on-accent: light-dark(hsl(0deg 0% 100%), hsl(217deg 60% 12%));
-    /* Mentions of the user in a message, in the yellow that is used for
-       nothing else. */
-    --color-mention-text: light-dark(hsl(36deg 100% 23%), hsl(43deg 100% 74%));
     /* The "@" beside the unread counts that hold a mention. */
     --color-unread-mention: light-dark(
         hsl(349deg 62% 48%),
@@ -746,6 +776,12 @@
         hsl(208deg 100% 66% / 17%)
     );
 
+    /* Behind the signs of what the + menu adds to a message. */
+    --color-background-compose-tile: light-dark(
+        hsl(219deg 100% 95%),
+        hsl(223deg 35% 32%)
+    );
+
     /* A field at rest, and with the focus. */
     --color-background-field: light-dark(
         hsl(220deg 25% 95%),
@@ -763,6 +799,35 @@
     --color-background-input: light-dark(
         hsl(0deg 0% 100%),
         hsl(225deg 32% 11%)
+    );
+    /* A row of a list that has opened to show more. Not see-through, as
+       its two halves overlap. */
+    --color-background-open-row: light-dark(
+        hsl(222deg 71% 97%),
+        hsl(223deg 22% 19%)
+    );
+    --color-border-open-row: light-dark(
+        hsl(221deg 53% 89%),
+        hsl(222deg 17% 25%)
+    );
+    /* What is fine as it is, such as a name that is free. */
+    --color-text-good: light-dark(hsl(149deg 64% 25%), hsl(147deg 51% 67%));
+    /* A value that is about to be replaced, and what replaces it. */
+    --color-background-replaced-value: light-dark(
+        hsl(30deg 100% 93%),
+        hsl(28deg 39% 20%)
+    );
+    --color-text-replaced-value: light-dark(
+        hsl(29deg 100% 27%),
+        hsl(27deg 100% 77%)
+    );
+    --color-background-new-value: light-dark(
+        hsl(219deg 100% 95%),
+        hsl(219deg 48% 25%)
+    );
+    --color-text-new-value: light-dark(
+        hsl(216deg 71% 40%),
+        hsl(213deg 100% 82%)
     );
     --color-background-keyboard-hint: light-dark(
         hsl(0deg 0% 0% / 3%),

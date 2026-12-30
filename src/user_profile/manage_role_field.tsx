@@ -7,9 +7,9 @@ import {$t} from "../i18n.ts";
 import type {SelectOption} from "../settings/settings_controls.tsx";
 import {SettingsField, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
-import {is_only_owner, is_organization_admin, is_organization_owner} from "../state/permissions.ts";
+import {assignable_roles, can_change_role, is_only_owner} from "../state/permissions.ts";
 import type {User} from "../state/types.ts";
-import {ROLE_OWNER, role_name, role_values} from "../user_roles.ts";
+import {role_name} from "../user_roles.ts";
 
 export function ManageRoleField(props: {
     user: User;
@@ -19,18 +19,13 @@ export function ManageRoleField(props: {
 }): JSX.Element {
     const {state} = use_app();
     const role_id = createUniqueId();
-    const is_owner = (): boolean => is_organization_owner(state);
     const only_owner = createMemo(() => is_only_owner(state, props.user.user_id));
-    // As disable_user_role_dropdown_if_needed, and for bots,
-    // show_edit_bot_info_modal's disable_role_dropdown.
-    const role_disabled = (): boolean =>
-        only_owner() ||
-        (props.user.role === ROLE_OWNER && !is_owner()) ||
-        (props.user.is_bot && !is_organization_admin(state));
+    const role_disabled = createMemo(() => !can_change_role(state, props.user));
     const role_options = (): SelectOption[] =>
-        role_values
-            .filter((value) => value !== ROLE_OWNER || is_owner() || props.role === ROLE_OWNER)
-            .map((value) => ({value: String(value), label: role_name(value)}));
+        assignable_roles(state, props.role).map((value) => ({
+            value: String(value),
+            label: role_name(value),
+        }));
 
     return (
         <SettingsField

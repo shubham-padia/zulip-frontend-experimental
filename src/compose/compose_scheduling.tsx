@@ -13,6 +13,8 @@ import {ScheduleBanner} from "../scheduled_messages/schedule_banner.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {scheduled_message_editing} from "../scheduled_messages/scheduled_message_editing.ts";
 import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
+import type {WaitingMessageInfo} from "../scheduled_messages/waiting_message.tsx";
+import {WaitingMessage} from "../scheduled_messages/waiting_message.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {MessageRecipient, ScheduledMessage} from "../state/types.ts";
 
@@ -32,12 +34,16 @@ export type ComposeScheduling = {
     forget: () => void;
     // The time that the message had, for the menu to offer again.
     earlier_time: () => number | undefined;
-    // The banner about scheduling the message.
+    // The banner in the box about scheduling the message.
     view: () => JSX.Element;
+    // The card above the box, once the message is scheduled.
+    card: () => JSX.Element;
 };
 
 export function create_compose_scheduling(options: {
     is_open: () => boolean;
+    // Changes when the user goes to another view.
+    narrow_key: () => string | undefined;
     start: (start_options: ComposeStartOptions) => void;
     focus_message: () => void;
     // Returns whether the message was a command, such as /dark.
@@ -53,6 +59,7 @@ export function create_compose_scheduling(options: {
     let in_progress: MessageToSchedule | undefined;
     // A banner about scheduling the message.
     const [banner, set_banner] = createSignal<ScheduleBannerState | undefined>(undefined);
+    const [waiting, set_waiting] = createSignal<WaitingMessageInfo | undefined>(undefined);
     // When to send a message whose wildcard mention the user has yet to
     // confirm, rather than now.
     const [to_confirm, set_to_confirm] = createSignal<ScheduleChoice | undefined>(undefined);
@@ -69,6 +76,7 @@ export function create_compose_scheduling(options: {
     function forget(): void {
         set_earlier_time(undefined);
         set_banner(undefined);
+        set_waiting(undefined);
     }
 
     function is_in_progress(): boolean {
@@ -89,12 +97,14 @@ export function create_compose_scheduling(options: {
         set_to_confirm(undefined);
         options.clear_error();
         set_banner(undefined);
+        const content = options.get_content();
+        const from_narrow = options.narrow_key();
         const message = compose.start_scheduling();
         in_progress = message;
         try {
             const scheduled_message_id = await actions.schedule_message(
                 to,
-                options.get_content(),
+                content,
                 choice.timestamp,
             );
             // On a slow connection, the user may have gone on to write
@@ -106,12 +116,23 @@ export function create_compose_scheduling(options: {
             if (message !== undefined) {
                 compose.scheduled(message);
             }
-            set_banner({
-                kind: "scheduled",
-                scheduled_message_id,
-                timestamp: choice.timestamp,
-                below_minimum: choice.below_minimum,
-            });
+            // Another conversation has its own messages. This one's shows
+            // that a message waits when the user comes back to it.
+            if (options.narrow_key() === from_narrow) {
+                set_waiting({
+                    message: {
+                        scheduled_message_id,
+                        content,
+                        rendered_content: "",
+                        scheduled_delivery_timestamp: choice.timestamp,
+                        failed: false,
+                        ...(to.kind === "channel"
+                            ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
+                            : {type: "private", user_ids: to.user_ids}),
+                    },
+                    below_minimum: choice.below_minimum,
+                });
+            }
         } catch (request_error) {
             if (message !== undefined) {
                 compose.send_failed(message.draft_id);
@@ -131,24 +152,43 @@ export function create_compose_scheduling(options: {
     function take_back(scheduled_message: ScheduledMessage): void {
         const timestamp = scheduled_message.scheduled_delivery_timestamp;
         options.start(scheduled_message_compose_options(scheduled_message, state));
+        set_waiting(undefined);
         set_earlier_time(timestamp);
         set_banner({kind: "unscheduled", timestamp});
     }
 
     // As Zulip's undo_scheduled_message.
-    async function undo_schedule(scheduled_message_id: number): Promise<void> {
-        const scheduled_message = state.scheduled_messages[scheduled_message_id];
+    async function undo_schedule({message}: WaitingMessageInfo): Promise<void> {
+        const {scheduled_message_id} = message;
+        const scheduled_message = state.scheduled_messages[scheduled_message_id] ?? message;
         try {
             await actions.delete_scheduled_message(scheduled_message_id);
         } catch (request_error) {
             show_error(request_error);
             return;
         }
-        if (scheduled_message === undefined) {
-            set_banner(undefined);
+        take_back(scheduled_message);
+    }
+
+    async function reschedule(
+        {message}: WaitingMessageInfo,
+        choice: ScheduleChoice,
+    ): Promise<void> {
+        set_banner(undefined);
+        try {
+            await actions.reschedule_message(message.scheduled_message_id, choice.timestamp);
+        } catch (request_error) {
+            show_error(request_error);
             return;
         }
-        take_back(scheduled_message);
+        set_waiting((current) =>
+            current?.message.scheduled_message_id === message.scheduled_message_id
+                ? {
+                      message: {...message, scheduled_delivery_timestamp: choice.timestamp},
+                      below_minimum: choice.below_minimum,
+                  }
+                : current,
+        );
     }
 
     // Edits a scheduled message, such as one clicked in the scheduled
@@ -176,6 +216,14 @@ export function create_compose_scheduling(options: {
         },
     );
 
+    createEffect(
+        () => options.narrow_key(),
+        () => {
+            set_waiting(undefined);
+        },
+        {defer: true},
+    );
+
     return {
         schedule,
         to_confirm,
@@ -190,15 +238,33 @@ export function create_compose_scheduling(options: {
                 {(shown) => (
                     <ScheduleBanner
                         banner={shown()}
-                        on_undo={(scheduled_message_id) => {
-                            void undo_schedule(scheduled_message_id);
-                        }}
                         on_schedule={(timestamp) => {
                             void schedule({timestamp, below_minimum: false});
                         }}
                         on_dismiss={() => {
                             set_banner(undefined);
                             options.focus_message();
+                        }}
+                    />
+                )}
+            </Show>
+        ),
+        card: () => (
+            <Show when={waiting()}>
+                {(shown) => (
+                    <WaitingMessage
+                        waiting={shown()}
+                        on_change={(choice) => {
+                            void reschedule(shown(), choice);
+                        }}
+                        on_cancel={() => {
+                            void undo_schedule(shown());
+                        }}
+                        on_close={(had_focus) => {
+                            set_waiting(undefined);
+                            if (had_focus) {
+                                options.focus_message();
+                            }
                         }}
                     />
                 )}

@@ -7,12 +7,13 @@ import "./org_lists.css";
 import "./default_channels.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
 import {ChannelTile} from "../../channels/channel_tile.tsx";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, TrashIcon} from "../../icons.tsx";
+import {RenderedText} from "../../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {add_default_channel, channels_by_name, remove_default_channel} from "../api/channels.ts";
@@ -21,6 +22,8 @@ import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsSortButton} from "../controls/settings_sort_button.tsx";
+import {RichRowCell} from "../rich_rows.tsx";
 import {error_message} from "../save_status.tsx";
 import {SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
@@ -150,6 +153,11 @@ export function DefaultChannelsSettings(): JSX.Element {
         }
     };
 
+    const columns = createMemo(() => [
+        {label: $t({defaultMessage: "Name"}), sort: sort.column("name")},
+        ...(is_admin() ? [{label: $t({defaultMessage: "Actions"})}] : []),
+    ]);
+
     return (
         <div>
             <AdminOnlyBanner />
@@ -172,6 +180,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                     on_input={set_filter}
                     label={$t({defaultMessage: "Filter default channels"})}
                 />
+                <SettingsSortButton columns={columns()} />
                 <Show when={is_admin()}>
                     <SettingsAddButton
                         text={$t({defaultMessage: "Add channel"})}
@@ -183,17 +192,8 @@ export function DefaultChannelsSettings(): JSX.Element {
             </SettingsListHeader>
             <SettingsTable
                 label={$t({defaultMessage: "Default channels"})}
-                columns={[
-                    {label: $t({defaultMessage: "Name"}), sort: sort.column("name")},
-                    ...(is_admin()
-                        ? [
-                              {
-                                  label: "",
-                                  class: "settings-table-actions-column",
-                              },
-                          ]
-                        : []),
-                ]}
+                columns={columns()}
+                rich_rows
                 has_rows={rows().length > 0}
                 empty_message={
                     default_channels().length > 0
@@ -202,37 +202,51 @@ export function DefaultChannelsSettings(): JSX.Element {
                 }
             >
                 <For each={rows()}>
-                    {(channel) => (
-                        <tr
-                            class="settings-table-row default-channel-row"
-                            data-stream-id={channel.stream_id}
-                        >
-                            <td class="settings-table-cell">
-                                <span class="org-list-channel">
-                                    <ChannelTile channel={channel} class="org-list-channel-tile" />
-                                    <span dir="auto" class="org-list-channel-name">
-                                        {channel.name}
-                                    </span>
-                                </span>
-                            </td>
-                            <Show when={is_admin()}>
-                                <td class="settings-table-cell settings-table-actions-cell">
-                                    <div class="settings-table-actions">
-                                        <SettingsIconButton
-                                            label={$t({defaultMessage: "Remove from default"})}
-                                            icon={CloseIcon}
-                                            intent="danger"
-                                            class="default-channel-remove-button"
-                                            disabled={removing() === channel.stream_id}
-                                            on_click={() => {
-                                                void remove(channel.stream_id);
-                                            }}
+                    {(channel) => {
+                        const name_id = createUniqueId();
+                        return (
+                            <tr
+                                class="settings-table-row default-channel-row"
+                                data-stream-id={channel.stream_id}
+                            >
+                                <RichRowCell
+                                    sign={
+                                        <ChannelTile
+                                            channel={channel}
+                                            class="rich-row-sign default-channel-tile"
                                         />
-                                    </div>
-                                </td>
-                            </Show>
-                        </tr>
-                    )}
+                                    }
+                                    name_id={name_id}
+                                    name={<span dir="auto">{channel.name}</span>}
+                                    detail={
+                                        channel.rendered_description === "" ? undefined : (
+                                            <RenderedText
+                                                class="default-channel-description"
+                                                html={channel.rendered_description}
+                                            />
+                                        )
+                                    }
+                                />
+                                <Show when={is_admin()}>
+                                    <td class="settings-table-cell settings-table-actions-cell">
+                                        <div class="settings-table-actions">
+                                            <SettingsIconButton
+                                                label={$t({defaultMessage: "Remove from default"})}
+                                                subject_id={name_id}
+                                                icon={CloseIcon}
+                                                intent="danger"
+                                                class="default-channel-remove-button"
+                                                disabled={removing() === channel.stream_id}
+                                                on_click={() => {
+                                                    void remove(channel.stream_id);
+                                                }}
+                                            />
+                                        </div>
+                                    </td>
+                                </Show>
+                            </tr>
+                        );
+                    }}
                 </For>
             </SettingsTable>
             <Show when={adding()}>

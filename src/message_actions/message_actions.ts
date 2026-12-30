@@ -15,20 +15,24 @@ import {forward_messages, quote_messages, reply_options} from "../compose/compos
 import {compose_controller} from "../compose/compose_state.ts";
 import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
+import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t} from "../i18n.ts";
+import {is_keyboard_used} from "../keyboard_used.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
 import type {RevealedMessages} from "../message_feed/muted_messages.tsx";
 import {message_url} from "../message_link.ts";
 import {is_conversation_view} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {is_sheet_mode} from "../popovers/popover_sheet.ts";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
 import {can_mark_as_unread, is_content_editable} from "../state/message_permissions.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {AppActions, AppState, Message, Reaction} from "../state/types.ts";
+import type {AppActions, AppState, Message, MessageRecipient, Reaction} from "../state/types.ts";
 
 import {suggest_delete_uploads} from "./detached_uploads_dialog.tsx";
+import {forward_to} from "./forward_message.ts";
 import {can_toggle_link_previews} from "./link_previews.ts";
 import type {EditMode} from "./message_edits.ts";
 import {message_edits} from "./message_edits.ts";
@@ -126,9 +130,9 @@ export type MessageActions = {
     // its read receipts in the web app.
     show_readers: (message_id: number) => void;
 
-    // A short note for the user, such as a failure.
-    notice: Accessor<{id: number; text: string} | undefined>;
-    show_notice: (text: string) => void;
+    // A short note for the user, such as a failure. It stays when the
+    // action it tells of also changes the view.
+    show_notice: (text: string, kind: "done" | "failed") => void;
 
     // Whether the feed stopped marking messages as read, after the
     // user marked some as unread, as the web app's prevent_reading.
@@ -151,6 +155,11 @@ export type MessageActions = {
     quote: (target: QuoteTarget) => void;
     // Starts a new message quoting these, to choose where it goes.
     forward: (target: QuoteTarget) => void;
+    // What the user is choosing a place for, in the sheet of a phone.
+    forwarding: Accessor<QuoteOptions | undefined>;
+    // Sends it there, or without a place opens it in the message box.
+    forward_to: (to: MessageRecipient | undefined) => void;
+    stop_forwarding: () => void;
     copy_link: (message_id: number) => void;
     // Marks the message and those after it as unread, asking first
     // where the web app asks.
@@ -209,23 +218,6 @@ export function unread_confirmation(
     return {count: `${Math.floor(count / UNREAD_COUNT_STEP_SIZE) * UNREAD_COUNT_STEP_SIZE}+`};
 }
 
-const NOTICE_DURATION_MS = 3500;
-
-// The note shown now, if any. The feeds share it, so that it stays
-// when the action it tells of also changes the view.
-const [notice, set_notice] = createSignal<{id: number; text: string} | undefined>(undefined);
-let notice_count = 0;
-let notice_timer: ReturnType<typeof setTimeout> | undefined;
-
-function show_notice(text: string): void {
-    notice_count += 1;
-    set_notice({id: notice_count, text});
-    clearTimeout(notice_timer);
-    notice_timer = setTimeout(() => {
-        set_notice(undefined);
-    }, NOTICE_DURATION_MS);
-}
-
 // Whether the open menu shows who has read its message.
 export function shows_readers(message_actions: MessageActions): boolean {
     const view = message_actions.menu()?.view;
@@ -258,8 +250,13 @@ export function create_message_actions(options: {
         {message_id: number; anchor: HTMLElement | undefined} | undefined
     >(undefined);
     const [touch_controls_id, set_touch_controls_id] = createSignal<number | undefined>(undefined);
+    const [forwarding, set_forwarding] = createSignal<QuoteOptions | undefined>(undefined);
     const [moving, set_moving] = createSignal<number | undefined>(undefined);
     const [reading_prevented, set_reading_prevented] = createSignal(false);
+
+    function show_notice(text: string, kind: "done" | "failed"): void {
+        hotkey_feedback(state).show({kind, text});
+    }
 
     // Runs a request, telling the user when it fails.
     function run(request: () => Promise<void>, failure: string): void {
@@ -267,7 +264,7 @@ export function create_message_actions(options: {
             try {
                 await request();
             } catch (error) {
-                show_notice(error_text(error, failure));
+                show_notice(error_text(error, failure), "failed");
             }
         })();
     }
@@ -307,6 +304,14 @@ export function create_message_actions(options: {
                 target.focus();
             }
         });
+    }
+
+    // On a phone, the button of the message's menu would come into view
+    // after a tap.
+    function restore_focus_after_key(): void {
+        if (is_keyboard_used()) {
+            restore_focus();
+        }
     }
 
     function message_of(message_id: number): Message | undefined {
@@ -414,7 +419,7 @@ export function create_message_actions(options: {
                     if (is_in_feed(message_id)) {
                         selection.set_selected_id(message_id);
                     } else {
-                        show_notice(text);
+                        show_notice(text, "failed");
                     }
                 }
             })();
@@ -508,6 +513,7 @@ export function create_message_actions(options: {
             if (!state.realm.realm_enable_read_receipts) {
                 show_notice(
                     $t({defaultMessage: "Read receipts are disabled for this organization."}),
+                    "failed",
                 );
                 return;
             }
@@ -518,7 +524,6 @@ export function create_message_actions(options: {
             });
         },
 
-        notice,
         show_notice,
         reading_prevented,
         resume_reading() {
@@ -596,10 +601,38 @@ export function create_message_actions(options: {
                 return;
             }
             const quote_options = options_to_quote(target);
-            if (quote_options !== undefined) {
+            if (quote_options === undefined) {
+                return;
+            }
+            if (is_sheet_mode()) {
+                remember_focus(quote_options.messages[0].id);
+                set_menu(undefined);
+                set_forwarding(quote_options);
+            } else {
                 set_menu(undefined);
                 void forward_messages(quote_options);
             }
+        },
+        forwarding,
+        forward_to(to) {
+            const quote_options = forwarding();
+            if (quote_options === undefined) {
+                return;
+            }
+            set_forwarding(undefined);
+            if (to === undefined) {
+                void forward_messages(quote_options);
+            } else {
+                void forward_to(to, {
+                    ...quote_options,
+                    actions,
+                    on_sending: restore_focus_after_key,
+                });
+            }
+        },
+        stop_forwarding() {
+            set_forwarding(undefined);
+            restore_focus_after_key();
         },
         copy_link(message_id) {
             const message = message_of(message_id);
@@ -617,9 +650,9 @@ export function create_message_actions(options: {
                             ? {channel_id: message.stream_id, topic: message.topic, message_id}
                             : undefined,
                     );
-                    show_notice($t({defaultMessage: "Message link copied!"}));
+                    show_notice($t({defaultMessage: "Message link copied!"}), "done");
                 } catch {
-                    show_notice($t({defaultMessage: "Could not copy the link."}));
+                    show_notice($t({defaultMessage: "Could not copy the link."}), "failed");
                 }
             })();
         },
@@ -676,6 +709,7 @@ export function create_message_actions(options: {
                                 ),
                             },
                         ),
+                        "done",
                     );
                 },
                 $t({defaultMessage: "Could not schedule the reminder."}),

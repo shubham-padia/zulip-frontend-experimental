@@ -12,7 +12,9 @@
         [role="menuitemradio"][aria-checked="true"],
         .phone-tab-current,
         .inbox-row-open,
-        .theme-picker-option:has(:checked)
+        .theme-picker-option:has(:checked),
+        .appearance-look:has(:checked),
+        .appearance-theme:has(:checked)
     ) {
         &,
         & * {
@@ -92,6 +94,7 @@
         background-color: CanvasText;
     }
 
+    .rendered-markdown .file-chip,
     .rendered-markdown .quote-source,
     .rendered-markdown .quoted-message {
         outline: 1px solid CanvasText;

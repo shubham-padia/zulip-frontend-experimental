@@ -154,6 +154,18 @@ export function $t(
     return active_intl().formatMessage(message, values);
 }
 
+// A short name for where there is little room. Zulip has no
+// translations of these, so other languages show the longer name that
+// Zulip has translated, if they have it.
+export function $t_short(
+    short: {defaultMessage: string},
+    longer: {defaultMessage: string},
+): string {
+    const {locale, messages} = active_intl();
+    const is_english = locale.split("-", 1)[0] === "en";
+    return !is_english && Object.hasOwn(messages, longer.defaultMessage) ? $t(longer) : $t(short);
+}
+
 // A message with tags, such as "<z-link>Learn more</z-link>", as the
 // parts the caller renders, the way Zulip's $t_html fills tags with
 // HTML. Each tag's function gets the parts inside the tag. A value

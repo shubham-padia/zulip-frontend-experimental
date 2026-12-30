@@ -17,10 +17,12 @@ import {is_dm_feed} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
+import type {Channel} from "../state/types.ts";
 import {draw_rows_near} from "../views/lazy_rows.tsx";
 
 import {ChannelListContext} from "./channel_list_context.ts";
 import type {ChannelListContextValue} from "./channel_list_context.ts";
+import {ChannelRows} from "./channel_row.tsx";
 import {ChannelSectionView} from "./channel_section.tsx";
 import {
     folder_id_of,
@@ -42,6 +44,7 @@ import {
 import {use_long_press_menus} from "./long_press_menus.ts";
 import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {open_clicked_channel} from "./open_clicked_channel.ts";
+import {create_phone_channel_list} from "./phone_channel_list.ts";
 import {PhoneViews} from "./phone_views.tsx";
 import {create_row_cursor} from "./row_cursor.ts";
 import {use_search_scroll} from "./search_scroll.ts";
@@ -91,6 +94,8 @@ export function LeftSidebar(props: {
     // Whether the sidebar is a screen of its own on a phone, where the
     // direct messages have another.
     is_phone_screen?: boolean;
+    // Whether that screen is the one that shows.
+    is_phone_screen_shown?: boolean;
 }): JSX.Element {
     const {state, actions} = use_app();
     const is_phone_screen = (): boolean => props.is_phone_screen === true;
@@ -260,7 +265,7 @@ export function LeftSidebar(props: {
     const has_matches = (): boolean =>
         (is_phone_screen() ? phone_views() : views()).length > 0 ||
         show_dm_section() ||
-        sections().length > 0 ||
+        (is_phone_screen() ? phone_channels() : sections()).length > 0 ||
         should_show_topic_search_hint(search_term());
 
     async function open_channel(channel_id: number): Promise<void> {
@@ -274,15 +279,42 @@ export function LeftSidebar(props: {
                 ...candidate.inactive_channels,
             ].some((channel) => channel.stream_id === channel_id),
         );
-        if (section !== undefined && collapsed_sections.is_collapsed(section.id)) {
+        if (
+            phone_list === undefined &&
+            section !== undefined &&
+            collapsed_sections.is_collapsed(section.id)
+        ) {
             collapsed_sections.toggle(section.id);
         }
         set_search_text("");
         await open_clicked_channel(channel_id, {state, actions}, () => props.narrow);
     }
 
+    // A sidebar stays what it is.
+    const phone_list = untrack(is_phone_screen)
+        ? create_phone_channel_list({
+              state,
+              actions,
+              is_shown: () => props.is_phone_screen_shown === true,
+          })
+        : undefined;
+    // One list without folders, whose names the filter then leaves out.
+    const phone_channels = createMemo((): Channel[] =>
+        phone_list === undefined
+            ? []
+            : phone_list.sort(
+                  sections()
+                      .flatMap((section) => [
+                          ...section.channels,
+                          ...section.muted_channels,
+                          ...section.inactive_channels,
+                      ])
+                      .filter((channel) => is_topic_search() || name_matches_search(channel.name)),
+              ),
+    );
+
     const channel_list: ChannelListContextValue = {
-        is_phone_screen,
+        phone_list,
         narrow: () => props.narrow,
         current_channel_id,
         // As in Zulip, the channel is highlighted unless a topic is.
@@ -391,6 +423,16 @@ export function LeftSidebar(props: {
         get_glide: () => glide_element,
         get_content: () => content_element,
     });
+    // A new message moves its channel up.
+    createEffect(
+        () => phone_channels().map((channel) => channel.stream_id),
+        () => {
+            requestAnimationFrame(() => {
+                place_glide(false);
+            });
+        },
+        {defer: true},
+    );
 
     return (
         <ChannelListContext value={channel_list}>
@@ -435,7 +477,11 @@ export function LeftSidebar(props: {
                         <Show when={!is_phone_screen()}>
                             <AddChannelsButton />
                         </Show>
-                        <LeftSidebarMenuButton set_all_collapsed={collapsed_sections.set_all} />
+                        <LeftSidebarMenuButton
+                            set_all_collapsed={
+                                is_phone_screen() ? undefined : collapsed_sections.set_all
+                            }
+                        />
                     </Show>
                 </div>
                 {/* As in Zulip, the direct messages' heading, with their
@@ -569,36 +615,46 @@ export function LeftSidebar(props: {
                                             }}
                                         />
                                     </Show>
-                                    <For each={sections()} keyed={(section) => section.id}>
-                                        {(section, index) => (
-                                            <ChannelSectionView
-                                                section={section()}
-                                                collapsed={is_collapsed(section().id)}
-                                                on_toggle={() => {
-                                                    collapsed_sections.toggle(section().id);
-                                                }}
-                                                shows_hidden_channels={collapsed_sections.shows_hidden_channels(
-                                                    section().id,
-                                                )}
-                                                on_toggle_hidden_channels={() => {
-                                                    collapsed_sections.toggle_hidden_channels(
+                                    <Show
+                                        when={!is_phone_screen()}
+                                        fallback={
+                                            <ul class="left-sidebar-list phone-channel-list">
+                                                <ChannelRows channels={phone_channels()} />
+                                            </ul>
+                                        }
+                                    >
+                                        <For each={sections()} keyed={(section) => section.id}>
+                                            {(section, index) => (
+                                                <ChannelSectionView
+                                                    section={section()}
+                                                    collapsed={is_collapsed(section().id)}
+                                                    on_toggle={() => {
+                                                        collapsed_sections.toggle(section().id);
+                                                    }}
+                                                    shows_hidden_channels={collapsed_sections.shows_hidden_channels(
                                                         section().id,
-                                                    );
-                                                }}
-                                                is_searching={search_term() !== ""}
-                                                action={
-                                                    <Show when={!state.is_spectator}>
-                                                        <ChannelSectionActions
-                                                            folder_id={folder_id_of(section())}
-                                                            is_last={
-                                                                index() === sections().length - 1
-                                                            }
-                                                        />
-                                                    </Show>
-                                                }
-                                            />
-                                        )}
-                                    </For>
+                                                    )}
+                                                    on_toggle_hidden_channels={() => {
+                                                        collapsed_sections.toggle_hidden_channels(
+                                                            section().id,
+                                                        );
+                                                    }}
+                                                    is_searching={search_term() !== ""}
+                                                    action={
+                                                        <Show when={!state.is_spectator}>
+                                                            <ChannelSectionActions
+                                                                folder_id={folder_id_of(section())}
+                                                                is_last={
+                                                                    index() ===
+                                                                    sections().length - 1
+                                                                }
+                                                            />
+                                                        </Show>
+                                                    }
+                                                />
+                                            )}
+                                        </For>
+                                    </Show>
                                     <Show when={search_term() === ""}>
                                         <Show
                                             when={state.is_spectator}

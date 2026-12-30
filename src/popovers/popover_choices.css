@@ -30,3 +30,8 @@
         visibility: visible;
     }
 }
+
+/* Room between two settings of one menu. */
+[role="group"] + .popover-menu-header {
+    margin-block-start: 8px;
+}

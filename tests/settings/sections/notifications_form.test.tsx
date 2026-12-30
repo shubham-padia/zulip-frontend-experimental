@@ -1,3 +1,4 @@
+import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {NotificationsSection} from "../../../src/settings/sections/notifications.tsx";
@@ -6,6 +7,7 @@ import type {AppState} from "../../../src/state/types.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_channel} from "../../fixtures/example_channel.ts";
 import {make_user} from "../../fixtures/example_user.ts";
+import {json_response, stub_fetch_routes} from "../../fixtures/fetch.ts";
 import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
@@ -89,7 +91,7 @@ function render_notifications(settings_data: Record<string, unknown> = {}): Rend
 
 function table_row(container: HTMLElement, label: string): HTMLElement {
     const found = [...container.querySelectorAll<HTMLElement>(".notification-table-row")].find(
-        (row) => row.querySelector(".notification-table-label")?.textContent === label,
+        (row) => row.querySelector(":scope .notification-table-label [id]")?.textContent === label,
     );
     if (found === undefined) {
         throw new Error(`No row ${label}`);
@@ -107,32 +109,30 @@ function checked_cells(row: HTMLElement): boolean[] {
 
 function customize_dropdown(container: HTMLElement): HTMLButtonElement {
     return container.querySelector<HTMLButtonElement>(
-        ":scope .notification-table-customize-select .settings-dropdown-button",
+        ":scope .notification-table-customize .settings-dropdown-button",
     )!;
 }
 
 describe("Notification triggers", () => {
     it("shows the user's settings and the channels that differ", () => {
         const {container} = render_notifications();
-        expect(checked_cells(table_row(container, "Channels"))).toEqual([
+        expect(checked_cells(table_row(container, "Other channel messages"))).toEqual([
             false,
             false,
             false,
             false,
-            true,
         ]);
-        const pm_row = table_row(container, "DMs, mentions, and alerts");
-        expect(checked_cells(pm_row)).toEqual([true, false, true, false, false]);
-        expect(cells(pm_row)[4]!.disabled).toBe(true);
+        const pm_row = table_row(container, "Direct messages and mentions");
+        expect(checked_cells(pm_row)).toEqual([true, false, true, false]);
         // Its header names each checkbox.
         const labelled_by = cells(pm_row)[0]!.getAttribute("aria-labelledby")!.split(" ");
         expect(
             labelled_by.map(
                 (id) => document.querySelector(`[id="${CSS.escape(id)}"]`)?.textContent,
             ),
-        ).toEqual(["DMs, mentions, and alerts", "Visual"]);
+        ).toEqual(["Direct messages and mentions", "Desktop"]);
         const denmark = table_row(container, "Denmark");
-        expect(checked_cells(denmark)).toEqual([true, false, false, false, true]);
+        expect(checked_cells(denmark)).toEqual([true, false, false, false]);
         expect(denmark.querySelector(".notification-table-unmute")).not.toBeNull();
         expect(container.querySelector(".notification-table-channel-row")).toBe(denmark);
         const customize = customize_dropdown(container);
@@ -160,8 +160,12 @@ describe("Notification triggers", () => {
     it("asks before the last DM and mention notification is turned off", async () => {
         const sent = stub_settings_routes();
         const {container} = render_notifications({realm_push_notifications_enabled: false});
-        const pm_row = (): HTMLElement => table_row(container, "DMs, mentions, and alerts");
-        expect(cells(pm_row())[2]!.disabled).toBe(true);
+        const pm_row = (): HTMLElement => table_row(container, "Direct messages and mentions");
+        // Nothing can be set for mobile notifications there.
+        expect(cells(pm_row())).toHaveLength(3);
+        expect(
+            pm_row().querySelector(".notification-table-unavailable")!.getAttribute("data-tooltip"),
+        ).toBe("Mobile push notifications are not enabled on this server.");
         click_checkbox(cells(pm_row())[0]!);
         await settle();
         const dialog = container.querySelector("dialog")!;
@@ -185,9 +189,10 @@ describe("Notification triggers", () => {
         const {container, update} = render_notifications();
         choose_dropdown_option(customize_dropdown(container), "Scotland");
         await settle();
-        const customize_row = customize_dropdown(container).closest("tr")!;
-        expect(cells(customize_row).every((input) => !input.disabled)).toBe(true);
-        click_checkbox(cells(customize_row)[3]!);
+        const row = table_row(container, "Scotland");
+        expect(row.textContent).toContain("Same as other channels");
+        expect(document.activeElement).toBe(cells(row)[0]);
+        click_checkbox(cells(row)[3]!);
         await settle();
         expect(sent).toEqual([
             {
@@ -210,9 +215,10 @@ describe("Notification triggers", () => {
             false,
             false,
             true,
-            true,
         ]);
+        expect(table_row(container, "Scotland").textContent).toContain("Has its own settings");
 
+        button(table_row(container, "Scotland"), "Reset to default notifications").focus();
         button(table_row(container, "Scotland"), "Reset to default notifications").click();
         await settle();
         const dialog = container.querySelector("dialog")!;
@@ -229,6 +235,119 @@ describe("Notification triggers", () => {
             {stream_id: 13, property: "email_notifications", value: false},
             {stream_id: 13, property: "wildcard_mentions_notify", value: true},
         ]);
+
+        // The row leaves with its last difference, and hands on the focus.
+        expect(document.activeElement).toBe(
+            button(table_row(container, "Scotland"), "Reset to default notifications"),
+        );
+        update((draft) => {
+            draft.channels[13]!.email_notifications = false;
+        });
+        expect(() => table_row(container, "Scotland")).toThrow("No row Scotland");
+        expect(document.activeElement).toBe(customize_dropdown(container));
+    });
+
+    it("keeps the focus when the row goes before its dialog closes", async () => {
+        stub_settings_routes();
+        const {container, update} = render_notifications();
+        const reset = button(table_row(container, "Denmark"), "Reset to default notifications");
+        reset.focus();
+        reset.click();
+        await settle();
+        button(container.querySelector("dialog")!, "Confirm").click();
+        update((draft) => {
+            draft.channels[9]!.desktop_notifications = false;
+        });
+        await settle();
+        expect(container.querySelector("dialog")).toBeNull();
+        expect(document.activeElement).toBe(customize_dropdown(container));
+    });
+
+    it("takes away the row of a channel that was left as it is", () => {
+        const {container} = render_notifications();
+        choose_dropdown_option(customize_dropdown(container), "Scotland");
+        button(table_row(container, "Scotland"), "Reset to default notifications").click();
+        flush();
+        expect(container.querySelector("dialog")).toBeNull();
+        expect(() => table_row(container, "Scotland")).toThrow("No row Scotland");
+        expect(document.activeElement).toBe(customize_dropdown(container));
+    });
+
+    it("sets whether @all counts as a mention with one switch", async () => {
+        const sent = stub_settings_routes();
+        const {container} = render_notifications();
+        const all_mentions = checkbox(container, "Messages to everyone (@all)");
+        expect(all_mentions.checked).toBe(true);
+        click_checkbox(all_mentions);
+        await settle();
+        expect(sent.map((request) => request.params)).toEqual([
+            {
+                wildcard_mentions_notify: "false",
+                enable_followed_topic_wildcard_mentions_notify: "false",
+            },
+        ]);
+    });
+
+    it("keeps the switch as it was when the change fails", async () => {
+        stub_fetch_routes({
+            "/json/settings": () =>
+                json_response(400, {result: "error", msg: "Try again", code: "BAD_REQUEST"}),
+        });
+        const {container} = render_notifications();
+        const all_mentions = checkbox(container, "Messages to everyone (@all)");
+        click_checkbox(all_mentions);
+        await settle();
+        expect(all_mentions.checked).toBe(true);
+        expect(status_text(subsection(container, "Notification triggers"))).toContain("Try again");
+    });
+
+    it("turns the switch into a column when a channel then differs", () => {
+        const {container, update} = render_notifications();
+        update((draft) => {
+            draft.channels[9]!.wildcard_mentions_notify = true;
+        });
+        checkbox(container, "Messages to everyone (@all)").focus();
+        update((draft) => {
+            draft.user_settings.wildcard_mentions_notify = false;
+            draft.user_settings.enable_followed_topic_wildcard_mentions_notify = false;
+        });
+        expect(container.textContent).not.toContain("Messages to everyone (@all)");
+        expect(document.activeElement).toBe(cells(table_row(container, "Followed topics"))[4]);
+        expect(checked_cells(table_row(container, "Denmark"))[4]).toBe(true);
+    });
+
+    it("sets it for each kind of message in a column", async () => {
+        const sent = stub_settings_routes();
+        const {container} = render_notifications();
+        const pm_row = table_row(container, "Direct messages and mentions");
+        button(container, "Set it for each kind").click();
+        flush();
+        expect(container.textContent).not.toContain("Messages to everyone (@all)");
+        // Not for direct messages, which have no such mentions.
+        expect(cells(pm_row)).toHaveLength(4);
+        const followed = cells(table_row(container, "Followed topics"));
+        expect(document.activeElement).toBe(followed[4]);
+        click_checkbox(followed[4]!);
+        await settle();
+        click_checkbox(cells(table_row(container, "Denmark"))[4]!);
+        await settle();
+        expect(sent.map((request) => request.params)).toEqual([
+            {enable_followed_topic_wildcard_mentions_notify: "false"},
+            {
+                subscription_data: JSON.stringify([
+                    {stream_id: 9, property: "wildcard_mentions_notify", value: false},
+                ]),
+            },
+        ]);
+    });
+
+    it("shows that column where the answers differ", () => {
+        const {container} = render_notifications({
+            user_settings: {...user_settings, wildcard_mentions_notify: false},
+        });
+        expect(checked_cells(table_row(container, "Followed topics"))[4]).toBe(true);
+        expect(checked_cells(table_row(container, "Other channel messages"))[4]).toBe(false);
+        expect(container.textContent).not.toContain("Set it for each kind");
     });
 
     it("unmutes a channel", async () => {
@@ -373,9 +492,10 @@ describe("Default notification settings", () => {
         const sent = stub_settings_routes();
         const {container} = render_defaults(false);
         expect(container.textContent).not.toContain("Other emails");
-        const pm_row = table_row(container, "DMs, mentions, and alerts");
+        const pm_row = table_row(container, "Direct messages and mentions");
         click_checkbox(cells(pm_row)[0]!);
         click_checkbox(cells(pm_row)[2]!);
+        click_checkbox(checkbox(container, "Messages to everyone (@all)"));
         await settle();
         expect(container.querySelector("dialog")).toBeNull();
         button(subsection(container, "Notification triggers"), "Save changes").click();
@@ -387,6 +507,8 @@ describe("Default notification settings", () => {
                 params: {
                     enable_desktop_notifications: "false",
                     enable_offline_push_notifications: "false",
+                    wildcard_mentions_notify: "false",
+                    enable_followed_topic_wildcard_mentions_notify: "false",
                 },
             },
         ]);

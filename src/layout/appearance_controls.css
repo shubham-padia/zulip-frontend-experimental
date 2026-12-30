@@ -1,62 +1,357 @@
-/* Segmented controls, as Frosted's tabs, in a menu. */
+/* The looks, the theme, and the font size and line spacing, in a menu
+   or on a phone's You page. */
 .appearance-controls {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 6px 6px 4px;
+    padding: 4px 6px 8px;
+}
 
-    @media (hover: none) {
-        gap: 8px;
+.appearance-looks {
+    display: grid;
+    gap: 2px;
+}
+
+.appearance-look {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    padding-block: 6px;
+    padding-inline: 6px 10px;
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
+    }
+
+    &:is([aria-checked="true"], :has(:checked)) {
+        background-color: var(--color-background-quiet-selected);
+    }
+}
+
+/* A few messages, each a picture and a line. */
+.appearance-look-picture {
+    --message-size: 8px;
+
+    display: grid;
+    flex: none;
+    align-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    width: 72px;
+    height: 46px;
+    padding: 0 8px;
+    overflow: hidden;
+    background-color: light-dark(hsl(220deg 47% 96%), hsl(222deg 30% 11%));
+    border-radius: 7px;
+}
+
+.appearance-look-picture-compact {
+    --message-size: 6px;
+
+    gap: 3px;
+}
+
+.appearance-look-picture-relaxed {
+    --message-size: 11px;
+
+    gap: 8px;
+}
+
+.appearance-look-message {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+
+    &::before {
+        content: "";
+        flex: none;
+        width: var(--message-size);
+        height: var(--message-size);
+        background-color: light-dark(hsl(221deg 54% 67%), hsl(223deg 43% 59%));
+        border-radius: 28%;
+    }
+
+    &::after {
+        content: "";
+        flex: 1;
+        height: calc(var(--message-size) * 0.55);
+        background-color: light-dark(hsl(220deg 22% 78%), hsl(222deg 18% 41%));
+        border-radius: 2px;
+    }
+}
+
+.appearance-look-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.appearance-look-label,
+.appearance-look-note {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.appearance-look-label {
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.appearance-look-note {
+    font-size: calc(var(--scaled-px) * 12.5);
+    line-height: 1.36;
+    color: var(--color-text-muted);
+}
+
+.appearance-look-check {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-accent-text);
+    visibility: hidden;
+
+    .appearance-look:is([aria-checked="true"], :has(:checked)) > & {
+        visibility: visible;
+    }
+}
+
+.appearance-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-line);
+
+    [role="menu"] & {
+        border-top-color: var(--color-line-menu);
+    }
+}
+
+.appearance-fine-tune {
+    min-height: calc(var(--scaled-px) * 30);
+    padding: 0 6px;
+    color: var(--color-accent-text);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
+    cursor: pointer;
+
+    &[aria-expanded="true"] {
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
+    }
+}
+
+.appearance-themes {
+    display: flex;
+    gap: 2px;
+    margin-inline-start: auto;
+    padding: 3px;
+    background-color: var(--color-background-segmented-control);
+    border-radius: 9px;
+}
+
+.appearance-theme {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--scaled-px) * 26);
+    padding: 0 8px;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+
+    &:is([aria-checked="true"], :has(:checked)) {
+        color: var(--color-text-segmented-control-selected);
+        background-color: var(--color-background-segmented-control-selected);
+        box-shadow: var(--box-shadow-segmented-control-selected);
     }
 }
 
 .appearance-density {
     display: flex;
-    gap: inherit;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding-inline-start: 6px;
+    /* In a low window, what follows still shows that there is more. */
+    scroll-margin-block-end: 28px;
 }
 
-.appearance-control-group {
+.appearance-density-label {
+    min-width: 0;
+    font-size: calc(var(--scaled-px) * 13);
+}
+
+.appearance-density-buttons {
     display: flex;
-    flex: 1;
-    gap: 2px;
+    flex: none;
     padding: 3px;
     background-color: var(--color-background-segmented-control);
-    border-radius: var(--border-radius-button);
+    border-radius: 9px;
 }
 
-.appearance-control {
+.appearance-density-button {
     display: flex;
-    flex: 1;
     align-items: center;
     justify-content: center;
-    min-width: 0;
+    gap: 5px;
+    min-width: calc(var(--scaled-px) * 32);
     height: calc(var(--scaled-px) * 26);
-    /* 44px with the bar around it, for a finger. */
-    @media (hover: none) {
-        height: max(38px, var(--scaled-px) * 34);
-    }
-    padding: 0;
-    color: var(--color-text-muted);
+    padding: 0 4px;
+    color: var(--color-text-default);
     background: none;
     border: 0;
-    border-radius: var(--border-radius-button);
+    border-radius: 7px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 13);
     cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
 
-    &:is(:hover, :focus) {
-        color: var(--color-text-default);
-        outline: 0;
+    &:has(.info-density-value) {
+        min-width: calc(var(--scaled-px) * 56);
+
+        .info-density-icon {
+            display: none;
+        }
+
+        .info-density-value {
+            font-size: inherit;
+        }
     }
 
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: -2px;
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
     }
 
     &[aria-disabled="true"] {
+        background: none;
         cursor: default;
-        opacity: 0.7;
+
+        &:not(:has(.info-density-value)) {
+            opacity: 0.5;
+        }
+    }
+}
+
+:is(
+    .appearance-look,
+    .appearance-fine-tune,
+    .appearance-theme,
+    .appearance-density-button
+) {
+    &:focus {
+        outline: 0;
+    }
+
+    &:is(:focus-visible, :has(:focus-visible)) {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+/* For a finger. */
+@media (hover: none) {
+    .appearance-look-picture {
+        width: 84px;
+        height: 58px;
+        padding: 0 9px;
+    }
+
+    .appearance-look-picture-compact {
+        --message-size: 7px;
+
+        gap: 4px;
+    }
+
+    .appearance-look-picture-balanced {
+        --message-size: 9px;
+
+        gap: 7px;
+    }
+
+    .appearance-look-picture-relaxed {
+        --message-size: 12px;
+
+        gap: 9px;
+    }
+
+    .appearance-look-label {
+        font-size: calc(var(--scaled-px) * 16);
+    }
+
+    .appearance-look-note {
+        font-size: calc(var(--scaled-px) * 14);
+    }
+
+    .appearance-fine-tune {
+        min-height: max(44px, var(--scaled-px) * 44);
+        font-size: calc(var(--scaled-px) * 15);
+    }
+
+    .appearance-theme {
+        min-height: max(44px, var(--scaled-px) * 44);
+        padding: 0 10px;
+        font-size: calc(var(--scaled-px) * 15);
+    }
+
+    .appearance-density-label {
+        font-size: calc(var(--scaled-px) * 15);
+    }
+
+    .appearance-density-button {
+        min-width: max(44px, var(--scaled-px) * 44);
+        height: max(44px, var(--scaled-px) * 44);
+        font-size: calc(var(--scaled-px) * 15);
+    }
+}
+
+/* A card, as the items below it. */
+.popover-sheet .appearance-controls {
+    margin-bottom: 10px;
+    background-color: var(--color-background-dialog);
+    border-radius: 12px;
+}
+
+@media (forced-colors: active) {
+    .appearance-look-message::before,
+    .appearance-look-message::after {
+        background-color: CanvasText;
     }
 }

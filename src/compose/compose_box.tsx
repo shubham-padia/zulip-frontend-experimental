@@ -2,7 +2,6 @@ import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, flush, onSettled, untrack} from "solid-js";
 
-import {keep_toasts_above} from "../controls/toast.tsx";
 import {ComposeDraftsLink, use_compose_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {stop_tab_at_ends} from "../focus_trap.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
@@ -15,6 +14,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {ReaderTimes} from "../scheduled_messages/reader_times.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
@@ -57,7 +57,7 @@ import {content_to_send, topic_to_send} from "./compose_validate.ts";
 import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
 import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
-import {UploadFilesButton, create_uploads} from "./create_uploads.tsx";
+import {create_uploads} from "./create_uploads.tsx";
 import {handle_message_field_key, handle_message_field_paste} from "./message_field_events.ts";
 import {create_message_preview} from "./message_preview.tsx";
 import {PreviewButton} from "./preview_button.tsx";
@@ -403,6 +403,7 @@ export function ComposeBox(props: {
 
     const scheduling = create_compose_scheduling({
         is_open: open,
+        narrow_key: () => props.narrow && narrow_key(props.narrow),
         start,
         focus_message: () => textarea?.focus(),
         run_command,
@@ -489,10 +490,6 @@ export function ComposeBox(props: {
             },
         });
     }
-
-    createEffect(open, (is_open) =>
-        is_open && compose_element !== undefined ? keep_toasts_above(compose_element) : undefined,
-    );
 
     // Opens the box from the closed one's mention or emoji button.
     function reply_with(tool: ComposeBarTool): void {
@@ -585,6 +582,13 @@ export function ComposeBox(props: {
             onFocusOut={() => {
                 compose.set_topic_focused(false);
             }}
+            onKeyDown={(event) => {
+                if (event.key === "Tab" && open()) {
+                    // As in Zulip, Tab does not leave the open box, with
+                    // the card above it.
+                    stop_tab_at_ends(event.currentTarget, event);
+                }
+            }}
         >
             <Show when={!open()}>
                 <ComposeBar
@@ -597,14 +601,9 @@ export function ComposeBox(props: {
                 />
             </Show>
             <Show when={open()}>
+                {scheduling.card()}
                 <form
                     class={["compose-box", {"compose-box-dragging-files": dragging_files()}]}
-                    onKeyDown={(event) => {
-                        if (event.key === "Tab") {
-                            // As in Zulip, Tab does not leave the open box.
-                            stop_tab_at_ends(event.currentTarget, event);
-                        }
-                    }}
                     onSubmit={(event) => {
                         event.preventDefault();
                         void send();
@@ -836,12 +835,7 @@ export function ComposeBox(props: {
                                 on_error: uploads.add_error,
                                 on_widget: set_widget_dialog,
                             }}
-                            upload={
-                                <UploadFilesButton
-                                    disabled={preview.is_shown() || errors.dm_error() !== undefined}
-                                    on_files={uploads.upload_files}
-                                />
-                            }
+                            upload_files={uploads.upload_files}
                             preview={
                                 <PreviewButton
                                     ref={(element) => {

@@ -1,0 +1,87 @@
+/* Wide enough for the longest of the times. */
+.popover-menu:has(.send-later-pages) {
+    max-width: min(var(--scaled-px) * 366, 100vw - 16px);
+
+    &.popover-sheet {
+        max-width: none;
+    }
+}
+
+.send-later-pages {
+    display: flex;
+    flex-direction: column;
+    container: send-later / inline-size;
+    width: calc(var(--scaled-px) * 352);
+    max-width: 100%;
+
+    .popover-sheet & {
+        width: auto;
+    }
+
+    .date-time-picker {
+        width: 100%;
+    }
+}
+
+/* Few and far between, so that the right one is quickly hit. */
+.send-later-pages .popover-menu-item {
+    min-height: calc(var(--scaled-px) * 40);
+}
+
+.send-later-when,
+.send-later-arrow {
+    margin-inline-start: auto;
+}
+
+.send-later-when {
+    padding-inline-start: 12px;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.send-later-heading {
+    padding: 6px 10px 4px;
+    font-weight: 600;
+}
+
+/* The button before the words is as wide as the space they lose. */
+.send-later-heading-custom {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px;
+}
+
+.send-later-minimum {
+    margin: 0;
+    padding-inline: 9px;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-text-muted);
+}
+
+/* On a sheet, the heading starts where the words on the cards do. */
+.popover-sheet .send-later-heading:not(.send-later-heading-custom) {
+    font-size: calc(var(--scaled-px) * 18);
+    padding-inline: 14px;
+}
+
+/* Too narrow for both, so that the times go below the words. */
+@container send-later (width < 22em) {
+    .send-later-pages .popover-menu-item {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+
+    .send-later-pages .popover-menu-item-label {
+        flex: 1;
+    }
+
+    .send-later-when {
+        flex-basis: 100%;
+        /* Where the words start. */
+        margin-inline-start: calc(14px + var(--scaled-px) * 20);
+        padding-inline-start: 0;
+    }
+}

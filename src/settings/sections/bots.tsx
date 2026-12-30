@@ -2,7 +2,7 @@
 // zulip/zulip's web/src/settings_bots.ts with its bot_list_admin.hbs,
 // bot_list.hbs and settings_bot_list_row.hbs templates (Apache-2.0):
 // the user's bots, or all of the organization's, active or
-// deactivated, with the actions the user may take on each. Bots come
+// deactivated. A row opens to what the user may do with its bot. Bots come
 // from the user list, live from realm_user events. The tab is in the
 // hash, as "#settings/bots/all-bots".
 
@@ -30,13 +30,10 @@ import {SettingsTable} from "../settings_table.tsx";
 
 import {download_botserverrc} from "./bot_config.ts";
 import {BotRow} from "./bot_row.tsx";
-import type {RunRequest} from "./bot_row.tsx";
 import {
     bot_owner,
     bot_type_label,
     botserver_bots,
-    can_download_zuliprc,
-    can_manage_bot,
     get_allowed_bot_types,
     list_bots,
 } from "./bots_data.ts";
@@ -44,6 +41,9 @@ import type {BotDialog} from "./bots_section_dialogs.tsx";
 import {BotDialogs} from "./bots_section_dialogs.tsx";
 import {create_kept_listing} from "./kept_listing.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
+
+// Sends a request, and shows above the list why it failed.
+type RunRequest = (request: () => Promise<void>) => void;
 
 type BotsTab = "all-bots" | "your-bots";
 
@@ -86,6 +86,8 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
     );
     const [active, set_active] = createSignal(true);
     const [filter, set_filter] = createSignal("");
+    // One row at a time shows its details.
+    const [open_bot_id, set_open_bot_id] = createSignal<number | undefined>(undefined);
     const [dialog, set_dialog] = createSignal<BotDialog | undefined>(undefined);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
     const sort = create_table_sort<"full_name" | "email" | "role" | "owner" | "bot_type">(
@@ -126,11 +128,6 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                 compare_text(bot_type_label(a.bot_type), bot_type_label(b.bot_type)),
         });
     });
-    // As settings_bots.update_actions_column_visibility.
-    const show_actions = createMemo(() =>
-        shown_bots().some((bot) => can_manage_bot(state, bot) || can_download_zuliprc(state, bot)),
-    );
-
     const title = (): string =>
         tab() === "your-bots"
             ? $t({defaultMessage: "Your bots"})
@@ -146,7 +143,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
             : $t({defaultMessage: "You have no active bots"});
     };
 
-    // Runs a row's request, and shows why it failed.
+    // Sends a request, and shows why it failed.
     const run = (request: () => Promise<void>): void => {
         set_failure(undefined);
         void (async () => {
@@ -225,10 +222,12 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                         {
                             label: $t({defaultMessage: "Name"}),
                             sort: sort.column("full_name"),
-                            second_sort: {
-                                label: $t({defaultMessage: "Email"}),
-                                sort: sort.column("email"),
-                            },
+                            other_sorts: [
+                                {
+                                    label: $t({defaultMessage: "Email"}),
+                                    sort: sort.column("email"),
+                                },
+                            ],
                             class: "person-cell",
                         },
                         {label: $t({defaultMessage: "Role"}), sort: sort.column("role")},
@@ -242,14 +241,14 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                             sort: sort.column("bot_type"),
                             class: "settings-bots-type-column",
                         },
-                        ...(show_actions()
-                            ? [
-                                  {
-                                      label: $t({defaultMessage: "Actions"}),
-                                      class: "settings-table-actions-header",
-                                  },
-                              ]
-                            : []),
+                        {
+                            label: (
+                                <span class="visually-hidden">
+                                    {$t({defaultMessage: "Details"})}
+                                </span>
+                            ),
+                            class: "settings-table-actions-header",
+                        },
                     ]}
                     filter={filter()}
                     has_rows={shown_bots().length > 0}
@@ -259,8 +258,13 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                         {(bot) => (
                             <BotRow
                                 bot={bot()}
-                                show_actions={show_actions()}
-                                run={run}
+                                is_open={open_bot_id() === bot().user_id}
+                                on_toggle={() => {
+                                    const {user_id} = bot();
+                                    set_open_bot_id((open_id) =>
+                                        open_id === user_id ? undefined : user_id,
+                                    );
+                                }}
                                 open_dialog={set_dialog}
                             />
                         )}

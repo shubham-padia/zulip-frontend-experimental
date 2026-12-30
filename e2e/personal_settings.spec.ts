@@ -53,7 +53,9 @@ test("adds a bot, whose zuliprc and botserverrc have its key", async ({page}) =>
     await expect(row).toBeVisible();
 
     const zuliprc = page.waitForEvent("download");
-    await row.getByRole("button", {name: "Manage bot"}).click();
+    const details = settings.locator(".settings-bot-details-row");
+    await row.getByRole("button", {name, expanded: false}).click();
+    await details.getByRole("button", {name: "Edit"}).click();
     const profile = page.locator("dialog.user-profile");
     await profile.getByRole("button", {name: "Download zuliprc"}).click();
     expect(await readFile(await (await zuliprc).path(), "utf8")).toMatch(
@@ -67,7 +69,12 @@ test("adds a bot, whose zuliprc and botserverrc have its key", async ({page}) =>
         `email=${short_name}-bot@`,
     );
 
-    await row.getByRole("button", {name: "Deactivate bot"}).click();
+    await details.getByRole("button", {name: "New key"}).click();
+    await details.getByRole("button", {name: "Generate new key"}).click();
+    await details.getByRole("button", {name: "Show API key"}).click();
+    await expect(details.locator("code")).toHaveText(/^\w{32}$/);
+
+    await details.getByRole("button", {name: "Deactivate"}).click();
     await dialog.getByRole("button", {name: "Deactivate"}).click();
     await expect(dialog).toBeHidden();
 });

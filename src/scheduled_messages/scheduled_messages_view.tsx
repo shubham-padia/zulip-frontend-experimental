@@ -6,14 +6,18 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Switch, createMemo, snapshot} from "solid-js";
 
+import {create_today} from "../clock.ts";
+import {compose_drafts} from "../compose/compose_drafts.ts";
+import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {unsent_dm_label} from "../people.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
+import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {TopicLabel} from "../topic_label.tsx";
-import {is_click_in_message} from "../views/card_list.ts";
 import {CardListHint} from "../views/card_list_hint.tsx";
 import {UnsentChannelHeader, UnsentDirectMessageHeader} from "../views/unsent_message.tsx";
 
@@ -61,15 +65,17 @@ function ScheduledMessageHeader(props: {
 }
 
 function ScheduledMessageCard(props: {
+    today: Date;
     scheduled_message: ScheduledMessage;
-    on_edit: () => void;
-    on_delete: () => void;
+    on_edit: () => Promise<boolean>;
+    on_delete: () => Promise<boolean>;
 }): JSX.Element {
     const {state} = use_app();
     return (
         <SendLaterCard
             data-scheduled-message-id={props.scheduled_message.scheduled_message_id}
             sender_id={state.current_user_id}
+            today={props.today}
             header={(date) => (
                 <ScheduledMessageHeader scheduled_message={props.scheduled_message} date={date} />
             )}
@@ -82,45 +88,53 @@ function ScheduledMessageCard(props: {
             }
             scheduled_delivery_timestamp={props.scheduled_message.scheduled_delivery_timestamp}
             rendered_content={props.scheduled_message.rendered_content}
-            // As the web app's overlay, a click or Enter edits the
-            // message; its links still open.
+            on_open={async () => props.on_edit()}
+            // As the web app's overlay, Enter edits the message too; its
+            // links still open.
             body={{
                 role: "button",
                 "data-nav-col": "edit",
                 "aria-label": $t({defaultMessage: "Edit scheduled message"}),
-                onClick(event) {
-                    if (!is_click_in_message(event)) {
-                        // The click has done its work, and does not also
-                        // close the compose box.
-                        event.preventDefault();
-                        props.on_edit();
-                    }
-                },
-                onKeyDown(event) {
-                    if (event.key === "Enter" && event.target === event.currentTarget) {
-                        event.preventDefault();
-                        props.on_edit();
-                    }
-                },
             }}
             delete_label={$t({defaultMessage: "Delete scheduled message"})}
-            on_delete={() => {
-                props.on_delete();
-            }}
+            on_delete={async () => props.on_delete()}
         />
     );
 }
 
 export function ScheduledMessagesView(): JSX.Element {
     const {state, actions} = use_app();
+    const today = create_today();
     const scheduled_messages = createMemo(() => sorted_scheduled_messages(state));
+
+    function can_post(channel_id: number): boolean {
+        const channel = get_channel_info(state, channel_id);
+        return channel !== undefined && can_post_messages_in_channel(state, channel);
+    }
 
     // As the web app's edit_scheduled_message, the message is no
     // longer scheduled, and opens in the compose box of its
-    // conversation.
+    // conversation. Where the user may not post, such as in an
+    // archived channel, that box stays closed, so the message goes to
+    // the drafts instead.
     async function edit_scheduled_message(scheduled_message: ScheduledMessage): Promise<void> {
         const message = snapshot(scheduled_message);
         await actions.delete_scheduled_message(message.scheduled_message_id);
+        if (message.type === "stream" && !can_post(message.stream_id)) {
+            compose_drafts(state).add({
+                kind: "channel",
+                channel_id: message.stream_id,
+                topic: message.topic,
+                content: message.content,
+                updated_at: Date.now(),
+                is_sending_saving: false,
+            });
+            window.location.hash = "#drafts";
+            hotkey_feedback(state).show({
+                text: $t({defaultMessage: "You do not have permission to post in this channel."}),
+            });
+            return;
+        }
         scheduled_message_editing(state).request_edit(message);
         open_narrow(state, scheduled_message_narrow(message));
     }
@@ -147,17 +161,18 @@ export function ScheduledMessagesView(): JSX.Element {
                 {(scheduled_message) => (
                     <ScheduledMessageCard
                         scheduled_message={scheduled_message}
-                        on_edit={() => {
-                            void report_failure(state, edit_scheduled_message(scheduled_message));
-                        }}
-                        on_delete={() => {
-                            void report_failure(
+                        today={today()}
+                        on_edit={async () =>
+                            report_failure(state, edit_scheduled_message(scheduled_message))
+                        }
+                        on_delete={async () =>
+                            report_failure(
                                 state,
                                 actions.delete_scheduled_message(
                                     scheduled_message.scheduled_message_id,
                                 ),
-                            );
-                        }}
+                            )
+                        }
                     />
                 )}
             </For>

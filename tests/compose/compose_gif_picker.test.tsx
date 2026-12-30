@@ -108,7 +108,7 @@ describe("create_gif_tool", () => {
         rendered!.update((draft) => {
             draft.realm.realm_gif_rating_policy = 1;
         });
-        expect(add_menu_item("compose-gif-item")?.textContent).toBe("Add GIF");
+        expect(add_menu_item("compose-gif-item")?.textContent).toBe("GIF");
     });
 
     it("shows featured GIFs, searches, and inserts the chosen one", async () => {

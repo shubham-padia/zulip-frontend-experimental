@@ -5,7 +5,7 @@
 import "./settings_table.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, useContext} from "solid-js";
+import {For, Show, createEffect, createMemo, useContext} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {EmptyStateIcon} from "../views/empty_state.tsx";
@@ -13,7 +13,7 @@ import {EmptyStateIcon} from "../views/empty_state.tsx";
 import {SectionPageContext} from "./section_page.ts";
 import {SettingsIcon} from "./settings_icons.tsx";
 
-type ColumnSort = {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
+export type ColumnSort = {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
 
 export type SettingsTableColumn = {
     // Text, or an element such as the text with an icon.
@@ -23,9 +23,19 @@ export type SettingsTableColumn = {
     sort?: ColumnSort;
     // More that the cells of the column show, and the table can sort
     // by.
-    second_sort?: {label: string; sort: ColumnSort} | undefined;
+    other_sorts?: readonly {label: string; sort: ColumnSort}[];
     class?: string;
 };
+
+// What the table can be sorted by, for a menu in place of its headers.
+export function column_sorts(
+    columns: readonly SettingsTableColumn[],
+): {label: string; sort: ColumnSort}[] {
+    return columns.flatMap(({label, sort, other_sorts}) => [
+        ...(sort !== undefined && typeof label === "string" ? [{label, sort}] : []),
+        ...(other_sorts ?? []),
+    ]);
+}
 
 function SortButton(props: {
     label: JSX.Element;
@@ -42,9 +52,30 @@ function SortButton(props: {
     );
 }
 
+// Says that there are no rows, or none that match the filter.
+export function SettingsTableEmpty(props: {children: JSX.Element}): JSX.Element {
+    const page = useContext(SectionPageContext);
+    return (
+        <div class="settings-table-empty">
+            <Show when={page}>
+                {(current) => (
+                    <EmptyStateIcon
+                        icon={<SettingsIcon name={current().icon} class="app-icon" />}
+                    />
+                )}
+            </Show>
+            <p class="settings-empty-state">{props.children}</p>
+        </div>
+    );
+}
+
 export function SettingsTable(props: {
     label: string;
     columns: readonly SettingsTableColumn[];
+    // Whether the rows explain themselves, as those of RichRowCell do.
+    // Only screen readers get the column headers then, and a
+    // SettingsSortButton sorts the table.
+    rich_rows?: boolean;
     // What the rows are filtered by. A new filter, like a new order,
     // starts from the first row.
     filter?: string;
@@ -55,18 +86,19 @@ export function SettingsTable(props: {
     is_loading?: boolean;
     children: JSX.Element;
 }): JSX.Element {
-    const page = useContext(SectionPageContext);
     let wrapper: HTMLDivElement | undefined;
     const scroll_to_start = (): void => {
         if (wrapper !== undefined) {
             wrapper.scrollTop = 0;
         }
     };
-    const sort_by = (sort: ColumnSort): void => {
-        sort.on_sort();
-        scroll_to_start();
-    };
     createEffect(() => props.filter, scroll_to_start, {defer: true});
+    const sorted_by = createMemo(() => {
+        const sorts = column_sorts(props.columns);
+        const index = sorts.findIndex(({sort}) => sort.sorted !== undefined);
+        return `${index} ${sorts[index]?.sort.sorted ?? ""}`;
+    });
+    createEffect(sorted_by, scroll_to_start, {defer: true});
 
     return (
         <div
@@ -77,8 +109,11 @@ export function SettingsTable(props: {
             data-lazy-scroller=""
         >
             <Show when={props.has_rows || props.is_loading === true}>
-                <table class="settings-table" aria-label={props.label}>
-                    <thead>
+                <table
+                    class={["settings-table", {"rich-rows": props.rich_rows === true}]}
+                    aria-label={props.label}
+                >
+                    <thead class={{"visually-hidden": props.rich_rows === true}}>
                         <tr>
                             <For each={props.columns}>
                                 {(column) => (
@@ -86,30 +121,40 @@ export function SettingsTable(props: {
                                         class={["settings-table-header-cell", column.class]}
                                         scope="col"
                                         aria-sort={
-                                            column.sort?.sorted ?? column.second_sort?.sort.sorted
+                                            column.sort?.sorted ??
+                                            column.other_sorts?.find(
+                                                ({sort}) => sort.sorted !== undefined,
+                                            )?.sort.sorted
                                         }
                                     >
-                                        <Show when={column.sort} fallback={column.label}>
+                                        <Show
+                                            when={
+                                                props.rich_rows === true ? undefined : column.sort
+                                            }
+                                            fallback={column.label}
+                                        >
                                             {(sort) => (
                                                 <SortButton
                                                     label={column.label}
                                                     sort={sort()}
                                                     on_click={() => {
-                                                        sort_by(sort());
+                                                        sort().on_sort();
                                                     }}
                                                 />
                                             )}
                                         </Show>
-                                        <Show when={column.second_sort}>
-                                            {(second) => (
-                                                <SortButton
-                                                    label={second().label}
-                                                    sort={second().sort}
-                                                    on_click={() => {
-                                                        sort_by(second().sort);
-                                                    }}
-                                                />
-                                            )}
+                                        <Show when={props.rich_rows !== true}>
+                                            <For each={column.other_sorts}>
+                                                {(other) => (
+                                                    <SortButton
+                                                        label={other.label}
+                                                        sort={other.sort}
+                                                        on_click={() => {
+                                                            other.sort.on_sort();
+                                                        }}
+                                                    />
+                                                )}
+                                            </For>
                                         </Show>
                                     </th>
                                 )}
@@ -123,20 +168,9 @@ export function SettingsTable(props: {
                 when={props.is_loading === true}
                 fallback={
                     <Show when={!props.has_rows}>
-                        <div class="settings-table-empty">
-                            <Show when={page}>
-                                {(current) => (
-                                    <EmptyStateIcon
-                                        icon={
-                                            <SettingsIcon name={current().icon} class="app-icon" />
-                                        }
-                                    />
-                                )}
-                            </Show>
-                            <p class="settings-empty-state">
-                                {props.empty_message ?? $t({defaultMessage: "None."})}
-                            </p>
-                        </div>
+                        <SettingsTableEmpty>
+                            {props.empty_message ?? $t({defaultMessage: "None."})}
+                        </SettingsTableEmpty>
                     </Show>
                 }
             >

@@ -2,8 +2,6 @@
 // in zulip/zulip's web/src/stream_data.ts and its settings_config.ts
 // (Apache-2.0).
 
-import {strcmp} from "../util.ts";
-
 import type {AppState, Channel, ChannelNotificationSettings} from "./types.ts";
 import type {UserSettings} from "./user_settings.ts";
 
@@ -44,18 +42,24 @@ export function receives_notifications(
     );
 }
 
-// The channels that notify of something else than the user's settings
-// for all channels say.
-export function get_unmatched_streams_for_notification_settings(
+// Whether a channel's own setting differs from the user's for all
+// channels.
+export function differs_from_all_channels(
+    channel: Channel,
+    setting: ChannelNotificationSetting,
     state: ChannelNotificationsState,
-): Channel[] {
-    return Object.values(state.channels)
-        .filter((channel) =>
-            stream_specific_notification_settings.some(
-                (setting) =>
-                    receives_notifications(channel.stream_id, setting, state) !==
-                    state.user_settings[generalize_stream_notification_setting[setting]],
-            ),
-        )
-        .toSorted((a, b) => strcmp(a.name, b.name));
+): boolean {
+    return (
+        receives_notifications(channel.stream_id, setting, state) !==
+        state.user_settings[generalize_stream_notification_setting[setting]]
+    );
+}
+
+export function has_own_notification_settings(
+    channel: Channel,
+    state: ChannelNotificationsState,
+): boolean {
+    return stream_specific_notification_settings.some((setting) =>
+        differs_from_all_channels(channel, setting, state),
+    );
 }

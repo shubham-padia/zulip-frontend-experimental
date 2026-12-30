@@ -47,11 +47,18 @@
     min-width: calc(var(--base-font-size-px) * 8);
 }
 
+@container app (width < 23em) {
+    .settings-list-header-controls {
+        flex-wrap: wrap;
+    }
+}
+
 /* A filter with a dropdown or a button takes a row of its own on a
    narrow screen. */
 @container app (width < 40em) {
     .settings-list-header-controls:has(.settings-filter):has(
             .settings-select,
+            .settings-sort-button,
             .action-button
         ) {
         flex-basis: 100%;
@@ -61,7 +68,8 @@
         flex: 1 1 calc(var(--scaled-px) * 140);
     }
 
-    .settings-list-header-controls:has(.settings-select) > .settings-filter {
+    .settings-list-header-controls:has(.settings-select, .settings-sort-button)
+        > .settings-filter {
         flex: 1 1 calc(var(--scaled-px) * 140);
     }
 }

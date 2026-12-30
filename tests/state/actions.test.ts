@@ -1783,12 +1783,15 @@ describe("send_message", () => {
         const {state, actions} = setup(
             make_app_state({users: {}, messages: {50: make_channel_message({id: 50})}}),
         );
+        const on_failed = vi.fn();
         const sending = actions.send_message(
             {kind: "channel", channel_id: 9, topic: "lunch"},
             "hi",
+            {on_failed},
         );
         expect(state.messages[50.01]).toMatchObject({sender_full_name: "", sender_email: ""});
         await expect(sending).rejects.toMatchObject({code: "BAD_REQUEST"});
+        expect(on_failed).toHaveBeenCalledExactlyOnceWith(50.01);
         expect(state.messages[50.01]).toMatchObject({is_local_echo: true, failed_request: true});
     });
 
@@ -3625,7 +3628,7 @@ describe("message edits, moves and deletes", () => {
         expect(shown.mock.calls.map(([notice]) => notice)).toEqual([
             {text: "Working… 10 messages marked as unread so far.", in_progress: true},
             {text: "Working… 20 messages marked as unread so far.", in_progress: true},
-            {text: "Done! 30 messages marked as unread.", in_progress: false},
+            {kind: "done", text: "Done! 30 messages marked as unread."},
         ]);
 
         shown.mockClear();
@@ -4439,9 +4442,14 @@ describe("scheduled messages", () => {
     });
 
     it("schedules and deletes a direct message", async () => {
-        const fetch_mock = stub_fetch_sequence([success({scheduled_message_id: 70}), success()]);
+        const fetch_mock = stub_fetch_sequence([
+            success({scheduled_message_id: 70}),
+            success(),
+            success(),
+        ]);
         const {actions} = setup();
         await actions.schedule_message({kind: "dm", user_ids: [8, 12]}, "Later", 1_764_700_000);
+        await actions.reschedule_message(70, 1_764_800_000);
         await actions.delete_scheduled_message(70);
         expect(requests_of(fetch_mock)).toEqual([
             {
@@ -4454,6 +4462,11 @@ describe("scheduled messages", () => {
                     scheduled_delivery_timestamp: "1764700000",
                     read_by_sender: "true",
                 },
+            },
+            {
+                method: "PATCH",
+                path: "/scheduled_messages/70",
+                params: {scheduled_delivery_timestamp: "1764800000"},
             },
             {method: "DELETE", path: "/scheduled_messages/70", params: {}},
         ]);

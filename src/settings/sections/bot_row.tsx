@@ -1,163 +1,109 @@
-// One bot of the bots sections, with the actions the user may take on
-// it, as zulip/zulip's settings_bot_list_row.hbs (Apache-2.0).
+// One bot of the bots sections, as zulip/zulip's
+// settings_bot_list_row.hbs (Apache-2.0). Pressing it opens its
+// details below, in the table.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch} from "solid-js";
+import {Show, createEffect, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {DownloadIcon, LinkIcon, UserCogIcon, UserPlusIcon, UserXIcon} from "../../icons.tsx";
+import {ChevronRightIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
-import {show_user_profile} from "../../user_profile/user_profile_request.ts";
 import {role_name} from "../../user_roles.ts";
-import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
+import {SettingsUserPill, UserPillContent} from "../controls/settings_user_pill.tsx";
 
-import {download_zuliprc, fetch_api_key} from "./bot_config.ts";
-import {
-    bot_owner,
-    bot_type_label,
-    can_download_zuliprc,
-    can_generate_integration_url,
-    can_manage_bot,
-} from "./bots_data.ts";
+import {BotDetails} from "./bot_details.tsx";
+import {bot_owner, bot_type_label} from "./bots_data.ts";
 import type {BotDialog} from "./bots_section_dialogs.tsx";
 
-// Sends a request, and shows above the list why it failed.
-export type RunRequest = (request: () => Promise<void>) => void;
-
-function BotActions(props: {
-    bot: User;
-    run: RunRequest;
-    open_dialog: (dialog: BotDialog) => void;
-}): JSX.Element {
-    const {state, account} = use_app();
-    return (
-        <div class="settings-table-actions">
-            <Show when={can_download_zuliprc(state, props.bot)}>
-                <SettingsIconButton
-                    label={$t({defaultMessage: "Download zuliprc"})}
-                    icon={DownloadIcon}
-                    on_click={() => {
-                        props.run(async () => download_zuliprc(state, account, props.bot));
-                    }}
-                />
-            </Show>
-            <Show when={can_generate_integration_url(state, props.bot)}>
-                <SettingsIconButton
-                    label={$t({
-                        defaultMessage: "Generate URL for integration",
-                    })}
-                    icon={LinkIcon}
-                    on_click={() => {
-                        props.run(async () => {
-                            const api_key = await fetch_api_key(state, account, props.bot.user_id);
-                            props.open_dialog({
-                                kind: "integration_url",
-                                api_key,
-                            });
-                        });
-                    }}
-                />
-            </Show>
-            <Show when={can_manage_bot(state, props.bot)}>
-                <SettingsIconButton
-                    label={$t({defaultMessage: "Manage bot"})}
-                    icon={UserCogIcon}
-                    tooltip={
-                        props.bot.is_system_bot
-                            ? $t({
-                                  defaultMessage: "This bot cannot be managed.",
-                              })
-                            : undefined
-                    }
-                    disabled={props.bot.is_system_bot}
-                    on_click={() => {
-                        show_user_profile(props.bot.user_id, "manage");
-                    }}
-                />
-                <Switch>
-                    <Match when={props.bot.is_active}>
-                        <SettingsIconButton
-                            label={$t({
-                                defaultMessage: "Deactivate bot",
-                            })}
-                            icon={UserXIcon}
-                            tooltip={
-                                props.bot.is_system_bot
-                                    ? $t({
-                                          defaultMessage: "This bot cannot be deactivated.",
-                                      })
-                                    : undefined
-                            }
-                            disabled={props.bot.is_system_bot}
-                            intent="danger"
-                            on_click={() => {
-                                props.open_dialog({
-                                    kind: "deactivate",
-                                    bot: props.bot,
-                                });
-                            }}
-                        />
-                    </Match>
-                    <Match when={!props.bot.is_active}>
-                        <SettingsIconButton
-                            label={$t({
-                                defaultMessage: "Reactivate bot",
-                            })}
-                            icon={UserPlusIcon}
-                            intent="success"
-                            on_click={() => {
-                                props.open_dialog({
-                                    kind: "reactivate",
-                                    bot: props.bot,
-                                });
-                            }}
-                        />
-                    </Match>
-                </Switch>
-            </Show>
-        </div>
-    );
-}
+export const BOT_TABLE_COLUMNS = 5;
 
 export function BotRow(props: {
     bot: User;
-    // Whether the table has a column for the actions.
-    show_actions: boolean;
-    run: RunRequest;
+    is_open: boolean;
+    on_toggle: () => void;
     open_dialog: (dialog: BotDialog) => void;
 }): JSX.Element {
     const {state} = use_app();
+    const details_id = createUniqueId();
+    let details: HTMLTableRowElement | undefined;
+    createEffect(
+        () => props.is_open,
+        (is_open) => {
+            if (is_open) {
+                details?.scrollIntoView({block: "nearest"});
+            }
+        },
+        {defer: true},
+    );
     return (
-        <tr class={["settings-table-row", {"settings-bot-row-inactive": !props.bot.is_active}]}>
-            <td class="settings-table-cell person-cell">
-                <SettingsUserPill user_id={props.bot.user_id} />
-                <div dir="ltr" class="person-email">
-                    {props.bot.email}
-                </div>
-            </td>
-            <td class="settings-table-cell settings-bots-role-column">
-                {role_name(props.bot.role)}
-            </td>
-            <td class="settings-table-cell settings-table-cell-truncate settings-bots-owner-column">
-                <Show
-                    when={bot_owner(state, props.bot)}
-                    fallback={$t({defaultMessage: "No owner"})}
-                >
-                    {(owner) => (
-                        <SettingsUserPill user_id={owner().user_id} mark_current_user={false} />
-                    )}
-                </Show>
-            </td>
-            <td class="settings-table-cell settings-bots-type-column settings-table-cell-wide-only">
-                {bot_type_label(props.bot.bot_type)}
-            </td>
-            <Show when={props.show_actions}>
-                <td class="settings-table-cell settings-table-actions-cell">
-                    <BotActions bot={props.bot} run={props.run} open_dialog={props.open_dialog} />
+        <>
+            <tr
+                class={[
+                    "settings-table-row settings-bot-row",
+                    {
+                        "settings-bot-row-inactive": !props.bot.is_active,
+                        "settings-bot-row-open": props.is_open,
+                    },
+                ]}
+                // For the mouse; keys and screen readers use the name.
+                onClick={(event) => {
+                    // Not after the user has selected the email.
+                    if (
+                        event.target.closest("button") === null &&
+                        window.getSelection()?.isCollapsed !== false
+                    ) {
+                        props.on_toggle();
+                    }
+                }}
+            >
+                <td class="settings-table-cell person-cell">
+                    <button
+                        type="button"
+                        class="card-button settings-user-pill"
+                        aria-expanded={props.is_open ? "true" : "false"}
+                        aria-controls={props.is_open ? details_id : undefined}
+                        onClick={props.on_toggle}
+                    >
+                        <UserPillContent user_id={props.bot.user_id} mark_current_user={false} />
+                    </button>
+                    <div dir="ltr" class="person-email">
+                        {props.bot.email}
+                    </div>
                 </td>
+                <td class="settings-table-cell settings-bots-role-column">
+                    {role_name(props.bot.role)}
+                </td>
+                <td class="settings-table-cell settings-table-cell-truncate settings-bots-owner-column">
+                    <Show
+                        when={bot_owner(state, props.bot)}
+                        fallback={$t({defaultMessage: "No owner"})}
+                    >
+                        {(owner) => (
+                            <SettingsUserPill user_id={owner().user_id} mark_current_user={false} />
+                        )}
+                    </Show>
+                </td>
+                <td class="settings-table-cell settings-bots-type-column settings-table-cell-wide-only">
+                    {bot_type_label(props.bot.bot_type)}
+                </td>
+                <td class="settings-table-cell settings-table-actions-cell">
+                    <ChevronRightIcon class="settings-bot-row-chevron" />
+                </td>
+            </tr>
+            <Show when={props.is_open}>
+                <tr
+                    ref={(element) => {
+                        details = element;
+                    }}
+                    id={details_id}
+                    class="settings-bot-details-row"
+                >
+                    <td class="settings-bot-details-cell" colspan={BOT_TABLE_COLUMNS}>
+                        <BotDetails bot={props.bot} open_dialog={props.open_dialog} />
+                    </td>
+                </tr>
             </Show>
-        </tr>
+        </>
     );
 }

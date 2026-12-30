@@ -166,11 +166,49 @@ test("who has read a message opens below its item in the sheet", async ({page, m
     await expect_sheet(page, page.locator(".user-card"));
 });
 
+test("forwards a message with one tap, and takes it back", async ({page, me, othello}) => {
+    const topic = unique_topic("forward from");
+    const destination = unique_topic("forward to");
+    await send_channel_message(othello, {channel: CHANNEL, topic: destination}, "Here.");
+    const message_id = await send_channel_message(
+        othello,
+        {channel: CHANNEL, topic},
+        "Pass it on.",
+    );
+    await open_topic(page, me, topic);
+    const body = page.locator(`.message-row[data-message-id="${message_id}"] .message-body`);
+    const sheet = page.getByRole("dialog", {name: "Forward message"});
+    const toast = page.locator(".toast");
+
+    await long_press(page, body);
+    await page.getByRole("menuitem", {name: "Forward message"}).tap();
+    await expect(sheet).toContainText("Pass it on.");
+    await sheet.getByRole("combobox").fill(destination);
+    await sheet.getByRole("option", {name: destination}).tap();
+    await expect(sheet).toBeHidden();
+    await expect(toast).toContainText(`Sent to ${destination}`);
+    await toast.getByRole("button", {name: "Open"}).tap();
+    // The quote is folded, to its first line.
+    const forwarded = page.locator('.message-feed .quote-source[data-preview="Pass it on."]');
+    await expect(forwarded).toBeVisible();
+
+    await open_topic(page, me, topic);
+    await long_press(page, body);
+    await page.getByRole("menuitem", {name: "Forward message"}).tap();
+    await sheet.getByRole("option", {name: destination}).tap();
+    await toast.getByRole("button", {name: "Undo"}).tap();
+    await expect(toast).toBeHidden();
+    await open_topic(page, me, destination);
+    await expect(forwarded).toHaveCount(1);
+});
+
 test("the You tab opens help as a sheet, which a tap outside closes", async ({page}) => {
     await page.goto("/#inbox");
     await page.getByRole("button", {name: "You", exact: true}).tap();
     const you = page.getByRole("region", {name: "You", exact: true});
     await expect(you.getByRole("link", {name: "Settings"})).toBeVisible();
+    await expect(you.getByRole("radio", {name: "Balanced"})).toBeChecked();
+    await you.getByRole("button", {name: "Fine-tune"}).tap();
     await expect(you.getByRole("button", {name: "Increase font size"})).toBeVisible();
     await you.getByRole("button", {name: "Help"}).tap();
     const menu = page.locator(".navbar-menu:popover-open");
@@ -218,7 +256,7 @@ test("a swipe down closes the emoji pickers", async ({page, me, othello}) => {
     await expect(reactions).toBeHidden();
     await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
 
-    await page.getByRole("button", {name: "Add emoji"}).tap();
+    await page.getByRole("button", {name: "Add emoji", exact: true}).tap();
     const picker = page.locator(".compose-emoji-picker");
     await expect_sheet(page, picker);
     await swipe_down(page, picker);
@@ -503,6 +541,28 @@ test("a long press on a channel, a view or a tab opens its menu", async ({page})
         await page.touchscreen.tap(200, 20);
         await expect(menu).toHaveCount(0);
     }
+});
+
+test("the channel with the newest message comes first", async ({page, othello, small_channel}) => {
+    const topic = unique_topic("lunch");
+    await page.goto("/#inbox");
+    await page.locator(".left-sidebar-toggle-button").tap();
+    const row = page.locator(".phone-channel-list .channel-row", {hasText: small_channel.name});
+    await send_channel_message(othello, {channel: small_channel.name, topic}, "Who joins?");
+    await expect(row).toContainText(`Othello in ${topic}`);
+    await expect(row.locator(".unread-count")).toHaveText("1");
+
+    // Other tests write elsewhere at the same time, so that another
+    // channel may be first for a moment.
+    await expect(async () => {
+        await send_channel_message(othello, {channel: small_channel.name, topic}, "Anyone?");
+        await expect(page.locator(".phone-channel-list .channel-row").first()).toContainText(
+            small_channel.name,
+            {timeout: 1000},
+        );
+    }).toPass();
+    await row.tap();
+    await expect(page.locator(".message-body", {hasText: "Who joins?"})).toBeVisible();
 });
 
 test("direct messages are one tap away in the Channels tab", async ({page, me, othello}) => {

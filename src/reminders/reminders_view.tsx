@@ -3,11 +3,10 @@
 // reminders that Notification Bot is to send the user, the next one
 // first. Each is a card, as in the scheduled messages view.
 
-import "./reminders.css";
-
 import type {JSX} from "@solidjs/web";
 import {For, createMemo} from "solid-js";
 
+import {create_today} from "../clock.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {NOTIFICATION_BOT_EMAIL} from "../message_actions/read_receipts.ts";
@@ -20,6 +19,7 @@ import {reminder_to_show, sorted_reminders} from "./reminders_data.ts";
 
 export function RemindersView(): JSX.Element {
     const {state, actions} = use_app();
+    const today = create_today();
     const reminders = createMemo(() => sorted_reminders(state));
     const notification_bot = createMemo(() => get_by_email(NOTIFICATION_BOT_EMAIL, state));
 
@@ -47,6 +47,7 @@ export function RemindersView(): JSX.Element {
                     <SendLaterCard
                         class="reminder"
                         data-reminder-id={reminder.reminder_id}
+                        today={today()}
                         sender_id={notification_bot()?.user_id}
                         sender_name="Notification Bot"
                         header={(date) => (
@@ -70,14 +71,15 @@ export function RemindersView(): JSX.Element {
                         // be edited; its body takes the focus so that
                         // the arrow keys and Delete reach it, and its
                         // links open.
-                        body={{class: "reminder-body", "data-nav-col": "body"}}
-                        delete_label={$t({defaultMessage: "Delete reminder"})}
-                        on_delete={() => {
-                            void report_failure(
-                                state,
-                                actions.delete_reminder(reminder.reminder_id),
-                            );
+                        body={{
+                            role: "group",
+                            "aria-label": $t({defaultMessage: "Reminder"}),
+                            "data-nav-col": "body",
                         }}
+                        delete_label={$t({defaultMessage: "Delete reminder"})}
+                        on_delete={async () =>
+                            report_failure(state, actions.delete_reminder(reminder.reminder_id))
+                        }
                     />
                 )}
             </For>

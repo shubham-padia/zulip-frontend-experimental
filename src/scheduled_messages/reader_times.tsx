@@ -49,7 +49,7 @@ export function ReaderTimes(props: {recipient: ComposeRecipient; time: Date}): J
                                             {"reader-times-late": local().period !== "day"},
                                         ]}
                                     >
-                                        {local().text}
+                                        <bdi>{local().text}</bdi>
                                     </span>
                                 </li>
                             )}

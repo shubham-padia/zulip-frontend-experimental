@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {
     format_send_at_time,
+    format_send_later_time,
     get_filtered_send_opts,
     scheduled_message_compose_options,
     scheduled_message_narrow,
@@ -16,54 +17,79 @@ function seconds(year: number, month: number, day: number, hour: number): number
     return new Date(year, month - 1, day, hour).getTime() / 1000;
 }
 
-function options_at(date: Date): [string, string, number][][] {
-    return get_filtered_send_opts(date, false).map((group) =>
-        group.map((option) => [option.key, option.text, option.timestamp]),
-    );
+function options_at(date: Date): [string, string][] {
+    return get_filtered_send_opts(date, false).map((option) => [option.name, option.when]);
 }
 
 describe("get_filtered_send_opts", () => {
     // December 1, 2026 is a Tuesday.
-    it("offers both of today's times early in the day", () => {
+    it("offers what is left of today, tomorrow and Monday", () => {
         expect(options_at(new Date(2026, 11, 1, 8, 54))).toEqual([
-            [
-                ["today_nine_am", "Today at 9:00 AM", seconds(2026, 12, 1, 9)],
-                ["today_four_pm", "Today at 4:00 PM", seconds(2026, 12, 1, 16)],
-            ],
-            [
-                ["tomorrow_nine_am", "Tomorrow at 9:00 AM", seconds(2026, 12, 2, 9)],
-                ["tomorrow_four_pm", "Tomorrow at 4:00 PM", seconds(2026, 12, 2, 16)],
-            ],
+            ["This morning", "Today, 9:00 AM"],
+            ["This afternoon", "Today, 4:00 PM"],
+            ["Tomorrow morning", "Wednesday, 9:00 AM"],
+            ["Monday morning", "December 7, 9:00 AM"],
+        ]);
+        // Less than five minutes ahead is too near.
+        expect(options_at(new Date(2026, 11, 1, 8, 55))).toEqual([
+            ["This afternoon", "Today, 4:00 PM"],
+            ["Tomorrow morning", "Wednesday, 9:00 AM"],
+            ["Monday morning", "December 7, 9:00 AM"],
         ]);
     });
 
-    it("drops today's times less than five minutes ahead", () => {
-        expect(options_at(new Date(2026, 11, 1, 8, 55))[0]?.map(([key]) => key)).toEqual([
-            "today_four_pm",
-        ]);
-        expect(options_at(new Date(2026, 11, 1, 15, 55))[0]?.map(([key]) => key)).toEqual([
-            "tomorrow_nine_am",
-            "tomorrow_four_pm",
+    it("offers tomorrow afternoon once this afternoon is too near", () => {
+        expect(options_at(new Date(2026, 11, 1, 15, 55))).toEqual([
+            ["Tomorrow morning", "Wednesday, 9:00 AM"],
+            ["Tomorrow afternoon", "Wednesday, 4:00 PM"],
+            ["Monday morning", "December 7, 9:00 AM"],
         ]);
     });
 
-    it("offers next Monday on Fridays and Saturdays", () => {
-        // December 4, 2026 is a Friday.
-        expect(options_at(new Date(2026, 11, 4, 18)).at(-1)).toEqual([
-            ["monday_nine_am", "Monday at 9:00 AM", seconds(2026, 12, 7, 9)],
+    it("offers the next Monday, or tomorrow afternoon if that is tomorrow", () => {
+        const monday_from = (day: number): string | undefined =>
+            get_filtered_send_opts(new Date(2026, 11, day, 10), false).find(
+                (option) => option.key === "monday_nine_am",
+            )?.when;
+        // From a Friday to the next Monday.
+        expect([4, 5, 6, 7].map((day) => monday_from(day))).toEqual([
+            "December 7, 9:00 AM",
+            "December 7, 9:00 AM",
+            undefined,
+            "December 14, 9:00 AM",
         ]);
-        expect(options_at(new Date(2026, 11, 5, 18)).at(-1)).toEqual([
-            ["monday_nine_am", "Monday at 9:00 AM", seconds(2026, 12, 7, 9)],
+        expect(options_at(new Date(2026, 11, 6, 10))).toEqual([
+            ["This afternoon", "Today, 4:00 PM"],
+            ["Tomorrow morning", "Monday, 9:00 AM"],
+            ["Tomorrow afternoon", "Monday, 4:00 PM"],
         ]);
-        expect(options_at(new Date(2026, 11, 6, 18))).toHaveLength(1);
     });
 
-    it("shows times in the user's format", () => {
-        const [, tomorrow] = get_filtered_send_opts(new Date(2026, 11, 1, 8), true);
-        expect(tomorrow?.map((option) => option.text)).toEqual([
-            "Tomorrow at 09:00",
-            "Tomorrow at 16:00",
+    it("gives the times in the user's format and since the epoch", () => {
+        const options = get_filtered_send_opts(new Date(2026, 11, 1, 8), true);
+        expect(options.map((option) => [option.when, option.timestamp])).toEqual([
+            ["Today, 09:00", seconds(2026, 12, 1, 9)],
+            ["Today, 16:00", seconds(2026, 12, 1, 16)],
+            ["Wednesday, 09:00", seconds(2026, 12, 2, 9)],
+            ["December 7, 09:00", seconds(2026, 12, 7, 9)],
         ]);
+    });
+});
+
+describe("format_send_later_time", () => {
+    it("names the day as briefly as is clear", () => {
+        // A Tuesday.
+        const now = new Date(2026, 11, 1, 23, 30);
+        const format = (...date: [number, number, number]): string =>
+            format_send_later_time(new Date(...date, 14, 30), now, false);
+        expect(format(2026, 11, 1)).toBe("today, 2:30 PM");
+        expect(format(2026, 11, 2)).toBe("tomorrow, 2:30 PM");
+        expect(format(2026, 11, 3)).toBe("Thursday, 2:30 PM");
+        expect(format(2026, 11, 7)).toBe("Monday, 2:30 PM");
+        // Not Tuesday, which could be today.
+        expect(format(2026, 11, 8)).toBe("Dec 8, 2:30 PM");
+        expect(format(2027, 10, 30)).toBe("Nov 30, 2:30 PM");
+        expect(format(2027, 11, 1)).toBe("Dec 1, 2027, 2:30 PM");
     });
 });
 

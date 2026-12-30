@@ -30,6 +30,7 @@ async function switch_theme(state: AppState, account: Account, theme: Theme): Pr
     const other = theme === "dark" ? "light" : "dark";
     const message = await send_zcommand(account, `/${theme}`);
     hotkey_feedback(state).show({
+        kind: "done",
         title: theme_name(theme),
         // The notice shows plain text, not Markdown.
         text: message.replaceAll("`", ""),

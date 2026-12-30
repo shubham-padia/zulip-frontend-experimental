@@ -103,6 +103,7 @@ a shared place once a second part of the app needs it.
 | A channel to choose in a dialog, from an open list       | `ChannelChoiceList` in `src/channels/channel_choice_list.tsx`                    |
 | A dialog with a form, or to confirm an action            | `FormDialog` in `src/layout/dialog.tsx`                                          |
 | A dialog that shows something                            | `Dialog` in `src/layout/dialog.tsx`                                              |
+| Files dropped anywhere on a dialog                       | `on_drop_files` of `Modal` and the dialogs made with it                          |
 | A full-screen overlay                                    | `OverlayModal` in `src/layout/overlay_modal.tsx`                                 |
 | A click on the backdrop of an overlay without `Modal`    | `create_backdrop_click` in `src/layout/backdrop_click.ts`                        |
 | A menu or card beside a button                           | `Popover` in `src/popovers/popover.tsx`                                          |
@@ -114,12 +115,13 @@ a shared place once a second part of the app needs it.
 | A tooltip                                                | the `data-tooltip` attributes of `src/tooltips/tooltip_layer.tsx`, never `title` |
 | A tooltip with more than text and keys                   | `create_tooltip` in `src/tooltips/tooltip.tsx`                                   |
 | The keys of a menu that can't be a `Popover`             | `move_menu_focus` in `src/popovers/menu_keys.ts`                                 |
-| A short notice at the bottom of the window               | `ToastRegion` in `src/controls/toast.tsx`                                        |
+| A short message after an action                          | `hotkey_feedback(state).show()`, or `Toast` in `src/controls/toast.tsx`          |
 | A form for a day and a time                              | `DateTimePicker` in `src/controls/date_time_picker.tsx`                          |
 | A field for several lines of text                        | `TextArea` in `src/controls/text_area.tsx`                                       |
 | The settings overlay's controls and dialogs              | `src/settings/settings_controls.tsx`, `src/settings/controls/`                   |
 | The text of a failed request, and errors to show as is   | `error_text` and `UserError` in `src/api/error_text.ts`                          |
 | Saying why an action from a menu or view failed          | `report_failure` in `src/hotkeys/report_failure.ts`                              |
+| Many requests in a row, which the server may slow down   | `send_when_allowed` in `src/state/retry.ts`                                      |
 | Whether the user may do something                        | `src/state/permissions.ts`                                                       |
 | People or a channel by name                              | `src/state/find_by_name.ts`                                                      |
 | A list with many rows                                    | `LazyRows` in `src/views/lazy_rows.tsx`                                          |
@@ -138,6 +140,9 @@ a shared place once a second part of the app needs it.
 | Choices kept in the browser                              | `src/storage/local_storage.ts`                                                   |
 | Parsing JSON, matching text                              | `src/util.ts`                                                                    |
 | Links with `{placeholders}`                              | `src/url_template.ts`                                                            |
+| Rows of a settings table that need no column headers     | `rich_rows` of `SettingsTable`, `RichRowCell` in `src/settings/rich_rows.tsx`    |
+| The menu at the end of such a row                        | `RowMenuButton` in `src/settings/rich_rows.tsx`                                  |
+| What such a table is sorted by, in a menu                | `SettingsSortButton` in `src/settings/controls/settings_sort_button.tsx`         |
 | Sorting a settings table                                 | `src/settings/sections/table_sort.ts`                                            |
 
 - A view has at most one `primary` button. Use `danger` only to

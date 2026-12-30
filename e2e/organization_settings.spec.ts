@@ -15,6 +15,12 @@ async function open_section(page: Page, section: string): Promise<Locator> {
     return settings;
 }
 
+// Presses an item of the menu at the end of a row.
+async function choose_in_menu(row: Locator, name: string): Promise<void> {
+    await row.getByRole("button", {name: "Actions"}).click();
+    await row.getByRole("menuitem", {name}).click();
+}
+
 test("adds, edits and deletes a linkifier, and shows the server's errors", async ({page}) => {
     const settings = await open_section(page, "linkifier-settings");
     const name = unique_name("e2e");
@@ -35,7 +41,7 @@ test("adds, edits and deletes a linkifier, and shows the server's errors", async
     await expect(settings.getByRole("status")).toHaveText("Custom linkifier added!");
     await expect(row).toContainText("https://trac.example.com/ticket/{id}");
 
-    await row.getByRole("button", {name: "Edit"}).click();
+    await choose_in_menu(row, "Edit");
     const url_template = dialog.getByRole("textbox", {name: "URL template", exact: true});
     await url_template.fill("{id");
     await dialog.getByRole("button", {name: "Save changes"}).click();
@@ -45,7 +51,7 @@ test("adds, edits and deletes a linkifier, and shows the server's errors", async
     await expect(dialog).toBeHidden();
     await expect(row).toContainText("https://trac.example.com/commit/{id}");
 
-    await row.getByRole("button", {name: "Delete"}).click();
+    await choose_in_menu(row, "Delete");
     await dialog.getByRole("button", {name: "Confirm"}).click();
     await expect(row).toHaveCount(0);
 });
@@ -145,28 +151,32 @@ test("shows the open page in the menu of a low window", async ({page}) => {
     await expect(current).toBeInViewport({ratio: 1});
 });
 
-test("adds a custom emoji and deactivates it", async ({page}) => {
+test("adds several custom emoji at once, and removes them together", async ({page}) => {
     const settings = await open_section(page, "emoji-settings");
-    const name = unique_name("e2e logo ");
-    const dialog = settings.locator(".settings-dialog");
-    // The server names it with underscores, and the table shows
-    // spaces again, as the web app's.
-    const row = settings.getByRole("row", {name: new RegExp(name)});
-
-    await settings.getByRole("button", {name: "Add a new emoji"}).click();
+    const names = [unique_name("e2e logo "), unique_name("e2e sign ")];
+    const tiles = names.map((name) =>
+        settings.locator(`[data-emoji-name="${name.replaceAll(" ", "_")}"]`),
+    );
     const png = await page.screenshot({clip: {x: 0, y: 0, width: 64, height: 64}});
-    await dialog
-        .locator("input[type=file]")
-        .setInputFiles({name: "logo.png", mimeType: "image/png", buffer: png});
-    await dialog.getByRole("textbox", {name: "Emoji name"}).fill(name);
-    await dialog.getByRole("button", {name: "Confirm"}).click();
-    await expect(dialog).toBeHidden();
-    await expect(row.getByRole("img")).toBeVisible();
 
-    await row.getByRole("button", {name: "Deactivate"}).click();
-    await expect(dialog).toContainText("Deactivate custom emoji?");
-    await dialog.getByRole("button", {name: "Confirm"}).click();
-    await expect(row).toHaveCount(0);
+    const file_chooser = page.waitForEvent("filechooser");
+    await settings.getByRole("button", {name: "Add a new emoji"}).click();
+    await (
+        await file_chooser
+    ).setFiles(names.map((name) => ({name: `${name}.png`, mimeType: "image/png", buffer: png})));
+    const dialog = page.getByRole("dialog", {name: "2 new emoji"});
+    await expect(dialog.getByText("Free")).toHaveCount(2);
+    await dialog.getByRole("button", {name: "Add 2"}).click();
+    await expect(dialog).toBeHidden();
+
+    for (const tile of tiles) {
+        await tile.click();
+    }
+    await settings.getByRole("button", {name: "Remove 2"}).click();
+    for (const tile of tiles) {
+        await expect(tile).toHaveCount(0);
+    }
+    await expect(settings.getByRole("button", {name: "Choose several"})).toBeFocused();
 });
 
 test("chooses the channel for announcements of new channels", async ({page}) => {
@@ -197,18 +207,20 @@ test("deactivates a bot and reactivates it", async ({page}) => {
     const dialog = settings.locator(".settings-dialog");
     const name = "Zulip Default Bot";
     const row = settings.getByRole("row", {name: new RegExp(name)});
+    const details = settings.locator(".settings-bot-details-row");
 
-    await row.getByRole("button", {name: "Deactivate bot"}).click();
+    await row.getByRole("button", {name, expanded: false}).click();
+    await details.getByRole("button", {name: "Deactivate"}).click();
     await expect(dialog).toContainText(`Deactivate ${name}?`);
     await dialog.getByRole("button", {name: "Deactivate"}).click();
     await expect(dialog).toBeHidden();
-    await expect(row.getByRole("button", {name: "Reactivate bot"})).toBeVisible();
+    await expect(details.getByRole("button", {name: "Reactivate"})).toBeVisible();
 
-    await row.getByRole("button", {name: "Reactivate bot"}).click();
+    await details.getByRole("button", {name: "Reactivate"}).click();
     await expect(dialog).toContainText(`Reactivate ${name}`);
     await dialog.getByRole("button", {name: "Confirm"}).click();
     await expect(dialog).toBeHidden();
-    await expect(row.getByRole("button", {name: "Deactivate bot"})).toBeVisible();
+    await expect(details.getByRole("button", {name: "Deactivate"})).toBeVisible();
 });
 
 test("deactivates a user and reactivates them", async ({page, new_user}) => {

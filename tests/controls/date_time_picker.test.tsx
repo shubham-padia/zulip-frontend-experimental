@@ -3,6 +3,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {DateTimePicker} from "../../src/controls/date_time_picker.tsx";
+import {format_iso_date} from "../../src/dates.ts";
 import {set_language} from "../../src/i18n.ts";
 import {
     pick_day,
@@ -31,7 +32,12 @@ afterEach(() => {
 });
 
 function show_picker(
-    options: {initial?: Date; after?: Date; twenty_four_hour_time?: boolean} = {},
+    options: {
+        initial?: Date;
+        after?: Date;
+        twenty_four_hour_time?: boolean;
+        submit_label_at?: (time: Date) => string;
+    } = {},
 ): Date[] {
     const chosen: Date[] = [];
     dispose = render(
@@ -198,4 +204,29 @@ it("asks for a time that it can read", () => {
     expect(time_field().value).toBe("soon");
     document.querySelector("form")!.requestSubmit();
     expect(chosen).toEqual([]);
+});
+
+it("can say the moment on its button, with what is wrong above it", () => {
+    const chosen = show_picker({
+        after: now,
+        submit_label_at: (time) => `At ${format_iso_date(time)}`,
+    });
+    const status = (): Element | null => document.querySelector(".date-time-picker [role=status]");
+    // The words are there for screen readers alone.
+    expect(status()!.classList.contains("visually-hidden")).toBe(true);
+    pick_day("2026-06-12");
+    expect(status()!.textContent).toBe("Fri, Jun 12, 11:30 AM");
+    expect(picker_submit().textContent).toBe("At 2026-06-12");
+    // The field is beside the button, and keeps its name.
+    expect(time_field().closest(".date-time-picker-foot")).not.toBeNull();
+    expect(time_field().labels![0]!.textContent).toBe("Time");
+    pick_day("2026-06-09");
+    type_time("9 am");
+    expect(status()!.textContent).toBe("9:00 AM has passed");
+    expect(status()!.classList.contains("visually-hidden")).toBe(false);
+    expect(picker_submit().textContent).toBe("Done");
+    type_time("2:30 pm");
+    expect(status()!.classList.contains("visually-hidden")).toBe(true);
+    picker_submit().click();
+    expect(chosen).toEqual([new Date(2026, 5, 9, 14, 30)]);
 });

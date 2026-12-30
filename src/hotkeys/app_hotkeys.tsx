@@ -6,10 +6,9 @@
 
 import "./app_hotkeys.css";
 import type {JSX} from "@solidjs/web";
-import {Show, onSettled} from "solid-js";
+import {For, Show, onSettled} from "solid-js";
 
-import {Spinner} from "../controls/spinner.tsx";
-import {ToastRegion} from "../controls/toast.tsx";
+import {Toast, ToastRegion} from "../controls/toast.tsx";
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
@@ -282,38 +281,42 @@ export function AppHotkeys(props: {
         <>
             <DeprecationNoticeDialog />
             <ToastRegion>
-                <Show when={feedback.current()}>
-                    {(current) => (
-                        <div
-                            class="toast hotkey-feedback"
-                            onMouseEnter={feedback.hold}
-                            onMouseLeave={feedback.release}
+                <For each={feedback.all()}>
+                    {(shown) => (
+                        <Toast
+                            kind={shown.in_progress === true ? "in_progress" : shown.kind}
+                            class="hotkey-feedback"
+                            on_hold={feedback.hold}
+                            on_release={feedback.release}
+                            actions={
+                                <For
+                                    each={[shown.action, shown.other_action].filter(
+                                        (action) => action !== undefined,
+                                    )}
+                                >
+                                    {(action) => (
+                                        <button
+                                            type="button"
+                                            class="toast-action"
+                                            onClick={() => {
+                                                action.run();
+                                            }}
+                                        >
+                                            {action.label}
+                                        </button>
+                                    )}
+                                </For>
+                            }
                         >
-                            <Show when={current().in_progress}>
-                                <Spinner class="hotkey-feedback-spinner" small />
+                            <Show when={shown.title}>
+                                {(title) => <b class="toast-title">{title()}</b>}
                             </Show>
-                            <Show when={current().title}>
-                                {(title) => <span class="hotkey-feedback-title">{title()}</span>}
-                            </Show>
-                            <span class="toast-text hotkey-feedback-text">
-                                {feedback_text(current())}
+                            <span class="toast-detail hotkey-feedback-text">
+                                {feedback_text(shown)}
                             </span>
-                            <Show when={current().action}>
-                                {(action) => (
-                                    <button
-                                        type="button"
-                                        class="toast-action"
-                                        onClick={() => {
-                                            action().run();
-                                        }}
-                                    >
-                                        {action().label}
-                                    </button>
-                                )}
-                            </Show>
-                        </div>
+                        </Toast>
                     )}
-                </Show>
+                </For>
             </ToastRegion>
         </>
     );

@@ -68,6 +68,26 @@ export async function wait_to_retry(
     });
 }
 
+// Sends a request, and again as long as the server only says to wait,
+// such as while many are sent one after another.
+export async function send_when_allowed(
+    request: () => Promise<void>,
+    signal: AbortSignal,
+): Promise<void> {
+    for (;;) {
+        try {
+            await request();
+            return;
+        } catch (error) {
+            if (!is_rate_limit(error) || signal.aborted) {
+                throw error;
+            }
+            await wait_to_retry(error, 0, signal);
+            signal.throwIfAborted();
+        }
+    }
+}
+
 // Sends a request that failed again, until it works, fails for good,
 // or its answer is no longer wanted.
 export async function retry_in_background(options: {

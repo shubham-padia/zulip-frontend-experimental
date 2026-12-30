@@ -4,16 +4,16 @@
 // scheduled_messages_feed_ui.ts (Apache-2.0).
 
 import type {ComposeStartOptions} from "../compose/compose_state.ts";
-import {time_format_options} from "../dates.ts";
+import {calendar_days_between, time_format_options} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
-import type {AppState, ScheduledMessage} from "../state/types.ts";
+import type {AppState, MessageRecipient, ScheduledMessage} from "../state/types.ts";
 import {array_compare, lower_same} from "../util.ts";
 
 // The server sends a scheduled message no sooner than this.
 export const MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS = 5 * 60;
 
-// A preset time in the schedule options, in seconds since the epoch.
+// A preset time in the schedule options.
 export type SendLaterOption = {
     key:
         | "today_nine_am"
@@ -21,57 +21,111 @@ export type SendLaterOption = {
         | "tomorrow_nine_am"
         | "tomorrow_four_pm"
         | "monday_nine_am";
-    text: string;
+    // In the words that people think in, such as "Tomorrow morning".
+    name: string;
+    // The exact day and time.
+    when: string;
+    // In seconds since the epoch.
     timestamp: number;
 };
 
-// Today's, tomorrow's and next Monday's preset times, each a group of
-// the schedule options. Today's times show only while they are far
-// enough ahead, and Monday's only on Fridays and Saturdays.
+function day_and_time(day: string, time: Date, twenty_four_hour_time: boolean): string {
+    return $t(
+        {defaultMessage: "{day}, {time}"},
+        {day, time: intl.formatTime(time, time_format_options(twenty_four_hour_time))},
+    );
+}
+
+// When something is sent, as briefly as is clear, such as "tomorrow,
+// 9:00 AM", "Friday, 2:30 PM" and "Jan 12, 2:30 PM", for the middle of
+// a sentence.
+export function format_send_later_time(
+    time: Date,
+    now: Date,
+    twenty_four_hour_time: boolean,
+): string {
+    const days_ahead = calendar_days_between(now, time);
+    const day =
+        days_ahead <= 1
+            ? intl.formatRelativeTime(days_ahead, "day", {numeric: "auto"})
+            : days_ahead < 7
+              ? intl.formatDate(time, {weekday: "long"})
+              : intl.formatDate(time, {
+                    day: "numeric",
+                    month: "short",
+                    ...(days_ahead >= 365 && {year: "numeric"}),
+                });
+    return day_and_time(day, time, twenty_four_hour_time);
+}
+
+// The web app's preset times, but mostly three: what is left of today,
+// tomorrow morning and the next Monday morning. Tomorrow afternoon
+// stands in for one that is missing. Today's times show only while they
+// are far enough ahead.
 export function get_filtered_send_opts(
     now: Date,
     twenty_four_hour_time: boolean,
-): SendLaterOption[][] {
-    const at = (days_ahead: number, hour: number): number =>
-        new Date(now.getFullYear(), now.getMonth(), now.getDate() + days_ahead, hour).getTime() /
-        1000;
-    const time = (timestamp: number): string =>
-        intl.formatTime(new Date(timestamp * 1000), time_format_options(twenty_four_hour_time));
+): SendLaterOption[] {
+    const at = (days_ahead: number, hour: number): Date =>
+        new Date(now.getFullYear(), now.getMonth(), now.getDate() + days_ahead, hour);
     const option = (
         key: SendLaterOption["key"],
-        days_ahead: number,
-        hour: number,
-        day: "today" | "tomorrow" | "monday",
-    ): SendLaterOption => {
-        const timestamp = at(days_ahead, hour);
-        const values = {time: time(timestamp)};
-        const text =
-            day === "today"
-                ? $t({defaultMessage: "Today at {time}"}, values)
-                : day === "tomorrow"
-                  ? $t({defaultMessage: "Tomorrow at {time}"}, values)
-                  : $t({defaultMessage: "Monday at {time}"}, values);
-        return {key, text, timestamp};
-    };
+        name: string,
+        day: string,
+        time: Date,
+    ): SendLaterOption => ({
+        key,
+        name,
+        when: day_and_time(day, time, twenty_four_hour_time),
+        timestamp: time.getTime() / 1000,
+    });
 
+    const today = $t({defaultMessage: "Today"});
+    const tomorrow = intl.formatDate(at(1, 9), {weekday: "long"});
+    // Days count from Sunday, 0.
+    const monday_time = at(8 - now.getDay(), 9);
+    // On Sundays, tomorrow is that Monday.
+    const has_monday = now.getDay() !== 0;
     const minutes_into_day = now.getHours() * 60 + now.getMinutes();
     const delay_minutes = MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS / 60;
-    const today: SendLaterOption[] = [];
-    if (minutes_into_day < 9 * 60 - delay_minutes) {
-        today.push(option("today_nine_am", 0, 9, "today"));
+    const is_ahead = (hour: number): boolean => minutes_into_day < hour * 60 - delay_minutes;
+
+    const options: SendLaterOption[] = [];
+    if (is_ahead(9)) {
+        options.push(
+            option("today_nine_am", $t({defaultMessage: "This morning"}), today, at(0, 9)),
+        );
     }
-    if (minutes_into_day < 16 * 60 - delay_minutes) {
-        today.push(option("today_four_pm", 0, 16, "today"));
+    if (is_ahead(16)) {
+        options.push(
+            option("today_four_pm", $t({defaultMessage: "This afternoon"}), today, at(0, 16)),
+        );
     }
-    const tomorrow = [
-        option("tomorrow_nine_am", 1, 9, "tomorrow"),
-        option("tomorrow_four_pm", 1, 16, "tomorrow"),
-    ];
-    // Days count from Sunday, 0; next Monday is 8 days on from
-    // Sunday, less today's day.
-    const day = now.getDay();
-    const monday = day >= 5 ? [option("monday_nine_am", 8 - day, 9, "monday")] : [];
-    return [today, tomorrow, monday].filter((group) => group.length > 0);
+    options.push(
+        option("tomorrow_nine_am", $t({defaultMessage: "Tomorrow morning"}), tomorrow, at(1, 9)),
+    );
+    if (!is_ahead(16) || !has_monday) {
+        options.push(
+            option(
+                "tomorrow_four_pm",
+                $t({defaultMessage: "Tomorrow afternoon"}),
+                tomorrow,
+                at(1, 16),
+            ),
+        );
+    }
+    if (has_monday) {
+        options.push(
+            option(
+                "monday_nine_am",
+                $t({defaultMessage: "Monday morning"}),
+                // The date, so that nobody wonders which Monday.
+                intl.formatDate(monday_time, {day: "numeric", month: "long"}),
+                monday_time,
+            ),
+        );
+    }
+    return options;
 }
 
 // When a message is to be sent, such as "Dec 1, 2026 at 4:00 PM", as
@@ -133,6 +187,16 @@ export function scheduled_message_narrow(scheduled_message: ScheduledMessage): N
 // How the compose box opens to a scheduled message, as the web app's
 // open_scheduled_message_in_compose, which leaves out the people the
 // user cannot access.
+export function scheduled_message_recipient(scheduled_message: ScheduledMessage): MessageRecipient {
+    return scheduled_message.type === "stream"
+        ? {
+              kind: "channel",
+              channel_id: scheduled_message.stream_id,
+              topic: scheduled_message.topic,
+          }
+        : {kind: "dm", user_ids: scheduled_message.user_ids};
+}
+
 export function scheduled_message_compose_options(
     scheduled_message: ScheduledMessage,
     state: Pick<AppState, "users">,

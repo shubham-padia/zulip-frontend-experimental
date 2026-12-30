@@ -3,6 +3,7 @@
 import type {JSX} from "@solidjs/web";
 
 export function SendMenuItem(props: {
+    ref?: (element: HTMLButtonElement) => void;
     // Whether it is chosen, for an item that is one of several choices.
     checked?: boolean;
     class?: string;
@@ -15,6 +16,7 @@ export function SendMenuItem(props: {
 }): JSX.Element {
     return (
         <button
+            ref={props.ref}
             type="button"
             class={["popover-menu-item", props.class]}
             role={props.checked === undefined ? "menuitem" : "menuitemradio"}

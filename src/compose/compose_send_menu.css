@@ -95,19 +95,6 @@
 .compose-send-menu-minor {
     font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
-
-    .date-time-picker & {
-        margin: 0;
-        padding-inline: 9px;
-    }
-}
-
-.compose-send-menu-header {
-    display: block;
-    padding: 4px 9px 2px;
-    font-size: calc(var(--scaled-px) * 13);
-    font-weight: 600;
-    color: var(--color-text-muted);
 }
 
 .compose-send-menu-count {

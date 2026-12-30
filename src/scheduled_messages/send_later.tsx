@@ -4,15 +4,19 @@
 import "./scheduled_messages.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, merge, omit, onSettled} from "solid-js";
+import {Show, createMemo, merge, omit, onSettled} from "solid-js";
 
 import {IconButton} from "../controls/icon_button.tsx";
-import {$t} from "../i18n.ts";
 import {CircleAlertIcon, TrashIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
+import {
+    format_exact_time,
+    format_message_time,
+    format_recipient_date,
+} from "../message_feed/time_format.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
-import {scroll_to_rest_of_card} from "../views/card_list.ts";
+import {is_click_in_message, scroll_to_rest_of_card} from "../views/card_list.ts";
 import {use_card_view_hotkeys} from "../views/card_view_hotkeys.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {
@@ -25,8 +29,6 @@ import {
 import {LearnMoreStep} from "../views/next_steps.tsx";
 import {UnsentMessage} from "../views/unsent_message.tsx";
 import {use_view_arrow_focus} from "../views/view_tab_focus.ts";
-
-import {format_send_at_time} from "./scheduled_messages_data.ts";
 
 // The focus moves on from a card that is deleted to the next one, or
 // back to the one before when it was the last, as in the web app's
@@ -47,8 +49,9 @@ function move_focus_off_card(card: HTMLElement): void {
 // Takes the attributes of the card's element too, such as its id.
 export function SendLaterCard(
     props: {
-        // The header, with the time at its end.
-        header: (time: JSX.Element) => JSX.Element;
+        // The header, with the day at its end.
+        header: (date: JSX.Element) => JSX.Element;
+        today: Date;
         sender_id: number | undefined;
         sender_name?: string;
         // Why it was not sent, if it failed.
@@ -57,28 +60,52 @@ export function SendLaterCard(
         rendered_content: string;
         // The attributes of the message, which takes the focus.
         body: JSX.HTMLAttributes<HTMLDivElement> & {"data-nav-col": string};
+        // What a click or Enter on the card does, if it can be opened.
+        // Both of these say whether it was done.
+        on_open?: () => Promise<boolean>;
         delete_label: string;
-        on_delete: () => void;
+        on_delete: () => Promise<boolean>;
     } & Omit<JSX.HTMLAttributes<HTMLElement>, "children" | "onKeyDown">,
 ): JSX.Element {
     const {state} = use_app();
+    const date = createMemo(() =>
+        format_recipient_date(props.scheduled_delivery_timestamp, props.today, false),
+    );
     const attributes = omit(
         props,
         "header",
+        "today",
         "sender_id",
         "sender_name",
         "failure",
         "scheduled_delivery_timestamp",
         "rendered_content",
         "body",
+        "on_open",
         "delete_label",
         "on_delete",
         "class",
     );
     let card: HTMLElement | undefined;
+    let body: HTMLElement | undefined;
+    // Opening and deleting both remove the card. A second click while
+    // the server is asked would only fail.
+    let is_leaving = false;
+    async function leave(action: () => Promise<boolean>): Promise<void> {
+        if (is_leaving) {
+            return;
+        }
+        is_leaving = true;
+        is_leaving = await action();
+    }
+    function open_card(): void {
+        if (props.on_open !== undefined) {
+            void leave(props.on_open);
+        }
+    }
     function delete_card(): void {
         move_focus_off_card(card!);
-        props.on_delete();
+        void leave(props.on_delete);
     }
     return (
         <article
@@ -86,10 +113,30 @@ export function SendLaterCard(
             ref={(element) => {
                 card = element;
             }}
-            class={["recipient-block unsent-message-card scheduled-message", props.class]}
+            class={[
+                "recipient-block unsent-message-card scheduled-message",
+                {"scheduled-message-opens": props.on_open !== undefined},
+                props.class,
+            ]}
             data-nav-row=""
+            onClick={(event) => {
+                if (props.on_open !== undefined && !is_click_in_message(event)) {
+                    // The click has done its work, and does not also
+                    // close the compose box.
+                    event.preventDefault();
+                    open_card();
+                }
+            }}
             onKeyDown={(event) => {
-                if (
+                // The keys are for the message itself, not for its
+                // links and buttons.
+                if (event.target !== body) {
+                    return;
+                }
+                if (event.key === "Enter" && props.on_open !== undefined) {
+                    event.preventDefault();
+                    open_card();
+                } else if (
                     (event.key === "Delete" || event.key === "Backspace") &&
                     !event.altKey &&
                     !event.ctrlKey &&
@@ -114,25 +161,33 @@ export function SendLaterCard(
                             </span>
                         )}
                     </Show>
-                    <time
-                        class="scheduled-message-time"
-                        datetime={new Date(props.scheduled_delivery_timestamp * 1000).toISOString()}
-                    >
-                        {format_send_at_time(
-                            props.scheduled_delivery_timestamp,
-                            state.user_settings.twenty_four_hour_time,
-                        )}
-                    </time>
+                    <span class="scheduled-message-date" data-tooltip={date().title}>
+                        {date().text}
+                    </span>
                 </>,
             )}
             <UnsentMessage
                 sender_id={props.sender_id}
                 {...(props.sender_name === undefined ? {} : {sender_name: props.sender_name})}
+                time={
+                    <time
+                        class="scheduled-message-time"
+                        datetime={new Date(props.scheduled_delivery_timestamp * 1000).toISOString()}
+                        data-tooltip={format_exact_time(
+                            props.scheduled_delivery_timestamp,
+                            state.user_settings.twenty_four_hour_time,
+                        )}
+                    >
+                        {format_message_time(
+                            props.scheduled_delivery_timestamp,
+                            state.user_settings.twenty_four_hour_time,
+                        )}
+                    </time>
+                }
                 controls={
                     <IconButton
                         class="scheduled-message-delete"
-                        label={$t({defaultMessage: "Delete"})}
-                        tooltip={props.delete_label}
+                        label={props.delete_label}
                         icon={TrashIcon}
                         size="bar"
                         tone="danger"
@@ -144,6 +199,9 @@ export function SendLaterCard(
             >
                 <div
                     {...merge({tabindex: 0}, props.body)}
+                    ref={(element) => {
+                        body = element;
+                    }}
                     class={["scheduled-message-body", props.body.class]}
                     data-nav-default=""
                 >

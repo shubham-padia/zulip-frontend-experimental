@@ -2,6 +2,7 @@ import {createStore, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {
     count_possible_readers,
     read_receipt_users,
@@ -434,9 +435,10 @@ describe("who has read a message", () => {
         press("V", {shiftKey: true});
         await settle();
         expect(menu()).toBeNull();
-        expect(document.querySelector(".message-notice")!.textContent).toBe(
-            "Read receipts are disabled for this organization.",
-        );
+        expect(hotkey_feedback(app.state).current()).toMatchObject({
+            kind: "failed",
+            text: "Read receipts are disabled for this organization.",
+        });
         expect(app.actions.calls).not.toContainEqual(["get_read_receipts", 1]);
         app.dispose();
     });

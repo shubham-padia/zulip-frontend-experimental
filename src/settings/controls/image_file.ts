@@ -18,6 +18,13 @@ export const SUPPORTED_IMAGE_TYPES = [
 // custom emoji.
 export const DEFAULT_MAX_IMAGE_SIZE_MIB = 5;
 
+export function unsupported_image_text(file: File): string {
+    return $t(
+        {defaultMessage: "{file_name} cannot be used. A JPG, PNG, WebP or GIF works."},
+        {file_name: file.name},
+    );
+}
+
 // Why a file cannot be uploaded, or undefined if it can.
 export function image_file_error(file: File, max_size_mib: number): string | undefined {
     if (file.size > max_size_mib * 1024 * 1024) {

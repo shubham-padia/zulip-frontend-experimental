@@ -276,7 +276,7 @@ function ChannelHeader(
                             stop_edit(edit);
                         }}
                         on_error={(text) => {
-                            message_actions?.show_notice(text);
+                            message_actions?.show_notice(text, "failed");
                             topic_edits.keep_refused(edit);
                         }}
                     />

@@ -254,7 +254,8 @@ export function create_saved_snippets_tool(options: {
 
     return {
         class: "compose-saved-snippets-item",
-        label: () => $t({defaultMessage: "Add saved snippet"}),
+        label: {defaultMessage: "Add saved snippet"},
+        word: {defaultMessage: "Snippet"},
         icon: MessageSquareTextIcon,
         shortcut: {keys: ["Ctrl+'", "Cmd+'"], hint: "Ctrl '"},
         use(new_anchor, {by_keyboard}) {

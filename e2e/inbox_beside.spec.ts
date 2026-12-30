@@ -17,7 +17,7 @@ test("Inbox opens conversations beside its list", async ({page, me, othello}) =>
     // Named after the conversation that is open, if any.
     const conversation = page.getByRole("region", {name: /^(Conversation$|#)/});
     await expect(conversation).toContainText("No conversation open");
-    await list.getByRole("textbox", {name: "Filter"}).fill(first);
+    await list.getByRole("textbox", {name: "Filter by name"}).fill(first);
     const rows = list.locator(".inbox-row");
     await expect(rows).toHaveCount(2);
     const first_row = rows.filter({hasNotText: second});

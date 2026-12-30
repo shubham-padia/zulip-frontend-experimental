@@ -118,14 +118,14 @@ export function ReportMenu(props: {
             if (is_open) {
                 show_page("sent");
             } else {
-                message_actions.show_notice(reported_text(reason));
+                message_actions.show_notice(reported_text(reason), "done");
             }
         } catch (error) {
             const text = error_text(error, $t({defaultMessage: "Could not report the message."}));
             if (is_open) {
                 set_error(text);
             } else {
-                message_actions.show_notice(text);
+                message_actions.show_notice(text, "failed");
             }
         }
         set_sending_ids((ids) => new Set([...ids].filter((id) => id !== message.id)));
