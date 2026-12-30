@@ -179,6 +179,41 @@ test("new messages scroll the feed only while the selected one stays on screen",
     ).not.toBeInViewport();
 });
 
+test("a new message right after a reaction does not move the feed under a menu", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("reaction and message");
+    const send = async (content: string): Promise<number> =>
+        send_channel_message(othello, {channel: CHANNEL, topic}, content);
+    for (let index = 1; index <= 15; index += 1) {
+        await send(`Before ${index}.\n\nSecond line.`);
+    }
+    // The feed is drawn in blocks, cut before each id that 8 divides.
+    // The new message has to start one.
+    let selected_id = await send("The last one read.");
+    while (selected_id % 8 !== 7) {
+        selected_id = await send("The last one read.");
+    }
+    await mark_all_as_read(me);
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    const selected = feed.locator(".message-row-selected");
+    await expect(selected).toHaveAttribute("data-message-id", String(selected_id));
+    await open_message_menu(selected);
+    // Until the click no longer counts as a move of the user's.
+    await page.waitForTimeout(500);
+
+    await add_reaction(othello, selected_id, "tada");
+    const new_id = await send("While the menu is open.\n\nSecond line.\n\nThird.");
+    const new_row = feed.locator(`.message-row[data-message-id="${String(new_id)}"]`);
+    await expect(new_row).toBeAttached();
+    await page.waitForTimeout(300);
+    await expect(new_row).not.toBeInViewport({ratio: 0.9});
+    await expect(selected).toBeInViewport();
+});
+
 test("what the user reads stays in place when the line above new messages moves", async ({
     page,
     me,

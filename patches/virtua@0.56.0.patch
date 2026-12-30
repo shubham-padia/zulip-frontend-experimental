@@ -1,5 +1,20 @@
+diff --git a/lib/solid/Virtualizer.d.ts b/lib/solid/Virtualizer.d.ts
+index 7899536bf92c36c4250586ab2772663a879a8fa3..3415c14f2b4851f9be37dac33ed515b2090dd24f 100644
+--- a/lib/solid/Virtualizer.d.ts
++++ b/lib/solid/Virtualizer.d.ts
+@@ -53,6 +53,10 @@ export interface VirtualizerHandle {
+      * @param offset offset from current position
+      */
+     scrollBy(offset: number): void;
++    /**
++     * End a scroll that is still repeated while items are measured.
++     */
++    cancelScroll(): void;
+ }
+ /**
+  * Props of {@link Virtualizer}.
 diff --git a/lib/solid/index.jsx b/lib/solid/index.jsx
-index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..1446dc45def7722cb43ab95c4a6883f0c87925de 100644
+index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..2e59aa1be3dd320ba198f7ca611ba460824913f1 100644
 --- a/lib/solid/index.jsx
 +++ b/lib/solid/index.jsx
 @@ -63,7 +63,7 @@ var relayout = (store, layout, a, b) => {
@@ -44,16 +59,20 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..1446dc45def7722cb43ab95c4a6883f0
  		touching = true;
  		justTouchEnded = stillMomentumScrolling = false;
  	};
-@@ -1171,7 +1185,7 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
+@@ -1171,7 +1185,11 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
  			}
  			return shift;
  		},
 -		_scroll: (getTargetOffset, smooth, write = scrollTo) => {
++		// Ends a scroll that is still being repeated, where it is.
++		_cancelScroll: () => {
++			cancelScroll && cancelScroll();
++		},
 +		_scroll: (getTargetOffset, smooth, write = scrollTo, once = false) => {
  			if (cancelScroll) {
  				cancelScroll();
  			}
-@@ -1202,6 +1216,13 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
+@@ -1202,6 +1220,13 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
  				store.$update(8);
  				write(normalizeScrollOffset(getTargetOffset()), smooth);
  			};
@@ -67,7 +86,17 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..1446dc45def7722cb43ab95c4a6883f0
  			if (smooth) {
  				store.$update(9, getTargetOffset());
  			}
-@@ -1279,7 +1300,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
+@@ -1265,6 +1290,9 @@ var createContainerDriver = (store, layout, isHorizontal) => {
+ 			});
+ 			initialized[1](true);
+ 		},
++		$cancelScroll() {
++			scrollObserver && scrollObserver._cancelScroll();
++		},
+ 		$dispose() {
+ 			resizeObserver._dispose();
+ 			scrollObserver && scrollObserver._dispose();
+@@ -1279,7 +1307,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
  				resizeObserver._unobserve(el);
  			};
  		},
@@ -76,7 +105,7 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..1446dc45def7722cb43ab95c4a6883f0
  			if (index != null) {
  				index = clamp(index, 0, layout.$getLength() - 1);
  				if (align === "nearest") {
-@@ -1295,7 +1316,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
+@@ -1295,7 +1323,7 @@ var createContainerDriver = (store, layout, isHorizontal) => {
  				}
  			}
  			if (await initialized[0]) {
@@ -85,12 +114,13 @@ index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..1446dc45def7722cb43ab95c4a6883f0
  			}
  		},
  		$effect() {
-@@ -1606,7 +1627,7 @@ var Virtualizer = (props) => {
+@@ -1606,7 +1634,8 @@ var Virtualizer = (props) => {
  			getItemSize: layout.$getItemSize,
  			scrollToIndex: driver.$scroll,
  			scrollTo: (offset) => driver.$scroll(undefined, { offset }),
 -			scrollBy: (offset) => driver.$scroll(undefined, { offset: offset + store.$getScrollOffset() })
-+			scrollBy: (offset) => driver.$scroll(undefined, { offset: offset + store.$getScrollOffset(), once: true })
++			scrollBy: (offset) => driver.$scroll(undefined, { offset: offset + store.$getScrollOffset(), once: true }),
++			cancelScroll: () => driver.$cancelScroll()
  		});
  		onCleanup(() => ref());
  	}

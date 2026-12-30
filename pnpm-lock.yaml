@@ -163,7 +163,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  virtua@0.56.0: 318f3e261ba5df2e43448644fa6ce4479693503720c70762617e1ce41283dae1
+  virtua@0.56.0: eec0321de246a71dbfa4b137830c0f6f19aee0d1de3d86a0e9958375a4387dc7
 
 importers:
 
@@ -213,7 +213,7 @@ importers:
         version: 7.2.4
       virtua:
         specifier: 0.56.0
-        version: 0.56.0(patch_hash=318f3e261ba5df2e43448644fa6ce4479693503720c70762617e1ce41283dae1)(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)
+        version: 0.56.0(patch_hash=eec0321de246a71dbfa4b137830c0f6f19aee0d1de3d86a0e9958375a4387dc7)(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -3894,7 +3894,7 @@ snapshots:
 
   validate-html-nesting@1.2.4: {}
 
-  virtua@0.56.0(patch_hash=318f3e261ba5df2e43448644fa6ce4479693503720c70762617e1ce41283dae1)(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6):
+  virtua@0.56.0(patch_hash=eec0321de246a71dbfa4b137830c0f6f19aee0d1de3d86a0e9958375a4387dc7)(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6):
     optionalDependencies:
       '@solidjs/web': 2.0.6(solid-js@2.0.6)
       solid-js: 2.0.6

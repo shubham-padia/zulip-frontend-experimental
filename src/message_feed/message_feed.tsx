@@ -1447,6 +1447,10 @@ function NarrowFeed(props: {
                     });
                 }
             } else if (at_bottom && untrack(is_newest_loaded) && last !== previous?.last) {
+                // The list may still repeat a scroll to the end while it
+                // measures blocks, such as after a reaction, and would
+                // go on to the new messages.
+                list.cancelScroll();
                 if (
                     previous?.last !== undefined &&
                     previous.last === untrack(() => narrow_messages()?.caught_up_from_id)
