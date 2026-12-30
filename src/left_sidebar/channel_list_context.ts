@@ -5,11 +5,12 @@ import {createContext, useContext} from "solid-js";
 import type {Narrow} from "../narrow_url.ts";
 import type {Channel} from "../state/types.ts";
 
+import type {PhoneChannelList} from "./phone_channel_list.ts";
 import type {TopicList} from "./topic_list_data.ts";
 
 export type ChannelListContextValue = {
-    // Whether the channels are a screen of their own, on a phone.
-    is_phone_screen: () => boolean;
+    // On a phone, where the channels are a screen of their own.
+    phone_list: PhoneChannelList | undefined;
     // The view's narrow, undefined in views such as Inbox.
     narrow: () => Narrow | undefined;
     current_channel_id: () => number | undefined;

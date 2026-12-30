@@ -41,30 +41,21 @@
     padding-block-start: 10px;
 }
 
-/* The rows of the channels: taller, with each channel's icon on a tile
-   in its color. */
+/* The rows of the channels: on two lines, with each channel's sign as
+   large as the pictures of the direct messages. */
 .left-sidebar-phone {
     --left-sidebar-row-min-height: max(44px, var(--scaled-px) * 44);
-    --left-sidebar-name-edge: calc(var(--scaled-px) * 30 + 20px);
+    --left-sidebar-name-edge: calc(
+        var(--phone-row-picture-size) + var(--phone-row-gap) + 8px
+    );
 
     .left-sidebar-scroll {
-        /* A .left-sidebar-section-toggle. */
-        --left-sidebar-heading-height: calc(var(--scaled-px) * 38 + 8px);
-        --left-sidebar-heading-gap: 8px;
+        /* No headings stay at the top. */
+        scroll-padding-top: 0;
     }
 
-    .left-sidebar-section-toggle {
-        --sidebar-heading-line-start: 8px;
-
-        min-height: calc(var(--scaled-px) * 38 + 8px);
-        padding-block: 8px 0;
-        font-size: calc(var(--scaled-px) * 13);
-        font-weight: 500;
-    }
-
-    /* The buttons stand on the heading's line. */
-    :is(.browse-channels-button, .left-sidebar-folder-menu-button) {
-        margin-block: 4px -4px;
+    .phone-channel-list {
+        --lazy-row-height: var(--phone-row-height);
     }
 
     .left-sidebar-row {
@@ -78,6 +69,18 @@
         font-size: calc(var(--scaled-px) * 15);
     }
 
+    /* As large as those of the channels. */
+    .topic-row > :is(.unread-count, .unread-mention-marker) {
+        font-size: calc(var(--scaled-px) * 14);
+        font-weight: 600;
+    }
+
+    .channel-row {
+        gap: var(--phone-row-gap);
+        min-height: var(--phone-row-height);
+        padding-inline-end: 8px;
+    }
+
     .channel-row,
     .topic-row {
         user-select: none;
@@ -85,37 +88,33 @@
         -webkit-touch-callout: none;
     }
 
+    /* Over the text at the end of the row. */
+    .channel-item > .icon-button:focus-visible {
+        background-color: var(--color-background-sheet);
+    }
+
     .channel-icon {
-        --channel-sign-size: calc(var(--scaled-px) * 30);
+        --channel-sign-size: var(--phone-row-picture-size);
 
         width: var(--channel-sign-size);
         height: var(--channel-sign-size);
+        padding: calc(var(--channel-sign-size) * 0.26);
         margin-block: -4px;
     }
 
-    .channel-muted-icon {
+    :is(.channel-pinned-icon, .channel-muted-icon) {
         flex: none;
         width: calc(var(--scaled-px) * 16);
         height: calc(var(--scaled-px) * 16);
         color: var(--color-text-muted);
     }
 
-    /* The current channel's row shows its buttons, above its topics. A
-       long press opens the others' menus, whose buttons stay for screen
-       readers. */
-    .channel-item:not(.channel-item-with-topics) {
-        > .channel-row {
-            --covered-row-name-margin: 0px;
-            --covered-unread-count-visibility: visible;
-
-            padding-inline-end: 8px;
-        }
-
-        > .icon-button:not(:focus-visible) {
-            width: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            pointer-events: none;
-        }
+    /* A long press opens the row's menu. Its buttons stay for screen
+       readers and keyboards. */
+    .channel-item > .icon-button:not(:focus-visible) {
+        width: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        pointer-events: none;
     }
 }

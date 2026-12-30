@@ -22,6 +22,8 @@ export function PhoneChannels(props: {
     narrow: Narrow | undefined;
     hash: string;
     list: PhoneList;
+    // Whether the screen shows, and not just waits.
+    is_open: boolean;
     on_list: (list: PhoneList) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -54,7 +56,12 @@ export function PhoneChannels(props: {
             >
                 {/* Stays, with its filter and where it is scrolled to. */}
                 <div class="phone-channels-list" hidden={shows_dms()}>
-                    <LeftSidebar narrow={props.narrow} hash={props.hash} is_phone_screen />
+                    <LeftSidebar
+                        narrow={props.narrow}
+                        hash={props.hash}
+                        is_phone_screen
+                        is_phone_screen_shown={props.is_open && !shows_dms()}
+                    />
                 </div>
                 <Show when={shows_dms()}>
                     <PhoneDms narrow={props.narrow} />

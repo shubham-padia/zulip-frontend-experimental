@@ -505,6 +505,28 @@ test("a long press on a channel, a view or a tab opens its menu", async ({page})
     }
 });
 
+test("the channel with the newest message comes first", async ({page, othello, small_channel}) => {
+    const topic = unique_topic("lunch");
+    await page.goto("/#inbox");
+    await page.locator(".left-sidebar-toggle-button").tap();
+    const row = page.locator(".phone-channel-list .channel-row", {hasText: small_channel.name});
+    await send_channel_message(othello, {channel: small_channel.name, topic}, "Who joins?");
+    await expect(row).toContainText(`Othello in ${topic}`);
+    await expect(row.locator(".unread-count")).toHaveText("1");
+
+    // Other tests write elsewhere at the same time, so that another
+    // channel may be first for a moment.
+    await expect(async () => {
+        await send_channel_message(othello, {channel: small_channel.name, topic}, "Anyone?");
+        await expect(page.locator(".phone-channel-list .channel-row").first()).toContainText(
+            small_channel.name,
+            {timeout: 1000},
+        );
+    }).toPass();
+    await row.tap();
+    await expect(page.locator(".message-body", {hasText: "Who joins?"})).toBeVisible();
+});
+
 test("direct messages are one tap away in the Channels tab", async ({page, me, othello}) => {
     const text = unique_topic("last message");
     await send_direct_message(othello, [me.user_id], text);
