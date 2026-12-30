@@ -3,7 +3,7 @@ import {Show, createEffect, createMemo, createSignal, useContext} from "solid-js
 
 import {PersonLabel} from "../controls/person_label.tsx";
 import {$t} from "../i18n.ts";
-import {DeactivatedIcon, DismissIcon, RetryIcon} from "../icons.tsx";
+import {DeactivatedIcon} from "../icons.tsx";
 import {AddReactionButton} from "../message_actions/add_reaction_button.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {MessageControls, has_short_toolbar} from "../message_actions/message_controls.tsx";
@@ -28,6 +28,7 @@ import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
 
 import {CondensedContent} from "./condensed_content.tsx";
+import {FailedMessageCard} from "./failed_message_card.tsx";
 import {mention_kind} from "./mention_kind.ts";
 import {MessageEditingIndicator} from "./message_editing_indicator.tsx";
 import {MessageReactions} from "./message_reactions.tsx";
@@ -56,48 +57,6 @@ export function status_message_content(content: string): string | undefined {
         return undefined;
     }
     return content.slice(prefix.length, end) + content.slice(end + "</p>".length);
-}
-
-// As Zulip's message_controls_failed_msg.hbs: a message that failed
-// to send can be sent again or dismissed.
-function FailedMessageControls(props: {message_id: number}): JSX.Element {
-    const {actions} = use_app();
-    async function retry(): Promise<void> {
-        try {
-            await actions.resend_message(props.message_id);
-        } catch {
-            // The message shows as failed again.
-        }
-    }
-    return (
-        <div class="message-failed-controls">
-            <button
-                type="button"
-                class="message-failed-button message-retry-button"
-                data-tooltip={$t({defaultMessage: "Retry"})}
-                onClick={() => {
-                    void retry();
-                }}
-            >
-                <RetryIcon class="message-failed-icon" />
-                {$t({defaultMessage: "Retry"})}
-            </button>
-            <button
-                type="button"
-                class="message-failed-button message-dismiss-button"
-                data-tooltip={$t({defaultMessage: "Dismiss failed message"})}
-                data-tooltip-note={$t({
-                    defaultMessage: "This content remains saved in your drafts.",
-                })}
-                onClick={() => {
-                    actions.dismiss_failed_message(props.message_id);
-                }}
-            >
-                <DismissIcon class="message-failed-icon" />
-                {$t({defaultMessage: "Dismiss"})}
-            </button>
-        </div>
-    );
 }
 
 // As Zulip's message_body.hbs, the time links to the message, once the
@@ -209,8 +168,10 @@ export function MessageRow(props: {
     );
     const is_sending = (): boolean =>
         props.message.is_local_echo && props.message.failed_request !== true;
+    const failed_draft_id = (): string | undefined =>
+        props.message.failed_request === true ? props.message.draft_id : undefined;
     const status_message = createMemo(() =>
-        props.message.is_me_message && !is_hidden()
+        props.message.is_me_message && !is_hidden() && failed_draft_id() === undefined
             ? status_message_content(props.message.content)
             : undefined,
     );
@@ -274,7 +235,6 @@ export function MessageRow(props: {
                     "message-row-local-echo": props.message.is_local_echo,
                     "message-row-sending": is_sending(),
                     "message-row-unread": state.unread_message_ids[props.message.id] !== undefined,
-                    "message-row-failed": props.message.failed_request === true,
                     "message-row-just-edited": just_edited(),
                     "message-row-status": status_message() !== undefined,
                     "message-row-popover-open": popover_open(),
@@ -452,13 +412,25 @@ export function MessageRow(props: {
                                 />
                             }
                         >
-                            <Show when={status_message() === undefined}>
-                                <CondensedContent message={props.message}>
-                                    <MessageContent
+                            <Show
+                                when={failed_draft_id()}
+                                fallback={
+                                    <Show when={status_message() === undefined}>
+                                        <CondensedContent message={props.message}>
+                                            <MessageContent
+                                                message={props.message}
+                                                content={props.match_content}
+                                            />
+                                        </CondensedContent>
+                                    </Show>
+                                }
+                            >
+                                {(draft_id) => (
+                                    <FailedMessageCard
                                         message={props.message}
-                                        content={props.match_content}
+                                        draft_id={draft_id()}
                                     />
-                                </CondensedContent>
+                                )}
                             </Show>
                             <Show when={is_revealed()}>
                                 <RehideMessageButton
@@ -502,9 +474,6 @@ export function MessageRow(props: {
                     </Show>
                 </div>
                 <MessageReminders message_id={props.message.id} />
-                <Show when={props.message.failed_request === true}>
-                    <FailedMessageControls message_id={props.message.id} />
-                </Show>
             </div>
         </div>
     );

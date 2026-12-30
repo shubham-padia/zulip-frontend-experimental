@@ -141,6 +141,9 @@ describe("conversion", () => {
             user_ids: [8],
         });
         const unaddressed = {...server_lunch, type: "" as const, to: [], topic: ""};
+        expect(
+            from_server_draft(server_lunch, {...lunch, failed_to_send: true}).failed_to_send,
+        ).toBe(true);
         expect(from_server_draft(unaddressed)).toMatchObject({
             kind: "channel",
             channel_id: undefined,

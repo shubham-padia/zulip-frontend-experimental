@@ -31,6 +31,7 @@ type PendingSend = {
     in_flight: boolean;
     // The message's id, once its event has come.
     delivered_id: number | undefined;
+    on_failed: (() => void) | undefined;
     on_delivered_late: (() => void) | undefined;
     on_sent: ((sent: SentMessage) => void) | undefined;
 };
@@ -50,12 +51,14 @@ function make_sent_message({
     rendered,
     id,
     is_local_echo,
+    draft_id,
 }: {
     state: AppState;
     to: MessageRecipient;
     rendered: LocalEcho;
     id: number;
     is_local_echo: boolean;
+    draft_id?: string | undefined;
 }): Message {
     const sender = state.users[state.current_user_id];
     const base = {
@@ -76,6 +79,7 @@ function make_sent_message({
         has_alert_word: false,
         is_collapsed: false,
         is_local_echo,
+        draft_id,
         last_edit_timestamp: undefined,
         last_moved_timestamp: undefined,
         is_historical: to.kind === "channel" && state.channels[to.channel_id] === undefined,
@@ -100,7 +104,7 @@ export function create_message_send(
 ): Pick<
     AppActions,
     | "send_message"
-    | "resend_message"
+    | "add_failed_message"
     | "dismiss_failed_message"
     | "schedule_message"
     | "reschedule_message"
@@ -109,7 +113,8 @@ export function create_message_send(
     Pick<DataActions, "note_delivered"> {
     const {account, state, update, signal} = context;
 
-    // Messages being sent, or whose send failed, by local id.
+    // Messages being sent, or whose send failed, by local id. One that is
+    // no longer shown stays, as its event may come yet.
     const pending_sends = new Map<number, PendingSend>();
 
     // As the web app's transmit.send_message: when the server has a
@@ -126,7 +131,7 @@ export function create_message_send(
     }
 
     // Sends a local echo's message. As Zulip's echo.ts, a failed send
-    // leaves the echo in place, marked failed, to resend or dismiss.
+    // leaves the echo in place, marked failed.
     async function transmit(local_id: number, pending: PendingSend): Promise<void> {
         let sent: SentMessage;
         pending.in_flight = true;
@@ -134,6 +139,7 @@ export function create_message_send(
             sent = await pending.transmit();
         } catch (error) {
             if (pending.delivered_id === undefined) {
+                pending.on_failed?.();
                 update((draft) => {
                     const failed = draft.messages[local_id];
                     if (failed?.is_local_echo === true) {
@@ -194,11 +200,29 @@ export function create_message_send(
     }
 
     // A local id just above every known message id, as in the web
-    // app's local_message.ts.
+    // app's local_message.ts. The store may not show the last one yet.
+    let last_local_id = 0;
     function next_local_id(): number {
         const known_ids = Object.keys(state.messages).map(Number);
-        const latest = Math.max(context.max_message_id(), ...known_ids);
-        return Number.parseFloat((latest + 0.01).toFixed(3));
+        const latest = Math.max(context.max_message_id(), last_local_id, ...known_ids);
+        const next = Number.parseFloat((latest + 0.01).toFixed(3));
+        // The server's ids are whole numbers.
+        last_local_id = Number.isSafeInteger(next) ? next + 0.01 : next;
+        return last_local_id;
+    }
+
+    // As the web app, render the Markdown when the client can match the
+    // server. Where only the server can, the web app shows no echo, but
+    // this client keeps a failed send in the feed to send again, so it
+    // shows the plain text.
+    function render(content: string): LocalEcho {
+        return (
+            render_local_echo(
+                content,
+                state,
+                get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
+            ) ?? plain_text_local_echo(content)
+        );
     }
 
     return {
@@ -206,18 +230,16 @@ export function create_message_send(
 
         async send_message(to, content, options) {
             const local_id = next_local_id();
-            // As the web app, render the Markdown when the client can
-            // match the server. Where only the server can, the web
-            // app shows no echo, but this client keeps a failed send
-            // in the feed to retry, so it shows the plain text.
-            const rendered =
-                render_local_echo(
-                    content,
-                    state,
-                    get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
-                ) ?? plain_text_local_echo(content);
+            const rendered = render(content);
             const make_echo = (id: number, is_local_echo: boolean): Message =>
-                make_sent_message({state, to, rendered, id, is_local_echo});
+                make_sent_message({
+                    state,
+                    to,
+                    rendered,
+                    id,
+                    is_local_echo,
+                    draft_id: is_local_echo ? options?.draft_id : undefined,
+                });
             const echo = make_echo(local_id, true);
             update((draft) => {
                 add_local_echo(draft, echo);
@@ -244,39 +266,27 @@ export function create_message_send(
                 make_echo,
                 in_flight: false,
                 delivered_id: undefined,
+                on_failed: options?.on_failed,
                 on_delivered_late: options?.on_delivered_late,
                 on_sent: options?.on_sent,
             };
             pending_sends.set(local_id, pending);
-            try {
-                await transmit(local_id, pending);
-            } catch (error) {
-                options?.on_failed?.(local_id);
-                throw error;
-            }
+            await transmit(local_id, pending);
             pending_sends.delete(local_id);
         },
 
-        async resend_message(message_id) {
-            const pending = pending_sends.get(message_id);
-            // The store shows that a resend started only after a
-            // flush, so a double click gets here twice.
-            if (
-                state.messages[message_id]?.failed_request !== true ||
-                pending === undefined ||
-                pending.in_flight
-            ) {
-                return;
-            }
-            update((draft) => {
-                const failed = draft.messages[message_id];
-                if (failed !== undefined) {
-                    failed.failed_request = false;
-                }
+        add_failed_message(to, content, draft_id) {
+            const echo = make_sent_message({
+                state,
+                to,
+                rendered: render(content),
+                id: next_local_id(),
+                is_local_echo: true,
+                draft_id,
             });
-            await transmit(message_id, pending);
-            pending_sends.delete(message_id);
-            pending.on_delivered_late?.();
+            update((draft) => {
+                add_local_echo(draft, {...echo, failed_request: true});
+            });
         },
 
         async schedule_message(to, content, scheduled_delivery_timestamp) {
@@ -299,7 +309,6 @@ export function create_message_send(
             if (state.messages[message_id]?.failed_request !== true) {
                 return;
             }
-            pending_sends.delete(message_id);
             update((draft) => {
                 remove_local_echo(draft, message_id);
             });

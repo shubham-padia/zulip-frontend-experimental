@@ -1,6 +1,7 @@
 // The messages whose rows stay in the page when they are far from the
 // screen, because they would forget what the user did in them: an
-// audio player would stop, and an opened spoiler or quote close.
+// audio player would stop, an opened spoiler or quote close, and a
+// message that failed to send lose the focus as the user writes in it.
 
 import type {Accessor} from "solid-js";
 import {createSignal, onSettled} from "solid-js";
@@ -19,7 +20,8 @@ export function create_used_messages(
         const row = target.closest<HTMLElement>(MESSAGE_ROW_SELECTOR);
         if (
             row === null ||
-            (event.type !== "play" && target.closest(".spoiler-header, .quote-source") === null)
+            (event.type !== "play" &&
+                target.closest(".spoiler-header, .quote-source, .failed-message-card") === null)
         ) {
             return;
         }
