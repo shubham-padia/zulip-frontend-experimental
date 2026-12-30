@@ -214,6 +214,8 @@ describe("ProfileSection", () => {
         expect(container.querySelector(".settings-dropdown-empty")?.textContent).toBe(
             "No matching results",
         );
+        // The first clears the filter.
+        key("Escape");
         key("Escape");
         expect(time_zone.getAttribute("aria-expanded")).toBe("false");
     });

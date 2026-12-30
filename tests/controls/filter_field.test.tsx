@@ -1,6 +1,6 @@
 import {render} from "@solidjs/web";
 import {createSignal, flush} from "solid-js";
-import {expect, it} from "vitest";
+import {expect, it, vi} from "vitest";
 
 import {FilterField} from "../../src/controls/filter_field.tsx";
 
@@ -49,6 +49,30 @@ it("clears its text with Esc, and leaves a second one to what it is in", () => {
     flush();
     expect(press_esc()).toBe(true);
     expect(text()).toBe("design");
+    dispose();
+});
+
+it("keeps the keys of its clear button from the list it is in", () => {
+    const on_key = vi.fn();
+    const dispose = render(
+        () => (
+            // The keys come from the field.
+            <div onKeyDown={on_key}>
+                <FilterField value="a" label="Filter" placeholder="Filter" on_input={vi.fn()} />
+            </div>
+        ),
+        document.body,
+    );
+    flush();
+    const button = document.querySelector("button")!;
+    button.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+    expect(on_key).not.toHaveBeenCalled();
+    button.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+    expect(on_key).toHaveBeenCalledTimes(1);
+    // Nor does a press take the focus from the field.
+    const press = new MouseEvent("mousedown", {bubbles: true, cancelable: true});
+    button.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
     dispose();
 });
 

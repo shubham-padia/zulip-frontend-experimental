@@ -17,8 +17,10 @@ export type FilterFieldListbox = {
     id: string;
     // The option that Enter chooses, if there is one.
     active_option_id: string | undefined;
-    on_key_down: (event: KeyboardEvent) => void;
-    on_focus_change: (is_focused: boolean) => void;
+    // Without them, what is around the field takes the keys, or does
+    // not need to know.
+    on_key_down?: (event: KeyboardEvent) => void;
+    on_focus_change?: (is_focused: boolean) => void;
 };
 
 export function FilterField(props: {
@@ -54,16 +56,17 @@ export function FilterField(props: {
                 placeholder={props.placeholder}
                 aria-label={props.label}
                 autocomplete="off"
+                spellcheck="false"
                 role={props.listbox === undefined ? undefined : "combobox"}
                 aria-autocomplete={props.listbox === undefined ? undefined : "list"}
                 aria-expanded={props.listbox === undefined ? undefined : "true"}
                 aria-controls={props.listbox?.id}
                 aria-activedescendant={props.listbox?.active_option_id}
                 onFocus={() => {
-                    props.listbox?.on_focus_change(true);
+                    props.listbox?.on_focus_change?.(true);
                 }}
                 onBlur={() => {
-                    props.listbox?.on_focus_change(false);
+                    props.listbox?.on_focus_change?.(false);
                 }}
                 onInput={(event) => {
                     props.on_input(event.currentTarget.value);
@@ -87,7 +90,7 @@ export function FilterField(props: {
                         props.on_input("");
                         return;
                     }
-                    props.listbox?.on_key_down(event);
+                    props.listbox?.on_key_down?.(event);
                     if (
                         props.on_enter !== undefined &&
                         event.key === "Enter" &&
@@ -104,6 +107,17 @@ export function FilterField(props: {
                     label={$t({defaultMessage: "Clear filter"})}
                     icon={CloseIcon}
                     size="small"
+                    // In Safari, a click would take the focus from the
+                    // field, which closes the list that it is in.
+                    onMouseDown={(event) => {
+                        event.preventDefault();
+                    }}
+                    // Its Enter chooses nothing from the list.
+                    onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                            event.stopPropagation();
+                        }
+                    }}
                     onClick={() => {
                         props.on_input("");
                         input?.focus();

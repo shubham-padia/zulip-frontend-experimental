@@ -89,7 +89,7 @@ export function items_from_text<T extends NamedItem>(
 // The input's text after a paste. An input of one line would leave
 // out the line breaks, which separate names.
 export function text_after_paste(event: ClipboardEvent): string | undefined {
-    const input = event.currentTarget;
+    const input = event.target;
     const pasted = event.clipboardData?.getData("text/plain");
     if (!(input instanceof HTMLInputElement) || pasted === undefined) {
         return undefined;

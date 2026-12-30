@@ -3,13 +3,12 @@
 // chosen. The keys work from the field.
 
 import "./chooser.css";
-import "./filter_field.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
-import {CheckIcon, SearchIcon} from "../icons.tsx";
+import {CheckIcon} from "../icons.tsx";
 import {is_duplicate_full_name} from "../people.ts";
 import {text_after_paste} from "../pills/pill_text.ts";
 import {is_sheet_mode} from "../popovers/popover_sheet.ts";
@@ -23,6 +22,7 @@ import {
 } from "../typeahead/typeahead_list.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
+import {FilterField} from "./filter_field.tsx";
 import {PersonLabel} from "./person_label.tsx";
 
 // An option's row. Its picture has the class chooser-picture.
@@ -151,45 +151,35 @@ export function Chooser<T>(props: {
                     event.preventDefault();
                 }
             }}
+            onPaste={(event) => {
+                const text = text_after_paste(event);
+                const rest =
+                    text !== undefined && /[\n,]/.test(text)
+                        ? props.on_paste_names?.(text)
+                        : undefined;
+                if (rest !== undefined) {
+                    event.preventDefault();
+                    was_enter_used = true;
+                    set_query(rest);
+                }
+            }}
         >
             <Show when={props.field_label}>
                 {(field_label) => (
-                    <div class="filter-field chooser-field">
-                        <SearchIcon class="filter-field-icon" />
-                        <input
-                            ref={(element) => {
-                                input = element;
-                            }}
-                            class="filter-field-input"
-                            type="text"
-                            autocomplete="off"
-                            spellcheck="false"
-                            placeholder={field_label()}
-                            aria-label={field_label()}
-                            role="combobox"
-                            aria-autocomplete="list"
-                            aria-expanded="true"
-                            aria-controls={list_id}
-                            aria-activedescendant={active_option()}
-                            value={query()}
-                            onInput={(event) => {
-                                was_enter_used = false;
-                                set_query(event.currentTarget.value);
-                            }}
-                            onPaste={(event) => {
-                                const text = text_after_paste(event);
-                                const rest =
-                                    text !== undefined && /[\n,]/.test(text)
-                                        ? props.on_paste_names?.(text)
-                                        : undefined;
-                                if (rest !== undefined) {
-                                    event.preventDefault();
-                                    was_enter_used = true;
-                                    set_query(rest);
-                                }
-                            }}
-                        />
-                    </div>
+                    <FilterField
+                        class="chooser-field"
+                        value={query()}
+                        placeholder={field_label()}
+                        label={field_label()}
+                        input_ref={(element) => {
+                            input = element;
+                        }}
+                        listbox={{id: list_id, active_option_id: active_option()}}
+                        on_input={(value) => {
+                            was_enter_used = false;
+                            set_query(value);
+                        }}
+                    />
                 )}
             </Show>
             <div

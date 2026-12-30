@@ -365,6 +365,10 @@ describe("SettingsDropdown", () => {
         expect(is_popover_open(popover(container))).toBe(true);
         expect(search(container).value).toBe("r");
         expect(option_names(container)).toEqual(["general", "core team", "Rome"]);
+        // Esc clears the filter first.
+        key(search(container), "Escape");
+        expect(search(container).value).toBe("");
+        expect(is_popover_open(popover(container))).toBe(true);
         key(search(container), "Escape");
         // Not with a modifier, which may be a shortcut.
         key(button(container), "r", {ctrlKey: true});

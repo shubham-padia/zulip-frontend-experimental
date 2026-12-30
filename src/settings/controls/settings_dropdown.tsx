@@ -1,15 +1,14 @@
 // A dropdown with a filter, for long or rich lists of options in
 // settings, such as channels, languages and users, as zulip/zulip's
 // dropdown_widget.ts and its templates (Apache-2.0). A button shows
-// the current value;
-// it opens a list over itself, or a sheet on a phone, with a filter input for more than a
-// few options. The arrow keys and Tab move through the list, Enter
-// picks, and Esc closes the list only. Focus then returns to the
-// button. Typing on the button opens the list with what was typed.
+// the current value; it opens a list over itself, or a sheet on a
+// phone, with a filter for more than a few options. The arrow keys and
+// Tab move through the list, Enter picks, and Esc clears the filter,
+// then closes the list only. Focus then returns to the button. Typing
+// on the button opens the list with what was typed.
 
 import "../../controls/current_option.css";
 import "../../controls/field.css";
-import "../../controls/filter_field.css";
 import "../../popovers/popover.css";
 import "./settings_dropdown.css";
 
@@ -17,9 +16,10 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId, flush} from "solid-js";
 
 import {vivid_channel_color} from "../../channel_color.ts";
+import {FilterField} from "../../controls/filter_field.tsx";
 import {$t} from "../../i18n.ts";
 import type {IconComponent} from "../../icons.tsx";
-import {ChannelIcon, PlusIcon, SearchIcon} from "../../icons.tsx";
+import {ChannelIcon, PlusIcon} from "../../icons.tsx";
 import {is_sheet_mode} from "../../popovers/popover_sheet.ts";
 import type {ChannelInfo} from "../../state/types.ts";
 import {MatchedQuery, MatchedText} from "../../typeahead/matched_text.tsx";
@@ -464,7 +464,7 @@ export function SettingsDropdown<T extends number | string>(props: {
                 ref={(element) => {
                     popover = element;
                 }}
-                class={["popover-menu settings-dropdown-popover", props.list_class]}
+                class={["popover-menu page-colors settings-dropdown-popover", props.list_class]}
                 popover="manual"
                 onKeyDown={on_popover_keydown}
                 onFocusOut={(event) => {
@@ -476,31 +476,22 @@ export function SettingsDropdown<T extends number | string>(props: {
                 }}
             >
                 <Show when={show_search()}>
-                    <div class="filter-field settings-dropdown-field">
-                        <SearchIcon class="filter-field-icon" />
-                        <input
-                            ref={(element) => {
-                                search = element;
-                            }}
-                            type="text"
-                            class="filter-field-input settings-dropdown-search"
-                            placeholder={props.search_placeholder ?? $t({defaultMessage: "Filter"})}
-                            aria-label={props.search_placeholder ?? $t({defaultMessage: "Filter"})}
-                            autocomplete="off"
-                            spellcheck="false"
-                            role="combobox"
-                            aria-autocomplete="list"
-                            aria-expanded="true"
-                            aria-controls={list_id}
-                            aria-activedescendant={active_descendant()}
-                            value={query()}
-                            onInput={(event) => {
-                                set_query(event.currentTarget.value);
-                                set_render_limit(RENDER_BATCH);
-                                set_active(0);
-                            }}
-                        />
-                    </div>
+                    <FilterField
+                        class="settings-dropdown-field"
+                        input_class="settings-dropdown-search"
+                        value={query()}
+                        placeholder={props.search_placeholder ?? $t({defaultMessage: "Filter"})}
+                        label={props.search_placeholder ?? $t({defaultMessage: "Filter"})}
+                        input_ref={(element) => {
+                            search = element;
+                        }}
+                        listbox={{id: list_id, active_option_id: active_descendant()}}
+                        on_input={(value) => {
+                            set_query(value);
+                            set_render_limit(RENDER_BATCH);
+                            set_active(0);
+                        }}
+                    />
                 </Show>
                 <div
                     class="settings-dropdown-viewport"

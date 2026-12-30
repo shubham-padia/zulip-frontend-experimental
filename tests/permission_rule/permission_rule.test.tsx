@@ -348,6 +348,10 @@ it("opens from each name and from the button that adds, and gives the focus back
     // The name goes with the choice, and the focus to the first name.
     type_in_chooser(rule, "iago");
     press_in_chooser(rule, "Enter");
+    // Esc clears the field first.
+    press_in_chooser(rule, "Escape");
+    await settle();
+    expect(chooser_field(rule).value).toBe("");
     press_in_chooser(rule, "Escape");
     await settle();
     expect(rule.querySelector(".chooser")).toBeNull();
