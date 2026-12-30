@@ -112,6 +112,17 @@
     flex-shrink: 1;
     height: calc(var(--scaled-px) * 28);
 
+    /* The row is full, so a finger gets more only above and below. */
+    @media (hover: none) {
+        position: relative;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -8px -2px;
+        }
+    }
+
     &[aria-current="true"] {
         color: var(--color-accent-text);
         background-color: color-mix(
