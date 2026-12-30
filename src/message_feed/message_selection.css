@@ -1,13 +1,22 @@
-/* The selected message looks as if pointed at, and stands out more
-   while keys move the selection. */
+/* The selected message, whose whole row is pale blue, as in mail
+   programs. */
 .message-row.message-row-selected {
-    background-color: var(--color-background-message-hover);
+    /* Colored and pale texts need more contrast there. */
+    --color-accent-text: light-dark(hsl(210deg 94% 35%), hsl(208deg 100% 82%));
+    --color-text-other-mention: var(--color-accent-text);
+    --color-danger: light-dark(hsl(350deg 69% 38%), hsl(350deg 90% 82%));
+    --color-text-muted: light-dark(hsl(223deg 11% 33%), hsl(222deg 14% 77%));
+    --color-text-faint: var(--color-text-muted);
 
-    .message-feed-selects-with-keys & {
-        background-color: color-mix(
-            in oklch,
-            var(--color-accent) 9%,
-            transparent
-        );
-    }
+    /* The user's own reactions would have the row's color. */
+    --color-message-reaction-background-reacted: light-dark(
+        hsl(219deg 100% 90%),
+        hsl(218deg 48% 34%)
+    );
+    --color-message-reaction-background-reacted-hover: light-dark(
+        hsl(220deg 100% 88%),
+        hsl(218deg 48% 37%)
+    );
+
+    background-color: var(--color-background-message-selected);
 }

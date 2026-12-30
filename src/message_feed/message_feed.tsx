@@ -759,7 +759,8 @@ function NarrowFeed(props: {
         })();
     }
     const announce_selection = create_selection_announcer(state, selection.current_id);
-    // The selected message stands out more while keys move it.
+    // While keys move the selection, the selected message shows the
+    // controls, and not the one under the pointer.
     const [selects_with_keys, set_selects_with_keys] = createSignal(false);
     let pointer = {x: 0, y: 0};
     // Scrolling under a pointer that rests may send this event too.
