@@ -164,6 +164,29 @@ it("sends the message again, and keeps the focus when that fails", async () => {
     dispose();
 });
 
+it("goes on in the open message box once the message is sent", async () => {
+    const {field, dispose} = render_card({
+        message: make_direct_message({id: 1.01, is_local_echo: true, failed_request: true}),
+        actions: {
+            async send_message() {
+                // The card goes while the message is sent.
+                field.closest(".message-row")!.remove();
+                await Promise.resolve();
+            },
+        },
+    });
+    const box = document.createElement("textarea");
+    box.className = "compose-textarea";
+    document.body.append(box);
+    field.focus();
+    field.form!.requestSubmit();
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    expect(document.activeElement).toBe(box);
+    dispose();
+});
+
 it("says why the server refused the message", async () => {
     const send_message = vi
         .fn<AppActions["send_message"]>()
