@@ -8,6 +8,7 @@ import type {PopoverAnchor, PopoverCloseReason} from "../../src/popovers/popover
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "../../src/popovers/popover.tsx";
 import type {PopoverPlacement} from "../../src/popovers/popover_position.ts";
 import {compute_popover_position} from "../../src/popovers/popover_position.ts";
+import {drop_on_page} from "../fixtures/drop.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 
 const viewport = {width: 1000, height: 800};
@@ -292,6 +293,15 @@ describe("Popover", () => {
         expect(closes).toEqual([]);
         document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
         flush();
+        expect(closes).toEqual(["outside"]);
+        expect(document.activeElement).not.toBe(anchor);
+    });
+
+    it("closes as files are dropped on the page, but not for other drops", () => {
+        const {anchor, closes} = setup();
+        drop_on_page(["text/plain"]);
+        expect(closes).toEqual([]);
+        drop_on_page(["Files"]);
         expect(closes).toEqual(["outside"]);
         expect(document.activeElement).not.toBe(anchor);
     });

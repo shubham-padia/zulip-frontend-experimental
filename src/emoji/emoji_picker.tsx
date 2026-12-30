@@ -20,6 +20,7 @@ import {$t} from "../i18n.ts";
 import {SearchIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
+import {watch_dropped_files} from "../popovers/dropped_files.ts";
 import {use_app} from "../state/app_context.ts";
 
 import type {EmojiDict} from "./emoji_data.ts";
@@ -209,8 +210,12 @@ export function EmojiPicker(props: {
             }
         };
         document.addEventListener("pointerdown", on_pointerdown, {capture: true});
+        const stop_watching_drops = watch_dropped_files(() => {
+            props.on_close();
+        });
         return () => {
             document.removeEventListener("pointerdown", on_pointerdown, true);
+            stop_watching_drops();
         };
     });
 

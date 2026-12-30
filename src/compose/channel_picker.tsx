@@ -11,12 +11,13 @@
 import "./channel_picker.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal, createUniqueId, onCleanup} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, createUniqueId, onCleanup} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
 import {place_beside_button} from "../popovers/beside_button.ts";
+import {watch_dropped_files} from "../popovers/dropped_files.ts";
 import {follow_size} from "../popovers/follow_size.ts";
 import {on_leave_view_while} from "../routing/on_leave_view.ts";
 import {use_app} from "../state/app_context.ts";
@@ -122,6 +123,14 @@ export function ChannelPicker(props: {
     on_leave_view_while(open, () => {
         popover?.hidePopover();
     });
+
+    createEffect(open, (is_open) =>
+        is_open
+            ? watch_dropped_files(() => {
+                  popover?.hidePopover();
+              })
+            : undefined,
+    );
 
     // The button renders before its popover can open.
     function place(): void {

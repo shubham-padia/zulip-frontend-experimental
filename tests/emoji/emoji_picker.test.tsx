@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {EmojiPicker} from "../../src/emoji/emoji_picker.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {drop_on_page} from "../fixtures/drop.ts";
 import {make_realm_emoji, server_emoji_data} from "../fixtures/emoji_data.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -306,9 +307,12 @@ describe("EmojiPicker", () => {
         expect(closes()).toBe(1);
         document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
         expect(closes()).toBe(2);
+        // No press comes before files dropped on the page.
+        drop_on_page(["Files"]);
+        expect(closes()).toBe(3);
         app.dispose();
         document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
-        expect(closes()).toBe(2);
+        expect(closes()).toBe(3);
     });
     it("fills sections as they scroll near or the keyboard reaches them", async () => {
         type Entry = {target: Element; isIntersecting: boolean};
