@@ -1,5 +1,4 @@
-// The input for the users and groups of a group setting, or of a
-// group's members.
+// The input for the users and groups to add to a group or a channel.
 
 import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
@@ -12,11 +11,7 @@ import {use_app} from "../state/app_context.ts";
 import {plain_users} from "../state/plain_state.ts";
 import type {UserGroup} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
-import {
-    compare_added_members,
-    compare_permission_holders,
-    suggest_members,
-} from "../typeahead/member_ranking.ts";
+import {compare_added_members, suggest_members} from "../typeahead/member_ranking.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
 import {replace_group_with_members, selection_of_pills} from "./browse_groups.ts";
@@ -51,12 +46,6 @@ export function GroupMemberInput(props: {
     // The groups that may be added, and whether users may be.
     groups: readonly UserGroup[];
     allow_users?: boolean;
-    // Whether the pills are who has a permission, for which Zulip
-    // suggests roles first.
-    for_permission?: boolean;
-    // The group whose permission it is, to suggest its members before
-    // other people.
-    permission_group?: UserGroup | undefined;
     // Whether "#" offers channels, to add their subscribers.
     allow_channels?: boolean;
     // Whether a group can be replaced by its members, to add those
@@ -96,10 +85,7 @@ export function GroupMemberInput(props: {
                               !props.selection.user_ids.includes(user.user_id) &&
                               props.excluded_user_ids?.includes(user.user_id) !== true,
                       ),
-            compare:
-                props.for_permission === true
-                    ? (a, b) => compare_permission_holders(a, b, props.permission_group)
-                    : (a, b) => compare_added_members(a, b, false),
+            compare: (a, b) => compare_added_members(a, b, false),
         });
     }
 

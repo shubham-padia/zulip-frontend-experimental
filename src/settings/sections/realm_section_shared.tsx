@@ -10,19 +10,25 @@ import * as z from "zod/mini";
 
 import type {Params} from "../../api/client.ts";
 import {$t} from "../../i18n.ts";
+import type {PermissionSentence} from "../../permission_rule/permission_rule.tsx";
+import {PermissionRule} from "../../permission_rule/permission_rule.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {get_group_permission_setting_config} from "../../state/group_permission_settings.ts";
 import {normalize_group_setting_value} from "../../state/group_setting_value.ts";
 import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
+import {
+    get_user_group_from_name,
+    is_setting_group_set_to_nobody_group,
+} from "../../state/user_groups.ts";
 import {update_realm} from "../api/realm.ts";
-import {GroupSettingPicker} from "../controls/group_setting_picker.tsx";
 import type {PendingChanges} from "../pending_changes.tsx";
 import {SaveDiscardButtons} from "../pending_changes.tsx";
 import type {TimeLimitInput} from "../realm_settings_data.ts";
 import {
-    empty_group_setting_placeholder,
+    do_administrators_always_have,
     group_setting_value_schema,
+    text_for_nobody,
 } from "../realm_settings_data.ts";
 import type {SelectOption} from "../settings_controls.tsx";
 import {
@@ -213,48 +219,45 @@ export function NumberSelect(props: {
     );
 }
 
-// A labelled group setting picker, as the web app's
-// group_setting_value_pill_input.hbs.
+// Who has one of the organization's permissions.
 export function GroupSettingField(props: {
     name: string;
-    label: JSX.Element;
-    // The label as text, for screen readers.
-    label_text: string;
+    sentence: PermissionSentence;
+    label: string;
     field: RealmField<GroupSettingValue>;
     can_edit: boolean;
     help_url?: string | undefined;
-    // Reports whether the picker has text that is not a pill yet.
-    on_text_change?: (has_text: boolean) => void;
+    tooltip?: string | undefined;
 }): JSX.Element {
     const {state} = use_app();
-    const id = createUniqueId();
-    const config = createMemo(() =>
-        get_group_permission_setting_config(props.name, "realm", state),
-    );
+    const always_has_administrators = (): boolean => do_administrators_always_have(props.name);
+    // Naming nobody means the administrators then.
+    const value = (): GroupSettingValue => {
+        const own_value = props.field.value();
+        return always_has_administrators() && is_setting_group_set_to_nobody_group(own_value, state)
+            ? (get_user_group_from_name("role:administrators", state)?.id ?? own_value)
+            : own_value;
+    };
+    const config = createMemo(() => {
+        const setting_config = get_group_permission_setting_config(props.name, "realm", state);
+        return setting_config !== undefined && always_has_administrators()
+            ? {...setting_config, allow_nobody_group: false}
+            : setting_config;
+    });
     return (
         <Show when={config()}>
             {(setting_config) => (
-                <SettingsField
-                    class="realm-group-setting"
+                <PermissionRule
+                    sentence={props.sentence}
                     label={props.label}
-                    for_id={id}
+                    value={value()}
+                    config={setting_config()}
+                    on_change={props.field.set}
+                    disabled={!props.can_edit}
+                    nobody_text={text_for_nobody(props.name)}
                     help_url={props.help_url}
-                >
-                    <GroupSettingPicker
-                        id={id}
-                        label={props.label_text}
-                        value={props.field.value()}
-                        on_change={(value) => {
-                            props.field.set(value);
-                        }}
-                        config={setting_config()}
-                        disabled={!props.can_edit}
-                        placeholder={empty_group_setting_placeholder(props.name, props.can_edit)}
-                        {...(props.on_text_change !== undefined && {
-                            on_text_change: props.on_text_change,
-                        })}
-                    />
-                </SettingsField>
+                    tooltip={props.tooltip}
+                />
             )}
         </Show>
     );

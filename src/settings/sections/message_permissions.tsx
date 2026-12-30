@@ -5,7 +5,6 @@ import type {JSX} from "@solidjs/web";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
-import {create_picker_texts} from "../controls/picker_texts.ts";
 import {create_pending_changes} from "../pending_changes.tsx";
 import {SettingsCheckbox, SettingsField, SettingsSelect} from "../settings_controls.tsx";
 
@@ -84,7 +83,6 @@ export function MovingMessages(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
     const pending = create_pending_changes("moving_messages");
-    const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_admin();
     const groups = create_group_fields(pending, [
         "can_move_messages_between_topics_group",
@@ -107,7 +105,7 @@ export function MovingMessages(): JSX.Element {
             help_url={help_url("restrict-moving-messages")}
             can_edit={can_edit()}
             pending={pending}
-            invalid={() => texts.any() || within_limit.invalid() || between_limit.invalid()}
+            invalid={() => within_limit.invalid() || between_limit.invalid()}
             build_request={() =>
                 request_from_changes(pending, {
                     ...groups.converters,
@@ -119,7 +117,6 @@ export function MovingMessages(): JSX.Element {
             <PermissionField
                 name="can_move_messages_between_topics_group"
                 groups={groups}
-                texts={texts}
                 can_edit={can_edit()}
             />
             <MessageTimeLimitField
@@ -131,7 +128,6 @@ export function MovingMessages(): JSX.Element {
             <PermissionField
                 name="can_move_messages_between_channels_group"
                 groups={groups}
-                texts={texts}
                 can_edit={can_edit()}
             />
             <MessageTimeLimitField
@@ -145,7 +141,6 @@ export function MovingMessages(): JSX.Element {
             <PermissionField
                 name="can_resolve_topics_group"
                 groups={groups}
-                texts={texts}
                 can_edit={can_edit()}
             />
         </RealmSubsection>
@@ -156,7 +151,6 @@ export function MessageDeletion(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
     const pending = create_pending_changes("message_deletion");
-    const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_admin();
     const groups = create_group_fields(pending, [
         "can_delete_any_message_group",
@@ -170,7 +164,7 @@ export function MessageDeletion(): JSX.Element {
             help_url={help_url("delete-a-message")}
             can_edit={can_edit()}
             pending={pending}
-            invalid={() => texts.any() || delete_limit.invalid()}
+            invalid={() => delete_limit.invalid()}
             build_request={() =>
                 request_from_changes(pending, {
                     ...groups.converters,
@@ -181,13 +175,11 @@ export function MessageDeletion(): JSX.Element {
             <PermissionField
                 name="can_delete_any_message_group"
                 groups={groups}
-                texts={texts}
                 can_edit={can_edit()}
             />
             <PermissionField
                 name="can_delete_own_message_group"
                 groups={groups}
-                texts={texts}
                 can_edit={can_edit()}
             />
             <MessageTimeLimitField
@@ -201,7 +193,6 @@ export function MessageDeletion(): JSX.Element {
             <PermissionField
                 name="can_set_delete_message_policy_group"
                 groups={groups}
-                texts={texts}
                 can_edit={can_edit()}
             />
         </RealmSubsection>

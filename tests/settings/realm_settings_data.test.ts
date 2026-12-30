@@ -8,7 +8,7 @@ import {
     check_system_user_group_allowed_for_setting,
     code_block_language_options,
     digest_weekday_options,
-    empty_group_setting_placeholder,
+    do_administrators_always_have,
     get_group_setting_suggestions,
     group_member_count,
     is_valid_absolute_url,
@@ -23,8 +23,7 @@ import {
     org_join_restriction_params,
     org_type_options,
     pills_from_value,
-    system_group_option_name,
-    system_group_options,
+    text_for_nobody,
     time_limit_input,
     time_limit_options,
     time_limit_param,
@@ -64,32 +63,6 @@ function config(fields: Partial<GroupPermissionSettingConfig> = {}): GroupPermis
 }
 
 describe("group setting configuration", () => {
-    it("names system groups as dropdowns do", () => {
-        expect(
-            [
-                "role:internet",
-                "role:everyone",
-                "role:members",
-                "role:fullmembers",
-                "role:moderators",
-                "role:administrators",
-                "role:owners",
-                "role:nobody",
-                "hamletcharacters",
-            ].map((name) => system_group_option_name(name)),
-        ).toEqual([
-            "Everyone on the internet",
-            "Admins, moderators, members and guests",
-            "Admins, moderators and members",
-            "Admins, moderators and full members",
-            "Admins and moderators",
-            "Admins",
-            "Owners",
-            "Nobody",
-            "hamletcharacters",
-        ]);
-    });
-
     it("allows system groups by the server's rules", () => {
         const picker = {for_picker: true, waiting_period_threshold: 3};
         const dropdown = {for_picker: false, waiting_period_threshold: 0};
@@ -138,32 +111,6 @@ describe("group setting configuration", () => {
         expect(
             check_system_user_group_allowed_for_setting("role:fullmembers", config(), dropdown),
         ).toBe(true);
-    });
-
-    it("lists the system groups of a dropdown setting", () => {
-        const state = dev_state();
-        expect(
-            system_group_options(
-                state,
-                config({
-                    require_system_group: true,
-                    allowed_system_groups: [
-                        "role:moderators",
-                        "role:administrators",
-                        "role:owners",
-                        "role:nobody",
-                    ],
-                }),
-                0,
-            ),
-        ).toEqual([
-            {value: "12", label: "Admins and moderators"},
-            {value: "11", label: "Admins"},
-            {value: "10", label: "Owners"},
-            {value: "9", label: "Nobody"},
-        ]);
-        // A server without the groups offers none.
-        expect(system_group_options({user_groups: {}}, config(), 0)).toEqual([]);
     });
 
     it("finds groups by name", () => {
@@ -267,19 +214,48 @@ describe("get_group_setting_suggestions", () => {
         expect(listed.at(-1)).toBe("Zulip Webhook Bot");
     });
 
-    it("leaves out other groups for settings of system groups, and adds guests", () => {
+    it("adds guests where everyone may have the permission", () => {
         const listed = names(
             get_group_setting_suggestions("", {
                 state,
-                config: config({require_system_group: true, allow_everyone_group: true}),
-                pills: [],
+                config: config({allow_everyone_group: true}),
                 waiting_period_threshold: 3,
             }),
         );
         expect(listed).toContain("group:role:everyone");
         expect(listed).toContain("group:role:fullmembers");
-        expect(listed).not.toContain("group:hamletcharacters");
         expect(listed).toContain("Polonius");
+    });
+
+    it("suggests only roles for settings of system groups", () => {
+        const listed = names(
+            get_group_setting_suggestions("", {
+                state,
+                config: config({
+                    require_system_group: true,
+                    allowed_system_groups: ["role:moderators", "role:owners"],
+                }),
+                waiting_period_threshold: 0,
+            }),
+        );
+        expect(listed).toEqual(["group:role:moderators", "group:role:owners"]);
+    });
+
+    it("suggests a group's members first for its own permissions, but not the group", () => {
+        const listed = names(
+            get_group_setting_suggestions("", {
+                state,
+                config: config({allowed_system_groups: ["role:owners"]}),
+                waiting_period_threshold: 0,
+                permission_group: state.user_groups[24],
+            }),
+        );
+        expect(listed.slice(0, 4)).toEqual([
+            "group:role:owners",
+            "Cordelia, Lear's daughter",
+            "King Hamlet",
+            "aaron",
+        ]);
     });
 
     it("ranks exact matches, then prefixes, then word matches", () => {
@@ -304,7 +280,6 @@ describe("get_group_setting_suggestions", () => {
                 get_group_setting_suggestions("mod", {
                     state: people,
                     config: config(),
-                    pills: [],
                     waiting_period_threshold: 0,
                 }),
             ),
@@ -326,7 +301,6 @@ describe("get_group_setting_suggestions", () => {
                 get_group_setting_suggestions("Everyone", {
                     state: groups,
                     config: config({allow_everyone_group: true}),
-                    pills: [],
                     waiting_period_threshold: 0,
                 }),
             ),
@@ -346,7 +320,6 @@ describe("get_group_setting_suggestions", () => {
                 get_group_setting_suggestions("hamlet", {
                     state: people,
                     config: config(),
-                    pills: [],
                     waiting_period_threshold: 0,
                 }),
             ),
@@ -364,7 +337,6 @@ describe("get_group_setting_suggestions", () => {
                 get_group_setting_suggestions("sev", {
                     state: people,
                     config: config(),
-                    pills: [],
                     waiting_period_threshold: 0,
                 }),
             ),
@@ -385,7 +357,6 @@ describe("get_group_setting_suggestions", () => {
             get_group_setting_suggestions("person", {
                 state: many,
                 config: config(),
-                pills: [],
                 waiting_period_threshold: 0,
             }),
         ).toHaveLength(50);
@@ -503,21 +474,16 @@ describe("other settings", () => {
         expect(org_type_options(0)[0]).toEqual({value: "0", label: ""});
     });
 
-    it("gives the placeholder of an empty picker", () => {
-        expect(empty_group_setting_placeholder("can_create_groups", true)).toBe(
-            "Nobody. Add roles, groups or users",
+    it("tells who has the permission of a setting that names nobody", () => {
+        expect(text_for_nobody("can_create_groups")).toBe("Nobody");
+        expect(text_for_nobody("can_delete_own_message_group")).toBe(
+            "Only those who can delete any message",
         );
-        expect(empty_group_setting_placeholder("can_create_groups", false)).toBe("Nobody");
-        expect(empty_group_setting_placeholder("can_add_subscribers_group", true)).toBe(
-            "Administrators. Add roles, groups or users",
+        expect(text_for_nobody("can_create_write_only_bots_group")).toBe(
+            "Only those who can create any bot",
         );
-        expect(empty_group_setting_placeholder("can_set_topics_policy_group", false)).toBe(
-            "Administrators",
-        );
-        expect(empty_group_setting_placeholder("can_delete_own_message_group", true)).toBe(
-            "Add roles, groups or users",
-        );
-        expect(empty_group_setting_placeholder("can_create_write_only_bots_group", false)).toBe("");
+        expect(do_administrators_always_have("can_add_subscribers_group")).toBe(true);
+        expect(do_administrators_always_have("can_create_groups")).toBe(false);
     });
 
     it("lists announcement channels by name, after Disabled", () => {

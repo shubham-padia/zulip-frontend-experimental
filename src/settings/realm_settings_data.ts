@@ -2,9 +2,8 @@
 // permissions sections, as zulip/zulip's web/src/settings_org.ts,
 // settings_components.ts, group_setting_pill.ts and
 // group_permission_settings.ts (Apache-2.0): which groups and users a
-// group setting may name, how its pills map to its value, and how the
-// time limit, retention and join restriction controls map to the
-// values the API takes.
+// group setting may name, and how the time limit, retention and join
+// restriction controls map to the values the API takes.
 
 import * as z from "zod/mini";
 
@@ -47,30 +46,6 @@ export const system_group_names = [
     "role:nobody",
 ] as const;
 
-// How a dropdown of system groups names them, as the web app's
-// system_user_groups_list dropdown_option_name.
-export function system_group_option_name(group_name: string): string {
-    switch (group_name) {
-        case "role:internet":
-            return $t({defaultMessage: "Everyone on the internet"});
-        case "role:everyone":
-            return $t({defaultMessage: "Admins, moderators, members and guests"});
-        case "role:members":
-            return $t({defaultMessage: "Admins, moderators and members"});
-        case "role:fullmembers":
-            return $t({defaultMessage: "Admins, moderators and full members"});
-        case "role:moderators":
-            return $t({defaultMessage: "Admins and moderators"});
-        case "role:administrators":
-            return $t({defaultMessage: "Admins"});
-        case "role:owners":
-            return $t({defaultMessage: "Owners"});
-        case "role:nobody":
-            return $t({defaultMessage: "Nobody"});
-    }
-    return group_name;
-}
-
 // Whether a setting may name a system group. The
 // pill picker never offers "Nobody", which is an empty picker, and
 // hides full members while every member is a full member.
@@ -99,29 +74,6 @@ export function check_system_user_group_allowed_for_setting(
         options.for_picker &&
         options.waiting_period_threshold === 0
     );
-}
-
-// The options of a setting that names one system group, such as who
-// can create web-public channels.
-export function system_group_options(
-    state: GroupsState,
-    config: GroupPermissionSettingConfig,
-    waiting_period_threshold: number,
-): SelectOption[] {
-    const options: SelectOption[] = [];
-    for (const name of system_group_names) {
-        const group = get_user_group_from_name(name, state);
-        if (
-            group !== undefined &&
-            check_system_user_group_allowed_for_setting(name, config, {
-                for_picker: false,
-                waiting_period_threshold,
-            })
-        ) {
-            options.push({value: String(group.id), label: system_group_option_name(name)});
-        }
-    }
-    return options;
 }
 
 export type GroupSettingPill =
@@ -155,19 +107,25 @@ export function group_member_count(group: UserGroup, state: PeopleState): number
     return count;
 }
 
-// The groups and users a picker suggests for a query, as the web
-// app's set_up_group_setting_typeahead: the allowed groups and users
-// not yet in it, matching groups first, best matches first.
+export type GroupSettingSuggestionOptions = {
+    state: PeopleState;
+    config: GroupPermissionSettingConfig;
+    waiting_period_threshold: number;
+    // Those that a picker has, which are left out.
+    pills?: GroupSettingPill[];
+    // The group whose permission it is: not offered itself, but its
+    // members come before other people.
+    permission_group?: UserGroup | undefined;
+};
+
+// The groups and users that a setting may name and that match a query,
+// as the web app's set_up_group_setting_typeahead: matching groups
+// first, best matches first.
 export function get_group_setting_suggestions(
     query: string,
-    options: {
-        state: PeopleState;
-        config: GroupPermissionSettingConfig;
-        pills: GroupSettingPill[];
-        waiting_period_threshold: number;
-    },
+    options: GroupSettingSuggestionOptions,
 ): MemberItem[] {
-    const {state, config, pills} = options;
+    const {state, config, permission_group, pills = []} = options;
     const taken_groups = new Set<number>();
     const taken_users = new Set<number>();
     for (const pill of pills) {
@@ -192,14 +150,16 @@ export function get_group_setting_suggestions(
     }
     const other_groups = config.require_system_group ? [] : get_realm_user_groups(state);
     const groups = [...system_groups, ...other_groups].filter(
-        (group) => !taken_groups.has(group.id),
+        (group) => group.id !== permission_group?.id && !taken_groups.has(group.id),
     );
-    const users = Object.values(plain_users(state)).filter(
-        (user) =>
-            user.is_active &&
-            !taken_users.has(user.user_id) &&
-            (config.allow_everyone_group || !user.is_guest),
-    );
+    const users = config.require_system_group
+        ? []
+        : Object.values(plain_users(state)).filter(
+              (user) =>
+                  user.is_active &&
+                  !taken_users.has(user.user_id) &&
+                  (config.allow_everyone_group || !user.is_guest),
+          );
 
     const cleaned = clean_query_lowercase(query.trim());
     const should_remove_diacritics = !contains_diacritics(cleaned);
@@ -218,7 +178,7 @@ export function get_group_setting_suggestions(
         query: cleaned,
         groups: matching_groups.map((group) => ({type: "user_group", group})),
         users: matching_users.map((user) => ({type: "user", user})),
-        compare: (a, b) => compare_permission_holders(a, b),
+        compare: (a, b) => compare_permission_holders(a, b, permission_group),
     });
 }
 
@@ -408,24 +368,28 @@ export function org_type_options(current: number): SelectOption[] {
     return current === 0 ? [{value: "0", label: ""}, ...options] : options;
 }
 
-// Settings whose empty picker reads "Administrators", since
-// administrators always have these permissions, or nothing, since
-// other settings also grant them.
-export function empty_group_setting_placeholder(setting_name: string, editable: boolean): string {
+// The settings of what administrators may always do, whomever the
+// setting names.
+const settings_administrators_always_have = new Set([
+    "can_add_subscribers_group",
+    "can_set_topics_policy_group",
+    "can_set_delete_message_policy_group",
+]);
+
+export function do_administrators_always_have(setting_name: string): boolean {
+    return settings_administrators_always_have.has(setting_name);
+}
+
+// Who has the permission of a setting that names nobody, where another
+// setting grants it too.
+export function text_for_nobody(setting_name: string): string {
     switch (setting_name) {
-        case "can_add_subscribers_group":
-        case "can_set_topics_policy_group":
-        case "can_set_delete_message_policy_group":
-            return editable
-                ? $t({defaultMessage: "Administrators. Add roles, groups or users"})
-                : $t({defaultMessage: "Administrators"});
         case "can_delete_own_message_group":
+            return $t({defaultMessage: "Only those who can delete any message"});
         case "can_create_write_only_bots_group":
-            return editable ? $t({defaultMessage: "Add roles, groups or users"}) : "";
+            return $t({defaultMessage: "Only those who can create any bot"});
     }
-    return editable
-        ? $t({defaultMessage: "Nobody. Add roles, groups or users"})
-        : $t({defaultMessage: "Nobody"});
+    return $t({defaultMessage: "Nobody"});
 }
 
 // The channels an announcement setting may name, by name, after
