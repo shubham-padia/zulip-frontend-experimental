@@ -151,6 +151,8 @@ export function Popover(
         // Whether a key, such as the shortcut that opened the popover,
         // closes it as Esc does.
         closes_on_key?: (event: KeyboardEvent) => boolean;
+        // Leaves Esc to the popover that this one is drawn in.
+        leaves_escape?: boolean;
         // Gives the focus back in the anchor's place, unless a press
         // outside closed the popover.
         return_focus?: ((by_keyboard: boolean) => void) | undefined;
@@ -252,6 +254,9 @@ export function Popover(
         }
         const focus_unseen = unseen_focus !== undefined && unseen_focus === document.activeElement;
         unseen_focus = undefined;
+        if (event.key === "Escape" && props.leaves_escape === true) {
+            return;
+        }
         if (event.key === "Escape" || props.closes_on_key?.(event) === true) {
             event.preventDefault();
             event.stopPropagation();
