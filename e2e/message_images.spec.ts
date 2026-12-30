@@ -14,9 +14,7 @@ test("shows an uploaded image in its proportions, and opens it", async ({page, m
         {name: "wide.png", mimeType: "image/png", buffer},
         {name: "other.png", mimeType: "image/png", buffer},
     ]);
-    await expect(page.getByRole("textbox", {name: "Message"})).toHaveValue(
-        /\/user_uploads\/[^]*\/user_uploads\//,
-    );
+    await expect(page.locator(".file-chip:not(:has(.progress-ring))")).toHaveCount(2);
     await page.getByRole("button", {name: "Send", exact: true}).click();
 
     // The server's own rendering, once it has the thumbnails, which it

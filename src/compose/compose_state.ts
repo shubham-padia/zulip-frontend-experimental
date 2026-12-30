@@ -110,6 +110,8 @@ export type MovedFrom = {channel_id: number; topic: string};
 // A message as it was when the server was asked to schedule it.
 export type MessageToSchedule = {draft_id: string; draft: Draft};
 
+type ContentToKeep = (is_leaving: boolean) => string | undefined;
+
 export type ComposeController = {
     // Reactive.
     snapshot: Accessor<ComposeSnapshot>;
@@ -123,6 +125,10 @@ export type ComposeController = {
     // Returns the field to focus, or undefined where the box stays
     // closed, as for a reply in an archived channel.
     start: (options: ComposeStartOptions, narrow: Narrow | undefined) => ComposeFocus | undefined;
+    // Calls the function before saving the message for later, and says
+    // whether it leaves the box. It returns what to save instead of the
+    // content, if anything. Returns a function that removes it.
+    set_content_to_keep: (get_content: ContentToKeep) => () => void;
     // Closes the box, saving its content as a draft.
     cancel: () => void;
     // Calls the listener when closing the box, or opening it to
@@ -248,6 +254,7 @@ function create_compose_controller(state: AppState): ComposeController {
     let has_unannounced_changes = false;
     const saved_as_draft_listeners = new Set<() => void>();
     let pending_request: ComposeRequest | undefined;
+    let get_content_to_keep: ContentToKeep | undefined;
     let last_editor: MessageEditor | undefined;
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({
@@ -313,8 +320,15 @@ function create_compose_controller(state: AppState): ComposeController {
         }
     }
 
+    function finish_content(is_leaving: boolean): void {
+        if (open) {
+            content = get_content_to_keep?.(is_leaving) ?? content;
+        }
+    }
+
     // As Zulip's update_draft without no_notify.
     function save_draft_with_notice(): void {
+        finish_content(true);
         if (update_draft() !== undefined && has_unannounced_changes) {
             for (const listener of saved_as_draft_listeners) {
                 listener();
@@ -601,6 +615,14 @@ function create_compose_controller(state: AppState): ComposeController {
                 saved_as_draft_listeners.delete(listener);
             };
         },
+        set_content_to_keep(get_content) {
+            get_content_to_keep = get_content;
+            return () => {
+                if (get_content_to_keep === get_content) {
+                    get_content_to_keep = undefined;
+                }
+            };
+        },
         on_narrow,
         close_on_next_narrow() {
             force_close_on_narrow = true;
@@ -655,6 +677,7 @@ function create_compose_controller(state: AppState): ComposeController {
             }
         },
         save_for_next_session() {
+            finish_content(false);
             const being_sent = Object.entries(drafts.get_all())
                 .filter(([, draft]) => draft.is_sending_saving)
                 .toSorted(([, a], [, b]) => b.updated_at - a.updated_at)[0]?.[0];
@@ -685,6 +708,7 @@ function create_compose_controller(state: AppState): ComposeController {
             set_jumped_to(conversation);
         },
         start_new_message() {
+            finish_content(true);
             update_draft();
             clear_box();
             can_restore_drafts = false;

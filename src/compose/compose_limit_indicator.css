@@ -1,20 +1,47 @@
-/* Next to Send: the characters left, in Frosted's send hint style,
-   and in the danger color once the message is too long. */
+/* Next to Send: the characters left, in Frosted's send hint style. */
 .compose-limit-indicator {
     flex: none;
-    padding: 0 4px;
+    padding: 0 8px;
     font-size: calc(var(--scaled-px) * 12);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--color-text-muted);
 }
 
-.compose-limit-indicator-over {
-    font-weight: 600;
-    color: var(--color-danger);
-}
-
 .compose-send-button.compose-send-button-disabled {
     opacity: 0.45;
     box-shadow: none;
+}
+
+.compose-send-button.compose-send-button-words {
+    gap: 7px;
+    width: auto;
+    padding-inline: 12px;
+    font-variant-numeric: tabular-nums;
+
+    /* Words that say why it waits have to be readable. */
+    &.compose-send-button-disabled {
+        color: var(--color-text-muted);
+        background-color: var(--color-background-button-pressed);
+        opacity: 1;
+    }
+}
+
+/* The key that sends does nothing while it waits. */
+.compose-send-group:has(.compose-send-button-words.compose-send-button-disabled)
+    .compose-send-hint {
+    display: none;
+}
+
+/* On phones, there is no room for words beside the tools, so all of them
+   go to the line below. */
+@container message-box (width < 32em) {
+    .compose-toolbar:has(
+            .compose-limit-indicator,
+            .compose-send-button-words
+        )::before {
+        content: "";
+        flex-basis: 100%;
+        order: 1;
+    }
 }

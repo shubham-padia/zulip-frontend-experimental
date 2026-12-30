@@ -388,6 +388,12 @@
     }
 }
 
+/* The layer over the text of the field has the same place for it. */
+.compose-textarea,
+.compose-content-field > .message-layer {
+    padding: 6px 9px 14px;
+}
+
 .compose-textarea {
     flex: 1 1 auto;
     box-sizing: border-box;
@@ -395,9 +401,8 @@
     min-height: var(--compose-text-min-height);
     max-height: 38vh;
     margin: 0;
-    padding: 6px 9px 14px;
     font: inherit;
-    line-height: var(--message-line-height-unitless);
+    line-height: var(--message-field-line-height);
     color: var(--color-text-default);
     background: transparent;
     border: none;
@@ -721,46 +726,4 @@
     from {
         opacity: 0;
     }
-}
-
-/* Uploads in progress and upload errors, above the message, as
-   Zulip's upload banners. */
-.compose-uploads {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin: 6px 8px 0;
-    padding: 0;
-    list-style: none;
-}
-
-.compose-upload {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: calc(var(--scaled-px) * 30);
-    padding-block: 2px;
-    padding-inline: 8px 4px;
-    font-size: calc(var(--scaled-px) * 13);
-    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
-    border-radius: 8px;
-}
-
-.compose-upload-error {
-    color: var(--color-danger);
-    background-color: color-mix(in srgb, var(--color-danger) 10%, transparent);
-}
-
-.compose-upload-text {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.compose-upload-percent {
-    flex: none;
-    color: var(--color-text-muted);
-    font-variant-numeric: tabular-nums;
 }

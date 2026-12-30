@@ -51,7 +51,10 @@ export function changed_range(
     };
 }
 
-function exec_command(command: "insertText" | "insertHTML" | "delete", text: string): boolean {
+export function exec_command(
+    command: "insertText" | "insertHTML" | "delete" | "undo" | "redo",
+    text = "",
+): boolean {
     try {
         // execCommand is deprecated, but it is the only way to edit
         // a textarea with undo, and every browser supports it.

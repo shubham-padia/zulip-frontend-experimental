@@ -10,6 +10,8 @@ export function ComposeSendButton(props: {
     ref: (element: HTMLButtonElement) => void;
     enter_sends: boolean;
     disabled_reason: string | undefined;
+    // What it says where it does not just send the message.
+    words?: string | undefined;
 }): JSX.Element {
     const hotkey = (): string => (props.enter_sends ? "Enter" : "Ctrl Enter");
     return (
@@ -22,12 +24,18 @@ export function ComposeSendButton(props: {
             class={[
                 "compose-send-button",
                 {"compose-send-button-disabled": props.disabled_reason !== undefined},
+                {"compose-send-button-words": props.words !== undefined},
             ]}
-            data-tooltip={props.disabled_reason ?? $t({defaultMessage: "Send"})}
+            data-tooltip={
+                props.disabled_reason ??
+                (props.words === undefined ? $t({defaultMessage: "Send"}) : undefined)
+            }
             data-tooltip-hotkey={props.disabled_reason === undefined ? hotkey() : undefined}
         >
             <SendIcon class="compose-send-icon" />
-            <span class="visually-hidden">{$t({defaultMessage: "Send"})}</span>
+            <span class={{"visually-hidden": props.words === undefined}}>
+                {props.words ?? $t({defaultMessage: "Send"})}
+            </span>
         </Button>
     );
 }

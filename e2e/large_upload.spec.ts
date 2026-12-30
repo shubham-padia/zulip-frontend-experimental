@@ -30,11 +30,12 @@ test("an upload goes on after the connection was lost", async ({page, context, m
         mimeType: "text/plain",
         buffer: Buffer.alloc(24 * 1024 * 1024, "a"),
     });
-    await expect(textarea).toHaveValue(/Uploading big file\.txt/);
+    const chip = page.locator(".file-chip");
+    await expect(chip).toContainText("big file.txt");
     await expect.poll(() => patches).toBe(1);
+    await expect(chip).toHaveText("big file.txtoffline, waiting");
     await context.setOffline(false);
-    await expect(textarea).toHaveValue(/\[big file\.txt\]\(\/user_uploads\/.*\)/, {
-        timeout: 30_000,
-    });
+    await expect(chip.getByRole("progressbar")).toHaveCount(0, {timeout: 30_000});
+    await expect(chip).toHaveText("big file.txt");
     expect(patches).toBeGreaterThan(1);
 });
