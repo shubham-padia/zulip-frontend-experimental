@@ -249,16 +249,15 @@
 
 .channel-directory-subscribe {
     margin-inline: 8px;
+}
 
-    /* To leave a channel is rare, so that the ones to join stand out. */
-    &.action-button-quiet {
-        color: var(--color-text-muted);
+/* To leave a channel is rare, so that the ones to join stand out. */
+.channel-directory-unsubscribe {
+    color: var(--color-text-muted);
 
-        @media (hover: hover) {
-            .channel-directory-row:not(:hover, :focus-within)
-                > &:not([aria-busy]) {
-                opacity: 0;
-            }
+    @media (hover: hover) {
+        .channel-directory-row:not(:hover, :focus-within) > &:not([aria-busy]) {
+            opacity: 0;
         }
     }
 }

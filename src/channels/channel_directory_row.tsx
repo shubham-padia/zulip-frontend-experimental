@@ -7,6 +7,7 @@ import {vivid_channel_color} from "../channel_color.ts";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CheckIcon} from "../icons.tsx";
+import {is_touch_screen} from "../layout/media_query.ts";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import {subscription_color} from "../state/channel_info.ts";
@@ -41,6 +42,9 @@ export function ChannelDirectoryRow(
     },
 ): JSX.Element {
     const {state} = use_app();
+    // A finger has no hover to show that a text is a button, so there
+    // each has an outline, as in the list of groups.
+    const on_touch_screen = is_touch_screen();
     const can_toggle = (): boolean => can_toggle_subscription(state, props.channel);
     return (
         <ChannelListItem
@@ -108,8 +112,12 @@ export function ChannelDirectoryRow(
                 </span>
             </a>
             <Button
-                variant={props.is_subscribed ? "quiet" : "secondary"}
-                class="channel-directory-subscribe"
+                variant={props.is_subscribed && !on_touch_screen ? "quiet" : "secondary"}
+                size={on_touch_screen ? "small" : "normal"}
+                class={[
+                    "channel-directory-subscribe",
+                    {"channel-directory-unsubscribe": props.is_subscribed},
+                ]}
                 disabled={props.is_pending || !can_toggle()}
                 aria-busy={props.is_pending ? "true" : undefined}
                 data-tooltip={

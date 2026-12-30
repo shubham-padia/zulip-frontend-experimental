@@ -16,7 +16,7 @@ import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
-import {stub_media_queries} from "../fixtures/media_query.ts";
+import {set_touch_screen, stub_media_queries} from "../fixtures/media_query.ts";
 import {
     can_change_rule,
     choose_holder,
@@ -125,6 +125,19 @@ function chosen(container: HTMLElement, menu: string): string | undefined {
 function button(container: HTMLElement, stream_id: number): HTMLButtonElement {
     return row(container, stream_id).querySelector(".channel-directory-subscribe")!;
 }
+
+it("outlines each button on a touch screen, which has no hover to show it", async () => {
+    for (const is_touch_screen of [true, false]) {
+        stub_media_queries(400);
+        set_touch_screen(is_touch_screen);
+        const {container} = await render_overlay("#channels/all");
+        const outlined = [9, 11].map((stream_id) =>
+            button(container, stream_id).classList.contains("action-button-secondary"),
+        );
+        expect(outlined).toEqual([is_touch_screen, true]);
+        rendered!.dispose();
+    }
+});
 
 describe("ChannelsOverlay", () => {
     it("opens at the overlay's URLs and goes back to the view behind it", async () => {
