@@ -1,7 +1,8 @@
 // Which card is open beside the narrow sidebar. Pointing at a sign
 // opens its card for as long as the pointer is there; a press on the
 // sign, or anything done in the card, holds it open until the user goes
-// elsewhere. Pointing at the other sign always shows its card.
+// elsewhere. Pointing at the other sign shows its card, unless a menu is
+// open from this one.
 
 import {createSignal, flush, onCleanup, onSettled} from "solid-js";
 
@@ -101,6 +102,10 @@ export function create_rail_cards(options: {
             clearTimeout(timer);
             if (opened()?.id !== id) {
                 timer = setTimeout(() => {
+                    // The menu would be left without the row it is for.
+                    if (opened() !== undefined && open_popover_anchor() !== undefined) {
+                        return;
+                    }
                     // A focus in the other card goes along.
                     const is_held = opened()?.is_held === true;
                     show(id, {is_held, takes_focus: is_held && rail_has_focus()});

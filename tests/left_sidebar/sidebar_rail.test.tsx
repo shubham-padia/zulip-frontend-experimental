@@ -324,7 +324,9 @@ describe("SidebarRail", () => {
         flush();
         expect(open_popover()?.kind).toBe("channel");
         point("Channels", "pointerleave");
+        point("Direct", "pointerenter");
         vi.advanceTimersByTime(1000);
+        expect(card()!.getAttribute("aria-label")).toBe("Channels");
         document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
         expect(card()).not.toBeNull();
     });
