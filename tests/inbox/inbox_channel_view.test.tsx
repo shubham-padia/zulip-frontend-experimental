@@ -145,6 +145,30 @@ describe("InboxChannelView", () => {
         });
     });
 
+    it("offers to undo a search or filter that leaves no topics", async () => {
+        const state = make_state();
+        state.topics[9] = [{topic: "plays", max_message_id: 2}];
+        const {container} = render_view(9, {state});
+        await settle();
+        const click_step = (text: string): void => {
+            [...container.querySelectorAll<HTMLButtonElement>(":scope .empty-state button")]
+                .find((button) => button.textContent === text)!
+                .click();
+            flush();
+        };
+        const search = container.querySelector<HTMLInputElement>(".filter-field-input")!;
+        input(search, "zzz");
+        click_step("Clear filter");
+        expect(search.value).toBe("");
+        expect(container.querySelector(".empty-state-title")?.textContent).toBe(
+            "There are no topics in this view.",
+        );
+        // The only topic is muted.
+        click_step("Show all topics");
+        expect(texts(container, ".inbox-row-name")).toEqual(["plays"]);
+        expect(container.querySelector(".empty-state")).toBeNull();
+    });
+
     it("focuses its search with y, and keeps Shift+M on its rows", async () => {
         const {container, actions} = render_view(9);
         await settle();
