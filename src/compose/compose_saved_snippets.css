@@ -38,20 +38,15 @@
     }
 
     /* The row marks itself, with its buttons. */
-    &:focus-within {
+    &:focus-within:not(.current-option) {
         background-color: var(--color-background-quiet-hover);
     }
 
     /* The finger that opened the list would mark the row under it. */
     @media (hover: hover) {
-        &:hover {
+        &:hover:not(.current-option) {
             background-color: var(--color-background-quiet-hover);
         }
-    }
-
-    /* The one that Enter takes while typing in the filter. */
-    .saved-snippets:has(.saved-snippets-filter-input:focus) &:first-child {
-        background-color: var(--color-background-quiet-selected);
     }
 }
 
@@ -61,6 +56,10 @@
 
     &:not(:active) {
         background: none;
+    }
+
+    .current-option > & {
+        color: inherit;
     }
 }
 
