@@ -620,6 +620,26 @@
     --content-card-max-width: calc(var(--scaled-px) * 640);
     --box-shadow-content-card: 0 1px 2px
         light-dark(hsl(225deg 58% 15% / 5%), hsl(0deg 0% 0% / 12%));
+    /* What stands on the message without a card, such as a quote or the
+       rows of a poll. */
+    --color-background-message-ground: light-dark(
+        hsl(222deg 47% 35% / 7%),
+        hsl(214deg 100% 93% / 5%)
+    );
+    --color-background-message-ground-hover: light-dark(
+        hsl(222deg 47% 35% / 13%),
+        hsl(214deg 100% 93% / 11%)
+    );
+    /* How far the row of a poll's option is filled, and of one that the
+       user voted for. */
+    --color-background-poll-share: light-dark(
+        hsl(218deg 35% 91%),
+        hsl(222deg 25% 26%)
+    );
+    --color-background-poll-share-mine: light-dark(
+        hsl(218deg 78% 87%),
+        hsl(219deg 48% 35%)
+    );
     --color-background-rendered-markdown-thead: light-dark(
         hsl(0deg 0% 0% / 4%),
         hsl(0deg 0% 100% / 6%)

@@ -102,26 +102,29 @@ it("shows a poll in place of its text, and votes", () => {
             (share) => share.style.width,
         );
     expect(counts()).toEqual(["0", "0"]);
+    expect(app.container.querySelector(".poll-voters")).toBeNull();
+    expect(app.container.querySelector(".poll-footer")!.textContent).toContain("No votes yet");
     expect(shares()).toEqual(["0%", "0%"]);
 
     votes()[0]!.click();
     expect(sent_events(app)).toEqual([{type: "vote", key: "canned,0", vote: 1}]);
     // The vote shows when the server sends it back.
     expect(votes()[0]!.getAttribute("aria-pressed")).toBe("false");
-    expect(votes()[0]!.querySelector(":scope .poll-check > svg")).toBeNull();
+    expect(votes()[0]!.querySelector(".poll-check")).toBeNull();
     receive(app, 11, {type: "vote", key: "canned,0", vote: 1});
     receive(app, 8, {type: "vote", key: "canned,0", vote: 1});
     receive(app, 8, {type: "vote", key: "canned,1", vote: 1});
     receive(app, 12, {type: "vote", key: "canned,1", vote: 1});
     expect(counts()).toEqual(["2", "2"]);
-    expect(shares()).toEqual(["50%", "50%"]);
-    expect(app.container.querySelector(".poll-footer")!.textContent).toContain("4 votes");
+    // Three people voted, one of them for both options.
+    expect(shares()).toEqual(["66.6667%", "66.6667%"]);
+    expect(app.container.querySelector(".poll-footer")!.textContent).toContain("3 people voted");
     expect(votes()[0]!.getAttribute("aria-pressed")).toBe("true");
-    expect(votes()[0]!.querySelector(":scope .poll-check > svg")).not.toBeNull();
+    expect(votes()[0]!.querySelector(".poll-check")).not.toBeNull();
     expect(votes()[0]!.getAttribute("aria-label")).toBe("2 votes for Pizza");
     expect(votes()[0]!.dataset["tooltip"]).toBe("Iago, King Hamlet");
     expect(votes()[0]!.getAttribute("aria-description")).toBe("Iago, King Hamlet");
-    expect(votes()[0]!.querySelectorAll(".poll-voter")).toHaveLength(2);
+    expect(votes()[0]!.querySelector(".poll-voters")!.textContent).toBe("Iago, King Hamlet");
 
     votes()[0]!.click();
     expect(sent_events(app).at(-1)).toEqual({type: "vote", key: "canned,0", vote: -1});
