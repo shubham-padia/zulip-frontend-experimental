@@ -8,7 +8,7 @@ import {Show, createMemo} from "solid-js";
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_url_by_user_setting} from "../channels/channel_url.ts";
 import {$t} from "../i18n.ts";
-import {BellOffLineIcon, ChannelIcon, SearchIcon} from "../icons.tsx";
+import {ChannelIcon, SearchIcon} from "../icons.tsx";
 import {narrow_place} from "../narrow_place.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {
@@ -32,6 +32,7 @@ import "../popovers/sidebar_row_button.css";
 import "./left_sidebar.css";
 import {use_channel_list} from "./channel_list_context.ts";
 import {NewTopicButton} from "./new_topic_button.tsx";
+import {PhoneChannelText} from "./phone_channel_text.tsx";
 import {CountMarks} from "./sidebar_row_parts.tsx";
 import {TopicList} from "./topic_list.tsx";
 
@@ -107,20 +108,32 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
                 }}
             >
                 <ChannelIcon class="channel-icon channel-sign" channel={channel()} />
-                <span
-                    dir="auto"
-                    class="row-name"
-                    data-tooltip={click_hint()?.text ?? channel().name}
-                    data-tooltip-hotkey={click_hint()?.key}
-                    data-tooltip-slow=""
-                    data-tooltip-truncated={click_hint() === undefined ? "" : undefined}
+                <Show
+                    when={list.phone_list}
+                    fallback={
+                        <>
+                            <span
+                                dir="auto"
+                                class="row-name"
+                                data-tooltip={click_hint()?.text ?? channel().name}
+                                data-tooltip-hotkey={click_hint()?.key}
+                                data-tooltip-slow=""
+                                data-tooltip-truncated={click_hint() === undefined ? "" : undefined}
+                            >
+                                {channel().name}
+                            </span>
+                            <CountMarks display={display()} />
+                        </>
+                    }
                 >
-                    {channel().name}
-                </span>
-                <Show when={list.is_phone_screen() && channel().is_muted}>
-                    <BellOffLineIcon class="channel-muted-icon" />
+                    {(phone_list) => (
+                        <PhoneChannelText
+                            channel={channel()}
+                            display={display()}
+                            list={phone_list()}
+                        />
+                    )}
                 </Show>
-                <CountMarks display={display()} />
             </a>
             <Show when={props.zoomed !== true}>
                 <button

@@ -800,11 +800,9 @@ it("marks the muted channels of a phone with an icon", () => {
         {state: make_state()},
     );
     dispose = app.dispose;
-    app.container.querySelector<HTMLButtonElement>(".left-sidebar-hidden-channels-toggle")!.click();
-    flush();
     expect(
         [...app.container.querySelectorAll(".channel-row:has(.channel-muted-icon)")].map(
-            (row) => row_text(row).name,
+            (row) => row.querySelector(".phone-row-name")?.textContent,
         ),
     ).toEqual(["Verona"]);
 });
@@ -1888,10 +1886,10 @@ it("expands and collapses all sections from its menu", () => {
         [...container.querySelectorAll(".left-sidebar-section-toggle")].map((toggle) =>
             toggle.getAttribute("aria-expanded"),
         );
-    request.set_all_collapsed(true);
+    request.set_all_collapsed?.(true);
     flush();
     expect(expanded()).toEqual(["false", "false", "false", "false", "false"]);
-    request.set_all_collapsed(false);
+    request.set_all_collapsed?.(false);
     flush();
     expect(expanded()).toEqual(["true", "true", "true", "true", "true"]);
 });

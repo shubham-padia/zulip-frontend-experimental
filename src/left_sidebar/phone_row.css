@@ -40,7 +40,7 @@
     line-height: calc(20 / 15);
 }
 
-.phone-dm-unread .phone-row-name {
+:is(.phone-dm-unread, .has-unread) .phone-row-name {
     font-weight: 600;
 }
 

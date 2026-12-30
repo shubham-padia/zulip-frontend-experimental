@@ -19,7 +19,10 @@ import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts
 import {use_app} from "../state/app_context.ts";
 
 type MenuTarget =
-    | {kind: "left_sidebar_menu"; set_all_collapsed: (collapsed: boolean) => void}
+    | {
+          kind: "left_sidebar_menu";
+          set_all_collapsed: ((collapsed: boolean) => void) | undefined;
+      }
     | {kind: "channel_folder"; folder_id: number}
     | {kind: "add_channels"};
 
@@ -54,15 +57,21 @@ function MenuButton(props: {
     );
 }
 
+// Without set_all_collapsed, on a phone, the menu leaves out what is
+// about sections.
 export function LeftSidebarMenuButton(props: {
-    set_all_collapsed: (collapsed: boolean) => void;
+    set_all_collapsed: ((collapsed: boolean) => void) | undefined;
 }): JSX.Element {
     return (
         <MenuButton
             target={{kind: "left_sidebar_menu", set_all_collapsed: props.set_all_collapsed}}
             class="left-sidebar-filter-menu-button"
-            // As the web app's label.
-            label={$t({defaultMessage: "Show channel folders"})}
+            label={
+                props.set_all_collapsed === undefined
+                    ? $t({defaultMessage: "Left sidebar options"})
+                    : // As the web app's label.
+                      $t({defaultMessage: "Show channel folders"})
+            }
         />
     );
 }

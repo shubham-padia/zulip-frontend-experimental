@@ -472,7 +472,7 @@
 }
 
 /* A masked count is a dot, and its number on hover. */
-.left-sidebar-row:not(:hover, :focus-visible) > .unread-count-masked,
+.left-sidebar-row:not(:hover, :focus-visible) .unread-count-masked,
 .left-sidebar-section-header:not(:hover, :focus-within) .unread-count-masked {
     font-size: 0;
 
@@ -590,7 +590,7 @@
    channel, the topics that are not unmuted or followed, as in Zulip. */
 :is(.channel-item.is-muted > .channel-row, .topic-item.is-muted > .topic-row) {
     .channel-icon,
-    .row-name,
+    :is(.row-name, .phone-row-name),
     .topic-name,
     .topic-policy-marker,
     .unread-count-quiet {
@@ -603,7 +603,7 @@
 
     &:hover {
         .channel-icon,
-        .row-name,
+        :is(.row-name, .phone-row-name),
         .topic-name,
         .topic-policy-marker,
         .unread-count-quiet {
