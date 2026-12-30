@@ -220,7 +220,10 @@ export function LinkifierSettings(): JSX.Element {
                                             <Show when={can_drag()}>
                                                 <reorder.Handle
                                                     id={linkifier().id}
-                                                    label={$t({defaultMessage: "Move linkifier"})}
+                                                    label={$t(
+                                                        {defaultMessage: "Move {name}"},
+                                                        {name: linkifier().pattern},
+                                                    )}
                                                 />
                                             </Show>
                                             <RichRowSign icon={LinkIcon} />

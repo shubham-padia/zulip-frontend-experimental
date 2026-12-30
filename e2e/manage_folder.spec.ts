@@ -34,7 +34,7 @@ test("the settings show folders beside what is in them", async ({page, small_cha
     await dialog.getByRole("button", {name: "Create"}).click();
 
     // The new folder opens, and takes a channel from the list.
-    const folder = folders.getByRole("button", {name});
+    const folder = folders.locator(".channel-folder-button", {hasText: name});
     await expect(folder).toHaveAttribute("aria-current", "true");
     await page.getByRole("button", {name: "Add channel"}).click();
     await page.keyboard.type(small_channel.name);
@@ -43,7 +43,7 @@ test("the settings show folders beside what is in them", async ({page, small_cha
     await expect(channel.getByRole("button", {name: "Remove channel"})).toBeVisible();
 
     // It goes to the folder it is dragged onto.
-    const other_folder = folders.getByRole("button", {name: "Engineering"});
+    const other_folder = folders.locator(".channel-folder-button", {hasText: "Engineering"});
     await channel.dragTo(other_folder);
     await expect(channel.getByRole("button", {name: "Remove channel"})).toBeHidden();
     await other_folder.click();

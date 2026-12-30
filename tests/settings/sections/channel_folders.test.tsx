@@ -462,9 +462,9 @@ describe("ChannelFoldersSection", () => {
             "/json/channel_folders": () => success_response({}),
         });
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
-        rendered.container
-            .querySelector<HTMLButtonElement>(".row-move-handle")!
-            .dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+        const handle = rendered.container.querySelector<HTMLButtonElement>(".row-move-handle")!;
+        expect(handle.getAttribute("aria-label")).toBe("Move Information");
+        handle.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
         await settle();
         expect(JSON.parse(params_of(routes.mock.calls[0]?.[1]).get("order")!)).toEqual([
             1, 2, 4, 3,

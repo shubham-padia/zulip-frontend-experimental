@@ -344,9 +344,10 @@ export function ChannelFoldersSection(): JSX.Element {
                                                 <Show when={can_reorder()}>
                                                     <reorder.Handle
                                                         id={row().id}
-                                                        label={$t({
-                                                            defaultMessage: "Move channel folder",
-                                                        })}
+                                                        label={$t(
+                                                            {defaultMessage: "Move {name}"},
+                                                            {name: row().name},
+                                                        )}
                                                     />
                                                 </Show>
                                             </li>
