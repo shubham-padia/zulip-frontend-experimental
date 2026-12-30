@@ -116,17 +116,20 @@ export function use_current_row_glide(options: {
     );
     onSettled(() => {
         // Rows also move without the view changing, such as when a
-        // section collapses or the filter changes.
+        // section collapses or the filter changes. Placing the chip in
+        // the next frame does it once for all that changes, and avoids
+        // the "ResizeObserver loop" error.
+        let frame: number | undefined;
+        const place_soon = (): void => {
+            frame ??= requestAnimationFrame(() => {
+                frame = undefined;
+                place_glide(false);
+            });
+        };
         const observer =
-            typeof ResizeObserver === "undefined"
-                ? undefined
-                : new ResizeObserver(() => {
-                      // Placing the chip in the next frame avoids the
-                      // "ResizeObserver loop" error.
-                      requestAnimationFrame(() => {
-                          place_glide(false);
-                      });
-                  });
+            typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(place_soon);
+        // Topics that trade places leave the list at its size.
+        const rows_observer = new MutationObserver(place_soon);
         const scroller = options.get_scroller();
         const on_scroll = (): void => {
             if (scroller !== undefined) {
@@ -139,9 +142,17 @@ export function use_current_row_glide(options: {
                 observer?.observe(element);
             }
         }
+        const content = options.get_content();
+        if (content !== undefined) {
+            rows_observer.observe(content, {childList: true, subtree: true});
+        }
         return () => {
             scroller?.removeEventListener("scroll", on_scroll);
             observer?.disconnect();
+            rows_observer.disconnect();
+            if (frame !== undefined) {
+                cancelAnimationFrame(frame);
+            }
         };
     });
 

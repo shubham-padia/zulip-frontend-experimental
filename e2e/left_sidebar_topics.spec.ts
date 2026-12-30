@@ -159,3 +159,29 @@ test("stays where it was scrolled when the clicked topic moves", async ({page, m
         await archive_channel(me, channel_id);
     }
 });
+
+test("marks the open topic after it trades places with another", async ({page, me, othello}) => {
+    const channel = `e2e trade ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const channel_id = await create_channel(me, channel, [othello]);
+    try {
+        await send_channel_message(me, {channel, topic: "older"}, "Hello.");
+        await send_channel_message(me, {channel, topic: "newer"}, "Hello.");
+        await page.goto(
+            `/#narrow/channel/${channel_id}-${encodeURIComponent(channel)}/topic/newer`,
+        );
+        const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+        const names = sidebar.locator(".channel-item-open .topic-name");
+        await expect(names).toHaveText(["newer", "older"]);
+        const chip = sidebar.locator(".left-sidebar-glide");
+        const row = sidebar.locator(".topic-row[aria-current='page']");
+        const distance = async (): Promise<number> =>
+            Math.abs((await chip.boundingBox())!.y - (await row.boundingBox())!.y);
+        await expect.poll(distance).toBeLessThan(2);
+
+        await send_channel_message(othello, {channel, topic: "older"}, "Me again.");
+        await expect(names).toHaveText(["older", "newer"]);
+        await expect.poll(distance).toBeLessThan(2);
+    } finally {
+        await archive_channel(me, channel_id);
+    }
+});
