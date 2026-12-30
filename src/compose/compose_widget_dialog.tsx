@@ -165,13 +165,7 @@ export function ComposeWidgetDialog(props: {
             <ul class="compose-widget-rows" aria-labelledby={list_label_id}>
                 <For each={ordered_rows()}>
                     {(row) => (
-                        <li
-                            class={[
-                                "compose-widget-row",
-                                {"compose-widget-row-dragged": reorder.dragged() === row.id},
-                            ]}
-                            {...reorder.row_props(row.id)}
-                        >
+                        <li class="compose-widget-row" {...reorder.row_props(row.id)}>
                             <input
                                 type="text"
                                 class="field-input compose-widget-row-input"

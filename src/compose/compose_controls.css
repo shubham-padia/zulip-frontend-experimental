@@ -30,10 +30,6 @@
     gap: 6px;
 }
 
-.compose-widget-row-dragged {
-    opacity: 0.5;
-}
-
 /* The last row, which cannot be moved, lines up with the others. */
 .compose-widget-row > .row-move-handle,
 .compose-widget-row-no-handle {

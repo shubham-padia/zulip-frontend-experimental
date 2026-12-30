@@ -40,7 +40,7 @@
     align-items: center;
     border-radius: 9px;
 
-    &:hover {
+    &:where(:hover) {
         background-color: var(--color-background-quiet-hover);
     }
 
@@ -69,15 +69,10 @@
     }
 }
 
-.channel-folder-row-current,
-.channel-folder-row-current:hover {
+.channel-folder-row-current {
     background-color: var(--color-background-segmented-control-selected);
     box-shadow: var(--box-shadow-segmented-control-selected);
     font-weight: 600;
-}
-
-.channel-folder-row-dragged {
-    opacity: 0.5;
 }
 
 .channel-folder-row-target {

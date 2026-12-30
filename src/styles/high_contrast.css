@@ -100,4 +100,10 @@
         outline: 1px solid CanvasText;
         outline-offset: -1px;
     }
+
+    /* The row that is being moved. */
+    [data-movable-row="dragged"] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
 }
