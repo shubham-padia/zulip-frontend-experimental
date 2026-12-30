@@ -371,6 +371,28 @@ describe("MemberFinder", () => {
         expect(document.activeElement?.ariaLabel).toBe("Remove");
     });
 
+    it("keeps the row and its focus when the server is slow to say who is back", async () => {
+        const container = render_finder();
+        let members: number[] = [];
+        await click(container, "Remove Anna Alder");
+        const {update} = rendered!;
+        rendered!.update = (change) => {
+            // The event comes after the answer to the request.
+            setTimeout(() => {
+                update(change);
+                members = [...rendered!.state.user_groups[5]!.members];
+            }, 5);
+        };
+        const row = container.querySelector("[data-user-id='1']");
+        await click(container, "Undo Anna Alder");
+        expect(finder_rows(container, "Members")).toEqual(["Anna Alder(you) | Removed | Undo"]);
+        await vi.waitFor(() => {
+            expect(members).toEqual([1]);
+        });
+        expect(container.querySelector("[data-user-id='1']")).toBe(row);
+        expect(document.activeElement?.ariaLabel).toBe("Remove");
+    });
+
     it("says why somebody could not be added", async () => {
         const container = render_finder(true);
         type_in_finder(container, "ben cedar");

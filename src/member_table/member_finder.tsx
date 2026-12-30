@@ -223,7 +223,7 @@ export function MemberFinder(props: {
     // What was added since the user last typed.
     const [latest_keys, set_latest_keys] = createSignal<ReadonlySet<string>>(new Set());
     // Those whom the user asked to remove. They are gone once they are
-    // no longer among the members.
+    // no longer among the members, and back once they are again.
     const [to_remove, set_to_remove] = createSignal<ReadonlyMap<string, Member>>(new Map());
     // The rows whose "Undo" was clicked.
     const [undoing, set_undoing] = createSignal<ReadonlySet<string>>(new Set());
@@ -361,6 +361,17 @@ export function MemberFinder(props: {
     );
 
     const is_removed = (member: Member): boolean => !member_keys().has(member_key(member));
+    // Groups stay where they were first, though the server puts one that
+    // comes back at the end.
+    const group_places = createMemo((places: ReadonlyMap<number, number> = new Map()) => {
+        const ids = members().flatMap(({type, id}) => (type === "group" ? id : []));
+        const all_ids = [...new Set([...places.keys(), ...ids])];
+        return new Map(all_ids.map((id, index) => [id, index]));
+    });
+    const compare_rows = (a: Member, b: Member): number =>
+        a.type === "group" && b.type === "group"
+            ? (group_places().get(a.id) ?? 0) - (group_places().get(b.id) ?? 0)
+            : compare_members(a, b, state.current_user_id);
     const rows = createMemo((): Member[] => {
         const filter = named() === undefined ? name_query() : "";
         return [...members(), ...[...to_remove().values()].filter((member) => is_removed(member))]
@@ -369,7 +380,7 @@ export function MemberFinder(props: {
                     !listed_as_added().has(member_key(member)) &&
                     (filter === "" || member_matches_apart_from_domain(member, filter)),
             )
-            .toSorted((a, b) => compare_members(a, b, state.current_user_id));
+            .toSorted(compare_rows);
     });
 
     function change_text(new_text: string): void {
@@ -477,13 +488,7 @@ export function MemberFinder(props: {
     }
 
     async function restore(member: Member): Promise<void> {
-        const key = member_key(member);
-        await undo(key, async () => {
-            await props.on_restore(member);
-            set_to_remove(
-                (current) => new Map([...current].filter(([other_key]) => other_key !== key)),
-            );
-        });
+        await undo(member_key(member), async () => props.on_restore(member));
     }
 
     async function undo_addition(addition: Addition): Promise<void> {
