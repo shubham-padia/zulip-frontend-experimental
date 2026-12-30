@@ -23,9 +23,7 @@ function render_help(): RenderedApp {
 
 // The row whose Markdown is this.
 function row(app: RenderedApp, markdown: string): HTMLTableRowElement {
-    const rows = [
-        ...app.container.querySelectorAll<HTMLTableRowElement>(".info-overlay-table-row"),
-    ];
+    const rows = [...app.container.querySelectorAll<HTMLTableRowElement>(".help-table-row")];
     const found = rows.find(
         (element) => element.querySelector(".message-formatting-source")?.textContent === markdown,
     );
@@ -57,6 +55,21 @@ describe("MessageFormattingHelp", () => {
         expect(time?.getAttribute("datetime")).toBe("2023-05-28T08:00:00Z");
     });
 
+    it("names each group of examples", () => {
+        const app = render_help();
+        expect(
+            [...app.container.querySelectorAll("caption")].map((title) => title.textContent),
+        ).toEqual([
+            "Text",
+            "Links and mentions",
+            "Lists",
+            "Quotes and code",
+            "Math",
+            "Everything else",
+            "Tables",
+        ]);
+    });
+
     it("shows the compose box shortcut for a syntax", () => {
         const app = render_help();
         const keys = (markdown: string): string[] =>
@@ -68,9 +81,7 @@ describe("MessageFormattingHelp", () => {
 
     it("shows the shortcuts that change a list's indentation", () => {
         const app = render_help();
-        const increase = [
-            ...app.container.querySelectorAll<HTMLElement>(".info-overlay-table-row"),
-        ].find(
+        const increase = [...app.container.querySelectorAll<HTMLElement>(".help-table-row")].find(
             (element) =>
                 element.querySelector(".message-formatting-output")?.textContent ===
                 "Increase list indentation",

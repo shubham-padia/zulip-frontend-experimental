@@ -1,20 +1,40 @@
 /* The keyboard shortcuts list in the info overlay. */
 
-.info-overlay-table.keyboard-shortcuts-table {
-    table-layout: auto;
+/* Each row divides its own width, so that long keys in one row don't
+   wrap the text of the others. The ground of a hovered row reaches a
+   little past its text. */
+.keyboard-shortcuts-sections .help-table-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: calc(var(--scaled-px) * 28);
+    box-sizing: border-box;
+    margin-inline: -8px;
+    padding: 2px 8px;
+    border-radius: var(--border-radius-row);
 
-    & + & {
-        margin-top: 14px;
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
+    }
+
+    @container app (width < 32em) {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
+
+    & > td {
+        padding: 0;
     }
 }
 
-.keyboard-shortcuts-description,
-.keyboard-shortcuts-keys-cell {
-    padding: 6px 4px;
-    vertical-align: middle;
+.keyboard-shortcuts-description {
+    flex: 1;
+    line-height: calc(18 / 14);
 }
 
 .keyboard-shortcuts-keys-cell {
+    flex: 0 1 auto;
     text-align: end;
 }
 

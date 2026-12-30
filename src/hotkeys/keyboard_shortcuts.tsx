@@ -2,13 +2,14 @@
 // keyboard_shortcuts.hbs (Apache-2.0). It lists the shortcuts this
 // client has, and links to the help center's page on them.
 
-import "../help/info_overlay.css";
 import "./keyboard_shortcuts.css";
 
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import type {HelpSection} from "../help/help_sections.tsx";
+import {HelpSections} from "../help/help_sections.tsx";
 import {$t} from "../i18n.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 
@@ -20,8 +21,6 @@ type ShortcutKey = string | {label?: string; mac_label: string};
 // A shortcut's ways to press it, each a list of keys pressed
 // together.
 type Shortcut = {description: () => string; keys: ShortcutKey[][]};
-
-type ShortcutSection = {title: () => string; shortcuts: Shortcut[]};
 
 const ctrl_bracket: ShortcutKey[] = [{label: "Ctrl", mac_label: "Ctrl"}, "["];
 const history_alt: ShortcutKey = {label: "Alt", mac_label: "⌘"};
@@ -61,7 +60,7 @@ const show_shortcuts: Shortcut = {
 
 // As zulip/zulip's keyboard_shortcuts.hbs, with the shortcuts this
 // client has, in its sections and order.
-const sections: ShortcutSection[] = [
+const sections: {title: () => string; shortcuts: Shortcut[]}[] = [
     {
         title: () => $t({defaultMessage: "The basics"}),
         shortcuts: [
@@ -366,32 +365,27 @@ export function ShortcutKeys(props: {keys: ShortcutKey[][]; is_mac: boolean}): J
     );
 }
 
+function shortcut_sections(): HelpSection<Shortcut>[] {
+    return sections.map((section) => ({title: section.title(), rows: section.shortcuts}));
+}
+
 export function KeyboardShortcutsList(): JSX.Element {
     const is_mac = has_mac_keyboard();
     const server_page_url = use_server_page_url();
     return (
-        <div class="keyboard-shortcuts-sections">
-            <For each={sections}>
-                {(section) => (
-                    <table class="info-overlay-table keyboard-shortcuts-table">
-                        <caption>{section.title()}</caption>
-                        <tbody>
-                            <For each={section.shortcuts}>
-                                {(shortcut) => (
-                                    <tr class="info-overlay-table-row keyboard-shortcuts-row">
-                                        <td class="keyboard-shortcuts-description">
-                                            {shortcut.description()}
-                                        </td>
-                                        <td class="keyboard-shortcuts-keys-cell">
-                                            <ShortcutKeys keys={shortcut.keys} is_mac={is_mac} />
-                                        </td>
-                                    </tr>
-                                )}
-                            </For>
-                        </tbody>
-                    </table>
+        <>
+            <HelpSections
+                class="keyboard-shortcuts-sections"
+                sections={shortcut_sections()}
+                render_row={(shortcut) => (
+                    <>
+                        <td class="keyboard-shortcuts-description">{shortcut.description()}</td>
+                        <td class="keyboard-shortcuts-keys-cell">
+                            <ShortcutKeys keys={shortcut.keys} is_mac={is_mac} />
+                        </td>
+                    </>
                 )}
-            </For>
+            />
             <a
                 class="info-overlay-docs-link"
                 href={server_page_url("/help/keyboard-shortcuts")}
@@ -400,6 +394,6 @@ export function KeyboardShortcutsList(): JSX.Element {
             >
                 {$t({defaultMessage: "Detailed keyboard shortcuts documentation"})}
             </a>
-        </div>
+        </>
     );
 }

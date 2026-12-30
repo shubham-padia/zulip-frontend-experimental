@@ -19,10 +19,11 @@ import {use_app} from "../state/app_context.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 import {TaskDescription} from "../widgets/todo_widget.tsx";
 
+import {HelpSections} from "./help_sections.tsx";
 import type {FormattingEffect, FormattingRow} from "./message_formatting_rows.ts";
 import {
     HIGHLIGHTED_CODE_EXAMPLE,
-    formatting_rows,
+    formatting_sections,
     mock_names,
     render_example,
 } from "./message_formatting_rows.ts";
@@ -180,6 +181,26 @@ function Effect(props: {effect: FormattingEffect}): JSX.Element {
     );
 }
 
+function TablesNote(): JSX.Element {
+    return (
+        <span class="message-formatting-note">
+            {$t_jsx(
+                {
+                    defaultMessage:
+                        "You can also make <z-link>tables</z-link> with this <z-link>Markdown-ish table syntax</z-link>.",
+                },
+                {
+                    "z-link": (chunks) => (
+                        <a href={TABLES_DOCS_URL} target="_blank" rel="noopener noreferrer">
+                            {chunks}
+                        </a>
+                    ),
+                },
+            )}
+        </span>
+    );
+}
+
 function Output(props: {row: FormattingRow}): JSX.Element {
     return (
         <Switch>
@@ -201,6 +222,9 @@ function Output(props: {row: FormattingRow}): JSX.Element {
             <Match when={props.row.output === "todo"}>
                 <TodoExample markdown={props.row.markdown} />
             </Match>
+            <Match when={props.row.output === "tables_note"}>
+                <TablesNote />
+            </Match>
         </Switch>
     );
 }
@@ -210,61 +234,35 @@ export function MessageFormattingHelp(): JSX.Element {
     const server_page_url = use_server_page_url();
     return (
         <div class="message-formatting">
-            <table class="info-overlay-table">
-                <thead>
-                    <tr>
-                        <th scope="col">{$t({defaultMessage: "You type"})}</th>
-                        <th scope="col">{$t({defaultMessage: "You get"})}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <For each={formatting_rows()}>
-                        {(row) => (
-                            <tr class="info-overlay-table-row">
-                                <td class="info-overlay-table-cell message-formatting-markdown">
-                                    <Show when={row.markdown}>
-                                        <div dir="auto" class="message-formatting-source">
-                                            {row.markdown}
-                                        </div>
-                                    </Show>
-                                    <Show when={row.keys}>
-                                        {(keys) => <ShortcutKeys keys={[keys()]} is_mac={is_mac} />}
-                                    </Show>
-                                </td>
-                                <td class="info-overlay-table-cell message-formatting-output">
-                                    <Show when={row.description} fallback={<Output row={row} />}>
-                                        {row.description}
-                                    </Show>
-                                    <Show when={row.effect}>
-                                        {(effect) => <Effect effect={effect()} />}
-                                    </Show>
-                                </td>
-                            </tr>
-                        )}
-                    </For>
-                    <tr class="info-overlay-table-row">
-                        <td colspan="2" class="info-overlay-table-cell message-formatting-note">
-                            {$t_jsx(
-                                {
-                                    defaultMessage:
-                                        "You can also make <z-link>tables</z-link> with this <z-link>Markdown-ish table syntax</z-link>.",
-                                },
-                                {
-                                    "z-link": (chunks) => (
-                                        <a
-                                            href={TABLES_DOCS_URL}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                        >
-                                            {chunks}
-                                        </a>
-                                    ),
-                                },
-                            )}
+            <HelpSections
+                is_wide
+                sections={formatting_sections()}
+                headings={[$t({defaultMessage: "You type"}), $t({defaultMessage: "You get"})]}
+                render_row={(row) => (
+                    <>
+                        <td class="message-formatting-markdown">
+                            <Show when={row.markdown}>
+                                <div dir="auto" class="message-formatting-source">
+                                    {row.markdown}
+                                </div>
+                            </Show>
                         </td>
-                    </tr>
-                </tbody>
-            </table>
+                        <td class="message-formatting-output-cell">
+                            <div class="message-formatting-output">
+                                <Show when={row.description} fallback={<Output row={row} />}>
+                                    {row.description}
+                                </Show>
+                                <Show when={row.effect}>
+                                    {(effect) => <Effect effect={effect()} />}
+                                </Show>
+                            </div>
+                            <Show when={row.keys}>
+                                {(keys) => <ShortcutKeys keys={[keys()]} is_mac={is_mac} />}
+                            </Show>
+                        </td>
+                    </>
+                )}
+            />
             <a
                 class="info-overlay-docs-link"
                 href={server_page_url("/help/format-your-message-using-markdown")}

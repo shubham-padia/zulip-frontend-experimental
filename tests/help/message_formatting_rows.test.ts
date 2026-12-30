@@ -2,13 +2,13 @@
 
 import {describe, expect, it} from "vitest";
 
-import {formatting_rows, render_example} from "../../src/help/message_formatting_rows.ts";
+import {formatting_sections, render_example} from "../../src/help/message_formatting_rows.ts";
 
 describe("render_example", () => {
     it("renders every example that needs no server", () => {
-        const rows = formatting_rows().filter(
-            (row) => row.output === "markdown" && row.markdown !== "",
-        );
+        const rows = formatting_sections()
+            .flatMap((section) => section.rows)
+            .filter((row) => row.output === "markdown" && row.markdown !== "");
         expect(rows.length).toBeGreaterThan(0);
         for (const row of rows) {
             expect(render_example(row.markdown), row.markdown).not.toBe("");
