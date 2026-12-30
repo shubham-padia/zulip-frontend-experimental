@@ -16,34 +16,7 @@ import {get_final_topic_display_name} from "../topics.ts";
 import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
-import type {DatePillName} from "./date_suggestions.ts";
-import {date_pill_name} from "./date_suggestions.ts";
-
-const date_pill_names: Record<DatePillName, () => string> = {
-    today: () => $t({defaultMessage: "today"}),
-    yesterday: () => $t({defaultMessage: "yesterday"}),
-    a_week_ago: () => $t({defaultMessage: "a week ago"}),
-    a_month_ago: () => $t({defaultMessage: "a month ago"}),
-};
-
-// What a pill or a suggestion shows for a term: the operator, and the
-// operand by name.
-function term_operand_label(
-    term: NarrowCanonicalTerm,
-    names: {channel: (id: number) => string; empty_topic: string},
-): string {
-    switch (term.operator) {
-        case "channel":
-            return names.channel(term.operand);
-        case "topic":
-            return term.operand === "" ? names.empty_topic : term.operand;
-        case "date": {
-            const name = date_pill_name(term.operand);
-            return name === undefined ? term.operand : date_pill_names[name]();
-        }
-    }
-    return String(term.operand);
-}
+import {term_operand_label} from "./term_labels.ts";
 
 // The term without one of the people of a group direct message pill,
 // as the web app's on_pill_exit removes one person from such a pill.
