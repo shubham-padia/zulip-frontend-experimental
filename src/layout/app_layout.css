@@ -139,8 +139,13 @@
     background-color: var(--color-background-behind-cards);
 }
 
+/* In a low window, the text of the message being written gives way, so
+   that the box keeps its Send button on the screen. */
 .compose-area {
-    flex: none;
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
     padding: 6px 12px 12px;
 
     /* As wide as the cards above it. */
