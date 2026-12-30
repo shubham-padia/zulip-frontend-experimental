@@ -39,8 +39,12 @@
     overflow-wrap: anywhere;
 }
 
-.message-problem-reason {
+.message-problem-reason,
+.message-problem-notice {
     margin-inline-end: 12px;
+}
+
+.message-problem-reason {
     color: var(--color-danger);
 }
 

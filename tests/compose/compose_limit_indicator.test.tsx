@@ -66,7 +66,7 @@ describe("message length indicator", () => {
         type(textarea(app), "a".repeat(1001));
         // The list of problems says it instead.
         expect(indicator()).toBeUndefined();
-        expect(problem_texts(app.container)).toEqual(["1 character too many"]);
+        expect(problem_texts(app.container)).toEqual(["1 character too manySplit into 2 messages"]);
         expect(send_button.textContent).toBe("Too long");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(true);
         expect(field.classList.contains("compose-over-limit")).toBe(true);

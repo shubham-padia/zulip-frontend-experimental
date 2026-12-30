@@ -115,6 +115,8 @@ type ContentToKeep = (is_leaving: boolean) => string | undefined;
 export type ComposeController = {
     // Reactive.
     snapshot: Accessor<ComposeSnapshot>;
+    // Reactive: another number for each message that the box has had.
+    message_number: Accessor<number>;
     // Whether the box is open now, before a flush shows it in
     // snapshot.
     is_open: () => boolean;
@@ -164,6 +166,10 @@ export type ComposeController = {
     // The message from start_scheduling is scheduled. What the user
     // made of its draft meanwhile stays.
     scheduled: (message: MessageToSchedule) => void;
+    // Keeps text as another draft to the same recipient. Returns its id.
+    save_other_draft: (content: string) => string;
+    // Opens a draft in the box, unless it is gone.
+    open_draft: (draft_id: string) => void;
     // Keeps the message as a draft and empties the box, which then
     // restores no draft until the narrow changes, as Zulip's
     // prevent_draft_restoring, so that the user can send several
@@ -255,6 +261,7 @@ function create_compose_controller(state: AppState): ComposeController {
     const saved_as_draft_listeners = new Set<() => void>();
     let pending_request: ComposeRequest | undefined;
     let get_content_to_keep: ContentToKeep | undefined;
+    let current_message = 0;
     let last_editor: MessageEditor | undefined;
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({
@@ -267,7 +274,9 @@ function create_compose_controller(state: AppState): ComposeController {
     const [is_reply, set_is_reply] = createSignal(false);
     const [topic_focused, set_topic_focused] = createSignal(false);
     const [jumped_to, set_jumped_to] = createSignal<Narrow | undefined>(undefined);
+    const [message_number, set_message_number] = createSignal(0);
     function publish(): void {
+        set_message_number(current_message);
         set_snapshot({
             open,
             recipient: draft_recipient(recipient),
@@ -359,6 +368,7 @@ function create_compose_controller(state: AppState): ComposeController {
     }
 
     function clear_box(): void {
+        current_message += 1;
         content = "";
         draft_id = undefined;
         is_content_unedited_restored_draft = false;
@@ -527,6 +537,7 @@ function create_compose_controller(state: AppState): ComposeController {
             }
         }
         if (new_content !== undefined) {
+            current_message += 1;
             content = new_content;
         }
         if (opts.draft_id !== undefined) {
@@ -606,6 +617,7 @@ function create_compose_controller(state: AppState): ComposeController {
 
     return {
         snapshot,
+        message_number,
         is_open: () => open,
         start,
         cancel,
@@ -647,6 +659,7 @@ function create_compose_controller(state: AppState): ComposeController {
             // Even short messages the user tried to send are saved,
             // so that a failed one is never lost.
             const sending_draft_id = update_draft({force_save: true, is_sending_saving: true});
+            current_message += 1;
             content = "";
             draft_id = undefined;
             is_content_unedited_restored_draft = false;
@@ -706,6 +719,19 @@ function create_compose_controller(state: AppState): ComposeController {
         set_jumped_to(conversation) {
             follow_sent_message = true;
             set_jumped_to(conversation);
+        },
+        save_other_draft: (other_content) =>
+            drafts.add({
+                ...draft_recipient(recipient),
+                content: other_content,
+                updated_at: Date.now(),
+                is_sending_saving: false,
+            }),
+        open_draft(id) {
+            const draft = drafts.get(id);
+            if (draft !== undefined) {
+                start(draft_compose_options(id, draft), undefined);
+            }
         },
         start_new_message() {
             finish_content(true);
