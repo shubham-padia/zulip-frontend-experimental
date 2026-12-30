@@ -19,7 +19,7 @@ import {
 } from "../typeahead/member_ranking.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
-import {replace_group_with_members} from "./browse_groups.ts";
+import {replace_group_with_members, selection_of_pills} from "./browse_groups.ts";
 
 // What an input with allow_channels takes, as the web app's
 // add_members_form.hbs.
@@ -110,21 +110,7 @@ export function GroupMemberInput(props: {
     ]);
 
     function change_pills(next: GroupPill[]): void {
-        const selection: MemberSelection = {user_ids: [], group_ids: []};
-        const chosen_channel_ids: number[] = [];
-        for (const pill of next) {
-            switch (pill.type) {
-                case "user":
-                    selection.user_ids.push(pill.user_id);
-                    break;
-                case "user_group":
-                    selection.group_ids.push(pill.group_id);
-                    break;
-                case "channel":
-                    chosen_channel_ids.push(pill.channel_id);
-                    break;
-            }
-        }
+        const {channel_ids: chosen_channel_ids, ...selection} = selection_of_pills(next);
         props.on_change({
             ...selection,
             ...(props.allow_channels === true && {channel_ids: chosen_channel_ids}),
