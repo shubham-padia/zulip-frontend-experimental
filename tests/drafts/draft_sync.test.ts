@@ -368,6 +368,22 @@ describe("events", () => {
         expect(drafts.get(draft_id)?.content).toBe("Soup? ");
     });
 
+    it("keeps the end of a draft that is too long for the server", () => {
+        const {drafts, sync} = setup();
+        sync.on_register(true, []);
+        const draft_id = drafts.put_synced(undefined, {
+            ...lunch,
+            content: "Soup and a pie",
+            server_id: 50,
+        });
+        const cut = {...server_lunch, content: "Soup\n[message truncated]", timestamp: 5000};
+        sync.on_events([{id: 1, type: "drafts", op: "update", draft: cut}], true);
+        expect(drafts.get(draft_id)?.content).toBe("Soup and a pie");
+        const other = {...cut, content: "Rice\n[message truncated]"};
+        sync.on_events([{id: 2, type: "drafts", op: "update", draft: other}], true);
+        expect(drafts.get(draft_id)?.content).toBe("Rice\n[message truncated]");
+    });
+
     it("ignores drafts events while the setting is off", () => {
         const {drafts, sync} = setup();
         sync.on_register(false, []);
