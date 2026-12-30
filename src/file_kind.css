@@ -1,6 +1,5 @@
-/* The color of each kind of file, wherever a file has a tile. */
+/* The color of each kind of file, in a list of files. */
 
-.file-tile,
 .file-picture {
     --color-file: light-dark(hsl(222deg 14% 40%), hsl(222deg 20% 75%));
 

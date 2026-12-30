@@ -28,7 +28,7 @@ import {
     message_square_icon,
 } from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
-import {process_file_links} from "./file_tiles.ts";
+import {process_file_links} from "./file_chips.ts";
 import {make_galleries, wrap_inline_images} from "./image_layout.ts";
 import type {QuoteSource} from "./quotes.ts";
 import {process_quotes} from "./quotes.ts";
