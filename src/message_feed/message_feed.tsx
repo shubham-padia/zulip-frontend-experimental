@@ -49,6 +49,7 @@ import {
 import {is_conversation_view, is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {has_pointer_moved} from "../pointer_moved.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
 import {follow_shown_view} from "../routing/beside_inbox.ts";
 import {open_message, open_narrow_near} from "../routing/open_view.ts";
@@ -913,11 +914,8 @@ function NarrowFeed(props: {
     // shows the controls, and not the one under the pointer.
     const [selects_with_keys, set_selects_with_keys] = createSignal(false);
     const toolbar_emojis = create_toolbar_emojis(state, selects_with_keys);
-    let pointer = {x: 0, y: 0};
-    // Scrolling under a pointer that rests may send this event too.
-    function note_pointer_move({clientX: x, clientY: y}: PointerEvent): void {
-        if (x !== pointer.x || y !== pointer.y) {
-            pointer = {x, y};
+    function note_pointer_move(event: PointerEvent): void {
+        if (has_pointer_moved(event)) {
             set_selects_with_keys(false);
         }
     }
