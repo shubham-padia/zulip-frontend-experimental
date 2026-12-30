@@ -58,6 +58,11 @@
     align-self: flex-start;
     margin-block-start: -6px;
     margin-inline-end: -8px;
+
+    @media (hover: none) {
+        width: max(44px, var(--scaled-px) * 44);
+        height: max(44px, var(--scaled-px) * 44);
+    }
 }
 
 .user-group-popover-text {
@@ -151,9 +156,4 @@
 .user-group-popover .user-card-main-action {
     flex-basis: auto;
     white-space: nowrap;
-    min-height: calc(var(--scaled-px) * 36);
-}
-
-.user-group-popover.popover-sheet .user-card-main-action {
-    min-height: calc(var(--scaled-px) * 48);
 }
