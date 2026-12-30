@@ -106,6 +106,13 @@ describe("Inbox channel menu", () => {
             "Unsubscribe",
             "Change color",
         ]);
+        // The user may not change the channel, so the link leads to
+        // their own settings for it.
+        expect(
+            [...app.container.querySelectorAll(":scope .popover-menu a")]
+                .find((link) => link.textContent === "Channel settings")
+                ?.getAttribute("href"),
+        ).toBe("#channels/9/Denmark/personal");
 
         // A second click closes it, as in the web app.
         button.click();

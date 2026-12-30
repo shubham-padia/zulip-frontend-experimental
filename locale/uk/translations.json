@@ -209,6 +209,7 @@
     "App theme": "Тема додатку",
     "Archive #{channel_name}?": "Архівувати #{channel_name}?",
     "Archive channel": "Архівувати канал",
+    "Archived": "Заархівовано",
     "Archived and non-archived": "Архівовані та неархівовані",
     "Archived channels": "Архівовані канали",
     "Archiving this channel will:": "Архівування цього каналу:",

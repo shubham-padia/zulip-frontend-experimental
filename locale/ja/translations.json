@@ -210,6 +210,7 @@
     "App theme": "アプリテーマ",
     "Archive #{channel_name}?": "#{channel_name} をアーカイブしますか？",
     "Archive channel": "チャンネルをアーカイブ",
+    "Archived": "アーカイブ済み",
     "Archived and non-archived": "アーカイブ済みと未アーカイブ",
     "Archived channels": "アーカイブ済みチャンネル",
     "Archiving this channel will:": "このチャンネルをアーカイブすると、以下のことが行われます：",

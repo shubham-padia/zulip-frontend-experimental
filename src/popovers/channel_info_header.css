@@ -1,4 +1,4 @@
-/* A channel popover's title, with the channel's icon in its color. */
+/* A channel menu's title, with the channel's icon in its color. */
 
 .channel-popover-header {
     color: var(--color-text-default);
@@ -14,21 +14,6 @@
     padding-block-end: 4px;
     padding-inline: calc(var(--scaled-px) * 30) 10px;
     font-size: calc(var(--scaled-px) * 13);
-    font-style: italic;
-    color: var(--color-text-muted);
-}
-
-.channel-popover-description {
-    max-height: calc(var(--scaled-px) * 200);
-    overflow-y: auto;
-    padding-block-end: 4px;
-    padding-inline: calc(var(--scaled-px) * 30) 10px;
-    font-size: calc(var(--scaled-px) * 14);
-    overflow-wrap: anywhere;
-}
-
-.channel-popover-no-description {
-    margin: 0;
     font-style: italic;
     color: var(--color-text-muted);
 }
