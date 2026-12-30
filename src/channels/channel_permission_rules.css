@@ -1,0 +1,84 @@
+/* Who may do what in a channel, and what is around it. */
+
+.channel-permissions-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-block: 24px 8px;
+}
+
+.channel-person-check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+
+    /* What was found takes a line of its own. */
+    &:has(> .channel-person-check-result) {
+        flex-basis: 100%;
+    }
+}
+
+/* Its words start, and its arrow ends, where the cards do. */
+.channel-person-check-button {
+    width: auto;
+    max-width: calc(100% + 18px);
+    margin-inline: -9px;
+
+    /* What was found follows the arrow. */
+    &:not(:last-child) {
+        margin-inline-end: 0;
+    }
+}
+
+.channel-person-check-result {
+    flex: 1 1 calc(var(--scaled-px) * 260);
+    margin: 0;
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.4;
+}
+
+.channel-permission-allowed,
+.channel-permission-not-allowed {
+    display: inline-grid;
+    place-items: center;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    margin-inline-start: 8px;
+    vertical-align: -3px;
+    border-radius: 50%;
+    color: var(--color-settings-banner-success);
+    background-color: color-mix(in srgb, currentcolor 14%, transparent);
+}
+
+.channel-permission-not-allowed {
+    color: var(--color-danger);
+}
+
+.channel-permission-mark-icon {
+    width: calc(var(--scaled-px) * 12);
+    height: calc(var(--scaled-px) * 12);
+}
+
+/* At the end of the page, and in view from anywhere on it while there
+   is something to save. */
+.channel-permissions-save {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 calc(-1 * var(--channel-settings-margin));
+    padding: 0 var(--channel-settings-margin);
+
+    &:has(.settings-save-discard, .settings-save-status-saved) {
+        margin-block-start: 16px;
+        padding-block: 12px;
+        background-color: var(--color-background-dialog);
+        border-top: 1px solid var(--color-line);
+    }
+}

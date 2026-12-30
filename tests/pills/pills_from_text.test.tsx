@@ -4,10 +4,8 @@ import {beforeEach, expect, it, vi} from "vitest";
 import type {MemberSelection} from "../../src/groups/browse_groups.ts";
 import {GroupMemberInput} from "../../src/groups/group_member_input.tsx";
 import {MemberPillInput} from "../../src/pills/member_pill_input.tsx";
-import {GroupSettingPicker} from "../../src/settings/controls/group_setting_picker.tsx";
 import type {GroupPill} from "../../src/settings/group_pills.ts";
 import {subscriber_suggestions} from "../../src/settings/group_pills.ts";
-import type {GroupSettingValue} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {paste_text} from "../fixtures/paste_text.ts";
@@ -86,36 +84,5 @@ it("adds pasted subscribers, and removes one with the focus back in the input", 
     flush();
     expect(pills()).toEqual([{type: "user_group", group_id: 30}]);
     expect(document.activeElement).toBe(input);
-    app.dispose();
-});
-
-it("adds pasted people and groups to who has a permission", () => {
-    const [value, set_value] = createSignal<GroupSettingValue>({
-        direct_members: [],
-        direct_subgroups: [],
-    });
-    const app = render_with_app(
-        () => (
-            <GroupSettingPicker
-                label="Who can create channels"
-                placeholder="Nobody"
-                value={value()}
-                on_change={set_value}
-                config={{
-                    allow_everyone_group: true,
-                    allow_internet_group: false,
-                    allow_nobody_group: true,
-                    allowed_system_groups: [],
-                    default_group_name: "role:everyone",
-                    require_system_group: false,
-                }}
-            />
-        ),
-        {state: make_app_state({user_groups: {30: staff}})},
-    );
-    const input = app.container.querySelector("input")!;
-    paste_text(input, "staff\nIago\nNobody at all");
-    expect(value()).toEqual({direct_members: [11], direct_subgroups: [30]});
-    expect(input.value).toBe("Nobody at all");
     app.dispose();
 });

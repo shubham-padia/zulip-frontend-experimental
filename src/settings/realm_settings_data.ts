@@ -10,9 +10,8 @@ import * as z from "zod/mini";
 import type {GroupPermissionSettingConfig} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {build_people_matcher} from "../people.ts";
-import {get_group_setting_members, get_group_setting_value} from "../state/group_setting_value.ts";
 import {plain_users} from "../state/plain_state.ts";
-import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
+import type {AppState, ChannelInfo, UserGroup} from "../state/types.ts";
 import {
     get_realm_user_groups,
     get_recursive_group_members,
@@ -31,7 +30,6 @@ import {check_time_input, strcmp} from "../util.ts";
 import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
 import type {SelectOption} from "./settings_controls.tsx";
 
-type GroupsState = Pick<AppState, "user_groups">;
 type PeopleState = Pick<AppState, "users" | "user_groups">;
 
 // The system groups, in the order the web app lists them.
@@ -46,18 +44,18 @@ export const system_group_names = [
     "role:nobody",
 ] as const;
 
-// Whether a setting may name a system group. The
-// pill picker never offers "Nobody", which is an empty picker, and
-// hides full members while every member is a full member.
+// Whether a setting may name a system group. A picker never offers
+// "Nobody" as a group, since it is an empty setting, and hides full
+// members while every member is a full member.
 export function check_system_user_group_allowed_for_setting(
     group_name: string,
     config: GroupPermissionSettingConfig,
-    options: {for_picker: boolean; waiting_period_threshold: number},
+    waiting_period_threshold: number,
 ): boolean {
     if (!config.allow_internet_group && group_name === "role:internet") {
         return false;
     }
-    if ((!config.allow_nobody_group || options.for_picker) && group_name === "role:nobody") {
+    if (group_name === "role:nobody") {
         return false;
     }
     if (!config.allow_everyone_group && group_name === "role:everyone") {
@@ -69,30 +67,7 @@ export function check_system_user_group_allowed_for_setting(
     ) {
         return false;
     }
-    return !(
-        group_name === "role:fullmembers" &&
-        options.for_picker &&
-        options.waiting_period_threshold === 0
-    );
-}
-
-export type GroupSettingPill =
-    {type: "user_group"; group_id: number} | {type: "user"; user_id: number};
-
-// The pills of a value: its groups, then its users. "Nobody" shows
-// as no pills.
-export function pills_from_value(value: GroupSettingValue, state: GroupsState): GroupSettingPill[] {
-    const {user_ids, group_ids} = get_group_setting_members(value, state);
-    return [
-        ...group_ids.map((group_id) => ({type: "user_group" as const, group_id})),
-        ...user_ids.map((user_id) => ({type: "user" as const, user_id})),
-    ];
-}
-
-export function value_from_pills(pills: GroupSettingPill[], state: GroupsState): GroupSettingValue {
-    const group_ids = pills.flatMap((pill) => (pill.type === "user_group" ? pill.group_id : []));
-    const user_ids = pills.flatMap((pill) => (pill.type === "user" ? pill.user_id : []));
-    return get_group_setting_value({user_ids, group_ids}, state);
+    return group_name !== "role:fullmembers" || waiting_period_threshold > 0;
 }
 
 // The active users in a group and its subgroups, as a pill counts
@@ -111,8 +86,6 @@ export type GroupSettingSuggestionOptions = {
     state: PeopleState;
     config: GroupPermissionSettingConfig;
     waiting_period_threshold: number;
-    // Those that a picker has, which are left out.
-    pills?: GroupSettingPill[];
     // The group whose permission it is: not offered itself, but its
     // members come before other people.
     permission_group?: UserGroup | undefined;
@@ -125,40 +98,29 @@ export function get_group_setting_suggestions(
     query: string,
     options: GroupSettingSuggestionOptions,
 ): MemberItem[] {
-    const {state, config, permission_group, pills = []} = options;
-    const taken_groups = new Set<number>();
-    const taken_users = new Set<number>();
-    for (const pill of pills) {
-        if (pill.type === "user_group") {
-            taken_groups.add(pill.group_id);
-        } else {
-            taken_users.add(pill.user_id);
-        }
-    }
+    const {state, config, permission_group} = options;
     const system_groups: UserGroup[] = [];
     for (const name of system_group_names) {
         const group = get_user_group_from_name(name, state);
         if (
             group !== undefined &&
-            check_system_user_group_allowed_for_setting(name, config, {
-                for_picker: true,
-                waiting_period_threshold: options.waiting_period_threshold,
-            })
+            check_system_user_group_allowed_for_setting(
+                name,
+                config,
+                options.waiting_period_threshold,
+            )
         ) {
             system_groups.push(group);
         }
     }
     const other_groups = config.require_system_group ? [] : get_realm_user_groups(state);
     const groups = [...system_groups, ...other_groups].filter(
-        (group) => group.id !== permission_group?.id && !taken_groups.has(group.id),
+        (group) => group.id !== permission_group?.id,
     );
     const users = config.require_system_group
         ? []
         : Object.values(plain_users(state)).filter(
-              (user) =>
-                  user.is_active &&
-                  !taken_users.has(user.user_id) &&
-                  (config.allow_everyone_group || !user.is_guest),
+              (user) => user.is_active && (config.allow_everyone_group || !user.is_guest),
           );
 
     const cleaned = clean_query_lowercase(query.trim());
