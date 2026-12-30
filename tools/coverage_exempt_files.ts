@@ -40,6 +40,7 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/compose/create_compose_typeahead.tsx",
     "src/compose/dm_recipient_input.tsx",
     "src/compose/long_paste_banner.tsx",
+    "src/compose/message_layer.tsx",
     "src/compose/sent_toast.tsx",
     "src/compose/toolbar_scroller.tsx",
     "src/compose/topic_input.tsx",

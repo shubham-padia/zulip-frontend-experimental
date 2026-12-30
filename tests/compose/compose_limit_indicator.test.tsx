@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ComposeBox} from "../../src/compose/compose_box.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {problem_texts} from "../fixtures/message_files.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -58,17 +59,15 @@ describe("message length indicator", () => {
         type(textarea(app), "a".repeat(50));
         expect(indicator()).toBeUndefined();
         type(textarea(app), "a".repeat(150));
-        expect(indicator()).toBe("850");
+        expect(indicator()).toBe("850 characters left");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(false);
         const field = app.container.querySelector(".compose-content-field")!;
         expect(field.classList.contains("compose-approaching-limit")).toBe(true);
         type(textarea(app), "a".repeat(1001));
-        expect(indicator()).toBe("-1");
-        expect(
-            app.container
-                .querySelector(".compose-limit-indicator")
-                ?.classList.contains("compose-limit-indicator-over"),
-        ).toBe(true);
+        // The list of problems says it instead.
+        expect(indicator()).toBeUndefined();
+        expect(problem_texts(app.container)).toEqual(["1 character too many"]);
+        expect(send_button.textContent).toBe("Too long");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(true);
         expect(field.classList.contains("compose-over-limit")).toBe(true);
         expect(field.classList.contains("compose-approaching-limit")).toBe(false);

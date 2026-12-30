@@ -28,6 +28,7 @@ import {create_compose_errors} from "./compose_errors.ts";
 import {use_field_focus} from "./compose_field_focus.ts";
 import {key_leaves_compose} from "./compose_focus.ts";
 import {insert_block, insert_inline} from "./compose_format.ts";
+import type {MessageLengthStatus} from "./compose_limit.ts";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
 import {use_page_drops} from "./compose_page_drops.ts";
@@ -59,8 +60,11 @@ import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {create_uploads} from "./create_uploads.tsx";
 import {handle_message_field_key, handle_message_field_paste} from "./message_field_events.ts";
+import {MessageLayer} from "./message_layer.tsx";
 import {create_message_preview} from "./message_preview.tsx";
+import {MessageProblems} from "./message_problems.tsx";
 import {PreviewButton} from "./preview_button.tsx";
+import {send_words} from "./send_words.ts";
 import {create_textarea_tools} from "./textarea_tools.ts";
 import {use_compose_hotkeys} from "./use_compose_hotkeys.ts";
 import {use_compose_typing} from "./use_compose_typing.ts";
@@ -160,12 +164,30 @@ export function ComposeBox(props: {
     const [dragging_files, set_dragging_files] = createSignal(false);
     const uploads = create_uploads({
         get_textarea: () => textarea,
+        content,
+        set_content: compose.set_content,
+        is_new_message: true,
         before_upload() {
             if (preview.is_shown()) {
                 preview.hide();
                 flush();
             }
         },
+    });
+
+    // The draft has no placeholders of files that did not upload.
+    onSettled(() => {
+        const remove = compose.set_content_to_keep((is_leaving) =>
+            is_leaving ? uploads.finish() : uploads.finished_content(),
+        );
+        return () => {
+            remove();
+            // The message stays open where the page has no box.
+            const kept = uploads.finish();
+            if (kept !== undefined) {
+                compose.set_content(kept);
+            }
+        };
     });
 
     const errors = create_compose_errors({
@@ -239,12 +261,6 @@ export function ComposeBox(props: {
         scheduling.forget();
         preview.hide();
         set_widget_dialog(undefined);
-        // The draft has no placeholders of files that did not upload.
-        const text = uploads.without_placeholders(content());
-        if (text !== content()) {
-            compose.set_content(text);
-        }
-        uploads.abort();
         update_typing(undefined);
         // The focus goes to the page with the box, as in Zulip, so
         // that the keys act on the messages again: also the key that
@@ -265,11 +281,6 @@ export function ComposeBox(props: {
             // mode.
             if (field !== undefined || !compose.is_open()) {
                 preview.hide();
-            }
-            // The box closes only with no new text, so uploads, which
-            // are new text, rarely run here.
-            if (!compose.is_open()) {
-                uploads.abort();
             }
             if (field !== undefined) {
                 focus_field(field);
@@ -459,8 +470,11 @@ export function ComposeBox(props: {
         undefined,
     );
 
-    const length_level = (): ReturnType<typeof message_length_status>["level"] =>
-        message_length_status(content(), state.realm.max_message_length).level;
+    const length_status = createMemo((): MessageLengthStatus =>
+        message_length_status(content(), state.realm.max_message_length),
+    );
+    const length_level = (): MessageLengthStatus["level"] => length_status().level;
+    const [picked_file, set_picked_file] = createSignal<string | undefined>(undefined);
 
     function close_widget_dialog(): void {
         set_widget_dialog(undefined);
@@ -510,7 +524,7 @@ export function ComposeBox(props: {
     const typeahead = create_compose_typeahead({
         get_textarea: () => textarea,
         set_content(value) {
-            compose.set_content(value);
+            compose.set_content(uploads.read_field(value));
             errors.clear("content");
         },
         get_context() {
@@ -674,7 +688,6 @@ export function ComposeBox(props: {
                         on_close={close}
                     />
                     {scheduling.view()}
-                    {uploads.view()}
                     <div class="compose-main">
                         <div
                             class={[
@@ -699,7 +712,7 @@ export function ComposeBox(props: {
                                 class="compose-textarea"
                                 dir={text_direction(content())}
                                 rows={1}
-                                value={content()}
+                                value={uploads.field_text(content())}
                                 placeholder={compose_placeholder(
                                     recipient(),
                                     {
@@ -719,9 +732,10 @@ export function ComposeBox(props: {
                                         : errors.hint_id("content")
                                 }
                                 onInput={(event) => {
-                                    compose.set_content(event.currentTarget.value);
+                                    const text = uploads.read_field(event.currentTarget.value);
+                                    compose.set_content(text);
                                     errors.clear("content");
-                                    update_typing(event.currentTarget.value);
+                                    update_typing(text);
                                     typeahead.on_input();
                                     banners.on_input();
                                 }}
@@ -766,8 +780,26 @@ export function ComposeBox(props: {
                                     });
                                 }}
                             />
+                            <MessageLayer
+                                uploads={uploads}
+                                get_textarea={() => textarea}
+                                hidden={preview.is_shown()}
+                                max_message_length={state.realm.max_message_length}
+                                is_over_limit={length_level() === "over"}
+                                picked={picked_file()}
+                                on_pick={(label) => {
+                                    set_picked_file((current) =>
+                                        current === label ? undefined : label,
+                                    );
+                                }}
+                            />
                         </div>
                     </div>
+                    <MessageProblems
+                        uploads={uploads}
+                        characters_over={Math.max(0, -length_status().remaining_characters)}
+                        picked={picked_file()}
+                    />
                     <Show when={errors.hint("content")}>
                         {(message) => (
                             <p
@@ -789,6 +821,10 @@ export function ComposeBox(props: {
                                 }}
                                 enter_sends={state.user_settings.enter_sends}
                                 disabled_reason={errors.send_disabled_reason()}
+                                words={send_words(uploads, {
+                                    is_empty: content().trim() === "",
+                                    is_over_limit: length_level() === "over",
+                                })}
                             />
                             <EnterSendsMenu
                                 enter_sends={state.user_settings.enter_sends}

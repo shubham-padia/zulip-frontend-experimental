@@ -139,6 +139,7 @@ a shared place once a second part of the app needs it.
 | The time now, kept up to date                             | `create_clock` in `src/clock.ts`                                                 |
 | Opening a view from code                                  | `src/routing/open_view.ts`                                                       |
 | A text field that takes uploads                           | `create_uploads`, `UploadFilesButton` in `src/compose/create_uploads.tsx`        |
+| The chips of its files, and what is wrong with them       | `MessageLayer`, `MessageProblems` in `src/compose/`                              |
 | Formatting and inserting text in a text field             | `create_textarea_tools` in `src/compose/textarea_tools.ts`                       |
 | A section of the left sidebar that folds                  | `SidebarSection` in `src/left_sidebar/sidebar_section.tsx`                       |
 | Text that the server rendered, outside messages           | `RenderedText` in `src/rendered_markdown/rendered_text.tsx`                      |

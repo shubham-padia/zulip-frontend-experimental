@@ -18,6 +18,7 @@ export function MessageEditButtons(props: {
     content: string;
     saving: boolean;
     can_save: boolean;
+    save_words: string;
     // Why the message can't be saved, as the button's tooltip.
     save_blocker: string | undefined;
     time_limit: EditTimeLimit;
@@ -66,7 +67,7 @@ export function MessageEditButtons(props: {
                 disabled={!props.can_save}
                 data-tooltip={props.save_blocker}
             >
-                {props.saving ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
+                {props.saving ? $t({defaultMessage: "Saving…"}) : props.save_words}
             </Button>
             <Button
                 variant="secondary"

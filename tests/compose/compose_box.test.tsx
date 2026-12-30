@@ -30,6 +30,7 @@ import {
 } from "../fixtures/example_message.ts";
 import {make_fake_actions} from "../fixtures/fake_actions.ts";
 import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {chip_texts, field_with_files, problem_texts} from "../fixtures/message_files.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -2263,17 +2264,11 @@ describe("uploads", () => {
         flush();
     }
 
-    function upload_texts(container: HTMLElement): string[] {
-        return [...container.querySelectorAll(".compose-upload-text")].map(
-            (text) => text.textContent,
-        );
-    }
-
     // jsdom has no DataTransfer, so the events carry a stand-in.
     function transfer(options: {files?: File[]; text?: string; folder?: boolean}): {
         files: File[];
         types: string[];
-        items: {kind: string; webkitGetAsEntry: () => {isDirectory: boolean}}[];
+        items: {kind: string; webkitGetAsEntry: () => {isDirectory: boolean; name: string}}[];
         getData: (format: string) => string;
     } {
         const files = options.files ?? [];
@@ -2284,9 +2279,9 @@ describe("uploads", () => {
                 ...(files.length > 0 ? ["Files"] : []),
                 ...(options.text === undefined ? [] : ["text/plain"]),
             ],
-            items: files.map(() => ({
+            items: files.map(({name}) => ({
                 kind: "file",
-                webkitGetAsEntry: () => ({isDirectory: options.folder === true}),
+                webkitGetAsEntry: () => ({isDirectory: options.folder === true, name}),
             })),
         };
     }
@@ -2313,26 +2308,25 @@ describe("uploads", () => {
         const {container} = mount(topic_narrow, {actions: uploads.actions});
         type(textarea(container), "See");
         choose_files(container, [text_file()]);
-        expect(textarea(container).value).toBe("See\n[Uploading notes.txt…]()\n");
-        expect(upload_texts(container)).toEqual(["Uploading notes.txt…"]);
+        expect(field_with_files(container)).toBe("See\n‹notes.txt›\n");
+        expect(chip_texts(container)).toEqual(["notes.txt0%"]);
         uploads.progress("notes.txt", 0.5);
+        expect(chip_texts(container)).toEqual(["notes.txt50%"]);
         expect(container.querySelector('[role="progressbar"]')!.getAttribute("aria-valuenow")).toBe(
             "50",
         );
         uploads.finish("notes.txt");
         await settle();
-        expect(textarea(container).value).toBe("See\n[notes.txt](/user_uploads/2/ab/notes.txt)\n");
-        // As in Zulip, the full progress bar stays a moment, and the
-        // message can go meanwhile.
-        expect(container.querySelector('[role="progressbar"]')!.getAttribute("aria-valuenow")).toBe(
-            "100",
-        );
-        expect(container.querySelector(":scope .compose-upload .action-button")).toBeNull();
-        await new Promise((resolve) => {
-            setTimeout(resolve, 1150);
-        });
-        flush();
-        expect(container.querySelector(".compose-uploads")).toBeNull();
+        expect(field_with_files(container)).toBe("See\n‹notes.txt›\n");
+        expect(chip_texts(container)).toEqual(["notes.txt"]);
+        click(container, ".compose-send-button");
+        expect(uploads.actions.calls).toContainEqual([
+            "send_message",
+            expect.anything(),
+            "See\n[notes.txt](/user_uploads/2/ab/notes.txt)",
+        ]);
+        expect(textarea(container).value).toBe("");
+        expect(chip_texts(container)).toEqual([]);
     });
 
     it("opens the box for files dropped elsewhere in the app", () => {
@@ -2352,7 +2346,7 @@ describe("uploads", () => {
         expect(dispatch(document.body, "dragover", files).defaultPrevented).toBe(true);
         expect(dispatch(document.body, "drop", files).defaultPrevented).toBe(true);
         expect(is_open(container)).toBe(true);
-        expect(textarea(container).value).toBe("[Uploading dropped.txt…]()\n");
+        expect(field_with_files(container)).toBe("‹dropped.txt›\n");
         expect(calls).toContainEqual(["upload_file", "dropped.txt"]);
         // A drop on the box uploads once.
         dispatch(container.querySelector(".compose-box")!, "drop", files);
@@ -2378,7 +2372,7 @@ describe("uploads", () => {
         const {container} = mount(undefined, {open: false});
         dispatch(document.body, "drop", transfer({files: [text_file()]}));
         flush();
-        expect(textarea(container).value).toBe("[Uploading notes.txt…]()\n");
+        expect(field_with_files(container)).toBe("‹notes.txt›\n");
         expect(document.activeElement).toBe(textarea(container));
     });
 
@@ -2390,18 +2384,28 @@ describe("uploads", () => {
         choose_files(container, [new File(["x"], "cat.png", {type: "image/png"})]);
         uploads.finish("cat.png");
         await settle();
-        expect(textarea(container).value).toBe("![cat.png](/user_uploads/2/ab/cat.png)\n");
+        click(container, ".compose-send-button");
+        expect(uploads.actions.calls).toContainEqual([
+            "send_message",
+            expect.anything(),
+            "![cat.png](/user_uploads/2/ab/cat.png)",
+        ]);
     });
 
-    it("inserts the link where the placeholder went missing", async () => {
+    it("stops an upload whose chip the user deletes, until it is back", async () => {
         const uploads = pending_uploads();
         const {container} = mount(topic_narrow, {actions: uploads.actions});
         choose_files(container, [text_file()]);
+        const with_file = textarea(container).value;
         type(textarea(container), "gone");
-        textarea(container).setSelectionRange(4, 4);
-        uploads.finish("notes.txt");
+        expect(uploads.signals.get("notes.txt")?.aborted).toBe(true);
         await settle();
-        expect(textarea(container).value).toBe("gone [notes.txt](/user_uploads/2/ab/notes.txt) ");
+        expect(textarea(container).value).toBe("gone");
+        expect(chip_texts(container)).toEqual([]);
+        // As undoing does.
+        type(textarea(container), with_file);
+        expect(uploads.signals.get("notes.txt")?.aborted).toBe(false);
+        expect(chip_texts(container)).toEqual(["notes.txt0%"]);
     });
 
     it("uploads pasted files", () => {
@@ -2456,9 +2460,9 @@ describe("uploads", () => {
         expect(calls).toContainEqual(["upload_file", "dropped.txt"]);
 
         dispatch(form, "drop", transfer({files: [text_file("folder")], folder: true}));
-        expect(upload_texts(container)).toContain(
-            "Folders can't be uploaded. Instead, please upload the files you need.",
-        );
+        expect(field_with_files(container)).toBe("‹dropped.txt›\n‹folder›\n");
+        expect(problem_texts(container)).toEqual(["folder:Folders can't be addedChoose files"]);
+        expect(calls).not.toContainEqual(["upload_file", "folder"]);
     });
 
     it("refuses files over the size limit", () => {
@@ -2466,15 +2470,16 @@ describe("uploads", () => {
         state.realm.max_file_upload_size_mib = 1;
         const {container, calls} = mount(topic_narrow, {state});
         choose_files(container, [text_file("big.zip", 1024 * 1024 + 1), text_file("ok.txt")]);
-        expect(upload_texts(container)).toEqual([
-            "Uploading ok.txt…",
-            "big.zip exceeds the maximum file size for attachments (1 MB).",
+        expect(chip_texts(container)).toEqual(["big.zip", "ok.txt0%"]);
+        expect(problem_texts(container)).toEqual([
+            "big.zip:Too large: 1.1 MB, limit 1 MBChoose another",
         ]);
         expect(calls.filter((call) => call[0] === "upload_file")).toEqual([
             ["upload_file", "ok.txt"],
         ]);
-        click(container, ".compose-upload-dismiss");
-        expect(upload_texts(container)).toEqual(["Uploading ok.txt…"]);
+        click(container, ".compose-file-chip-failed .compose-file-chip-remove");
+        expect(chip_texts(container)).toEqual(["ok.txt0%"]);
+        expect(problem_texts(container)).toEqual([]);
     });
 
     it("has no upload button where uploads are off", () => {
@@ -2484,13 +2489,13 @@ describe("uploads", () => {
         expect(container.querySelector(".compose-upload-files-button")).toBeNull();
         expect(add_menu_item("compose-files-item", container)).toBeNull();
         dispatch(textarea(container), "paste", transfer({files: [text_file()]}));
-        expect(upload_texts(container)).toEqual([
-            "File and image uploads have been disabled for this organization.",
+        expect(problem_texts(container)).toEqual([
+            "notes.txt:Your organization has turned uploads off",
         ]);
         expect(calls.some((call) => call[0] === "upload_file")).toBe(false);
     });
 
-    it("shows the server's error and removes the placeholder", async () => {
+    it("shows why files did not upload, and sends the rest", async () => {
         const uploads = pending_uploads();
         const {container} = mount(topic_narrow, {actions: uploads.actions});
         choose_files(container, [text_file("a.txt"), text_file("b.txt")]);
@@ -2504,15 +2509,26 @@ describe("uploads", () => {
         );
         uploads.fail("b.txt", new TypeError("Network error"));
         await settle();
-        // As in Zulip, the new lines around the placeholders stay.
-        expect(textarea(container).value).toBe("\n\n");
-        expect(upload_texts(container)).toEqual([
-            "Upload would exceed your quota.",
-            "An unknown error occurred.",
+        expect(field_with_files(container)).toBe("‹a.txt›\n‹b.txt›\n");
+        expect(problem_texts(container)).toEqual([
+            "a.txt:Upload would exceed your quota.Try again",
+            "b.txt:Connection lost at 0%Try again",
         ]);
-        // A new upload clears the old errors.
-        choose_files(container, [text_file("c.txt")]);
-        expect(upload_texts(container)).toEqual(["Uploading c.txt…"]);
+        // They are not in the message.
+        type(textarea(container), `Here: ${textarea(container).value}`);
+        expect(container.querySelector(".compose-send-button")!.textContent).toBe(
+            "Send without 2 files",
+        );
+        click(container, ".message-problem-fix");
+        expect(chip_texts(container)).toEqual(["a.txt0%", "b.txt"]);
+        uploads.finish("a.txt");
+        await settle();
+        click(container, ".compose-send-button");
+        expect(uploads.actions.calls).toContainEqual([
+            "send_message",
+            expect.anything(),
+            "Here: [a.txt](/user_uploads/2/ab/a.txt)",
+        ]);
     });
 
     it("cancels an upload", async () => {
@@ -2520,11 +2536,11 @@ describe("uploads", () => {
         const {container} = mount(topic_narrow, {actions: uploads.actions});
         type(textarea(container), "Here:");
         choose_files(container, [text_file()]);
-        click(container, ".compose-upload .action-button");
+        click(container, ".compose-file-chip-remove");
         await settle();
         expect(uploads.signals.get("notes.txt")?.aborted).toBe(true);
-        expect(textarea(container).value).toBe("Here:\n\n");
-        expect(container.querySelector(".compose-uploads")).toBeNull();
+        expect(textarea(container).value).toBe("Here:\n");
+        expect(chip_texts(container)).toEqual([]);
         expect(document.activeElement).toBe(textarea(container));
     });
 
@@ -2547,8 +2563,8 @@ describe("uploads", () => {
         await settle();
         expect(uploads.signals.get("notes.txt")?.aborted).toBe(true);
         click(container, ".compose-reply-button");
-        expect(textarea(container).value).toBe("Draft text\n\n ");
-        expect(container.querySelector(".compose-uploads")).toBeNull();
+        expect(textarea(container).value).toBe("Draft text\n ");
+        expect(chip_texts(container)).toEqual([]);
     });
 
     it("leaves preview mode to upload", () => {
@@ -2563,7 +2579,7 @@ describe("uploads", () => {
             transfer({files: [text_file()]}),
         );
         expect(container.querySelector(".compose-preview")).toBeNull();
-        expect(textarea(container).value).toBe("[Uploading notes.txt…]()\n");
+        expect(field_with_files(container)).toBe("‹notes.txt›\n");
     });
 
     it("opens the file chooser from its button and from the + menu", () => {
@@ -2579,7 +2595,7 @@ describe("uploads", () => {
         use_tool("compose-files-item", container);
         expect(opened).toBe(2);
         choose_files(container, []);
-        expect(container.querySelector(".compose-uploads")).toBeNull();
+        expect(chip_texts(container)).toEqual([]);
     });
 });
 
