@@ -41,9 +41,13 @@
         }
     }
 
+    /* It fills the handle, as Firefox starts no drag from a button's
+       own background. */
     .row-move-icon {
-        width: calc(var(--scaled-px) * 14);
-        height: calc(var(--scaled-px) * 14);
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        padding: calc(var(--scaled-px) * 3);
     }
 }
 

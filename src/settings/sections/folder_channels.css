@@ -53,13 +53,18 @@
 .folder-channel-name {
     display: flex;
     flex: 1;
-    gap: 10px;
     align-items: center;
     min-width: 0;
 }
 
+/* It fills the button up to the picture, as Firefox starts a drag from
+   what is in a button, but not from the button itself. */
 .folder-channel-name-text {
+    flex: 1;
+    align-content: center;
+    align-self: stretch;
     min-width: 0;
+    padding-inline-start: 10px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
