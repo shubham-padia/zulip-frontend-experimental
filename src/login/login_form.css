@@ -40,10 +40,6 @@
 }
 
 .login-form-fields-wrong {
-    /* A second line would look as if only the field in focus was wrong,
-       so its name shows the focus. */
-    --color-login-field-focus: transparent;
-
     border-color: var(--color-danger);
     box-shadow: 0 0 0 1px var(--color-danger);
 }
@@ -119,11 +115,6 @@
     line-height: calc(16 / 12.5);
     color: var(--color-text-muted);
     pointer-events: none;
-}
-
-.login-form-fields-wrong .login-form-field:focus-within .login-form-label {
-    font-weight: 600;
-    color: var(--color-text-default);
 }
 
 .login-form-forgot {
