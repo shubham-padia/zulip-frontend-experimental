@@ -1421,6 +1421,27 @@ it("reads the messages the selection moves past, and all of them at the end", as
     vi.restoreAllMocks();
 });
 
+it("says how many messages are new, above the first one or on its day's line", async () => {
+    const some_new = read_feed(lunch, {unread: [2, 3]});
+    await settle();
+    const tag = some_new.container.querySelector(".new-messages-tag")!;
+    expect(tag.textContent).toBe("2 new");
+    expect(tag.nextElementSibling?.getAttribute("data-message-id")).toBe("2");
+    some_new.update((draft) => {
+        draft.unread_message_ids = {};
+    });
+    expect(tag.textContent).toBe("2 new");
+    some_new.dispose();
+
+    const all_new = read_feed(lunch);
+    await settle();
+    expect(all_new.container.querySelector(".new-messages-tag")).toBeNull();
+    const divider = all_new.container.querySelector(".date-divider")!;
+    expect(divider.querySelector(".new-messages-label")!.textContent).toBe("3 new");
+    all_new.dispose();
+    vi.restoreAllMocks();
+});
+
 it("leaves messages unread in a search when the selection moves", async () => {
     const search: Narrow = {
         kind: "filter",

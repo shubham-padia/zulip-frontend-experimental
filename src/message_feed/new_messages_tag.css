@@ -1,0 +1,36 @@
+/* The tag at the top of the bar beside unread messages, which says how
+   many are new. */
+
+.new-messages-label {
+    position: absolute;
+    z-index: 1;
+    height: calc(var(--scaled-px) * 18);
+    padding: 0 8px;
+    font-size: calc(var(--scaled-px) * 11.5);
+    font-weight: 600;
+    line-height: calc(var(--scaled-px) * 18);
+    white-space: nowrap;
+    color: var(--color-text-new-messages);
+    background-color: var(--color-unread-marker);
+    border-radius: 4px 9px 9px;
+    border-end-start-radius: 0;
+    user-select: none;
+    print-color-adjust: exact;
+}
+
+.new-messages-tag {
+    position: relative;
+    /* The tag's lower half lies over the message below. */
+    height: calc(var(--scaled-px) * 9 + 17px);
+
+    > .new-messages-label {
+        bottom: calc(var(--scaled-px) * -9);
+        inset-inline-start: var(--message-unread-bar-inline-start);
+    }
+}
+
+/* The bar below it is gone once the message is read. */
+:is(.new-messages-tag, .date-divider):not(:has(+ .message-row-unread))
+    > .new-messages-label {
+    border-end-start-radius: 4px;
+}

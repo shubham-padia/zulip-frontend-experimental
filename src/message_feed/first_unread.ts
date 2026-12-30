@@ -104,6 +104,20 @@ function may_have_unread(state: UnreadState, narrow: Narrow): boolean {
     return true;
 }
 
+// The narrow's unread messages, oldest first, also those that are not
+// loaded. None for a narrow the client cannot apply.
+export function* unread_ids_in_narrow(state: UnreadState, narrow: Narrow): Generator<number> {
+    const unread_ids =
+        narrow.kind === "mentions" ? state.unread_mention_ids : state.unread_message_ids;
+    // An object's integer keys come in ascending order.
+    for (const key of Object.keys(unread_ids)) {
+        const message_id = Number(key);
+        if (may_be_first_unread(state, narrow, message_id)) {
+            yield message_id;
+        }
+    }
+}
+
 // The message a narrow opens at, selected: its first unread one, or
 // undefined for its newest one. Narrows the client cannot apply,
 // such as searches, open at their newest message.
@@ -115,17 +129,9 @@ export function first_unread_message_id(state: UnreadState, narrow: Narrow): num
     ) {
         return undefined;
     }
-    const unread_ids =
-        narrow.kind === "mentions" ? state.unread_mention_ids : state.unread_message_ids;
-    // An object's integer keys come in ascending order, so the
-    // first that matches is the oldest, and the rest need no check.
-    for (const key of Object.keys(unread_ids)) {
-        const message_id = Number(key);
-        if (may_be_first_unread(state, narrow, message_id)) {
-            return message_id;
-        }
-    }
-    return undefined;
+    // This does not check the others.
+    const [first_id] = unread_ids_in_narrow(state, narrow);
+    return first_id;
 }
 
 // The message a feed opens at, selected: the one a link names, or

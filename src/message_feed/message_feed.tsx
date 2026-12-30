@@ -68,8 +68,7 @@ import {feed_end} from "./feed_end.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {register_feed_place} from "./feed_place.ts";
 import {create_feed_reveal} from "./feed_reveal.ts";
-import {create_first_new_message} from "./first_new_message.ts";
-import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
+import {first_unread_message_id, opening_message_id, unread_ids_in_narrow} from "./first_unread.ts";
 import {view_after_move} from "./follow_moved_messages.ts";
 import {keep_block_heights, kept_block_heights} from "./kept_block_heights.ts";
 import {create_loading_older_notice} from "./loading_older_notice.ts";
@@ -83,7 +82,8 @@ import {feed_selection, updated_selection} from "./message_selection.ts";
 import {create_revealed_messages} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
 import {visible_message_ids} from "./muted_topics.ts";
-import {NewMessagesLine} from "./new_messages_line.tsx";
+import {create_new_messages} from "./new_messages.ts";
+import {NewMessagesTag} from "./new_messages_tag.tsx";
 import {create_older_unreads} from "./older_unreads.ts";
 import {OlderUnreadsBanner} from "./older_unreads_banner.tsx";
 import type {MessagePlace} from "./opening_place.ts";
@@ -188,6 +188,9 @@ function BlockView(props: {
     // The server's search highlights, by message id.
     search_matches: Record<number, SearchMatch> | undefined;
     topic_edits: TopicEdits;
+    // How many messages are new to the user, for the tag above the
+    // first one.
+    new_message_count: number;
     // Watches the block's size, until the returned function runs.
     observe_size: (element: Element) => () => void;
 }): JSX.Element {
@@ -305,12 +308,16 @@ function BlockView(props: {
                                         year_changed={run().year_changed}
                                         now={props.now}
                                         narrow={props.narrow}
-                                        starts_new_messages={run().starts_new_messages}
+                                        new_message_count={
+                                            run().starts_new_messages
+                                                ? props.new_message_count
+                                                : undefined
+                                        }
                                     />
                                 )}
                             </Show>
                             <Show when={run().starts_new_messages && !has_date_divider(run())}>
-                                <NewMessagesLine />
+                                <NewMessagesTag count={props.new_message_count} />
                             </Show>
                             <For each={run().message_ids}>
                                 {(message_id, index) => (
@@ -357,10 +364,12 @@ function NarrowFeed(props: {
         {equals: array_compare},
     );
     const revealed_messages = create_revealed_messages(state);
-    const new_from_id = create_first_new_message({
+    const new_messages = create_new_messages({
         state,
         message_ids,
         is_loaded: () => narrow_messages()?.loading === false,
+        is_newest_loaded: () => narrow_messages()?.found_newest === true,
+        unread_ids: () => unread_ids_in_narrow(state, props.narrow),
         is_watched: () => at_bottom && client_activity(state).is_active && document.hasFocus(),
     });
     const blocks = createMemo(() =>
@@ -370,7 +379,7 @@ function NarrowFeed(props: {
             narrow_terms(props.narrow, state.current_user_id).some(
                 ({operator, negated}) => operator === "channel" && negated !== true,
             ),
-            new_from_id(),
+            new_messages().first_id,
             contains_no_partial_conversations(props.narrow),
         ),
     );
@@ -1351,11 +1360,12 @@ function NarrowFeed(props: {
         void load_newer_near_bottom(can_load_newer());
     }
 
-    // The line above the new messages moves once the user has read them
+    // The tag above the new messages moves once the user has read them
     // and more come below the screen. What they read stays in place.
+    const first_new_id = createMemo(() => new_messages().first_id);
     createEffect(
         () => {
-            new_from_id();
+            first_new_id();
             return untrack(() => {
                 const message_id = selection.current_id();
                 const offset = message_id === undefined ? undefined : message_offset(message_id);
@@ -1772,6 +1782,7 @@ function NarrowFeed(props: {
                                                     search_matches={
                                                         narrow_messages()?.search_matches
                                                     }
+                                                    new_message_count={new_messages().count}
                                                     observe_size={observe_block_size}
                                                 />
                                             )}
