@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import {file_token} from "../../src/compose/file_tokens.ts";
-import {message_pieces, overflow_start} from "../../src/compose/message_pieces.ts";
+import {field_position, message_pieces, overflow_start} from "../../src/compose/message_pieces.ts";
 
 const plan = file_token("plan.pdf");
 // Ten characters in the message.
@@ -22,6 +22,22 @@ describe("overflow_start", () => {
     it("leaves out what is not sent, and counts an emoji once", () => {
         expect(overflow_start("\n\n👍👍ab  \n", 4, markdown)).toBeUndefined();
         expect(overflow_start("\n\n👍👍ab  \n", 3, markdown)).toBe(7);
+    });
+});
+
+describe("field_position", () => {
+    it("finds a place of the message in the field", () => {
+        const text = `ab${plan}cdef`;
+        const after = 2 + plan.length;
+        expect([0, 2, 12, 14].map((position) => field_position(text, position, markdown))).toEqual([
+            0,
+            2,
+            after,
+            after + 2,
+        ]);
+        expect(field_position(`${plan}${plan}`, 20, markdown)).toBe(2 * plan.length);
+        // The line of a file that is left out is not in the message.
+        expect(field_position(`ab\n${plan}\ncd`, 4, () => "")).toBe(plan.length + 5);
     });
 });
 

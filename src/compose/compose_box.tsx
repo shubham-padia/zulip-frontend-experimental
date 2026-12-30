@@ -59,6 +59,7 @@ import {content_to_send, topic_to_send} from "./compose_validate.ts";
 import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
 import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
+import {create_message_split} from "./create_message_split.ts";
 import {UploadFilesButton, create_uploads} from "./create_uploads.tsx";
 import {handle_message_field_key, handle_message_field_paste} from "./message_field_events.ts";
 import {MessageLayer} from "./message_layer.tsx";
@@ -189,6 +190,12 @@ export function ComposeBox(props: {
                 compose.set_content(kept);
             }
         };
+    });
+
+    const message_split = create_message_split({
+        compose,
+        uploads,
+        get_textarea: () => textarea,
     });
 
     const errors = create_compose_errors({
@@ -381,6 +388,7 @@ export function ComposeBox(props: {
         // The local echo shows the message at once, so clear the box
         // now rather than when the server answers. The message is
         // kept as a draft until then.
+        const open_rest = message_split.take_rest();
         const draft_id = compose.start_sending();
         // As Zulip's echo, before the message shows in the feed.
         sizing.set_size("original");
@@ -388,6 +396,7 @@ export function ComposeBox(props: {
         preview.hide();
         update_typing(undefined);
         errors.clear();
+        open_rest?.();
         focus_message();
         try {
             await actions.send_message(to, message_content, {
@@ -425,7 +434,9 @@ export function ComposeBox(props: {
             errors.clear();
         },
         clear_sent() {
+            const open_rest = message_split.take_rest();
             clear_sent();
+            open_rest?.();
             // Shows the text again, for the focus.
             flush();
         },
@@ -803,6 +814,10 @@ export function ComposeBox(props: {
                     <MessageProblems
                         uploads={uploads}
                         characters_over={Math.max(0, -length_status().remaining_characters)}
+                        split={
+                            // What is still uploading could not go on in a draft.
+                            uploads.is_uploading() ? undefined : message_split
+                        }
                         picked={picked_file()}
                     />
                     <Show when={errors.hint("content")}>
