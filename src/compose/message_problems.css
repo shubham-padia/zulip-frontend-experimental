@@ -1,0 +1,96 @@
+.message-problems {
+    /* In a low window, the text gives way first. */
+    flex: 0 0.2 auto;
+    min-height: calc(var(--scaled-px) * 34);
+    /* With the rows' padding, in line with the text of the field above. */
+    margin: 0 8px 8px;
+    padding: 0;
+    max-height: 26vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: calc(20 / 14);
+    list-style: none;
+    border-top: 1px solid var(--color-line);
+}
+
+/* One sentence, which can break anywhere. */
+.message-problem {
+    padding: 6px 6px 5px;
+
+    & + & {
+        border-top: 1px solid var(--color-line);
+    }
+
+    @media (hover: none) {
+        padding-block: 9px;
+        line-height: calc(24 / 14);
+    }
+}
+
+.message-problem-picked {
+    background-color: var(--color-background-problem);
+    border-radius: 6px;
+}
+
+.message-problem-name {
+    margin-inline-end: 6px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.message-problem-reason {
+    margin-inline-end: 12px;
+    color: var(--color-danger);
+}
+
+.message-problem-fix {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-accent-text);
+    background: none;
+    border: 0;
+    border-radius: 3px;
+    cursor: pointer;
+
+    /* A larger target than the words. */
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -5px -6px;
+
+        @media (hover: none) {
+            inset: -9px -8px;
+        }
+    }
+
+    &:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    &:active {
+        opacity: 0.7;
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+}
+
+.message-problem-dismiss {
+    float: inline-end;
+    margin-block: -2px;
+}
+
+/* On phones, the list leaves the text less room, so that Send stays on the
+   screen. */
+@container message-box (width < 32em) {
+    .compose-main:has(~ .message-problems) .compose-textarea {
+        max-height: 26vh;
+    }
+}

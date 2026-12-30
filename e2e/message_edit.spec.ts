@@ -57,6 +57,7 @@ test("uploads files dropped on or pasted into the edit form", async ({page, me})
     const field = row.getByRole("textbox", {name: "Message"});
     await expect(field).toHaveValue("Files:");
     await field.press("End");
+    const uploaded = row.locator(".compose-file-chip:not(:has(.progress-ring))");
 
     const files = async (name: string): Promise<JSHandle<DataTransfer>> =>
         page.evaluateHandle((filename) => {
@@ -67,7 +68,7 @@ test("uploads files dropped on or pasted into the edit form", async ({page, me})
     await row
         .locator(".message-edit-form")
         .dispatchEvent("drop", {dataTransfer: await files("dropped.txt")});
-    await expect(field).toHaveValue(/\[dropped\.txt\]\(\/user_uploads\/.+\)\n$/);
+    await expect(uploaded).toHaveText(["dropped.txt"]);
     const pasted = await files("pasted.txt");
     await field.evaluate((element, clipboard_data) => {
         element.dispatchEvent(
@@ -78,14 +79,14 @@ test("uploads files dropped on or pasted into the edit form", async ({page, me})
             }),
         );
     }, pasted);
-    await expect(field).toHaveValue(/\[pasted\.txt\]\(\/user_uploads\/.+\)\n$/);
+    await expect(uploaded).toHaveText(["dropped.txt", "pasted.txt"]);
 
     // As Zulip, files dropped elsewhere in the app go to the open
     // edit form, rather than opening the compose box.
     await page
         .locator(".message-feed")
         .dispatchEvent("drop", {dataTransfer: await files("elsewhere.txt")});
-    await expect(field).toHaveValue(/\[elsewhere\.txt\]\(\/user_uploads\/.+\)\n$/);
+    await expect(uploaded).toHaveText(["dropped.txt", "pasted.txt", "elsewhere.txt"]);
     await expect(page.locator(".compose-box")).toHaveCount(0);
 
     await row.getByRole("button", {name: "Save", exact: true}).click();

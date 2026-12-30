@@ -26,6 +26,7 @@ import {
     settle,
     setup_feed_environment,
 } from "../fixtures/message_actions_feed.tsx";
+import {chip_texts, field_with_files, problem_texts} from "../fixtures/message_files.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
 
@@ -713,16 +714,15 @@ describe("long paste while editing", () => {
         );
         banner_button(app, "Yes, convert").click();
         flush();
-        expect(textarea.value).toBe("Raw content of 2\n[Uploading PastedText.txt…]()\n");
+        expect(field_with_files(row(app, 2))).toBe("Raw content of 2\n‹PastedText.txt›\n");
+        expect(chip_texts(row(app, 2))).toEqual(["PastedText.txt0%"]);
         expect(row(app, 2).querySelector(".compose-banner")).toBeNull();
         expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
             true,
         );
         await settle();
         expect(app.actions.calls).toContainEqual(["upload_file", "PastedText.txt"]);
-        expect(textarea.value).toBe(
-            "Raw content of 2\n[PastedText.txt](/user_uploads/2/ab/PastedText.txt)\n",
-        );
+        expect(chip_texts(row(app, 2))).toEqual(["PastedText.txt"]);
         expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
             false,
         );
@@ -744,11 +744,9 @@ describe("long paste while editing", () => {
         await settle();
         banner_button(app, "Yes, convert").click();
         await settle();
-        expect(textarea.value).toBe("Raw content of 2\n\n");
-        expect(
-            row(app, 2).querySelector(":scope .compose-upload-error .compose-upload-text")!
-                .textContent,
-        ).toBe("An unknown error occurred.");
+        expect(problem_texts(row(app, 2))).toEqual([
+            "PastedText.txt:An unknown error occurred.Try again",
+        ]);
         app.dispose();
     });
 
@@ -765,11 +763,9 @@ describe("long paste while editing", () => {
         await settle();
         banner_button(app, "Yes, convert").click();
         flush();
-        expect(textarea.value).toBe("Raw content of 2");
-        expect(
-            row(app, 2).querySelector(":scope .compose-upload-error .compose-upload-text")!
-                .textContent,
-        ).toBe("File and image uploads have been disabled for this organization.");
+        expect(problem_texts(row(app, 2))).toEqual([
+            "PastedText.txt:Your organization has turned uploads off",
+        ]);
         expect(app.actions.calls).not.toContainEqual(["upload_file", "PastedText.txt"]);
         app.dispose();
     });

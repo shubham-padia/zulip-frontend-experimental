@@ -1,0 +1,173 @@
+:root {
+    --color-background-over-limit: light-dark(
+        hsl(350deg 85% 55% / 20%),
+        hsl(350deg 85% 65% / 32%)
+    );
+    --color-background-problem: light-dark(
+        hsl(350deg 80% 96%),
+        hsl(350deg 32% 21%)
+    );
+}
+
+/* Exactly over the field's text: whatever moves its text, such as its
+   padding or font, is the same here (compose_box.css and
+   message_edit_form.css). The scrollbar, which takes room from the text,
+   is there too, under the pointer of nobody. */
+.message-layer {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    overflow: hidden auto;
+    font: inherit;
+    line-height: var(--message-field-line-height);
+    color: transparent;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    unicode-bidi: plaintext;
+    scrollbar-width: thin;
+    pointer-events: none;
+    user-select: none;
+}
+
+.message-layer-over {
+    background-color: var(--color-background-over-limit);
+    border-radius: 3px;
+    box-decoration-break: clone;
+}
+
+.message-layer-file {
+    position: relative;
+}
+
+/* Lines have the height of a chip where the text has one. */
+.compose-content-field,
+.message-edit-field {
+    --message-field-line-height: var(--message-line-height-unitless);
+
+    &:has(.compose-file-chip) {
+        --message-field-line-height: calc(var(--scaled-px) * 28);
+    }
+}
+
+.compose-file-chip {
+    position: absolute;
+    /* Room for the cursor at both ends. */
+    inset: 50% 2px auto;
+    transform: translateY(-50%);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: calc(var(--scaled-px) * 26);
+    padding-inline: 7px 2px;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1;
+    color: var(--color-text-default);
+    white-space: nowrap;
+    background-color: var(--color-background-sheet);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 7px;
+
+    .progress-ring {
+        width: calc(var(--scaled-px) * 15);
+        height: calc(var(--scaled-px) * 15);
+    }
+}
+
+.compose-file-chip-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
+    color: var(--color-accent-text);
+}
+
+.compose-file-chip-name {
+    overflow: hidden;
+    /* The letters' ends below the line. */
+    padding-block: 3px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+}
+
+.compose-file-chip-text {
+    flex: none;
+    font-size: calc(var(--scaled-px) * 13);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
+.compose-file-chip-failed {
+    border-color: color-mix(
+        in srgb,
+        var(--color-danger) 50%,
+        var(--color-background-sheet)
+    );
+    pointer-events: auto;
+    cursor: pointer;
+
+    .compose-file-chip-icon {
+        color: var(--color-danger);
+    }
+}
+
+.compose-file-chip-picked {
+    background-color: var(--color-background-problem);
+}
+
+.compose-file-chip-selected {
+    background-color: color-mix(
+        in srgb,
+        var(--color-accent) 22%,
+        var(--color-background-sheet)
+    );
+}
+
+.compose-file-chip-remove {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    margin: 0;
+    margin-inline-start: auto;
+    padding: 0;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 5px;
+    pointer-events: auto;
+    cursor: pointer;
+
+    /* A larger target than the sign, within the chip's own line. */
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -4px -3px -4px -5px;
+    }
+
+    @media (hover: none) {
+        &::after {
+            inset: -9px -6px -9px -12px;
+        }
+    }
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -1px;
+    }
+}
+
+.compose-file-chip-remove-icon {
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+}

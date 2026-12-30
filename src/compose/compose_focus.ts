@@ -18,8 +18,10 @@ export function focus_in_empty_compose(
     focused: Element | null,
     options: {consider_start_of_whitespace_empty?: boolean} = {},
 ): boolean {
+    // A file that did not upload is in the text, but not in the content.
+    const has_only_file = focused instanceof HTMLTextAreaElement && focused.value !== "";
     const is_empty =
-        compose.content === "" ||
+        (compose.content === "" && !has_only_file) ||
         (options.consider_start_of_whitespace_empty === true &&
             compose.content.trim() === "" &&
             focused instanceof HTMLTextAreaElement &&

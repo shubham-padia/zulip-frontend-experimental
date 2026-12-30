@@ -1,12 +1,15 @@
 import {describe, expect, it} from "vitest";
 
+import {ApiError} from "../../src/api/client.ts";
 import {
-    contains_folder,
-    folder_upload_error,
+    dropped_files,
+    failed_upload_problem,
     replace_text,
-    upload_error,
+    replace_upload_links,
+    upload_kind,
     upload_markdown,
     upload_placeholder,
+    upload_problem,
 } from "../../src/compose/compose_upload.ts";
 
 describe("upload_placeholder", () => {
@@ -46,37 +49,102 @@ describe("upload_markdown", () => {
     });
 });
 
-describe("upload_error", () => {
+describe("upload_problem", () => {
     it("refuses uploads where the organization turned them off", () => {
-        expect(upload_error({name: "a.txt", size: 1}, {max_file_upload_size_mib: 0})).toBe(
-            "File and image uploads have been disabled for this organization.",
-        );
+        expect(upload_problem({size: 1}, {max_file_upload_size_mib: 0})).toEqual({
+            reason: "Your organization has turned uploads off",
+        });
     });
 
-    it("refuses files over the size limit", () => {
-        const limit = {max_file_upload_size_mib: 1};
-        expect(upload_error({name: "a.txt", size: 1024 * 1024}, limit)).toBeUndefined();
-        expect(upload_error({name: "big.zip", size: 1024 * 1024 + 1}, limit)).toBe(
-            "big.zip exceeds the maximum file size for attachments (1 MB).",
-        );
+    it("refuses files over the size limit, with a size that is over it", () => {
+        const limit = {max_file_upload_size_mib: 25};
+        const mib = 1024 * 1024;
+        const reason = (size: number): string | undefined => upload_problem({size}, limit)?.reason;
+        expect(reason(25 * mib)).toBeUndefined();
+        expect(reason(25 * mib + 1)).toBe("Too large: 25.1 MB, limit 25 MB");
+        expect(reason(41.4 * mib)).toBe("Too large: 41 MB, limit 25 MB");
+        expect(upload_problem({size: 41 * mib}, limit)?.fix).toBe("choose_another");
     });
 });
 
-describe("contains_folder", () => {
-    function items(
-        entries: ({isDirectory: boolean} | null)[],
-        kind = "file",
-    ): {kind: string; webkitGetAsEntry: () => {isDirectory: boolean} | null}[] {
-        return entries.map((entry) => ({kind, webkitGetAsEntry: () => entry}));
-    }
+describe("failed_upload_problem", () => {
+    const api_error = (code: string, http_status: number): ApiError =>
+        new ApiError({msg: "Not like this.", code, http_status});
 
-    it("finds folders among dropped files", () => {
-        expect(contains_folder(items([{isDirectory: false}, null]))).toBe(false);
-        expect(contains_folder(items([{isDirectory: false}, {isDirectory: true}]))).toBe(true);
-        expect(contains_folder(items([{isDirectory: true}], "string"))).toBe(false);
-        expect(folder_upload_error()).toBe(
-            "Folders can't be uploaded. Instead, please upload the files you need.",
+    it("says how far a lost connection got", () => {
+        expect(failed_upload_problem(new TypeError("Network error"), 0.649)).toEqual({
+            reason: "Connection lost at 64%",
+            fix: "try_again",
+        });
+    });
+
+    it("tells a full storage from what else the server refuses", () => {
+        expect(failed_upload_problem(api_error("BAD_REQUEST", 413), 0)).toEqual({
+            reason: "Your organization has no storage left",
+        });
+        // From a proxy in front of the server.
+        expect(failed_upload_problem(api_error("BAD_RESPONSE", 413), 0).reason).toBe(
+            "An unknown error occurred.",
         );
+        expect(failed_upload_problem(api_error("BAD_REQUEST", 400), 0)).toEqual({
+            reason: "Not like this.",
+            fix: "try_again",
+        });
+    });
+});
+
+describe("dropped_files", () => {
+    it("tells folders from files", () => {
+        const files = ["a.txt", "photos", "b.txt"].map((name) => new File(["x"], name));
+        const item = (
+            isDirectory: boolean,
+            name: string,
+            kind = "file",
+        ): {kind: string; webkitGetAsEntry: () => {isDirectory: boolean; name: string}} => ({
+            kind,
+            webkitGetAsEntry: () => ({isDirectory, name}),
+        });
+        expect(
+            dropped_files({
+                files,
+                items: [
+                    item(false, "text", "string"),
+                    item(false, "a.txt"),
+                    item(true, "photos"),
+                    // Some browsers have no entry for a file.
+                    {kind: "file", webkitGetAsEntry: () => null},
+                ],
+            }),
+        ).toEqual({files: [files[0], files[2]], folders: ["photos"]});
+    });
+});
+
+describe("upload_kind", () => {
+    it("goes by the end of the name", () => {
+        expect(["a.JPG", "a.webm", "a.pdf", "jpg"].map((name) => upload_kind(name))).toEqual([
+            "image",
+            "video",
+            "file",
+            "file",
+        ]);
+    });
+});
+
+describe("replace_upload_links", () => {
+    it("finds links to uploaded files only", () => {
+        const found: string[] = [];
+        const text = replace_upload_links(
+            "![a b.png](/user_uploads/2/ab/a.png), [](/user_uploads/2/cd/c.txt) [x](/help)",
+            ({markdown, filename}) => {
+                found.push(markdown);
+                return filename;
+            },
+        );
+        expect(text).toBe("a b.png, c.txt [x](/help)");
+        expect(found).toEqual([
+            "![a b.png](/user_uploads/2/ab/a.png)",
+            "[](/user_uploads/2/cd/c.txt)",
+        ]);
     });
 });
 
