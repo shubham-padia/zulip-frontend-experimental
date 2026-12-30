@@ -2,6 +2,7 @@
 // between them, a button that sets the default, as zulip/zulip's
 // info_density_control_button_group.hbs (Apache-2.0).
 
+import "../../controls/stepper.css";
 import "./info_density_control.css";
 
 import type {JSX} from "@solidjs/web";
@@ -122,30 +123,25 @@ export function InfoDensityControl(props: {
             }
             label_extra={props.binding.reset_button([props.setting])}
         >
-            <div
-                class={[
-                    "info-density-buttons",
-                    {"info-density-buttons-disabled": props.binding.read_only()},
-                ]}
-            >
+            <div class={["stepper", {"info-density-buttons-disabled": props.binding.read_only()}]}>
                 <InfoDensityButton
                     binding={props.binding}
                     setting={props.setting}
                     action="decrease"
-                    class="info-density-button"
+                    class="stepper-button"
                 />
                 <InfoDensityButton
                     binding={props.binding}
                     setting={props.setting}
                     action="default"
-                    class="info-density-button info-density-default-button"
+                    class="stepper-button info-density-default-button"
                     shows_value
                 />
                 <InfoDensityButton
                     binding={props.binding}
                     setting={props.setting}
                     action="increase"
-                    class="info-density-button"
+                    class="stepper-button"
                 />
             </div>
         </SettingsField>

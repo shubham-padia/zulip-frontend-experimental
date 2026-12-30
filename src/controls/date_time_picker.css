@@ -111,7 +111,6 @@
     .date-time-picker-time {
         display: flex;
         align-items: center;
-        gap: 4px;
         padding-inline-start: 9px;
 
         > label {
@@ -120,9 +119,7 @@
     }
 
     .date-time-picker-time-input {
-        width: calc(var(--scaled-px) * 96);
-        text-align: center;
-        font-variant-numeric: tabular-nums;
+        width: calc(var(--scaled-px) * 84);
     }
 
     .date-time-picker-foot {
@@ -143,14 +140,14 @@
         border-top: 0;
 
         .date-time-picker-time {
+            --stepper-button-width: calc(var(--scaled-px) * 28);
+
             flex: none;
-            gap: 2px;
             padding-inline-start: 0;
         }
 
         .date-time-picker-time-input {
-            width: calc(var(--scaled-px) * 80);
-            padding-inline: 4px;
+            width: calc(var(--scaled-px) * 78);
         }
 
         /* What it says changes with each choice, so it keeps its place. */

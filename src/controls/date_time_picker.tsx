@@ -2,7 +2,7 @@
 // a month to pick the day from, a line to type or step the time, and
 // a foot that says both in words, so that a wrong week is noticed.
 
-import "./field.css";
+import "./stepper.css";
 import "./date_time_picker.css";
 
 import type {JSX} from "@solidjs/web";
@@ -219,50 +219,54 @@ export function DateTimePicker(props: {
             <label for={time_id} class={{"visually-hidden": submit_says_when()}}>
                 {$t({defaultMessage: "Time"})}
             </label>
-            <IconButton
-                label={$t({defaultMessage: "Quarter of an hour earlier"})}
-                icon={MinusIcon}
-                disabled={chosen() === undefined}
-                onClick={() => {
-                    step_time(-1);
-                }}
-            />
-            <input
-                id={time_id}
-                class="field-input date-time-picker-time-input"
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                value={time_text()}
-                aria-invalid={can_choose() ? undefined : "true"}
-                aria-describedby={foot_id}
-                onFocus={(event) => {
-                    event.currentTarget.select();
-                }}
-                onInput={(event) => {
-                    set_time_text(event.currentTarget.value);
-                }}
-                onChange={() => {
-                    const time = chosen();
-                    if (time !== undefined) {
-                        set_time_text(time_text_of(time));
-                    }
-                }}
-                onKeyDown={(event) => {
-                    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-                        event.preventDefault();
-                        step_time(event.key === "ArrowUp" ? 1 : -1);
-                    }
-                }}
-            />
-            <IconButton
-                label={$t({defaultMessage: "Quarter of an hour later"})}
-                icon={PlusIcon}
-                disabled={chosen() === undefined}
-                onClick={() => {
-                    step_time(1);
-                }}
-            />
+            <div class="stepper">
+                <IconButton
+                    class="stepper-button"
+                    label={$t({defaultMessage: "Quarter of an hour earlier"})}
+                    icon={MinusIcon}
+                    disabled={chosen() === undefined}
+                    onClick={() => {
+                        step_time(-1);
+                    }}
+                />
+                <input
+                    id={time_id}
+                    class="stepper-field date-time-picker-time-input"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    value={time_text()}
+                    aria-invalid={can_choose() ? undefined : "true"}
+                    aria-describedby={foot_id}
+                    onFocus={(event) => {
+                        event.currentTarget.select();
+                    }}
+                    onInput={(event) => {
+                        set_time_text(event.currentTarget.value);
+                    }}
+                    onChange={() => {
+                        const time = chosen();
+                        if (time !== undefined) {
+                            set_time_text(time_text_of(time));
+                        }
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                            event.preventDefault();
+                            step_time(event.key === "ArrowUp" ? 1 : -1);
+                        }
+                    }}
+                />
+                <IconButton
+                    class="stepper-button"
+                    label={$t({defaultMessage: "Quarter of an hour later"})}
+                    icon={PlusIcon}
+                    disabled={chosen() === undefined}
+                    onClick={() => {
+                        step_time(1);
+                    }}
+                />
+            </div>
         </div>
     );
 
