@@ -315,6 +315,7 @@ export function ComposeBox(props: {
     use_textarea_height({
         is_open: open,
         content,
+        has_files: createMemo(() => uploads.files().length > 0),
         sizing,
         get_textarea: () => textarea,
     });
