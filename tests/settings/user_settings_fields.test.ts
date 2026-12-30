@@ -145,13 +145,23 @@ describe("email batching period", () => {
 });
 
 describe("notification triggers", () => {
-    it("has a row for channels, DMs and mentions, and followed topics", () => {
+    it("has a row for DMs and mentions, followed topics and other channel messages", () => {
         expect(notification_rows.map((row) => row.label())).toEqual([
-            "Channels",
-            "DMs, mentions, and alerts",
+            "Direct messages and mentions",
             "Followed topics",
+            "Other channel messages",
         ]);
-        expect(notification_rows[1]!.settings.at(-1)).toBeUndefined();
+        expect(notification_rows[0]!.settings.at(-1)).toBeUndefined();
+        expect(notification_rows.map((row) => row.description("user"))).toEqual([
+            "Written to you, or with an alert word",
+            "New messages in topics you follow",
+            "Everything else in your channels",
+        ]);
+        expect(notification_rows.map((row) => row.description("realm_default"))).toEqual([
+            "Written to them, or with an alert word",
+            "New messages in topics they follow",
+            "Everything else in their channels",
+        ]);
     });
 
     it("asks before the last DM and mention notification is turned off", () => {

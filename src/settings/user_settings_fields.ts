@@ -224,7 +224,8 @@ export function is_offered_batching_period(seconds: number): boolean {
     return email_notifications_batching_period_options().some((option) => option.value === seconds);
 }
 
-// The columns of the notification triggers table.
+// The columns of the notification triggers table. The last one shows
+// only where the settings for @all differ, or on request.
 export type NotificationColumn = "visual" | "audio" | "mobile" | "email" | "all_mentions";
 
 export const notification_columns: NotificationColumn[] = [
@@ -238,9 +239,12 @@ export const notification_columns: NotificationColumn[] = [
 export type NotificationRow = {
     key: "stream" | "pm_mention" | "followed_topic";
     label: () => string;
+    // Which messages these are, in the words of the user's own settings
+    // and of an organization's defaults for others.
+    description: (source: SettingsSource) => string;
     help_url?: string;
     // The setting of each column, in column order; undefined for a
-    // column that does not apply, which shows a disabled checkbox.
+    // column that does not apply.
     settings: (string | undefined)[];
 };
 
@@ -267,22 +271,44 @@ export const followed_topic_notification_settings = [
     "enable_followed_topic_wildcard_mentions_notify",
 ];
 
+// Whether a mention of everyone, such as @all, counts as a mention.
+export const wildcard_mention_settings = [
+    "wildcard_mentions_notify",
+    "enable_followed_topic_wildcard_mentions_notify",
+];
+
 export const notification_rows: NotificationRow[] = [
     {
-        key: "stream",
-        label: () => $t({defaultMessage: "Channels"}),
-        settings: stream_notification_settings,
-    },
-    {
         key: "pm_mention",
-        label: () => $t({defaultMessage: "DMs, mentions, and alerts"}),
+        label: () => $t({defaultMessage: "Direct messages and mentions"}),
+        description: (source) =>
+            source === "user"
+                ? $t({
+                      defaultMessage: "Written to you, or with an alert word",
+                  })
+                : $t({
+                      defaultMessage: "Written to them, or with an alert word",
+                  }),
         settings: [...pm_mention_notification_settings, undefined],
     },
     {
         key: "followed_topic",
         label: () => $t({defaultMessage: "Followed topics"}),
+        description: (source) =>
+            source === "user"
+                ? $t({defaultMessage: "New messages in topics you follow"})
+                : $t({defaultMessage: "New messages in topics they follow"}),
         help_url: "/help/follow-a-topic",
         settings: followed_topic_notification_settings,
+    },
+    {
+        key: "stream",
+        label: () => $t({defaultMessage: "Other channel messages"}),
+        description: (source) =>
+            source === "user"
+                ? $t({defaultMessage: "Everything else in your channels"})
+                : $t({defaultMessage: "Everything else in their channels"}),
+        settings: stream_notification_settings,
     },
 ];
 
