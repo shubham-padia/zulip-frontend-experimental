@@ -18,6 +18,7 @@ import {
     createMemo,
     createSignal,
     createUniqueId,
+    flush,
     onSettled,
 } from "solid-js";
 
@@ -145,6 +146,8 @@ export function create_saved_snippets_tool(options: {
 
     function close_dialog(): void {
         set_dialog(undefined);
+        // Nothing behind an open dialog can take the focus.
+        flush();
         options.focus();
     }
 
