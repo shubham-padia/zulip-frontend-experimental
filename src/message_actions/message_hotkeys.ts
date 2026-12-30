@@ -171,7 +171,7 @@ export function use_message_hotkeys(
                     message_actions.toggle_hide_link_previews(message_id);
                     break;
                 case "read_receipts":
-                    message_actions.toggle_read_receipts(message_id);
+                    message_actions.show_readers(message_id);
                     break;
                 case "copy_link":
                     message_actions.copy_link(message_id);

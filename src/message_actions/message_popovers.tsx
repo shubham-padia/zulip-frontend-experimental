@@ -10,6 +10,9 @@ import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createMemo, flush, untrack} from "solid-js";
 
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
+import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {create_media_query} from "../layout/media_query.ts";
 import {message_condense} from "../message_feed/condense.ts";
@@ -21,6 +24,7 @@ import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
 import type {MenuPoint, MenuView, MessageActions} from "./message_actions.ts";
+import {shows_readers} from "./message_actions.ts";
 import {hides_first_control} from "./message_controls.tsx";
 import {MessageMenuItem} from "./message_menu_item.tsx";
 import {menu_items} from "./message_menu_items.tsx";
@@ -51,6 +55,8 @@ function find_anchor(
 function MenuContent(props: {
     message: Message;
     view: MenuView;
+    // What the menu opened by.
+    anchor: PopoverAnchor;
     message_actions: MessageActions;
 }): JSX.Element {
     const app = use_app();
@@ -65,6 +71,7 @@ function MenuContent(props: {
                 <MessageSheet
                     message={props.message}
                     groups={groups()}
+                    anchor={props.anchor}
                     message_actions={props.message_actions}
                 />
             </Match>
@@ -82,6 +89,9 @@ function MenuContent(props: {
                                 {(item) => (
                                     <MessageMenuItem
                                         item={item()}
+                                        message={props.message}
+                                        message_actions={props.message_actions}
+                                        anchor={props.anchor}
                                         hotkey={item().hotkey}
                                         danger={item().danger === true}
                                     />
@@ -168,9 +178,10 @@ function MessageMenu(props: {
     let content: HTMLDivElement | undefined;
 
     // A new page of the menu focuses its first control, as the menu
-    // did.
+    // did. Showing who has read the message is no new page.
+    const view_kind = createMemo(() => props.view.kind);
     createEffect(
-        () => props.view.kind,
+        view_kind,
         (kind) => {
             if (kind === "remind") {
                 // As the web app, the reminder's note comes first.
@@ -210,6 +221,12 @@ function MessageMenu(props: {
                 role={props.view.kind === "items" ? "menu" : "dialog"}
                 class="message-menu"
                 return_focus={return_focus}
+                closes_on_key={(event) =>
+                    // As in the web app, Shift+V closes what it opened.
+                    shows_readers(message_actions) &&
+                    !is_typing_target(event.target) &&
+                    hotkey_name(event, has_mac_keyboard()) === "Shift+V"
+                }
                 on_close={(reason) => {
                     // What an item does closes the menu, or shows a
                     // question in it.
@@ -228,6 +245,7 @@ function MessageMenu(props: {
                     <MenuContent
                         message={props.message}
                         view={props.view}
+                        anchor={anchor()}
                         message_actions={props.message_actions}
                     />
                 </div>
