@@ -1,6 +1,6 @@
 // The hint before the Send button for the key that sends, and the three
-// dots after that button, with a menu to switch the enter_sends setting
-// and to schedule the message, as in zulip/zulip's
+// dots after that button, with a menu to schedule the message and to
+// switch the enter_sends setting, as in zulip/zulip's
 // send_later_popover.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
@@ -160,7 +160,6 @@ export function EnterSendsMenu(props: {
                                 }
                                 role="menu"
                                 class="compose-send-menu-list"
-                                focus_checked
                                 on_close={close_menu}
                             >
                                 <div

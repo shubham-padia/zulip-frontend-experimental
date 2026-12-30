@@ -40,7 +40,12 @@
 }
 
 .compose-send-menu-list {
-    max-width: min(var(--scaled-px) * 320, 90vw);
+    max-width: min(var(--scaled-px) * 380, 90vw);
+
+    /* Other languages need more words. */
+    & .popover-menu-item {
+        white-space: normal;
+    }
 }
 
 .compose-send-menu-choice {
@@ -54,6 +59,8 @@
     width: calc(var(--scaled-px) * 13);
     height: calc(var(--scaled-px) * 13);
     margin-top: 3px;
+    /* As wide as the icons of the other items. */
+    margin-inline: calc(var(--scaled-px) * 1.5);
     padding: 2px;
     border: 1px solid var(--color-border-checkbox);
     border-radius: 50%;
