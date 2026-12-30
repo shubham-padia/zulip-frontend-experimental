@@ -25,7 +25,7 @@ export type SenderRun = {
     date_divider: boolean;
     year_changed: boolean;
     // The run's first message is the first one new to the user, so a
-    // line above it says so.
+    // tag above it says how many are.
     starts_new_messages: boolean;
     // A divider above the run says so, as Zulip's
     // want_subscription_status_divider.

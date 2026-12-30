@@ -3,7 +3,7 @@ import {Show} from "solid-js";
 
 import type {Narrow} from "../narrow_url.ts";
 
-import {NewMessagesLabel} from "./new_messages_line.tsx";
+import {NewMessagesLabel} from "./new_messages_tag.tsx";
 import {ScrollToDateButton} from "./scroll_to_date_button.tsx";
 import "./date_divider.css";
 
@@ -14,14 +14,14 @@ export function DateDivider(props: {
     year_changed: boolean;
     now: Date;
     narrow: Narrow;
-    // The first message below is also the first new one.
-    starts_new_messages?: boolean;
+    // Set where the message below is also the first new one.
+    new_message_count?: number | undefined;
 }): JSX.Element {
     return (
         <div
             class={[
                 "date-divider",
-                {"date-divider-new-messages": props.starts_new_messages === true},
+                {"date-divider-new-messages": props.new_message_count !== undefined},
             ]}
             role="listitem"
         >
@@ -32,8 +32,8 @@ export function DateDivider(props: {
                 now={props.now}
                 narrow={props.narrow}
             />
-            <Show when={props.starts_new_messages}>
-                <NewMessagesLabel />
+            <Show when={props.new_message_count}>
+                {(count) => <NewMessagesLabel count={count()} />}
             </Show>
         </div>
     );

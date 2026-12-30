@@ -8,6 +8,7 @@ import {
     edit_message,
     get_message_flags,
     mark_all_as_read,
+    mark_as_read,
     send_channel_message,
 } from "./zulip_api.ts";
 
@@ -61,6 +62,30 @@ test("a message from another user appears live and is marked as read once seen",
     await expect(row.locator(".message-sender-name")).toHaveText(othello.full_name);
     await expect(topic_row.locator(".unread-count")).toHaveText("");
     await expect.poll(async () => get_message_flags(me, message_id)).toContain("read");
+});
+
+test("a tag says how many messages are new, also once they are read", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("new messages");
+    const read_id = await send_channel_message(me, {channel: CHANNEL, topic}, "An older message.");
+    await mark_as_read(me, [read_id]);
+    const first_new_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "New.");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Another one.");
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    const tag = feed.locator(".new-messages-label");
+    await expect(tag).toHaveText("2 new");
+    const first_new_row = feed.locator(`.message-row[data-message-id="${first_new_id}"]`);
+    await expect(feed.locator(".new-messages-tag + .message-row")).toHaveAttribute(
+        "data-message-id",
+        String(first_new_id),
+    );
+    await expect(first_new_row).not.toHaveClass(/message-row-unread/);
+    await expect(tag).toHaveText("2 new");
+    await expect(tag).toBeInViewport();
 });
 
 test("edits, reactions and deletes by other users update live", async ({page, me, othello}) => {
