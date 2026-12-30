@@ -44,18 +44,34 @@ export function receives_notifications(
     );
 }
 
+// Whether a channel's own setting differs from the user's for all
+// channels.
+export function differs_from_all_channels(
+    channel: Channel,
+    setting: ChannelNotificationSetting,
+    state: ChannelNotificationsState,
+): boolean {
+    return (
+        receives_notifications(channel.stream_id, setting, state) !==
+        state.user_settings[generalize_stream_notification_setting[setting]]
+    );
+}
+
+export function has_own_notification_settings(
+    channel: Channel,
+    state: ChannelNotificationsState,
+): boolean {
+    return stream_specific_notification_settings.some((setting) =>
+        differs_from_all_channels(channel, setting, state),
+    );
+}
+
 // The channels that notify of something else than the user's settings
 // for all channels say.
 export function get_unmatched_streams_for_notification_settings(
     state: ChannelNotificationsState,
 ): Channel[] {
     return Object.values(state.channels)
-        .filter((channel) =>
-            stream_specific_notification_settings.some(
-                (setting) =>
-                    receives_notifications(channel.stream_id, setting, state) !==
-                    state.user_settings[generalize_stream_notification_setting[setting]],
-            ),
-        )
+        .filter((channel) => has_own_notification_settings(channel, state))
         .toSorted((a, b) => strcmp(a.name, b.name));
 }

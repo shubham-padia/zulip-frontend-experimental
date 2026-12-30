@@ -1,7 +1,9 @@
 import {describe, expect, it} from "vitest";
 
 import {
+    differs_from_all_channels,
     get_unmatched_streams_for_notification_settings,
+    has_own_notification_settings,
     receives_notifications,
 } from "../../src/state/channel_notifications.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -33,6 +35,16 @@ describe("receives_notifications", () => {
         state.user_settings.enable_stream_push_notifications = true;
         expect(receives_notifications(9, "push_notifications", state)).toBe(false);
     });
+});
+
+it("tells which of a channel's settings differ", () => {
+    const channel = {...denmark, email_notifications: true, push_notifications: false};
+    const state = make_app_state({channels: {9: channel, 10: make_channel({stream_id: 10})}});
+    state.user_settings.enable_stream_push_notifications = false;
+    expect(differs_from_all_channels(channel, "email_notifications", state)).toBe(true);
+    expect(differs_from_all_channels(channel, "push_notifications", state)).toBe(false);
+    expect(has_own_notification_settings(channel, state)).toBe(true);
+    expect(has_own_notification_settings(state.channels[10]!, state)).toBe(false);
 });
 
 it("finds channels whose settings differ from the user's", () => {
