@@ -1,18 +1,28 @@
-// The compose send menu's "Schedule message" page, as zulip/zulip's
+// Choosing when to send a message or a reminder, as zulip/zulip's
 // schedule_message_popover.hbs and compose_send_menu_popover.ts
 // (Apache-2.0): today's, tomorrow's and Monday's preset times, and a
 // custom time.
 
-import type {JSX} from "@solidjs/web";
-import {For, Show} from "solid-js";
+import "./schedule_options.css";
 
+import type {JSX} from "@solidjs/web";
+import {For, Show, createSignal, flush} from "solid-js";
+
+import {create_clock} from "../clock.ts";
 import {SendMenuItem} from "../compose/send_menu_item.tsx";
 import {DateTimePicker} from "../controls/date_time_picker.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
+import {ChevronLeftIcon} from "../icons.tsx";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 
-import type {SendLaterOption} from "./scheduled_messages_data.ts";
-import {MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS} from "./scheduled_messages_data.ts";
+import {
+    MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
+    get_filtered_send_opts,
+} from "./scheduled_messages_data.ts";
+
+// As the web app's SCHEDULING_MODAL_UPDATE_INTERVAL_IN_MILLISECONDS.
+const UPDATE_INTERVAL_MS = 60 * 1000;
 
 // A time chosen to schedule a message at, in seconds since the
 // epoch. below_minimum says the user picked a time sooner than the
@@ -34,83 +44,124 @@ export function initial_custom_time(now: Date): Date {
     return new Date(now.getTime() + 60 * 60 * 1000);
 }
 
-// The preset times, a group each, then "Custom time". Items carry
-// role="menuitem" for the menu's arrow keys.
-export function ScheduleOptions(props: {
-    options: SendLaterOption[][];
-    on_choose: (choice: ScheduleChoice) => void;
-    on_custom_time: () => void;
-}): JSX.Element {
-    return (
-        <>
-            <div class="compose-send-menu-header">{$t({defaultMessage: "Schedule message"})}</div>
-            <For each={props.options}>
-                {(group) => (
-                    <>
-                        <PopoverMenuSeparator />
-                        <For each={group}>
-                            {(option) => (
-                                <SendMenuItem
-                                    send_later_option={option.key}
-                                    on_choose={() => {
-                                        props.on_choose({
-                                            timestamp: option.timestamp,
-                                            below_minimum: false,
-                                        });
-                                    }}
-                                >
-                                    {option.text}
-                                </SendMenuItem>
-                            )}
-                        </For>
-                    </>
-                )}
-            </For>
-            <PopoverMenuSeparator />
-            <SendMenuItem send_later_option="custom" keep_open on_choose={props.on_custom_time}>
-                {$t({defaultMessage: "Custom time"})}
-            </SendMenuItem>
-        </>
-    );
-}
-
-export function CustomTimeForm(props: {
-    now: Date;
+// The preset times, then a page for a custom time in the same place.
+export function SendLaterPages(props: {
+    heading: string;
     twenty_four_hour_time: boolean;
     on_choose: (choice: ScheduleChoice) => void;
-    reader_times: ((time: () => Date) => JSX.Element) | undefined;
+    // What time a custom one is for the readers of the message.
+    reader_times?: ((time: () => Date) => JSX.Element) | undefined;
+    // What goes with the time, such as a reminder's note. It stays while
+    // the pages change.
+    children?: JSX.Element;
 }): JSX.Element {
+    // While the menu is open, a time may become too near to schedule
+    // for, and midnight changes which days it offers.
+    const {now, update} = create_clock(UPDATE_INTERVAL_MS);
+    const [is_custom, set_is_custom] = createSignal(false);
+    let custom_item: HTMLButtonElement | undefined;
+
+    function go_back(): void {
+        set_is_custom(false);
+        flush();
+        custom_item?.focus();
+    }
+
     return (
-        <>
-            <div class="compose-send-menu-header">{$t({defaultMessage: "Custom time"})}</div>
-            <DateTimePicker
-                initial={initial_custom_time(props.now)}
-                after={props.now}
-                twenty_four_hour_time={props.twenty_four_hour_time}
-                submit_label={$t({defaultMessage: "Schedule"})}
-                on_choose={(time) => {
-                    props.on_choose(custom_time_choice(time, new Date()));
-                }}
-                details={(time) => (
-                    <>
-                        <Show when={custom_time_choice(time(), props.now).below_minimum}>
-                            <p class="compose-send-menu-minor">
-                                {$t(
-                                    {
-                                        defaultMessage:
-                                            "Messages must be scheduled at least {minimum_scheduled_message_delay_minutes} minutes in the future.",
-                                    },
-                                    {
-                                        minimum_scheduled_message_delay_minutes:
-                                            MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS / 60,
-                                    },
-                                )}
-                            </p>
-                        </Show>
-                        {props.reader_times?.(time)}
-                    </>
-                )}
-            />
-        </>
+        <div class="send-later-pages" role="group" aria-label={props.heading}>
+            <Show
+                when={is_custom()}
+                fallback={<div class="send-later-heading">{props.heading}</div>}
+            >
+                <div class="send-later-heading send-later-heading-custom">
+                    <IconButton
+                        label={$t({defaultMessage: "Back"})}
+                        icon={ChevronLeftIcon}
+                        onClick={go_back}
+                    />
+                    {$t({defaultMessage: "Custom time"})}
+                </div>
+            </Show>
+            {props.children}
+            <Show
+                when={is_custom()}
+                fallback={
+                    <div role="menu" aria-label={props.heading}>
+                        <For
+                            each={get_filtered_send_opts(now(), props.twenty_four_hour_time)}
+                            keyed={(group) => group[0]?.key}
+                        >
+                            {(group) => (
+                                <>
+                                    <PopoverMenuSeparator />
+                                    <For each={group()} keyed={(option) => option.key}>
+                                        {(option) => (
+                                            <SendMenuItem
+                                                send_later_option={option().key}
+                                                on_choose={() => {
+                                                    props.on_choose({
+                                                        timestamp: option().timestamp,
+                                                        below_minimum: false,
+                                                    });
+                                                }}
+                                            >
+                                                <span class="popover-menu-item-label">
+                                                    {option().text}
+                                                </span>
+                                            </SendMenuItem>
+                                        )}
+                                    </For>
+                                </>
+                            )}
+                        </For>
+                        <PopoverMenuSeparator />
+                        <SendMenuItem
+                            ref={(element) => {
+                                custom_item = element;
+                            }}
+                            send_later_option="custom"
+                            keep_open
+                            on_choose={() => {
+                                update();
+                                set_is_custom(true);
+                            }}
+                        >
+                            <span class="popover-menu-item-label">
+                                {$t({defaultMessage: "Custom time"})}
+                            </span>
+                        </SendMenuItem>
+                    </div>
+                }
+            >
+                <DateTimePicker
+                    initial={initial_custom_time(now())}
+                    after={now()}
+                    twenty_four_hour_time={props.twenty_four_hour_time}
+                    submit_label={$t({defaultMessage: "Schedule"})}
+                    on_choose={(time) => {
+                        props.on_choose(custom_time_choice(time, new Date()));
+                    }}
+                    details={(time) => (
+                        <>
+                            <Show when={custom_time_choice(time(), now()).below_minimum}>
+                                <p class="send-later-minimum">
+                                    {$t(
+                                        {
+                                            defaultMessage:
+                                                "Messages must be scheduled at least {minimum_scheduled_message_delay_minutes} minutes in the future.",
+                                        },
+                                        {
+                                            minimum_scheduled_message_delay_minutes:
+                                                MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS / 60,
+                                        },
+                                    )}
+                                </p>
+                            </Show>
+                            {props.reader_times?.(time)}
+                        </>
+                    )}
+                />
+            </Show>
+        </div>
     );
 }

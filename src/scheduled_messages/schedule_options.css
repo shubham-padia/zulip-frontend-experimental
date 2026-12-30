@@ -1,0 +1,29 @@
+.send-later-pages {
+    display: flex;
+    flex-direction: column;
+}
+
+.send-later-heading {
+    padding: 6px 10px 4px;
+    font-weight: 600;
+}
+
+/* The button before the words is as wide as the space they lose. */
+.send-later-heading-custom {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px;
+}
+
+.send-later-minimum {
+    margin: 0;
+    padding-inline: 9px;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-text-muted);
+}
+
+/* On a sheet, the heading starts where the words on the cards do. */
+.popover-sheet .send-later-heading:not(.send-later-heading-custom) {
+    padding-inline: 14px;
+}
