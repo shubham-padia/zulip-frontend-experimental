@@ -14,7 +14,7 @@ import type {GroupSettingType} from "./group_permission_settings.ts";
 import {get_group_permission_setting_config} from "./group_permission_settings.ts";
 import {plain_users} from "./plain_state.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, User} from "./types.ts";
-import {is_user_in_setting_group} from "./user_groups.ts";
+import {get_user_ids_in_setting_group, is_user_in_setting_group} from "./user_groups.ts";
 
 type UsersState = Pick<AppState, "users" | "current_user_id">;
 export type GroupsState = UsersState & Pick<AppState, "user_groups" | "realm">;
@@ -112,6 +112,20 @@ export function can_administer_channel(
             "stream",
             state,
         )
+    );
+}
+
+// Everyone who may administer the channel, as can_administer_channel has
+// it.
+export function get_channel_administrator_ids(
+    state: GroupsState,
+    channel: Pick<ChannelInfo, "can_administer_channel_group">,
+): Set<number> {
+    const named_ids = get_user_ids_in_setting_group(channel.can_administer_channel_group, state);
+    return new Set(
+        Object.values(plain_users(state)).flatMap(({user_id, role, is_guest}) =>
+            role <= ROLE_ADMINISTRATOR || (named_ids.has(user_id) && !is_guest) ? user_id : [],
+        ),
     );
 }
 

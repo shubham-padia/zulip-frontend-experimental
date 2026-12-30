@@ -14,7 +14,10 @@ import {
     has_content_access,
     has_metadata_access,
 } from "../../src/channels/channel_permissions.ts";
-import {can_administer_channel} from "../../src/state/permissions.ts";
+import {
+    can_administer_channel,
+    get_channel_administrator_ids,
+} from "../../src/state/permissions.ts";
 import type {AppState, Channel} from "../../src/state/types.ts";
 import {ROLE_ADMINISTRATOR, ROLE_GUEST, ROLE_MEMBER} from "../../src/user_roles.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -36,6 +39,22 @@ function state_for(options: {is_guest?: boolean} = {}): AppState {
         },
     });
 }
+
+it("lists everyone who may administer a channel", () => {
+    const state = state_for();
+    for (const [user_id, role] of [
+        [21, ROLE_ADMINISTRATOR],
+        [22, ROLE_MEMBER],
+        [23, ROLE_GUEST],
+    ] as const) {
+        state.users[user_id] = make_user({user_id, role, is_guest: role === ROLE_GUEST});
+    }
+    const channel = make_channel_info({
+        stream_id: 20,
+        can_administer_channel_group: {direct_members: [22, 23], direct_subgroups: []},
+    });
+    expect([...get_channel_administrator_ids(state, channel)]).toEqual([21, 22]);
+});
 
 describe("has_content_access", () => {
     it("allows public channels to members but not to guests", () => {

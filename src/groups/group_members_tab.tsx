@@ -26,7 +26,6 @@ import type {UserGroup} from "../state/types.ts";
 import {
     get_display_group_name,
     get_potential_subgroups,
-    get_user_ids_in_setting_group,
     is_user_in_group,
 } from "../state/user_groups.ts";
 import {compare_added_members, suggest_members} from "../typeahead/member_ranking.ts";
@@ -44,6 +43,7 @@ import {
     can_join_user_group,
     can_manage_user_group,
     can_remove_members_from_user_group,
+    get_group_manager_ids,
 } from "./group_permissions.ts";
 import {RequestError} from "./group_request.tsx";
 
@@ -64,9 +64,7 @@ export function GroupMembersTab(props: {group: UserGroup}): JSX.Element {
     const user_name = (user_id: number): string =>
         state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"});
 
-    const manager_ids = createMemo(() =>
-        get_user_ids_in_setting_group(props.group.can_manage_group, state),
-    );
+    const manager_ids = createMemo(() => get_group_manager_ids(state, props.group));
     function suggest(query: string): GroupPillSuggestion[] {
         if (query.startsWith("#")) {
             return channel_suggestions(query, state, new Set());

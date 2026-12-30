@@ -33,12 +33,12 @@ import {read_setting} from "../settings/settings_data.ts";
 import {get_subscriber_fetch_failure_message} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import {
+    get_channel_administrator_ids,
     is_current_user_guest,
     user_has_permission_for_group_setting,
 } from "../state/permissions.ts";
 import type {ChannelInfo, ChannelSubscribers, User} from "../state/types.ts";
 import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
-import {get_user_ids_in_setting_group} from "../state/user_groups.ts";
 
 import {added_subscribers_text} from "./added_subscribers_text.ts";
 import {
@@ -95,9 +95,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
               });
     };
 
-    const manager_ids = createMemo(() =>
-        get_user_ids_in_setting_group(props.channel.can_administer_channel_group, state),
-    );
+    const manager_ids = createMemo(() => get_channel_administrator_ids(state, props.channel));
 
     // The server does not message that many people at once.
     const max_messaged = (): number =>

@@ -5,6 +5,7 @@
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState, UserGroup} from "../state/types.ts";
+import {get_user_ids_in_setting_group} from "../state/user_groups.ts";
 
 export type GroupPermissionState = Pick<
     AppState,
@@ -46,6 +47,21 @@ export function can_manage_user_group(state: GroupPermissionState, group: UserGr
             "realm",
             state,
         ) || has_setting_permission(state, group, "can_manage_group")
+    );
+}
+
+// Everyone who may administer the group, as can_manage_user_group has
+// it. Guests never may, and nobody may administer a role.
+export function get_group_manager_ids(state: GroupPermissionState, group: UserGroup): Set<number> {
+    if (group.is_system_group) {
+        return new Set();
+    }
+    return new Set(
+        [group.can_manage_group, state.realm.realm_can_manage_all_groups].flatMap((setting) =>
+            [...get_user_ids_in_setting_group(setting, state)].filter(
+                (user_id) => state.users[user_id]?.is_guest !== true,
+            ),
+        ),
     );
 }
 

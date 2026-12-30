@@ -895,7 +895,7 @@ describe("ChannelSettingsPane", () => {
         state.users[11]!.delivery_email = "iago@zulip.com";
         const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
         expect(finder_rows(container, "Subscribers")).toEqual([
-            "Iago(you) | iago@zulip.com | Unsubscribe",
+            "Iago(you) | iago@zulip.com | Can manage | Unsubscribe",
             "King Hamlet | (hidden) | Unsubscribe",
         ]);
     });

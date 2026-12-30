@@ -7,6 +7,7 @@ import {
     can_leave_user_group,
     can_manage_user_group,
     can_remove_members_from_user_group,
+    get_group_manager_ids,
 } from "../../src/groups/group_permissions.ts";
 import type {UserGroup} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -51,6 +52,20 @@ describe("group permissions", () => {
         expect(can_manage_user_group(state, other)).toBe(true);
         expect(can_join_user_group(state, other)).toBe(true);
         expect(can_leave_user_group(state, other)).toBe(true);
+    });
+
+    it("lists everyone who may administer a group", () => {
+        const state = permission_state();
+        state.users[12] = make_user({user_id: 12, is_guest: true});
+        state.user_groups[system_group_ids.owners]!.members = [8];
+        state.realm.realm_can_manage_all_groups = system_group_ids.owners;
+        const group = make_user_group({
+            id: 30,
+            can_manage_group: {direct_members: [11, 12], direct_subgroups: []},
+        });
+        expect([...get_group_manager_ids(state, group)]).toEqual([11, 8]);
+        const role = state.user_groups[system_group_ids.everyone]!;
+        expect(get_group_manager_ids(state, role).size).toBe(0);
     });
 
     it("keeps guests out of settings that do not allow everyone", () => {
