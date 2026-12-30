@@ -145,16 +145,19 @@ export function TypeaheadOption(props: {
 // The gap between a list and its field.
 const FIELD_GAP = 4;
 
-// How far up a list can reach: to the window's top, or to the top of
-// what cuts it off, such as the sheet with the messages.
-export function get_top_edge(menu: HTMLElement): number {
+// How far up and down a list can reach: to the window's edges, or to
+// those of what cuts it off, such as the sheet with the messages.
+export function get_vertical_edges(menu: HTMLElement): {top: number; bottom: number} {
     let top = 0;
+    let bottom = window.innerHeight;
     for (let parent = menu.parentElement; parent !== null; parent = parent.parentElement) {
         if (getComputedStyle(parent).overflowY !== "visible") {
-            top = Math.max(top, parent.getBoundingClientRect().top);
+            const edges = parent.getBoundingClientRect();
+            top = Math.max(top, edges.top);
+            bottom = Math.min(bottom, edges.bottom);
         }
     }
-    return top;
+    return {top, bottom};
 }
 
 // Keeps a list within the room there is for it.
@@ -257,7 +260,10 @@ export function TypeaheadList<T>(props: {
     let menu: HTMLDivElement | undefined;
     createEffect(items, () => {
         if (menu?.isConnected === true && (props.placement ?? "above") === "above") {
-            set_room(menu, menu.getBoundingClientRect().bottom - get_top_edge(menu) - FIELD_GAP);
+            set_room(
+                menu,
+                menu.getBoundingClientRect().bottom - get_vertical_edges(menu).top - FIELD_GAP,
+            );
         }
     });
     return (
