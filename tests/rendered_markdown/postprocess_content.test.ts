@@ -503,6 +503,25 @@ describe("postprocess_content", () => {
         expect(links[3]!.style.getPropertyValue("--color-channel-link")).toBe("#76ce90");
     });
 
+    it("shows topic links that were written as Markdown links like others", () => {
+        const {root} = process(
+            '<p><a href="/#narrow/channel/9-old/topic/lunch.20.2A/with/12">#old &gt; lunch *</a> <a href="/#narrow/channel/9-old/topic//with/12">#old &gt; general chat</a> <a href="/#narrow/channel/9-old/topic/lunch/with/12">the plan</a> <a href="https://example.com/#narrow/channel/9-old/topic/lunch">#old &gt; lunch</a></p>',
+        );
+        const links = [...root.querySelectorAll("a")];
+        expect(links.map((link) => link.textContent)).toEqual([
+            "#Denmark > lunch *",
+            "#Denmark > general chat",
+            "the plan",
+            "#old > lunch",
+        ]);
+        expect(links.map((link) => link.classList.contains("stream-topic"))).toEqual([
+            true,
+            true,
+            false,
+            false,
+        ]);
+    });
+
     it("shows the icon of a channel in links to it", () => {
         const icon_class = (fields: Partial<LinkedChannel>): string | null | undefined => {
             const {root} = process(
