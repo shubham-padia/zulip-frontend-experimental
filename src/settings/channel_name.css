@@ -1,0 +1,10 @@
+.settings-channel-name {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+}
+
+.settings-channel-name-text {
+    min-width: 0;
+}

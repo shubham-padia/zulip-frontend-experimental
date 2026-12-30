@@ -19,13 +19,20 @@
 }
 
 /* Long names wrap, but not below a readable width. */
+/* The sign adds to the width that a name needs. */
 .settings-table-cell-wrap.settings-user-topic-channel {
-    min-width: calc(6em + 24px);
+    min-width: calc(6em + 24px + var(--scaled-px) * 26);
 }
 
 .settings-table-cell-wrap.settings-user-topic-name {
     min-width: calc(10em + 24px);
     white-space: pre-wrap;
+}
+
+/* The words line up with the header above them. */
+.settings-table .settings-user-topic-select {
+    max-width: calc(100% + 9px);
+    margin-inline-start: -9px;
 }
 
 @container app (width < 62em) {
@@ -34,7 +41,7 @@
     }
 
     .settings-table-cell-wrap.settings-user-topic-channel {
-        min-width: calc(5em + 24px);
+        min-width: calc(5em + 24px + var(--scaled-px) * 26);
     }
 
     .settings-table-cell-wrap.settings-user-topic-name {

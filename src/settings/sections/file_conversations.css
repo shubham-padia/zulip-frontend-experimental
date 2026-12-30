@@ -33,16 +33,13 @@
     opacity: 0;
 }
 
-.file-conversation-channel {
-    display: flex;
+.file-conversation > .settings-channel-name {
     flex: 0 1 auto;
-    gap: 6px;
-    align-items: center;
     min-width: calc(var(--scaled-px) * 48);
     color: var(--color-text-default);
 }
 
-.file-conversation-channel-name,
+.file-conversation .settings-channel-name-text,
 .file-conversation-topic,
 .file-conversation-people {
     min-width: 0;

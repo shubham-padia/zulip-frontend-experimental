@@ -1,44 +1,28 @@
 // The conversations that an uploaded file is in, each a link to the
 // message.
 
-import "../../icons.css";
 import "./file_conversations.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
-import {vivid_channel_color} from "../../channel_color.ts";
 import {ConversationPictures} from "../../conversation_pictures.tsx";
 import {$t, intl} from "../../i18n.ts";
-import {ChannelIcon} from "../../icons.tsx";
 import {message_hash} from "../../message_link.ts";
 import {get_recipient_names, is_conversation_with_self} from "../../people.ts";
 import {use_app} from "../../state/app_context.ts";
-import {find_channel, subscription_color} from "../../state/channel_info.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
 import type {ChannelMessage, DirectMessage} from "../../state/types.ts";
 import {get_final_topic_display_name} from "../../topics.ts";
+import {SettingsChannelName} from "../channel_name.tsx";
 
 import type {MessageLookup} from "./message_lookup.ts";
 
 function ChannelConversation(props: {message: ChannelMessage}): JSX.Element {
     const {state} = use_app();
-    const channel = createMemo(() => find_channel(state, props.message.stream_id));
     return (
         <>
-            <span
-                class="file-conversation-channel"
-                style={{
-                    "--color-channel": vivid_channel_color(
-                        subscription_color(state, props.message.stream_id),
-                    ),
-                }}
-            >
-                <ChannelIcon class="channel-sign" channel={channel()} />
-                <span dir="auto" class="file-conversation-channel-name">
-                    {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
-                </span>
-            </span>
+            <SettingsChannelName stream_id={props.message.stream_id} />
             <span
                 dir="auto"
                 class={[

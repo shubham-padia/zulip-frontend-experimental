@@ -22,6 +22,7 @@ import {$t_jsx} from "../../t_jsx.tsx";
 import {TopicLabel} from "../../topic_label.tsx";
 import {get_final_topic_display_name} from "../../topics.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
+import {SettingsChannelName} from "../channel_name.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SaveStatusIndicator, create_save_status, save_failure} from "../save_status.tsx";
@@ -179,7 +180,7 @@ export function TopicsSection(): JSX.Element {
                         return (
                             <tr class="settings-table-row">
                                 <td class="settings-table-cell settings-table-cell-wrap settings-user-topic-channel">
-                                    {row().channel}
+                                    <SettingsChannelName stream_id={row().stream_id} />
                                 </td>
                                 <td
                                     id={topic_id}

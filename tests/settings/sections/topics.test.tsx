@@ -67,6 +67,7 @@ describe("TopicsSection", () => {
             }),
         });
         expect(cell_texts(rendered.container, 1)).toEqual(["Rome", "Old news"]);
+        expect(rendered.container.querySelectorAll(":scope tbody .channel-sign")).toHaveLength(2);
     });
 
     it("lists topics, newest first, with their policy", () => {
