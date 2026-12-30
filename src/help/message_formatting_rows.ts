@@ -2,7 +2,8 @@
 // markdown_help_rows of zulip/zulip's web/src/info_overlay.ts
 // (Apache-2.0).
 
-import {$t} from "../i18n.ts";
+import {keys_text} from "../hotkeys/keyboard_shortcuts.tsx";
+import {$t, $t_parts} from "../i18n.ts";
 import type {MarkdownHelpers} from "../markdown/markdown.ts";
 import {parse} from "../markdown/markdown.ts";
 
@@ -23,6 +24,8 @@ export type FormattingRow = {
     // for tables, which have no example, as in Zulip.
     markdown: string;
     output: FormattingOutput;
+    // What to find it by, where the Markdown doesn't say.
+    name?: string;
     // The compose box shortcut that inserts the syntax.
     keys?: string[];
     // What the shortcut does, in place of the output.
@@ -68,7 +71,7 @@ export function formatting_sections(): HelpSection<FormattingRow>[] {
                     keys: ["Ctrl", "I"],
                 },
                 {markdown: `~~${$t({defaultMessage: "strikethrough"})}~~`, output: "markdown"},
-                {markdown: ":heart:", output: "markdown"},
+                {markdown: ":heart:", output: "markdown", name: $t({defaultMessage: "Emoji"})},
             ],
         },
         {
@@ -190,7 +193,11 @@ export function formatting_sections(): HelpSection<FormattingRow>[] {
                     ].join("\n"),
                     output: "todo",
                 },
-                {markdown: "---", output: "markdown"},
+                {
+                    markdown: "---",
+                    output: "markdown",
+                    name: $t({defaultMessage: "Horizontal line"}),
+                },
             ],
         },
         {title: $t({defaultMessage: "Tables"}), rows: [{markdown: "", output: "tables_note"}]},
@@ -246,4 +253,41 @@ export function render_example(markdown: string): string {
         delete mention.dataset["userGroupId"];
     }
     return template.innerHTML;
+}
+
+// What a syntax does, for the note after its output.
+export function effect_parts(effect: FormattingEffect): (string | {group: string})[] {
+    const names = mock_names();
+    switch (effect) {
+        case "channel":
+            return [$t({defaultMessage: "(links to a channel)"})];
+        case "topic":
+            return [$t({defaultMessage: "(links to topic)"})];
+        case "user":
+            return [$t({defaultMessage: "(notifies {user})"}, {user: names.user})];
+        case "silent_user":
+            return [
+                $t(
+                    {defaultMessage: "(links to profile but doesn't notify {user})"},
+                    {user: names.user},
+                ),
+            ];
+        case "group":
+            return $t_parts<{group: string}>(
+                {defaultMessage: "(notifies <z-user-group></z-user-group> group)"},
+                {"z-user-group": () => ({group: names.group})},
+            );
+    }
+    return [$t({defaultMessage: "(notifies all recipients)"})];
+}
+
+export function formatting_text(row: FormattingRow): string {
+    const effect = row.effect === undefined ? [] : effect_parts(row.effect);
+    return [
+        row.markdown,
+        row.name,
+        row.description,
+        ...effect.map((part) => (typeof part === "string" ? part : part.group)),
+        keys_text(row.keys ?? []),
+    ].join(" ");
 }

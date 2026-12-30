@@ -19,11 +19,12 @@ import {use_app} from "../state/app_context.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 import {TaskDescription} from "../widgets/todo_widget.tsx";
 
+import type {HelpSection} from "./help_sections.tsx";
 import {HelpSections} from "./help_sections.tsx";
 import type {FormattingEffect, FormattingRow} from "./message_formatting_rows.ts";
 import {
     HIGHLIGHTED_CODE_EXAMPLE,
-    formatting_sections,
+    effect_parts,
     mock_names,
     render_example,
 } from "./message_formatting_rows.ts";
@@ -148,35 +149,11 @@ function TodoExample(props: {markdown: string}): JSX.Element {
 }
 
 function Effect(props: {effect: FormattingEffect}): JSX.Element {
-    const names = mock_names();
     return (
         <span class="message-formatting-effect">
-            <Switch>
-                <Match when={props.effect === "channel"}>
-                    {$t({defaultMessage: "(links to a channel)"})}
-                </Match>
-                <Match when={props.effect === "topic"}>
-                    {$t({defaultMessage: "(links to topic)"})}
-                </Match>
-                <Match when={props.effect === "user"}>
-                    {$t({defaultMessage: "(notifies {user})"}, {user: names.user})}
-                </Match>
-                <Match when={props.effect === "silent_user"}>
-                    {$t(
-                        {defaultMessage: "(links to profile but doesn't notify {user})"},
-                        {user: names.user},
-                    )}
-                </Match>
-                <Match when={props.effect === "group"}>
-                    {$t_jsx(
-                        {defaultMessage: "(notifies <z-user-group></z-user-group> group)"},
-                        {"z-user-group": () => <b>{names.group}</b>},
-                    )}
-                </Match>
-                <Match when={props.effect === "all"}>
-                    {$t({defaultMessage: "(notifies all recipients)"})}
-                </Match>
-            </Switch>
+            <For each={effect_parts(props.effect)}>
+                {(part) => (typeof part === "string" ? part : <b>{part.group}</b>)}
+            </For>
         </span>
     );
 }
@@ -229,14 +206,16 @@ function Output(props: {row: FormattingRow}): JSX.Element {
     );
 }
 
-export function MessageFormattingHelp(): JSX.Element {
+export function MessageFormattingHelp(props: {
+    sections: readonly HelpSection<FormattingRow>[];
+}): JSX.Element {
     const is_mac = has_mac_keyboard();
     const server_page_url = use_server_page_url();
     return (
         <div class="message-formatting">
             <HelpSections
                 is_wide
-                sections={formatting_sections()}
+                sections={props.sections}
                 headings={[$t({defaultMessage: "You type"}), $t({defaultMessage: "You get"})]}
                 render_row={(row) => (
                     <>

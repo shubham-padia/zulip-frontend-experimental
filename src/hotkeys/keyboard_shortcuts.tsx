@@ -20,7 +20,7 @@ type ShortcutKey = string | {label?: string; mac_label: string};
 
 // A shortcut's ways to press it, each a list of keys pressed
 // together.
-type Shortcut = {description: () => string; keys: ShortcutKey[][]};
+export type Shortcut = {description: () => string; keys: ShortcutKey[][]};
 
 const ctrl_bracket: ShortcutKey[] = [{label: "Ctrl", mac_label: "Ctrl"}, "["];
 const history_alt: ShortcutKey = {label: "Alt", mac_label: "⌘"};
@@ -365,18 +365,49 @@ export function ShortcutKeys(props: {keys: ShortcutKey[][]; is_mac: boolean}): J
     );
 }
 
-function shortcut_sections(): HelpSection<Shortcut>[] {
+// What people also call a key, to find it by. In English, as the names
+// on the keys are.
+const other_key_names: Record<string, string> = {
+    Ctrl: "Control",
+    Esc: "Escape",
+    PgUp: "Page up",
+    PgDn: "Page down",
+    "⌘": "Cmd Command",
+    "⌥": "Option Alt",
+    "↑": "Up arrow",
+    "↓": "Down arrow",
+    "←": "Left arrow",
+    "→": "Right arrow",
+};
+
+// The keys as text, to find them by.
+export function keys_text(keys: readonly ShortcutKey[]): string {
+    const is_mac = has_mac_keyboard();
+    return keys
+        .map((key) => key_label(key, is_mac))
+        .filter((label) => label !== undefined)
+        .map((label) => `${label} ${other_key_names[label] ?? ""}`)
+        .join(" ");
+}
+
+export function shortcut_sections(): HelpSection<Shortcut>[] {
     return sections.map((section) => ({title: section.title(), rows: section.shortcuts}));
 }
 
-export function KeyboardShortcutsList(): JSX.Element {
+export function shortcut_text(shortcut: Shortcut): string {
+    return `${shortcut.description()} ${keys_text(shortcut.keys.flat())}`;
+}
+
+export function KeyboardShortcutsList(props: {
+    sections: readonly HelpSection<Shortcut>[];
+}): JSX.Element {
     const is_mac = has_mac_keyboard();
     const server_page_url = use_server_page_url();
     return (
         <>
             <HelpSections
                 class="keyboard-shortcuts-sections"
-                sections={shortcut_sections()}
+                sections={props.sections}
                 render_row={(shortcut) => (
                     <>
                         <td class="keyboard-shortcuts-description">{shortcut.description()}</td>

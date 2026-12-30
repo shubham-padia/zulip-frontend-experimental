@@ -108,6 +108,89 @@ describe("InfoOverlayDialog", () => {
         expect(overlay.tab()).toBe("keyboard-shortcuts");
     });
 
+    it("finds a word in all three tabs", () => {
+        const {app, dialog} = render_overlay();
+        const overlay = info_overlay(app.state);
+        overlay.open("keyboard-shortcuts");
+        flush();
+        const tabs = (): string[] =>
+            [...dialog.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+        const rows = (): string[] =>
+            [...dialog.querySelectorAll(".help-table-row")].map((row) => row.textContent);
+        const field = dialog.querySelector<HTMLInputElement>(".filter-field-input")!;
+        const type = (text: string): void => {
+            field.value = text;
+            field.dispatchEvent(new InputEvent("input", {bubbles: true}));
+            flush();
+        };
+
+        const status = (): string => dialog.querySelector('[role="status"]')!.textContent;
+        expect(status()).toBe("");
+        type("starred");
+        expect(rows()).toEqual(["Go to starred messages*"]);
+        expect(tabs()).toEqual(["Keyboard shortcuts 1", "Message formatting", "Search filters 1"]);
+        expect(status()).toBe("1 match in this tab");
+
+        // What is found stays found in the other tabs.
+        overlay.open("search-filters");
+        flush();
+        expect(rows()).toEqual(["is:starredNarrow to starred messages."]);
+        overlay.open("message-formatting");
+        flush();
+        expect(rows()).toEqual([]);
+        expect(dialog.querySelector(".empty-state-title")!.textContent).toBe(
+            "No matches in this tab",
+        );
+        // The tabs that have it are one press away.
+        const others = [...dialog.querySelectorAll<HTMLButtonElement>(".next-step")];
+        expect(others.map((button) => button.textContent)).toEqual([
+            "Keyboard shortcuts (1)",
+            "Search filters (1)",
+        ]);
+        others[1]!.focus();
+        others[1]!.click();
+        flush();
+        expect(document.activeElement).toBe(dialog.querySelector(".info-overlay-body"));
+        expect(overlay.tab()).toBe("search-filters");
+        type("nothing has this");
+        expect(dialog.querySelector(".empty-state-title")!.textContent).toBe("No matches");
+        expect(dialog.querySelector(".next-step")).toBeNull();
+        overlay.open("message-formatting");
+        flush();
+        for (const text of ["emoji", "ctrl+b", "notifies all"]) {
+            type(text);
+            expect(rows(), text).toHaveLength(1);
+        }
+
+        // These keys belong to the text in the field.
+        expect(press(field, "ArrowLeft").defaultPrevented).toBe(false);
+        expect(press(field, "?").defaultPrevented).toBe(false);
+        expect(overlay.tab()).toBe("message-formatting");
+
+        // The next time, the overlay starts afresh. Escape closes the
+        // dialog itself.
+        dialog.close();
+        flush();
+        overlay.open("message-formatting");
+        flush();
+        expect(field.value).toBe("");
+        expect(tabs()).toEqual(["Keyboard shortcuts", "Message formatting", "Search filters"]);
+    });
+
+    it("switches tabs in reading order", () => {
+        const {app, dialog} = render_overlay();
+        const overlay = info_overlay(app.state);
+        overlay.open("message-formatting");
+        flush();
+        document.documentElement.dir = "rtl";
+        try {
+            press(dialog.querySelector(".info-overlay-body")!, "ArrowLeft");
+        } finally {
+            document.documentElement.dir = "";
+        }
+        expect(overlay.tab()).toBe("search-filters");
+    });
+
     it("closes with ?, the close button and the backdrop", () => {
         const {app, dialog} = render_overlay();
         const overlay = info_overlay(app.state);

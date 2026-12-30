@@ -1,6 +1,10 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
-import {KeyboardShortcutsList} from "../../src/hotkeys/keyboard_shortcuts.tsx";
+import {
+    KeyboardShortcutsList,
+    shortcut_sections,
+    shortcut_text,
+} from "../../src/hotkeys/keyboard_shortcuts.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -15,7 +19,9 @@ afterEach(() => {
 
 function render(): HTMLElement {
     const state = make_app_state();
-    rendered = render_with_app(() => <KeyboardShortcutsList />, {state});
+    rendered = render_with_app(() => <KeyboardShortcutsList sections={shortcut_sections()} />, {
+        state,
+    });
     return rendered.container;
 }
 
@@ -82,5 +88,21 @@ describe("KeyboardShortcutsDialog", () => {
         expect(row_keys(dialog, "The basics", "Go to your home view")).toBe("Ctrl[orEsc");
         expect(row_keys(dialog, "Composing messages", "Toggle preview mode")).toBe("⌥P");
         expect(row_keys(dialog, "Scrolling", "Go back through viewing history")).toBe("⌘←");
+    });
+
+    it("has keys by the names that people call them", () => {
+        const preview = shortcut_sections()
+            .flatMap((section) => section.rows)
+            .find((shortcut) => shortcut.description() === "Toggle preview mode")!;
+        expect(shortcut_text(preview).split(/\s+/)).toEqual([
+            "Toggle",
+            "preview",
+            "mode",
+            "Alt",
+            "P",
+            "",
+        ]);
+        vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+        expect(shortcut_text(preview)).toContain("⌥ Option");
     });
 });

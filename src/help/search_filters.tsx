@@ -4,32 +4,34 @@
 import "./search_filters.css";
 
 import type {JSX} from "@solidjs/web";
+import {For} from "solid-js";
 
-import {$t} from "../i18n.ts";
+import {$t, $t_parts} from "../i18n.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
-import {use_app} from "../state/app_context.ts";
-import {$t_jsx} from "../t_jsx.tsx";
 
 import type {HelpSection} from "./help_sections.tsx";
 import {HelpSections} from "./help_sections.tsx";
 
-type SearchFilter = {
+// The part of a description that repeats what the user fills in.
+type ValuePart = {value: string};
+
+export type SearchFilter = {
     operator: string;
     // The part of the filter the user fills in, if any.
     value?: string;
-    description: () => JSX.Element;
+    description: () => (string | ValuePart)[];
 };
 
 function Value(props: {value: string}): JSX.Element {
     return <span class="search-filters-value">{props.value}</span>;
 }
 
-function value_tag(value: string): Record<string, () => JSX.Element> {
-    return {"z-value": () => <Value value={value} />};
+function value_tag(value: string): Record<string, () => ValuePart> {
+    return {"z-value": () => ({value})};
 }
 
 // Zulip lists the filters in one table. The sections are our own.
-function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
+export function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
     return [
         {
             title: $t({defaultMessage: "Words and content"}),
@@ -38,7 +40,7 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                     operator: "",
                     value: "keyword",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {
                                 defaultMessage:
                                     "Search for <z-value></z-value> in the topic or message content.",
@@ -48,26 +50,33 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                 },
                 {
                     operator: "has:link",
-                    description: () => $t({defaultMessage: "Narrow to messages containing links."}),
+                    description: () => [
+                        $t({defaultMessage: "Narrow to messages containing links."}),
+                    ],
                 },
                 {
                     operator: "has:attachment",
-                    description: () =>
+                    description: () => [
                         $t({defaultMessage: "Narrow to messages containing uploads."}),
+                    ],
                 },
                 {
                     operator: "has:image",
-                    description: () =>
+                    description: () => [
                         $t({defaultMessage: "Narrow to messages containing images."}),
+                    ],
                 },
                 {
                     operator: "has:reaction",
-                    description: () =>
+                    description: () => [
                         $t({defaultMessage: "Narrow to messages with emoji reactions."}),
+                    ],
                 },
                 {
                     operator: "is:alerted",
-                    description: () => $t({defaultMessage: "Narrow to messages with alert words."}),
+                    description: () => [
+                        $t({defaultMessage: "Narrow to messages with alert words."}),
+                    ],
                 },
             ],
         },
@@ -78,7 +87,7 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                     operator: "channel:",
                     value: "channel",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {defaultMessage: "Narrow to messages on channel <z-value></z-value>."},
                             value_tag("channel"),
                         ),
@@ -87,7 +96,7 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                     operator: "topic:",
                     value: "topic",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {defaultMessage: "Narrow to messages with topic <z-value></z-value>."},
                             value_tag("topic"),
                         ),
@@ -96,25 +105,26 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                     operator: "-topic:",
                     value: "topic",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {defaultMessage: "Exclude messages with topic <z-value></z-value>."},
                             value_tag("topic"),
                         ),
                 },
                 {
                     operator: "channels:public",
-                    description: () =>
+                    description: () => [
                         is_guest
                             ? $t({defaultMessage: "Search all public channels that you can view."})
                             : $t({defaultMessage: "Search all public channels."}),
+                    ],
                 },
                 {
                     operator: "channels:web-public",
-                    description: () => $t({defaultMessage: "Search all web-public channels."}),
+                    description: () => [$t({defaultMessage: "Search all web-public channels."})],
                 },
                 {
                     operator: "channels:archived",
-                    description: () => $t({defaultMessage: "Search your archived channels."}),
+                    description: () => [$t({defaultMessage: "Search your archived channels."})],
                 },
             ],
         },
@@ -125,24 +135,24 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                     operator: "sender:",
                     value: "user",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {defaultMessage: "Narrow to messages sent by <z-value></z-value>."},
                             value_tag("user"),
                         ),
                 },
                 {
                     operator: "sender:me",
-                    description: () => $t({defaultMessage: "Narrow to messages sent by you."}),
+                    description: () => [$t({defaultMessage: "Narrow to messages sent by you."})],
                 },
                 {
                     operator: "is:dm",
-                    description: () => $t({defaultMessage: "Narrow to direct messages."}),
+                    description: () => [$t({defaultMessage: "Narrow to direct messages."})],
                 },
                 {
                     operator: "dm:",
                     value: "user",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {
                                 defaultMessage:
                                     "Narrow to 1-on-1 direct messages with <z-value></z-value>.",
@@ -153,14 +163,15 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                 {
                     operator: "dm:",
                     value: "user A, user B",
-                    description: () =>
+                    description: () => [
                         $t({defaultMessage: "Narrow to direct messages with specified users."}),
+                    ],
                 },
                 {
                     operator: "dm-including:",
                     value: "user",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {
                                 defaultMessage:
                                     "Narrow to all direct messages that include <z-value></z-value>.",
@@ -170,13 +181,15 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                 },
                 {
                     operator: "is:mentioned",
-                    description: () => $t({defaultMessage: "Narrow to messages that mention you."}),
+                    description: () => [
+                        $t({defaultMessage: "Narrow to messages that mention you."}),
+                    ],
                 },
                 {
                     operator: "mentions:",
                     value: "user",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {
                                 defaultMessage:
                                     "Narrow to messages that mention <z-value></z-value>.",
@@ -191,30 +204,33 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
             rows: [
                 {
                     operator: "is:unread",
-                    description: () => $t({defaultMessage: "Narrow to unread messages."}),
+                    description: () => [$t({defaultMessage: "Narrow to unread messages."})],
                 },
                 {
                     operator: "is:starred",
-                    description: () => $t({defaultMessage: "Narrow to starred messages."}),
+                    description: () => [$t({defaultMessage: "Narrow to starred messages."})],
                 },
                 {
                     operator: "is:followed",
-                    description: () =>
+                    description: () => [
                         $t({defaultMessage: "Narrow to messages in followed topics."}),
+                    ],
                 },
                 {
                     operator: "is:resolved",
-                    description: () =>
+                    description: () => [
                         $t({defaultMessage: "Narrow to messages in resolved topics."}),
+                    ],
                 },
                 {
                     operator: "-is:resolved",
-                    description: () =>
+                    description: () => [
                         $t({defaultMessage: "Narrow to messages in unresolved topics."}),
+                    ],
                 },
                 {
                     operator: "is:muted",
-                    description: () => $t({defaultMessage: "Narrow to muted messages."}),
+                    description: () => [$t({defaultMessage: "Narrow to muted messages."})],
                 },
             ],
         },
@@ -225,7 +241,7 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                     operator: "date:",
                     value: "date",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {defaultMessage: "Narrow to messages around <z-value></z-value>."},
                             value_tag("date"),
                         ),
@@ -234,7 +250,7 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                     operator: "near:",
                     value: "id",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {
                                 defaultMessage:
                                     "Center the view around message ID <z-value></z-value>.",
@@ -246,7 +262,7 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
                     operator: "id:",
                     value: "id",
                     description: () =>
-                        $t_jsx(
+                        $t_parts<ValuePart>(
                             {defaultMessage: "Narrow to just message ID <z-value></z-value>."},
                             value_tag("id"),
                         ),
@@ -256,14 +272,22 @@ function filter_sections(is_guest: boolean): HelpSection<SearchFilter>[] {
     ];
 }
 
-export function SearchFiltersHelp(): JSX.Element {
-    const {state} = use_app();
-    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest ?? false;
+export function filter_text(filter: SearchFilter): string {
+    const description = filter
+        .description()
+        .map((part) => (typeof part === "string" ? part : part.value))
+        .join("");
+    return `${filter.operator}${filter.value ?? ""} ${description}`;
+}
+
+export function SearchFiltersHelp(props: {
+    sections: readonly HelpSection<SearchFilter>[];
+}): JSX.Element {
     const server_page_url = use_server_page_url();
     return (
         <div class="search-filters">
             <HelpSections
-                sections={filter_sections(is_guest())}
+                sections={props.sections}
                 headings={[$t({defaultMessage: "Filter"}), $t({defaultMessage: "Effect"})]}
                 render_row={(filter) => (
                     <>
@@ -278,7 +302,13 @@ export function SearchFiltersHelp(): JSX.Element {
                                 )}
                             </bdi>
                         </td>
-                        <td class="search-filters-effect">{filter.description()}</td>
+                        <td class="search-filters-effect">
+                            <For each={filter.description()}>
+                                {(part) =>
+                                    typeof part === "string" ? part : <Value value={part.value} />
+                                }
+                            </For>
+                        </td>
                     </>
                 )}
             />

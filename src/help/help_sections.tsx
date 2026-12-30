@@ -27,10 +27,10 @@ export function HelpSections<Row>(props: {
                 props.class,
             ]}
         >
-            <For each={props.sections}>
+            <For each={props.sections} keyed={(section) => section.title}>
                 {(section) => (
                     <table class="help-table">
-                        <caption class="help-table-title">{section.title}</caption>
+                        <caption class="help-table-title">{section().title}</caption>
                         <Show when={props.headings}>
                             {(headings) => (
                                 <thead class="visually-hidden">
@@ -42,7 +42,7 @@ export function HelpSections<Row>(props: {
                             )}
                         </Show>
                         <tbody>
-                            <For each={section.rows}>
+                            <For each={section().rows}>
                                 {(row) => <tr class="help-table-row">{props.render_row(row)}</tr>}
                             </For>
                         </tbody>
