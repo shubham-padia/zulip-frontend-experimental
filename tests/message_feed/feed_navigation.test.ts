@@ -404,7 +404,7 @@ describe("Home and End", () => {
     });
 });
 
-describe("select and show", () => {
+describe("select and recenter", () => {
     it("select a message, and scroll to it if asked to", () => {
         const feed = make_feed();
         feed.navigation.select(15, {scroll: false});
@@ -414,19 +414,21 @@ describe("select and show", () => {
         expect(feed.offset()).toBeGreaterThan(0);
     });
 
-    it("show a message without selecting it", () => {
+    it("show a message without selecting it, and say how far it was", () => {
         const feed = make_feed();
-        feed.navigation.show(15);
+        expect(feed.navigation.recenter(1)).toBe(0);
+        const distance = feed.navigation.recenter(15);
         expect(feed.selection.current_id()).toBe(1);
-        expect(feed.offset()).toBeGreaterThan(0);
-        feed.navigation.show(999);
+        expect(distance).toBeGreaterThan(0);
+        expect(feed.offset()).toBe(distance);
+        expect(feed.navigation.recenter(999)).toBeUndefined();
         expect(feed.scroll_to_index).not.toHaveBeenCalled();
     });
 
     it("do not go back to a message that another one replaced", () => {
         const feed = make_feed();
         feed.set_drawn(15, false);
-        feed.navigation.show(15);
+        feed.navigation.select(15, {scroll: true});
         feed.set_drawn(15, true);
         feed.navigation.select(2, {scroll: false});
         vi.advanceTimersToNextFrame();

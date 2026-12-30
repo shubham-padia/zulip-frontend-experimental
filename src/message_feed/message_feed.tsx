@@ -597,7 +597,8 @@ function NarrowFeed(props: {
         at_bottom = value;
         set_rests_at_bottom(value);
     }
-    // True while the feed moves to the message a link names.
+    // True while the feed moves to a message and holds it in its place,
+    // such as the one a link names.
     let positioning = false;
     // Where the feed was scrolled to before what was added below, which
     // keep_at_bottom has yet to handle.
@@ -1232,12 +1233,15 @@ function NarrowFeed(props: {
         }
     }
 
-    function is_scrolled_to_bottom(): boolean {
+    // Whether the feed is at its end, or will be once it has scrolled
+    // this much further.
+    function is_scrolled_to_bottom(distance = 0): boolean {
         const viewport = root?.querySelector(".message-feed-list");
         return (
             viewport !== null &&
             viewport !== undefined &&
-            viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop < 2
+            viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop - distance <
+                AT_BOTTOM_TOLERANCE_PX
         );
     }
 
@@ -1751,18 +1755,28 @@ function NarrowFeed(props: {
                     user_resized = undefined;
                 }
                 if (!positioning) {
+                    let moved: number | undefined;
                     if (still === undefined) {
-                        navigation.show(message_id);
+                        moved = navigation.recenter(message_id);
                     } else {
-                        const moved = still.element.getBoundingClientRect().top - still.top;
-                        if (still.element.isConnected && Math.abs(moved) > 1) {
+                        const line_moved = still.element.getBoundingClientRect().top - still.top;
+                        moved =
+                            still.element.isConnected && Math.abs(line_moved) > 1 ? line_moved : 0;
+                        if (moved !== 0) {
                             list.scrollBy(moved);
                         }
                     }
-                    set_at_bottom(
-                        list.scrollOffset >=
-                            list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX,
-                    );
+                    if (moved === undefined && block_index(message_id) !== -1) {
+                        // The browser moved to the end as the message
+                        // got shorter, so far from it that the list
+                        // doesn't draw it. It takes some frames to get
+                        // back, in which the feed may not follow its end.
+                        set_at_bottom(false);
+                        scroll_to_message(message_id, undefined);
+                    } else {
+                        // The list only scrolls a moment later.
+                        set_at_bottom(is_scrolled_to_bottom(moved));
+                    }
                 }
             } else if (at_bottom && is_newest_loaded() && block_count > 0) {
                 follow_end();

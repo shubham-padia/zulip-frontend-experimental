@@ -66,8 +66,10 @@ export type FeedNavigationOptions = {
 export type FeedNavigation = {
     // Selects a message, scrolling it into view if asked to.
     select: (message_id: number, options: {scroll: boolean}) => void;
-    // Scrolls a message into view, without selecting it.
-    show: (message_id: number) => void;
+    // Scrolls a message into view, without selecting it. Returns how
+    // far, as the list only scrolls a moment later, or undefined when
+    // the list doesn't draw the message.
+    recenter: (message_id: number) => number | undefined;
     // Call when the list scrolled.
     on_scroll: () => void;
     // Selects the last message and scrolls to the bottom, as End.
@@ -126,13 +128,13 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
     }
 
     // Scrolls a selected row into view, as Zulip's recenter_view.
-    // Returns false when the row is not rendered.
-    function recenter(message_id: number, max_delta = Infinity): boolean {
+    // Returns how far, or undefined when the row is not rendered.
+    function recenter(message_id: number, max_delta = Infinity): number | undefined {
         const list = options.list();
         const element = scroller();
         const row = row_element(message_id);
         if (list === undefined || element === undefined || row === undefined) {
-            return false;
+            return undefined;
         }
         const rect = row.getBoundingClientRect();
         const delta = recenter_scroll_delta(
@@ -141,10 +143,11 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         );
         // A jump of more than a page would skip what the user wanted
         // to read; the arrow keys then page through the message.
-        if (delta !== 0 && Math.abs(delta) <= max_delta) {
-            list.scrollBy(delta);
+        if (delta === 0 || Math.abs(delta) > max_delta) {
+            return 0;
         }
-        return true;
+        list.scrollBy(delta);
+        return delta;
     }
 
     // A focused control, such as after its menu closed, would take
@@ -180,7 +183,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
 
     function show(message_id: number): void {
         shown_id = undefined;
-        if (recenter(message_id)) {
+        if (recenter(message_id) !== undefined) {
             return;
         }
         // The row is not rendered: scroll its block into view first.
@@ -263,7 +266,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
             next_row !== undefined && is_long_message(next_row, area)
                 ? amount_to_paginate(area)
                 : Infinity;
-        if (!recenter(next_id, max_delta)) {
+        if (recenter(next_id, max_delta) === undefined) {
             select(next_id, {scroll: true});
         }
     }
@@ -405,7 +408,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
 
     return {
         select,
-        show,
+        recenter,
         on_scroll,
         to_bottom() {
             void to_end(1);
