@@ -198,6 +198,7 @@ export function MessageEditForm(props: {
         content,
         set_content,
         is_new_message: false,
+        has_chips_for_links: false,
         before_upload() {
             if (preview.is_shown()) {
                 preview.hide();

@@ -11,6 +11,7 @@ import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {install_fake_layout} from "../fixtures/fake_layout.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";
+import {chip_texts, field_with_files} from "../fixtures/message_files.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -71,6 +72,32 @@ function render_card({
     };
 }
 
+it("fits its field to the text again once the font has loaded", () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", {value: fonts, configurable: true});
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+        "ResizeObserver",
+        class {
+            observe = vi.fn();
+            disconnect = disconnect;
+        },
+    );
+    const {field, dispose} = render_card();
+    let text_height = 80;
+    vi.spyOn(field, "scrollHeight", "get").mockImplementation(() => text_height);
+    fonts.dispatchEvent(new Event("loadingdone"));
+    expect(field.style.height).toBe("82px");
+    disconnect.mockClear();
+    dispose();
+    expect(disconnect).toHaveBeenCalled();
+    text_height = 100;
+    fonts.dispatchEvent(new Event("loadingdone"));
+    expect(field.style.height).toBe("82px");
+    Reflect.deleteProperty(document, "fonts");
+    vi.unstubAllGlobals();
+});
+
 it("saves what the user makes of the message in its draft", () => {
     const {container, field, send_button, type, drafts, draft_id, dispose} = render_card();
     const reason = (): string | null =>
@@ -94,6 +121,23 @@ it("saves what the user makes of the message in its draft", () => {
     expect(reason()).toBe("Message length shouldn't be greater than 20 characters.");
     type("Salad?");
     expect(send_button.hasAttribute("aria-disabled")).toBe(false);
+    dispose();
+});
+
+it("shows the files of the message as chips", () => {
+    const {container, field, type, drafts, draft_id, dispose} = render_card();
+    const content = "See [a.pdf](/user_uploads/2/ab/a.pdf)";
+    drafts.edit(draft_id, {...drafts.get(draft_id)!, content});
+    flush();
+    expect(field_with_files(container)).toBe("See ‹a.pdf›");
+    expect(chip_texts(container)).toEqual(["a.pdf"]);
+    type(`${field.value}!`);
+    expect(field_with_files(container)).toBe("See ‹a.pdf›!");
+    expect(drafts.get(draft_id)?.content).toBe(`${content}!`);
+    container.querySelector<HTMLButtonElement>(".compose-file-chip-remove")!.click();
+    flush();
+    expect(chip_texts(container)).toEqual([]);
+    expect(drafts.get(draft_id)?.content).toBe("See !");
     dispose();
 });
 
@@ -274,6 +318,13 @@ it("suggests names, and sends no message that is too long", async () => {
     field.focus();
     field.value = "@ham";
     field.setSelectionRange(4, 4);
+    type("@ham");
+    await vi.waitFor(() => {
+        flush();
+        expect(container.querySelector(".typeahead-menu")).not.toBeNull();
+    });
+    press("Enter");
+    expect(field.value).toBe("@_**King Hamlet** ");
     type("@ham");
     await vi.waitFor(() => {
         flush();

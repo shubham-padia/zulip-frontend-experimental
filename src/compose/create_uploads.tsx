@@ -144,10 +144,13 @@ export function create_uploads(options: {
     set_content: (content: string) => void;
     // Called before a file goes into the text, so that the textarea
     // shows, as Zulip ends preview mode for an upload.
-    before_upload: () => void;
-    // Whether it is a new message rather than one that is edited, which has
-    // the font of messages, and whose links stay Markdown, as in Zulip.
+    before_upload?: () => void;
+    // Whether it is a new message rather than one in the feed, which has the
+    // font of messages.
     is_new_message: boolean;
+    // Whether links to files that are in the text already are chips, too.
+    // Those of a message that is edited stay Markdown, as in Zulip.
+    has_chips_for_links: boolean;
 }): Uploads {
     const {state, actions} = use_app();
     // Plain data, so that the code reads its own writes at once; the
@@ -347,7 +350,7 @@ export function create_uploads(options: {
         // Another message. An upload stops once the field has it.
         files = new Map([...files].filter(([, file]) => file.status.kind === "uploading"));
         message_id = new_message_id();
-        return options.is_new_message ? with_chips(content) : content;
+        return options.has_chips_for_links ? with_chips(content) : content;
     }
 
     createEffect(options.content, () => {
@@ -400,7 +403,7 @@ export function create_uploads(options: {
             return;
         }
         set_errors([]);
-        options.before_upload();
+        options.before_upload?.();
         for (const file of new_files) {
             insert(add_upload(file));
         }
@@ -448,7 +451,7 @@ export function create_uploads(options: {
             const {files: dropped, folders} = dropped_files(transfer);
             upload_files(dropped);
             if (folders.length > 0) {
-                options.before_upload();
+                options.before_upload?.();
             }
             for (const name of folders) {
                 insert(

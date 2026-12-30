@@ -604,6 +604,7 @@ describe("what others put into the message", () => {
                     set_content: vi.fn(),
                     before_upload: vi.fn(),
                     is_new_message: false,
+                    has_chips_for_links: false,
                 });
                 return (
                     <>
