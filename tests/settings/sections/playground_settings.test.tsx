@@ -1,6 +1,7 @@
-import {flush} from "solid-js";
+import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {KeptChangesContext, create_kept_changes} from "../../../src/settings/pending_changes.tsx";
 import {PlaygroundSettings} from "../../../src/settings/sections/playground_settings.tsx";
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_user} from "../../fixtures/example_user.ts";
@@ -58,6 +59,37 @@ function type_into(input: HTMLInputElement, value: string): void {
 }
 
 describe("PlaygroundSettings", () => {
+    it("keeps what was typed while the user looks at another section", () => {
+        const [is_shown, set_is_shown] = createSignal(true);
+        rendered = render_with_app(
+            () => (
+                <KeptChangesContext value={create_kept_changes()}>
+                    <Show when={is_shown()}>
+                        <PlaygroundSettings />
+                    </Show>
+                </KeptChangesContext>
+            ),
+            {state: playground_state()},
+        );
+        const {container} = rendered;
+        const values = (): string[] =>
+            [
+                ...container.querySelectorAll<HTMLInputElement>(
+                    ":scope .playground-add-form input",
+                ),
+            ].map((input) => input.value);
+        type_into(
+            container.querySelector<HTMLInputElement>(":scope .playground-add-form input")!,
+            "Go",
+        );
+        set_is_shown(false);
+        flush();
+        expect(values()).toEqual([]);
+        set_is_shown(true);
+        flush();
+        expect(values()).toEqual(["Go", "", ""]);
+    });
+
     it("lists playgrounds by language, sortable and filterable", () => {
         rendered = render_with_app(() => <PlaygroundSettings />, {state: playground_state()});
         const {container} = rendered;
