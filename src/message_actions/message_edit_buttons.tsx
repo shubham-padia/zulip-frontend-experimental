@@ -56,29 +56,31 @@ export function MessageEditButtons(props: {
                     },
                 )}
             </span>
-            {/* Tab goes from the text to Save and then Cancel, as in the web
-                app, though Save shows last. */}
-            <Button
-                ref={props.save_button_ref}
-                type="submit"
-                variant="primary"
-                size="small"
-                class="message-edit-save"
-                disabled={!props.can_save}
-                data-tooltip={props.save_blocker}
-            >
-                {props.saving ? $t({defaultMessage: "Saving…"}) : props.save_words}
-            </Button>
-            <Button
-                variant="secondary"
-                size="small"
-                class="message-edit-cancel"
-                onClick={() => {
-                    props.on_cancel();
-                }}
-            >
-                {$t({defaultMessage: "Cancel"})}
-            </Button>
+            <div class="message-edit-actions">
+                {/* Tab goes from the text to Save and then Cancel, as in the web
+                    app, though Save shows last. */}
+                <Button
+                    ref={props.save_button_ref}
+                    type="submit"
+                    variant="primary"
+                    size="small"
+                    class="message-edit-save"
+                    disabled={!props.can_save}
+                    data-tooltip={props.save_blocker}
+                >
+                    {props.saving ? $t({defaultMessage: "Saving…"}) : props.save_words}
+                </Button>
+                <Button
+                    variant="secondary"
+                    size="small"
+                    class="message-edit-cancel"
+                    onClick={() => {
+                        props.on_cancel();
+                    }}
+                >
+                    {$t({defaultMessage: "Cancel"})}
+                </Button>
+            </div>
         </div>
     );
 }

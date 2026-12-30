@@ -108,6 +108,12 @@
     margin-inline-start: auto;
 }
 
+/* They stay side by side where the rest takes the line above. */
+.message-edit-actions {
+    display: flex;
+    gap: 6px;
+}
+
 .message-edit-save {
     order: 1;
 }
