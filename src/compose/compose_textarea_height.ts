@@ -7,13 +7,20 @@ import type {ComposeSizing} from "./compose_size.ts";
 export function use_textarea_height(options: {
     is_open: () => boolean;
     content: () => string;
+    // Whether the text has files, whose chips make its lines higher.
+    has_files: () => boolean;
     sizing: ComposeSizing;
     get_textarea: () => HTMLTextAreaElement | undefined;
 }): void {
     // Grow the textarea with its content; CSS caps the height. The
     // taller sizes fill the box instead.
     createEffect(
-        () => ({content: options.content(), open: options.is_open(), size: options.sizing.size()}),
+        () => ({
+            content: options.content(),
+            has_files: options.has_files(),
+            open: options.is_open(),
+            size: options.sizing.size(),
+        }),
         ({size}) => {
             const textarea = options.get_textarea();
             if (textarea === undefined) {

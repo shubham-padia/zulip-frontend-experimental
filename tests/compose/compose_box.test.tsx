@@ -3211,6 +3211,19 @@ describe("editing a scheduled message", () => {
         return container.querySelector(".compose-schedule-banner-text")?.textContent;
     }
 
+    it("makes room for the message's files, whose lines are higher", () => {
+        const {container, app} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        // jsdom does not lay out.
+        Object.defineProperty(textarea(container), "scrollHeight", {
+            get: () => (chip_texts(container).length > 0 ? 76 : 64),
+        });
+        type(textarea(container), "Hi");
+        expect(textarea(container).style.height).toBe("64px");
+        edit(app, {...channel_message, content: "See [menu.pdf](/user_uploads/2/ab/menu.pdf)"});
+        expect(chip_texts(container)).toEqual(["menu.pdf"]);
+        expect(textarea(container).style.height).toBe("76px");
+    });
+
     it("opens the message in the box, and offers its earlier time", async () => {
         const {container, calls, app} = mount(
             {kind: "topic", channel_id: 9, topic: "lunch"},
