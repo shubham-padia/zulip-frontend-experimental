@@ -39,6 +39,9 @@ export type PopoverAnchor = HTMLElement | {element: HTMLElement; x: number; y: n
 // press put it.
 export type PopoverCloseReason = "escape" | "outside" | "item";
 
+// The padding of .popover-menu.
+const NESTED_PADDING_PX = 6;
+
 const ITEM_SELECTOR =
     ".popover-menu-item:not([aria-disabled='true']), .popover-menu-choice, .popover-confirm button";
 
@@ -78,8 +81,17 @@ function is_scrolled_away(anchor: PopoverAnchor, event: Event): boolean {
     );
 }
 
-export function popover_menu_items(popover: HTMLElement): HTMLElement[] {
-    return [...popover.querySelectorAll<HTMLElement>(ITEM_SELECTOR)];
+// Whether an element is in a popover that is drawn in this part of
+// another one, such as a list that opens beside a menu's item.
+function in_nested_popover(part: HTMLElement, element: EventTarget | null): boolean {
+    const closest = element instanceof Element ? element.closest(".popover-menu") : null;
+    return closest !== null && closest !== part && part.contains(closest);
+}
+
+export function popover_menu_items(part: HTMLElement): HTMLElement[] {
+    return [...part.querySelectorAll<HTMLElement>(ITEM_SELECTOR)].filter(
+        (item) => !in_nested_popover(part, item),
+    );
 }
 
 // Where the focus starts. As in Zulip's confirm_dialog.ts, a question
@@ -146,6 +158,26 @@ export function Popover(
     // focus. A key press shows focus, so this lasts until the first.
     let unseen_focus: Element | undefined;
 
+    // The popover that this one is drawn in, if any.
+    function holder(): Element | null {
+        return popover?.parentElement?.closest(".popover-menu") ?? null;
+    }
+
+    // Beside an item of another popover, it opens beside that popover,
+    // with its first item level with that one.
+    function rect_beside_holder(anchor: Rect, placement: PopoverPlacement): Rect {
+        const is_beside = placement === "right-start" || placement === "left-start";
+        const rect = is_beside ? holder()?.getBoundingClientRect() : undefined;
+        return rect === undefined || popover === undefined
+            ? anchor
+            : {
+                  ...anchor,
+                  left: rect.left,
+                  right: rect.right,
+                  top: anchor.top - popover.clientTop - NESTED_PADDING_PX,
+              };
+    }
+
     function place_anchored(): void {
         if (popover === undefined) {
             return;
@@ -154,7 +186,7 @@ export function Popover(
         const position = compute_popover_position(
             // Untracked: an effect of its own moves the popover to a
             // new anchor.
-            anchor_rect(untrack(() => props.anchor)),
+            rect_beside_holder(anchor_rect(untrack(() => props.anchor)), placement),
             {width: popover.offsetWidth, height: popover.offsetHeight},
             {width: window.innerWidth, height: window.innerHeight},
             is_page_rtl() ? mirrored_placement[placement] : placement,
@@ -204,6 +236,9 @@ export function Popover(
             event.preventDefault();
             event.stopPropagation();
             close("escape");
+        } else if (in_nested_popover(popover, event.target)) {
+            // That popover moves its own focus.
+            return;
         } else if (event.key === "Tab") {
             trap_tab(popover, event);
         } else if (
@@ -236,7 +271,12 @@ export function Popover(
         // else deactivates the person on a card. The browser then
         // drops the focus, and the next keys would be the page's.
         const items_observer = new MutationObserver(() => {
-            if (element.isConnected && document.activeElement === document.body) {
+            if (
+                element.isConnected &&
+                document.activeElement === document.body &&
+                // One that is open inside this one sees to its own focus.
+                element.querySelector(".popover-menu") === null
+            ) {
                 focus_popover(element, first_focus(element));
             }
         });
@@ -285,7 +325,12 @@ export function Popover(
         document.addEventListener("pointerdown", on_pointerdown, {capture: true});
         window.addEventListener("scroll", on_layout_change, {capture: true});
         window.addEventListener("resize", on_layout_change);
+        // One that opens together with the popover it is drawn in was
+        // placed while that one still grew.
+        const outer = holder();
+        outer?.addEventListener("animationend", place);
         return () => {
+            outer?.removeEventListener("animationend", place);
             items_observer.disconnect();
             stop_sheet_closing();
             dialog?.removeEventListener("close", on_dialog_close);

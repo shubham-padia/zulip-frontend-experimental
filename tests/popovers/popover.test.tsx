@@ -201,6 +201,55 @@ describe("Popover", () => {
         expect(press("x").defaultPrevented).toBe(false);
     });
 
+    it("leaves the items of a popover inside it to that one", () => {
+        const [is_inner_open, set_inner_open] = createSignal(false);
+        const root = mount(() => (
+            <Popover
+                anchor={document.body}
+                placement="bottom-start"
+                label="Outer"
+                role="menu"
+                class="outer"
+                on_close={vi.fn()}
+            >
+                <PopoverMenuItem icon={InfoIcon} label="One" keep_open />
+                <Show when={is_inner_open()}>
+                    <Popover
+                        anchor={document.querySelector<HTMLElement>(".outer")!}
+                        placement="right-start"
+                        label="Inner"
+                        role="dialog"
+                        class="inner"
+                        on_close={() => {
+                            set_inner_open(false);
+                        }}
+                    >
+                        <PopoverMenuItem icon={InfoIcon} label="Two" />
+                        <PopoverMenuItem icon={InfoIcon} label="Three" />
+                    </Popover>
+                </Show>
+                <PopoverMenuItem icon={InfoIcon} label="Four" keep_open />
+            </Popover>
+        ));
+        set_inner_open(true);
+        flush();
+        const focused = (): string | null => document.activeElement!.textContent;
+        expect(focused()).toBe("Two");
+        press("ArrowDown");
+        expect(focused()).toBe("Three");
+        press("ArrowDown");
+        expect(focused()).toBe("Two");
+        items(root)[0]!.focus();
+        press("ArrowDown");
+        expect(focused()).toBe("Four");
+
+        // What the inner one opened beside may still have been growing.
+        const inner = root.querySelector<HTMLElement>(".inner")!;
+        inner.style.left = "0px";
+        root.querySelector(".outer")!.dispatchEvent(new Event("animationend"));
+        expect(inner.style.left).not.toBe("0px");
+    });
+
     it("moves between items with J and K, as Zulip does", () => {
         const {popover} = setup();
         const menu_items = items(popover()!);
