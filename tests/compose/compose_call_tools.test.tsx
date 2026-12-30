@@ -98,8 +98,8 @@ describe("create_call_tools", () => {
         rendered!.update((state) => {
             state.settings_data["realm_video_chat_provider"] = 1;
         });
-        expect(add_menu_item(VIDEO_CALL)?.textContent).toBe("Add video call");
-        expect(add_menu_item(VOICE_CALL)?.textContent).toBe("Add voice call");
+        expect(add_menu_item(VIDEO_CALL)?.textContent).toBe("Video");
+        expect(add_menu_item(VOICE_CALL)?.textContent).toBe("Voice");
     });
 
     it("inserts Jitsi links without asking the server", () => {

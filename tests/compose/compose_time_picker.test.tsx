@@ -78,7 +78,7 @@ describe("create_time_tool", () => {
 
     it("opens at the current hour, and inserts the chosen time", () => {
         const {inserted} = mount();
-        expect(add_menu_item("compose-time-item")?.textContent).toBe("Add global time");
+        expect(add_menu_item("compose-time-item")?.textContent).toBe("Time");
         expect(date_time_picker()).toBeNull();
         use_tool("compose-time-item");
         expect(document.querySelector(".compose-add-menu")).toBeNull();

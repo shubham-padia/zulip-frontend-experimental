@@ -313,7 +313,8 @@ export function create_gif_tool(options: {
 
     return {
         class: "compose-gif-item",
-        label: () => $t({defaultMessage: "Add GIF"}),
+        label: {defaultMessage: "Add GIF"},
+        word: {defaultMessage: "GIF"},
         icon: GifIcon,
         is_offered: () => provider() !== undefined,
         use() {

@@ -5,7 +5,9 @@ import type {Component} from "solid-js";
 
 export type ComposeTool = {
     class: string;
-    label: () => string;
+    // Zulip's name for it, and a word that says the same under its icon.
+    label: {defaultMessage: string};
+    word: {defaultMessage: string};
     icon: Component<{class: string}>;
     // More about the tool, for its tooltip.
     note?: () => string;
