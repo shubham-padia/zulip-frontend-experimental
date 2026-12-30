@@ -28,7 +28,10 @@ import {
     retention_request_value,
 } from "./channel_settings_data.ts";
 
-function shown_topics_policy(channel: ChannelInfo, pending: PendingChanges): ChannelTopicsPolicy {
+export function shown_topics_policy(
+    channel: ChannelInfo,
+    pending: PendingChanges,
+): ChannelTopicsPolicy {
     return pending.value(
         "topics_policy",
         () => channel.topics_policy,
