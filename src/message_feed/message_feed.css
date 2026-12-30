@@ -111,8 +111,8 @@
     /* The header above has room of its own below its text. */
     &:not(.recipient-block-continued)
         > .recipient-block-messages
-        > .new-messages-line:first-child {
-        margin-top: -2px;
+        > .new-messages-tag:first-child {
+        margin-top: -8px;
     }
 
     &:not(.recipient-block-continues) > .recipient-block-messages {
