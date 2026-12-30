@@ -287,11 +287,6 @@
     min-width: 0;
     margin-inline-end: -4px;
     font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-accent-text);
-
-    &.view-unread-count-muted {
-        color: var(--color-unread-count-muted);
-    }
 }
 
 .recent-narrow-channel-link,
