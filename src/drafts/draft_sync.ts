@@ -88,6 +88,18 @@ export function from_server_draft(server_draft: ServerDraft, local?: Draft): Dra
     };
 }
 
+// What the server puts at the end of a draft longer than a message may
+// be, in place of the rest.
+const TRUNCATION_MESSAGE = "\n[message truncated]";
+
+function same_content(content: string, server_content: string): boolean {
+    return (
+        content.trim() === server_content ||
+        (server_content.endsWith(TRUNCATION_MESSAGE) &&
+            content.trim().startsWith(server_content.slice(0, -TRUNCATION_MESSAGE.length)))
+    );
+}
+
 // Whether the server's draft says what the local one says.
 function same_as_server(draft: Draft, server_draft: ServerDraft): boolean {
     const data = to_server_draft(draft);
@@ -97,7 +109,7 @@ function same_as_server(draft: Draft, server_draft: ServerDraft): boolean {
         data.topic === server_draft.topic &&
         to.size === new Set(server_draft.to).size &&
         server_draft.to.every((id) => to.has(id)) &&
-        draft.content.trim() === server_draft.content
+        same_content(draft.content, server_draft.content)
     );
 }
 
