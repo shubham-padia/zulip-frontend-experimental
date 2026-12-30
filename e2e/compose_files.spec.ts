@@ -275,3 +275,28 @@ test("says what is wrong with files and puts it right", async ({page, me}) => {
     await expect(feed.getByText("walk.txt")).toHaveCount(0);
     await expect(field).toHaveValue("");
 });
+
+test("splits a message that is too long", async ({page, me}) => {
+    await set_limits(page);
+    await open_new_topic(page, me, unique_topic("too long"));
+    const field = field_of(page);
+    const first = "word ".repeat(38).trim();
+    await field.fill(`${first} second message`);
+    await expect(send(page)).toHaveText("Too long");
+    await expect(problems(page).getByText("4 characters too many")).toBeVisible();
+    await expect(page.locator(".message-layer-over")).toHaveText("sage");
+    await page.getByRole("button", {name: "Split into 2 messages"}).click();
+    await expect(field).toHaveValue(`${first} second`);
+    await page.getByRole("button", {name: "Put it back"}).click();
+    await expect(field).toHaveValue(`${first} second message`);
+    await page.getByRole("button", {name: "Split into 2 messages"}).click();
+    // Undoing it leaves nothing waiting.
+    await field.press("Control+z");
+    await expect(field).toHaveValue(`${first} second message`);
+    await expect(problems(page)).toHaveCount(1);
+    await page.getByRole("button", {name: "Split into 2 messages"}).click();
+    await send(page).click();
+    await expect(field).toHaveValue("message");
+    await expect(field).toBeFocused();
+    await expect(page.locator(".message-feed").getByText(`${first} second`)).toBeVisible();
+});

@@ -37,6 +37,24 @@ export function overflow_start(
     return take_text(end) ? undefined : position;
 }
 
+// Where in the text a position of the message's content is.
+export function field_position(
+    text: string,
+    content_position: number,
+    markdown: (label: string) => string,
+): number {
+    let position = 0;
+    let remaining = content_position;
+    for (const token of file_contents(text, markdown)) {
+        if (position + remaining <= token.start) {
+            break;
+        }
+        remaining -= token.start - position + token.content.length;
+        position = token.end;
+    }
+    return position + Math.max(0, remaining);
+}
+
 export function message_pieces(text: string, over_from: number = text.length): MessagePiece[] {
     const pieces: MessagePiece[] = [];
     let position = 0;

@@ -421,6 +421,164 @@ describe("files in a message", () => {
     });
 });
 
+describe("a message that is too long", () => {
+    beforeEach(() => {
+        mount((state) => {
+            state.realm.max_message_length = 20;
+            state.realm.max_file_upload_size_mib = 1;
+        });
+    });
+
+    it("becomes two, the second as a draft until the first is sent", async () => {
+        type("The first part is a second one");
+        expect(app.container.querySelector(".message-layer-over")!.textContent).toBe("second one");
+        expect(problem_texts(app.container)).toEqual([
+            "10 characters too manySplit into 2 messages",
+        ]);
+        click(".message-problem-fix");
+        expect(field().value).toBe("The first part is a");
+        expect(problem_texts(app.container)).toEqual([
+            "The rest opens once this message is sentPut it back",
+        ]);
+        click(".compose-send-button");
+        await settle();
+        expect(sent_messages()).toEqual(["The first part is a"]);
+        expect(field().value).toBe("second one");
+        expect(problem_texts(app.container)).toEqual([]);
+        click(".compose-send-button");
+        await settle();
+        expect(sent_messages()).toEqual(["The first part is a", "second one"]);
+        expect(compose_drafts(app.state).get_all()).toEqual({});
+    });
+
+    it.for([
+        "The first part is a second one",
+        "The first part is\n\nhere",
+        "A_word_that_is_much_too_long",
+    ])("becomes one again: %s", (text) => {
+        type(text);
+        click(".message-problem-fix");
+        expect(field().value).not.toBe(text);
+        click(".message-problem-fix");
+        expect(field().value).toBe(text);
+        expect(Object.keys(compose_drafts(app.state).get_all())).toHaveLength(1);
+    });
+
+    it("is as before after undoing, and split again after redoing", () => {
+        const text = "The first part is a second one";
+        type(text);
+        click(".message-problem-fix");
+        type(text);
+        const drafts = (): string[] =>
+            Object.values(compose_drafts(app.state).get_all())
+                .map(({content}) => content)
+                .toSorted();
+        expect(drafts()).toEqual([text]);
+        type("The first part is a");
+        expect(drafts()).toEqual(["The first part is a", "second one"]);
+        expect(problem_texts(app.container)).toHaveLength(1);
+        type(text);
+        // Shortened by hand.
+        type("The first part");
+        expect(problem_texts(app.container)).toEqual([]);
+        expect(drafts()).toEqual(["The first part"]);
+    });
+
+    it("forgets the rest with another message, or once it is deleted", () => {
+        type("The first part is a second one");
+        click(".message-problem-fix");
+        const drafts = compose_drafts(app.state);
+        const [draft_id] = Object.entries(drafts.get_all()).find(
+            ([, {content}]) => content === "second one",
+        )!;
+        compose_controller(app.state).open_draft(draft_id);
+        flush();
+        expect(field().value).toBe("second one");
+        expect(problem_texts(app.container)).toEqual([]);
+
+        type("The first part is a second one");
+        click(".message-problem-fix");
+        expect(problem_texts(app.container)).toHaveLength(1);
+        drafts.delete(Object.keys(drafts.get_all()));
+        flush();
+        expect(problem_texts(app.container)).toEqual([]);
+    });
+
+    it("has the earlier rest again after undoing a second split", () => {
+        type("The first part is a second one");
+        click(".message-problem-fix");
+        type("The first part is a longer one");
+        click(".message-problem-fix");
+        type("The first part is a longer one");
+        const drafts = Object.values(compose_drafts(app.state).get_all());
+        expect(drafts.map(({content}) => content).toSorted()).toEqual([
+            "The first part is a longer one",
+            "second one",
+        ]);
+        type("The first part");
+        expect(problem_texts(app.container)).toEqual([
+            "The rest opens once this message is sentPut it back",
+        ]);
+    });
+
+    it("keeps the rest if it was changed, after undoing", () => {
+        const text = "The first part is a second one";
+        type(text);
+        click(".message-problem-fix");
+        const drafts = compose_drafts(app.state);
+        const [draft_id, draft] = Object.entries(drafts.get_all()).find(
+            ([, {content}]) => content === "second one",
+        )!;
+        drafts.edit(draft_id, {...draft, content: "changed"});
+        type(text);
+        expect(drafts.get(draft_id)?.content).toBe("changed");
+    });
+
+    it("adds the rest to what was changed meanwhile", () => {
+        type("The first part is a second one");
+        click(".message-problem-fix");
+        type("Changed");
+        click(".message-problem-fix");
+        expect(field().value).toBe("Changed\n\nsecond one");
+        expect(Object.keys(compose_drafts(app.state).get_all())).toHaveLength(1);
+    });
+
+    it("keeps a file that did not upload with the first part", () => {
+        type("The first part is a second one");
+        field().setSelectionRange(field().value.length, field().value.length);
+        add_files(text_file("large", 1024 * 1024 + 1));
+        click(".message-problem:first-child .message-problem-fix");
+        expect(field_with_files(app.container)).toBe("The first part is a\n‹large›");
+    });
+
+    it("keeps the rest in one draft when the first part is split again", () => {
+        type("The first part is a second one");
+        click(".message-problem-fix");
+        type("The first part is a longer one");
+        click(".message-problem-fix");
+        const drafts = Object.values(compose_drafts(app.state).get_all());
+        expect(drafts.map(({content}) => content).toSorted()).toEqual([
+            "The first part is a",
+            "longer one\n\nsecond one",
+        ]);
+    });
+});
+
+it("shows a file of the rest of a message as the same chip again", async () => {
+    mount((state) => {
+        state.realm.max_message_length = 45;
+    });
+    type("The first part is followed by this ");
+    field().setSelectionRange(field().value.length, field().value.length);
+    add_files(text_file("a.txt"));
+    await finish(uploads[0]!, "a.txt");
+    click(".message-problem-fix");
+    expect(field().value).toBe("The first part is followed by this");
+    type("Changed");
+    click(".message-problem-fix");
+    expect(field_with_files(app.container)).toBe("Changed\n\n‹a.txt›");
+});
+
 describe("what others put into the message", () => {
     let shared: Uploads;
 
