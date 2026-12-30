@@ -48,6 +48,11 @@
             background-color: var(--color-background-quiet-hover);
         }
     }
+
+    /* The one that Enter takes while typing in the filter. */
+    .saved-snippets:has(.saved-snippets-filter-input:focus) &:first-child {
+        background-color: var(--color-background-quiet-selected);
+    }
 }
 
 .saved-snippet-item.popover-menu-item {

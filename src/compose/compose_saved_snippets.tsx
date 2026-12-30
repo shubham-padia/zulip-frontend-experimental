@@ -28,6 +28,7 @@ import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {EditLineIcon, MessageSquareTextIcon, PlusIcon, TrashIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
+import {move_menu_focus} from "../popovers/menu_keys.ts";
 import {Popover} from "../popovers/popover.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {SavedSnippet} from "../state/types.ts";
@@ -287,8 +288,28 @@ function SavedSnippetsList(props: {
         }
     });
 
+    // As in Zulip's dropdowns, the arrow keys go through the filter, the
+    // snippets and the option to create one, and around.
+    function on_arrow_key(event: KeyboardEvent & {currentTarget: HTMLElement}): void {
+        const stops = [
+            ...event.currentTarget.querySelectorAll<HTMLElement>(
+                ".saved-snippets-filter-input, .saved-snippet-item, .saved-snippets-create",
+            ),
+        ];
+        if (
+            ["ArrowDown", "ArrowUp"].includes(event.key) &&
+            !event.isComposing &&
+            stops.some((stop) => stop === event.target)
+        ) {
+            move_menu_focus(stops, event.key);
+            event.preventDefault();
+            // The popover's own keys leave out the filter.
+            event.stopPropagation();
+        }
+    }
+
     return (
-        <div class="saved-snippets">
+        <div class="saved-snippets" onKeyDown={on_arrow_key}>
             <FilterField
                 class="saved-snippets-filter"
                 input_class="saved-snippets-filter-input"
@@ -299,6 +320,14 @@ function SavedSnippetsList(props: {
                     filter_input = element;
                 }}
                 on_input={props.on_filter}
+                on_enter={() => {
+                    const [first] = props.snippets;
+                    if (first === undefined) {
+                        props.on_create();
+                    } else {
+                        props.on_insert(first);
+                    }
+                }}
             />
             <div class="saved-snippets-list">
                 <For
