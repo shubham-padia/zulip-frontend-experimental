@@ -145,12 +145,13 @@
     &::after {
         content: "";
         position: absolute;
-        inset: -4px -3px -4px -5px;
+        inset-block: calc(var(--scaled-px) * -4);
+        inset-inline: -5px -3px;
     }
 
     @media (hover: none) {
         &::after {
-            inset: -9px -6px -9px -12px;
+            inset-inline: -16px -6px;
         }
     }
 
