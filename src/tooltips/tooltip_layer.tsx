@@ -206,6 +206,16 @@ export function TooltipLayer(): JSX.Element {
         hide();
     }
 
+    // Whether a dialog that opened gave the focus to its first control,
+    // which the user did not ask about.
+    function is_from_opening(event: FocusEvent): boolean {
+        const dialog = event.target instanceof Element ? event.target.closest("dialog") : null;
+        return (
+            dialog !== null &&
+            !(event.relatedTarget instanceof Node && dialog.contains(event.relatedTarget))
+        );
+    }
+
     function on_focus_in(event: FocusEvent): void {
         const anchor = tooltip_anchor(event.target);
         if (
@@ -214,6 +224,7 @@ export function TooltipLayer(): JSX.Element {
             !is_touch_screen() &&
             event.target instanceof Element &&
             event.target.matches(":focus-visible") &&
+            !is_from_opening(event) &&
             !was_pointer_used()
         ) {
             show(anchor);

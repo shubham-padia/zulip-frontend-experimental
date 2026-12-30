@@ -297,6 +297,21 @@ describe("TooltipLayer", () => {
         expect(tooltip()).toBeNull();
     });
 
+    it("does not show for the control that a dialog focuses as it opens", () => {
+        const back = add_button({"data-tooltip": "Back"});
+        const close = add_button({"data-tooltip": "Close"});
+        const dialog = document.createElement("dialog");
+        dialog.append(back, close);
+        document.body.append(dialog);
+        dialog.open = true;
+        back.focus();
+        flush();
+        expect(tooltip()).toBeNull();
+        close.focus();
+        flush();
+        expect(tooltip()?.textContent).toBe("Close");
+    });
+
     it("does not show for a control that only had the focus in passing", () => {
         const button = add_button({"data-tooltip": "Close"});
         vi.spyOn(button, "matches").mockReturnValue(true);
