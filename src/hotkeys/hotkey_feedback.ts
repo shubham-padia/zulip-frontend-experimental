@@ -24,6 +24,8 @@ export type HotkeyFeedback = {
     in_progress?: boolean;
     // A button, such as to undo what the shortcut did.
     action?: {label: string; run: () => void};
+    // Longer than usual, for what the user did not expect.
+    duration_ms?: number;
 };
 
 export type HotkeyFeedbackController = {
@@ -55,7 +57,7 @@ function create_hotkey_feedback(): HotkeyFeedbackController {
             set_current(feedback);
             in_progress = feedback.in_progress === true;
             if (!in_progress) {
-                hide_after(FEEDBACK_DURATION_MS);
+                hide_after(feedback.duration_ms ?? FEEDBACK_DURATION_MS);
             }
         },
         hold() {

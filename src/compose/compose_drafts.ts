@@ -22,9 +22,13 @@ export type Draft = DraftRecipient & {
     content: string;
     // Milliseconds since the epoch.
     updated_at: number;
-    // Saved as its message was sent; restored only if sending
-    // fails.
+    // Its message is being sent, or scheduled.
     is_sending_saving: boolean;
+    // Its message could not be sent, so its conversation shows it, to
+    // edit and send again there, in every tab. See failed_messages.ts.
+    failed_to_send?: boolean;
+    // It is being scheduled, rather than sent.
+    is_scheduling?: boolean;
     // The draft's id on the server, once it is synced there.
     server_id?: number;
 };
@@ -78,6 +82,8 @@ const stored_draft_schema = z.intersection(
         content: z.string(),
         updated_at: z.number(),
         is_sending_saving: z.boolean(),
+        failed_to_send: z.optional(z.boolean()),
+        is_scheduling: z.optional(z.boolean()),
         server_id: z.optional(z.number()),
     }),
     z.discriminatedUnion("kind", [
@@ -119,6 +125,8 @@ function parse_drafts(text: string): Map<string, Draft> {
             content: draft.content,
             updated_at: draft.updated_at,
             is_sending_saving: draft.is_sending_saving,
+            ...(draft.failed_to_send === true && {failed_to_send: true}),
+            ...(draft.is_scheduling === true && {is_scheduling: true}),
             ...(draft.server_id !== undefined && {server_id: draft.server_id}),
         };
         drafts.set(
@@ -140,6 +148,7 @@ function same_draft(a: Draft, b: Draft): boolean {
     if (
         a.content !== b.content ||
         a.is_sending_saving !== b.is_sending_saving ||
+        (a.failed_to_send === true) !== (b.failed_to_send === true) ||
         a.kind !== b.kind
     ) {
         return false;
@@ -222,22 +231,16 @@ function create_compose_drafts(
         }
     });
 
-    // As Zulip's drafts.initialize and fix_private_draft_recipient_ids:
-    // a draft saved while its message was sending becomes restorable
-    // again, since the page reloaded before the send finished, and
-    // direct message recipients the server no longer knows go.
+    // As Zulip's fix_private_draft_recipient_ids, direct message
+    // recipients the server no longer knows go.
     const loaded = current();
     for (const [draft_id, draft] of loaded) {
-        loaded.set(
-            draft_id,
-            draft.kind === "dm"
-                ? {
-                      ...draft,
-                      is_sending_saving: false,
-                      user_ids: draft.user_ids.filter((user_id) => is_known_user(user_id)),
-                  }
-                : {...draft, is_sending_saving: false},
-        );
+        if (draft.kind === "dm") {
+            loaded.set(draft_id, {
+                ...draft,
+                user_ids: draft.user_ids.filter((user_id) => is_known_user(user_id)),
+            });
+        }
     }
     save(loaded);
 

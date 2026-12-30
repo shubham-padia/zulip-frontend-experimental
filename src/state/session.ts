@@ -319,8 +319,6 @@ export async function start_session(
             if (effects.reload_requested === "at_once") {
                 void reload();
             }
-            // Each poll is applied as one batch, readable at once.
-            flush();
             for (const event of events) {
                 if (event.type === "message" && event.local_message_id !== undefined) {
                     actions.note_delivered(
@@ -329,6 +327,8 @@ export async function start_session(
                     );
                 }
             }
+            // Each poll is applied as one batch, readable at once.
+            flush();
             typing_expiry.note_events(
                 events.filter(
                     (event) => event.type === "typing" || event.type === "typing_edit_message",

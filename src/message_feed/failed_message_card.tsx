@@ -1,0 +1,248 @@
+// A message that could not be sent, as a draft in its place in the
+// conversation: the user can change it, send it again or delete it.
+
+import "./failed_message_card.css";
+
+import type {JSX} from "@solidjs/web";
+import {
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    flush,
+    onSettled,
+    untrack,
+} from "solid-js";
+
+import {compose_drafts} from "../compose/compose_drafts.ts";
+import {message_length_status} from "../compose/compose_limit.ts";
+import {ComposeLimitIndicator} from "../compose/compose_limit_indicator.tsx";
+import {has_mac_keyboard, text_direction} from "../compose/compose_textarea.ts";
+import {get_message_too_long_for_compose_error} from "../compose/compose_validate.ts";
+import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
+import {
+    delete_failed_draft,
+    failed_message_text,
+    find_failed_message_card,
+    send_failed_draft,
+} from "../compose/failed_messages.ts";
+import {handle_message_field_key} from "../compose/message_field_events.ts";
+import {create_textarea_tools} from "../compose/textarea_tools.ts";
+import {Button} from "../controls/button.tsx";
+import {$t} from "../i18n.ts";
+import {CircleAlertIcon} from "../icons.tsx";
+import {use_edit_field_height} from "../message_actions/edit_field_height.ts";
+import {use_app} from "../state/app_context.ts";
+import type {Message} from "../state/types.ts";
+
+export function FailedMessageCard(props: {message: Message; draft_id: string}): JSX.Element {
+    const {state, actions} = use_app();
+    const drafts = compose_drafts(state);
+    const draft = createMemo(() => drafts.watch_all()[props.draft_id]);
+    // An empty field, which the draft does not follow, so that it always
+    // has something to send.
+    const [blank_text, set_blank_text] = createSignal<string | undefined>(undefined);
+    const content = (): string => blank_text() ?? draft()?.content ?? "";
+    let textarea: HTMLTextAreaElement | undefined;
+    let footer: HTMLDivElement | undefined;
+    let send_button: HTMLButtonElement | undefined;
+    const reason_id = createUniqueId();
+    const is_mac = has_mac_keyboard();
+
+    function set_content(text: string): void {
+        const current = drafts.get(props.draft_id);
+        if (text.trim() === "" || current === undefined) {
+            set_blank_text(text);
+            return;
+        }
+        set_blank_text(undefined);
+        drafts.edit(props.draft_id, {...current, content: text, updated_at: Date.now()});
+    }
+
+    const field_height = use_edit_field_height({
+        message_id: () => props.message.id,
+        get_textarea: () => textarea,
+    });
+    function keep_buttons_in_view(): void {
+        if (document.activeElement === textarea) {
+            footer?.scrollIntoView({block: "nearest"});
+        }
+    }
+    createEffect(content, () => {
+        if (textarea !== undefined) {
+            field_height.fit(textarea);
+            keep_buttons_in_view();
+        }
+    });
+    // As when a phone's keyboard opens.
+    onSettled(() => {
+        const on_resize = (): void => {
+            requestAnimationFrame(keep_buttons_in_view);
+        };
+        window.addEventListener("resize", on_resize);
+        return () => {
+            window.removeEventListener("resize", on_resize);
+        };
+    });
+
+    const typeahead = create_compose_typeahead({
+        get_textarea: () => textarea,
+        set_content,
+        get_context() {
+            const {message} = props;
+            return message.type === "stream"
+                ? {channel_id: message.stream_id, topic: message.topic}
+                : {
+                      dm_user_ids: message.recipient_ids.filter(
+                          (user_id) => user_id !== state.current_user_id,
+                      ),
+                  };
+        },
+    });
+    const tools = create_textarea_tools({
+        get_textarea: () => textarea,
+        offer_code_languages: typeahead.offer_code_languages,
+    });
+
+    const is_too_long = (): boolean =>
+        message_length_status(content(), state.realm.max_message_length).level === "over";
+    const reason_not_to_send = createMemo(() =>
+        blank_text() !== undefined
+            ? $t({defaultMessage: "You have nothing to send!"})
+            : is_too_long()
+              ? get_message_too_long_for_compose_error(state.realm.max_message_length)
+              : undefined,
+    );
+    const can_send = (): boolean => reason_not_to_send() === undefined;
+
+    async function send(): Promise<void> {
+        if (!can_send()) {
+            return;
+        }
+        const draft_id = untrack(() => props.draft_id);
+        const had_focus = textarea?.form?.contains(document.activeElement) === true;
+        await send_failed_draft({state, actions}, draft_id);
+        // A message that failed again has a new card.
+        if (had_focus && document.activeElement === document.body) {
+            flush();
+            find_failed_message_card(draft_id)
+                ?.querySelector<HTMLElement>(".failed-message-send")
+                ?.focus();
+        }
+    }
+
+    function delete_message(with_keyboard: boolean): void {
+        const fields = [...document.querySelectorAll<HTMLElement>(".failed-message-textarea")];
+        const index = fields.findIndex((field) => field === textarea);
+        delete_failed_draft(state, props.draft_id);
+        if (with_keyboard) {
+            // The focus goes on to the next one, or else the one above.
+            flush();
+            (fields[index + 1] ?? fields[index - 1])?.focus();
+        }
+    }
+
+    function on_keydown(event: KeyboardEvent & {currentTarget: HTMLTextAreaElement}): void {
+        if (event.isComposing || typeahead.on_keydown(event)) {
+            return;
+        }
+        if (event.key === "Escape") {
+            // Back to the feed and its keyboard shortcuts.
+            event.preventDefault();
+            event.stopPropagation();
+            event.currentTarget.blur();
+            return;
+        }
+        handle_message_field_key(event, {
+            is_mac,
+            enter_sends: state.user_settings.enter_sends,
+            submit_button: send_button,
+            format: tools.format,
+            submit() {
+                void send();
+            },
+        });
+    }
+
+    return (
+        <form
+            class="failed-message-card"
+            data-draft-id={props.draft_id}
+            aria-label={failed_message_text()}
+            onSubmit={(event) => {
+                event.preventDefault();
+                void send();
+            }}
+        >
+            <div class="failed-message-field">
+                {typeahead.view()}
+                <textarea
+                    ref={(element) => {
+                        textarea = element;
+                    }}
+                    class="failed-message-textarea"
+                    rows="1"
+                    dir={text_direction(content())}
+                    aria-label={$t({defaultMessage: "Message"})}
+                    aria-describedby={reason_id}
+                    aria-invalid={is_too_long() ? "true" : undefined}
+                    value={content()}
+                    onInput={(event) => {
+                        set_content(event.currentTarget.value);
+                        typeahead.on_input();
+                    }}
+                    onBlur={() => {
+                        typeahead.on_blur();
+                    }}
+                    onKeyDown={on_keydown}
+                />
+            </div>
+            <div
+                ref={(element) => {
+                    footer = element;
+                }}
+                class="failed-message-footer"
+            >
+                <span class="failed-message-reason">
+                    <CircleAlertIcon class="failed-message-icon" />
+                    <span id={reason_id} class="failed-message-text">
+                        {reason_not_to_send() ?? failed_message_text()}
+                    </span>
+                </span>
+                <span class="failed-message-buttons">
+                    <ComposeLimitIndicator
+                        content={content()}
+                        max_message_length={state.realm.max_message_length}
+                    />
+                    {/* Tab goes from the text to sending it, as in the
+                        message box, though that button shows last. */}
+                    <Button
+                        ref={(element) => {
+                            send_button = element;
+                        }}
+                        type="submit"
+                        variant="primary"
+                        size="small"
+                        class="failed-message-send"
+                        // Not disabled, so that Tab reaches it.
+                        aria-disabled={can_send() ? undefined : "true"}
+                        aria-describedby={can_send() ? undefined : reason_id}
+                    >
+                        {$t({defaultMessage: "Send again"})}
+                    </Button>
+                    <Button
+                        variant="quiet"
+                        size="small"
+                        class="failed-message-delete"
+                        onClick={(event) => {
+                            // A click by Enter or Space has no count.
+                            delete_message(event.detail === 0);
+                        }}
+                    >
+                        {$t({defaultMessage: "Delete"})}
+                    </Button>
+                </span>
+            </div>
+        </form>
+    );
+}
