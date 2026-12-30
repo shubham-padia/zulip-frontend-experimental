@@ -106,6 +106,7 @@ export function DateTimePicker(props: {
     const time_id = createUniqueId();
     const foot_id = createUniqueId();
     let days_element: HTMLDivElement | undefined;
+    let end_element: HTMLDivElement | undefined;
 
     const chosen = createMemo((): Date | undefined => {
         const time = parse_time_text(time_text(), props.twenty_four_hour_time);
@@ -151,8 +152,22 @@ export function DateTimePicker(props: {
         });
     }
 
+    const tab_stop_element = (): HTMLElement | null | undefined =>
+        days_element?.querySelector<HTMLElement>(":scope [tabindex='0']");
+
+    // In a short sheet, the end of the picker covers part of the days.
+    function show_day(): void {
+        const element = tab_stop_element();
+        if (element && end_element) {
+            element.style.scrollMarginBlockEnd = `${end_element.offsetHeight}px`;
+            // The unit tests' jsdom has no scrollIntoView.
+            element.scrollIntoView?.({block: "nearest"});
+        }
+    }
+
     function focus_day(): void {
-        days_element?.querySelector<HTMLElement>(":scope [tabindex='0']")?.focus();
+        tab_stop_element()?.focus({preventScroll: true});
+        show_day();
     }
 
     function on_days_keydown(event: KeyboardEvent & {target: Element}): void {
@@ -214,6 +229,9 @@ export function DateTimePicker(props: {
             {foot_text()}
         </span>
     );
+    const details = (): JSX.Element => (
+        <Show when={can_choose() ? chosen() : undefined}>{(time) => props.details?.(time)}</Show>
+    );
     const time_controls = (): JSX.Element => (
         <div class="date-time-picker-time">
             <label for={time_id} class={{"visually-hidden": submit_says_when()}}>
@@ -273,6 +291,13 @@ export function DateTimePicker(props: {
     onSettled(() => {
         // After the popover takes focus for itself.
         queueMicrotask(focus_day);
+        // The sheet around the picker is what gets shorter, not an element
+        // of its own that it could observe.
+        // eslint-disable-next-line unicorn/prefer-observer-apis
+        window.addEventListener("resize", show_day);
+        return () => {
+            window.removeEventListener("resize", show_day);
+        };
     });
 
     return (
@@ -354,29 +379,36 @@ export function DateTimePicker(props: {
                     )}
                 </For>
             </div>
-            <Show when={!submit_says_when()}>{time_controls()}</Show>
-            <Show when={can_choose() ? chosen() : undefined}>
-                {(time) => props.details?.(time)}
-            </Show>
-            <Show when={submit_says_when()}>{foot_status()}</Show>
+            <Show when={submit_says_when()}>{details()}</Show>
             <div
-                class={[
-                    "date-time-picker-foot",
-                    {"date-time-picker-foot-with-time": submit_says_when()},
-                ]}
+                ref={(element) => {
+                    end_element = element;
+                }}
+                class="date-time-picker-end"
             >
-                <Show when={submit_says_when()} fallback={foot_status()}>
-                    {time_controls()}
+                <Show when={submit_says_when()} fallback={time_controls()}>
+                    {foot_status()}
                 </Show>
-                <Button
-                    type="submit"
-                    variant="primary"
-                    size="small"
-                    class="date-time-picker-submit"
-                    disabled={!can_choose()}
+                <Show when={!submit_says_when()}>{details()}</Show>
+                <div
+                    class={[
+                        "date-time-picker-foot",
+                        {"date-time-picker-foot-with-time": submit_says_when()},
+                    ]}
                 >
-                    {submit_label()}
-                </Button>
+                    <Show when={submit_says_when()} fallback={foot_status()}>
+                        {time_controls()}
+                    </Show>
+                    <Button
+                        type="submit"
+                        variant="primary"
+                        size="small"
+                        class="date-time-picker-submit"
+                        disabled={!can_choose()}
+                    >
+                        {submit_label()}
+                    </Button>
+                </div>
             </div>
         </form>
     );
