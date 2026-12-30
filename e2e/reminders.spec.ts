@@ -30,7 +30,7 @@ test("schedules a reminder about a message, lists it and deletes it", async ({
     await note.fill("Check the changelog");
     await page.getByRole("menuitem", {name: /^Tomorrow morning/}).click();
 
-    await expect(page.locator(".message-notice")).toContainText(
+    await expect(page.locator(".hotkey-feedback")).toContainText(
         "Your reminder has been scheduled for",
     );
     await expect

@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {LONG_PRESS_MS} from "../../src/long_press.ts";
 import {
     close_edit_history,
@@ -429,9 +430,7 @@ describe("reaction pills", () => {
         row(app, 1).querySelector<HTMLButtonElement>(".message-reaction")!.click();
         await settle();
         expect(document.querySelector(".message-reaction-picker")).toBeNull();
-        expect(document.querySelector(".message-notice")!.textContent).toBe(
-            "Could not update the reaction.",
-        );
+        expect(hotkey_feedback(app.state).current()?.text).toBe("Could not update the reaction.");
         app.dispose();
     });
 

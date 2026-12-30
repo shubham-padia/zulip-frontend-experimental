@@ -47,7 +47,7 @@ test("a topic that could not be resolved gets its name back", async ({page, me, 
     await expect(name).toHaveText(topic);
     await expect(page).toHaveURL(/\/topic\/e2e/);
     await expect(feed.locator(".message-body")).toHaveText("Done?");
-    await expect(page.locator(".message-notice")).toHaveText("Could not resolve topic");
+    await expect(page.locator(".hotkey-feedback")).toHaveText("Could not resolve topic");
 });
 
 test("a topic that could not be renamed gets its name back", async ({page, me, othello}) => {
@@ -65,7 +65,7 @@ test("a topic that could not be renamed gets its name back", async ({page, me, o
     await expect(name).toHaveText(`${topic} renamed`);
 
     refuse();
-    await expect(page.locator(".message-notice")).toHaveText("Simulated failure.");
+    await expect(page.locator(".hotkey-feedback")).toHaveText("Simulated failure.");
     // With the refused name in the field, to correct it or try again.
     await expect(input).toHaveValue(`${topic} renamed`);
     await feed.getByRole("button", {name: "Cancel"}).click();
@@ -91,5 +91,5 @@ test("a message that could not be deleted comes back", async ({page, me, othello
 
     refuse();
     await expect(bodies).toHaveText(["One.", "Two.", "Three."]);
-    await expect(page.locator(".message-notice")).toHaveText("Simulated failure.");
+    await expect(page.locator(".hotkey-feedback")).toHaveText("Simulated failure.");
 });
