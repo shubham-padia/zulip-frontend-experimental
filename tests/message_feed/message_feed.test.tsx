@@ -1208,6 +1208,19 @@ it("keeps the keyboard's focus in the strip after Undo", async () => {
     vi.restoreAllMocks();
 });
 
+it("moves the keyboard's focus to the messages when the strip is dismissed", async () => {
+    const app = read_feed(topic, {policy: "never"});
+    await settle();
+    await see_rows(app, [1, 2, 3]);
+    click(app, ".mark-read-banner-details-button");
+    app.container.querySelector<HTMLElement>(".mark-read-banner-dismiss")!.focus();
+    click(app, ".mark-read-banner-dismiss");
+    expect(app.container.querySelector(".mark-read-banner")).toBeNull();
+    expect(document.activeElement).toBe(app.container.querySelector(".message-feed-list"));
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
 it("says why the view could not be marked as read, and offers it again", async () => {
     const app = read_feed(topic, {policy: "never"});
     app.actions.mark_narrow_as_read = async () => {

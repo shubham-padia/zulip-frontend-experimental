@@ -19,6 +19,11 @@
     overscroll-behavior: contain;
     flex-direction: column;
 
+    /* The selected message shows where the keys go. */
+    &:focus {
+        outline: none;
+    }
+
     /* While the feed scrolls, virtua keeps its rows from the pointer,
        which makes scrolling faster. Browsers look again for what is
        under a pointer that rests only when the layout changes. Without
