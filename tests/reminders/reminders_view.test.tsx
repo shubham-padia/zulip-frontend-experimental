@@ -1,4 +1,5 @@
-import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+import {flush} from "solid-js";
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {reminder_to_show} from "../../src/reminders/reminders_data.ts";
 import {RemindersView} from "../../src/reminders/reminders_view.tsx";
@@ -16,7 +17,13 @@ beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn();
 });
 
+beforeEach(() => {
+    vi.useFakeTimers({toFake: ["Date", "setInterval", "clearInterval"]});
+    vi.setSystemTime(new Date(2026, 11, 1, 10));
+});
+
 afterEach(() => {
+    vi.useRealTimers();
     rendered?.dispose();
     rendered = undefined;
 });
@@ -48,8 +55,15 @@ function render_view(state = make_state()): RenderedApp {
     return rendered;
 }
 
-function texts(container: HTMLElement, selector: string): string[] {
+function texts(container: Element, selector: string): string[] {
     return [...container.querySelectorAll(selector)].map((element) => element.textContent);
+}
+
+// The day in each card's header, with the time below it.
+function send_at_texts(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".scheduled-message")].map((card) =>
+        texts(card, ".scheduled-message-date, .scheduled-message-time").join(" "),
+    );
 }
 
 function key(element: Element, key_name: string): void {
@@ -63,10 +77,7 @@ describe("RemindersView", () => {
             "Notification Bot to you",
             "Notification Bot to you",
         ]);
-        expect(texts(container, ".scheduled-message-time")).toEqual([
-            "Dec 2, 2026 at 9:00 AM",
-            "Dec 2, 2026 at 4:00 PM",
-        ]);
+        expect(send_at_texts(container)).toEqual(["Dec 2 9:00 AM", "Dec 2 4:00 PM"]);
         expect(texts(container, ".scheduled-message-content")).toEqual(["Lunch", "Note: reply"]);
         expect(container.querySelector(":scope [data-reminder-id='17'] strong")?.textContent).toBe(
             "reply",
@@ -101,6 +112,15 @@ describe("RemindersView", () => {
         );
     });
 
+    it("follows the day while it is open", () => {
+        const {container} = render_view();
+        expect(send_at_texts(container)[0]).toBe("Dec 2 9:00 AM");
+        vi.setSystemTime(new Date(2026, 11, 2, 8));
+        vi.advanceTimersByTime(60_000);
+        flush();
+        expect(send_at_texts(container)[0]).toBe("Today 9:00 AM");
+    });
+
     it("updates live, and says when there are none", () => {
         const {container, update} = render_view();
         update((draft) => {
@@ -109,10 +129,10 @@ describe("RemindersView", () => {
                 scheduled_delivery_timestamp: seconds(2026, 12, 1, 16),
             });
         });
-        expect(texts(container, ".scheduled-message-time")).toEqual([
-            "Dec 1, 2026 at 4:00 PM",
-            "Dec 2, 2026 at 9:00 AM",
-            "Dec 2, 2026 at 4:00 PM",
+        expect(send_at_texts(container)).toEqual([
+            "Today 4:00 PM",
+            "Dec 2 9:00 AM",
+            "Dec 2 4:00 PM",
         ]);
         update((draft) => {
             draft.reminders = {};
@@ -138,7 +158,7 @@ describe("RemindersView", () => {
 
     it("moves the focus on from a reminder it deletes", () => {
         const {container} = render_view();
-        const bodies = container.querySelectorAll<HTMLElement>(".reminder-body");
+        const bodies = container.querySelectorAll<HTMLElement>(".scheduled-message-body");
         bodies[0]!.focus();
         key(bodies[0]!, "Delete");
         expect(document.activeElement).toBe(bodies[1]);
@@ -149,7 +169,7 @@ describe("RemindersView", () => {
     it("moves between reminders with the arrow keys", () => {
         const {container} = render_view();
         key(document.body, "ArrowDown");
-        const bodies = container.querySelectorAll<HTMLElement>(".reminder-body");
+        const bodies = container.querySelectorAll<HTMLElement>(".scheduled-message-body");
         expect(document.activeElement).toBe(bodies[0]);
         key(bodies[0]!, "j");
         expect(document.activeElement).toBe(bodies[1]);

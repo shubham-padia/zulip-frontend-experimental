@@ -20,9 +20,16 @@
     height: calc(var(--scaled-px) * 15);
 }
 
-.scheduled-message-body {
+.scheduled-message-opens {
     cursor: pointer;
+}
 
+/* A reminder has nothing to open. */
+.scheduled-message:not(.scheduled-message-opens) .message-row:hover {
+    background: none;
+}
+
+.scheduled-message-body {
     &:focus-visible {
         outline: 0;
     }

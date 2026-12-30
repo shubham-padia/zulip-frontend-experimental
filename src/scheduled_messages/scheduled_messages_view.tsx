@@ -6,6 +6,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Switch, createMemo, snapshot} from "solid-js";
 
+import {create_today} from "../clock.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {unsent_dm_label} from "../people.ts";
@@ -13,7 +14,6 @@ import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {TopicLabel} from "../topic_label.tsx";
-import {is_click_in_message} from "../views/card_list.ts";
 import {CardListHint} from "../views/card_list_hint.tsx";
 import {UnsentChannelHeader, UnsentDirectMessageHeader} from "../views/unsent_message.tsx";
 
@@ -61,6 +61,7 @@ function ScheduledMessageHeader(props: {
 }
 
 function ScheduledMessageCard(props: {
+    today: Date;
     scheduled_message: ScheduledMessage;
     on_edit: () => void;
     on_delete: () => void;
@@ -70,6 +71,7 @@ function ScheduledMessageCard(props: {
         <SendLaterCard
             data-scheduled-message-id={props.scheduled_message.scheduled_message_id}
             sender_id={state.current_user_id}
+            today={props.today}
             header={(date) => (
                 <ScheduledMessageHeader scheduled_message={props.scheduled_message} date={date} />
             )}
@@ -82,20 +84,15 @@ function ScheduledMessageCard(props: {
             }
             scheduled_delivery_timestamp={props.scheduled_message.scheduled_delivery_timestamp}
             rendered_content={props.scheduled_message.rendered_content}
-            // As the web app's overlay, a click or Enter edits the
-            // message; its links still open.
+            on_open={() => {
+                props.on_edit();
+            }}
+            // As the web app's overlay, Enter edits the message too; its
+            // links still open.
             body={{
                 role: "button",
                 "data-nav-col": "edit",
                 "aria-label": $t({defaultMessage: "Edit scheduled message"}),
-                onClick(event) {
-                    if (!is_click_in_message(event)) {
-                        // The click has done its work, and does not also
-                        // close the compose box.
-                        event.preventDefault();
-                        props.on_edit();
-                    }
-                },
                 onKeyDown(event) {
                     if (event.key === "Enter" && event.target === event.currentTarget) {
                         event.preventDefault();
@@ -113,6 +110,7 @@ function ScheduledMessageCard(props: {
 
 export function ScheduledMessagesView(): JSX.Element {
     const {state, actions} = use_app();
+    const today = create_today();
     const scheduled_messages = createMemo(() => sorted_scheduled_messages(state));
 
     // As the web app's edit_scheduled_message, the message is no
@@ -147,6 +145,7 @@ export function ScheduledMessagesView(): JSX.Element {
                 {(scheduled_message) => (
                     <ScheduledMessageCard
                         scheduled_message={scheduled_message}
+                        today={today()}
                         on_edit={() => {
                             void report_failure(state, edit_scheduled_message(scheduled_message));
                         }}
