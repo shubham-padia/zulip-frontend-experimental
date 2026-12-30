@@ -5,12 +5,15 @@ import {LinkifierSettings} from "../../../src/settings/sections/linkifier_settin
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_user} from "../../fixtures/example_user.ts";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
+import {menu_item, open_row_menu, row_details, row_names} from "../../fixtures/rich_rows.ts";
 
 let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
+    stub_popover_api();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -79,6 +82,14 @@ function type_into(input: HTMLInputElement, value: string): void {
     flush();
 }
 
+function press_in_menu(container: HTMLElement, id: number, label: string): void {
+    const row = container.querySelector<HTMLElement>(
+        `tr[data-linkifier-id='${CSS.escape(String(id))}']`,
+    )!;
+    menu_item(open_row_menu(row), label).click();
+    flush();
+}
+
 // jsdom has no DragEvent, so give a plain event the parts a drag uses.
 function drag_start(): Event {
     const event = new Event("dragstart", {bubbles: true});
@@ -96,20 +107,16 @@ describe("LinkifierSettings", () => {
         const link = rows[0]!.querySelector<HTMLAnchorElement>(".linkifier-example-link")!;
         expect(link.textContent).toBe("#2468");
         expect(link.href).toBe("https://github.com/zulip/zulip/issues/2468");
-        const checkboxes = container.querySelectorAll<HTMLInputElement>(
-            ":scope tr .settings-checkbox-input",
-        );
-        expect([...checkboxes].map((box) => box.checked)).toEqual([true, false]);
-        expect(container.querySelectorAll(".row-move-handle")).toHaveLength(2);
-        const headers = [...container.querySelectorAll("th")];
-        expect(headers.map((header) => header.textContent)).toEqual([
-            "Example",
-            "Pattern",
-            "URL template",
-            "Convert",
-            "Actions",
+        // One without an example shows its pattern instead.
+        expect(row_names(container)).toEqual(["#2468", "RT(?P<id>[0-9]+)"]);
+        expect(row_details(container)).toEqual([
+            "#(?P<id>[0-9]+)https://github.com/zulip/zulip/issues/{id}",
+            "https://rt.example.com/{id}",
         ]);
-        expect(headers[3]!.querySelector("svg")).not.toBeNull();
+        expect(
+            rows.map((row) => row.querySelector(".linkifier-converts")?.getAttribute("aria-label")),
+        ).toEqual(["Pasted URLs become this text", undefined]);
+        expect(container.querySelectorAll(".row-move-handle")).toHaveLength(2);
 
         const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         type_into(filter, "rt.example");
@@ -120,18 +127,12 @@ describe("LinkifierSettings", () => {
         expect(container.textContent).toContain("No linkifiers match your current filter.");
     });
 
-    it("shows the examples' column title only to screen readers without examples", () => {
+    it("lets a URL template wrap after its slashes", () => {
         const state = linkifier_state();
+        state.realm_linkifiers = [
+            {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://a.example/b/{id}"},
+        ];
         rendered = render_with_app(() => <LinkifierSettings />, {state});
-        const header = (): Element => rendered!.container.querySelector("th")!;
-        expect(header().classList).toContain("linkifier-example-column");
-        rendered.update((draft) => {
-            draft.realm_linkifiers = [
-                {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://a.example/b/{id}"},
-            ];
-        });
-        expect(header().querySelector(".visually-hidden")!.textContent).toBe("Example");
-        // The template wraps after its slashes.
         expect(rendered.container.querySelectorAll(":scope .linkifier-url wbr")).toHaveLength(3);
     });
 
@@ -175,7 +176,7 @@ describe("LinkifierSettings", () => {
         }
     });
 
-    it("is read-only for members, and hides newer columns from older servers", () => {
+    it("is read-only for members, and leaves out what older servers do not know", () => {
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state(400)});
         expect(rendered.container.querySelector(".settings-banner")?.textContent).toBe(
             "Only organization administrators can edit these settings.",
@@ -188,24 +189,8 @@ describe("LinkifierSettings", () => {
         rendered = render_with_app(() => <LinkifierSettings />, {
             state: linkifier_state(200, 400),
         });
-        const headers = [...rendered.container.querySelectorAll("th")].map(
-            (header) => header.textContent,
-        );
-        expect(headers).toEqual(["Pattern", "URL template", "Actions"]);
+        expect(rendered.container.querySelector(".linkifier-converts")).toBeNull();
         expect(rendered.container.querySelectorAll(".row-move-handle")).toHaveLength(2);
-    });
-
-    it("shows members no column for examples when no linkifier has one", () => {
-        const state = linkifier_state(400);
-        state.realm_linkifiers = [
-            {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://a.example/b/{id}"},
-        ];
-        rendered = render_with_app(() => <LinkifierSettings />, {state});
-        expect(rendered.container.querySelector(".linkifier-example-column")).toBeNull();
-        expect(rendered.container.querySelector(".linkifier-example-cell")).toBeNull();
-        expect(rendered.container.querySelectorAll("th")).toHaveLength(
-            rendered.container.querySelectorAll(":scope tbody td").length,
-        );
     });
 
     it("adds a linkifier, sending only what the server supports", async () => {
@@ -283,12 +268,7 @@ describe("LinkifierSettings", () => {
                     : success_response({}),
         });
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
-        rendered.container
-            .querySelector<HTMLButtonElement>(
-                ":scope tr[data-linkifier-id='1'] .org-list-edit-button",
-            )!
-            .click();
-        flush();
+        press_in_menu(rendered.container, 1, "Edit");
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain("Edit linkifier");
         const alternatives = (): HTMLInputElement[] => [
@@ -327,12 +307,7 @@ describe("LinkifierSettings", () => {
             "/json/realm/filters/2": () => success_response({}),
         });
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
-        rendered.container
-            .querySelector<HTMLButtonElement>(
-                ":scope tr[data-linkifier-id='2'] .settings-icon-button-danger",
-            )!
-            .click();
-        flush();
+        press_in_menu(rendered.container, 2, "Delete");
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain("Delete linkifier?");
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();

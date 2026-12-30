@@ -15,6 +15,12 @@ async function open_section(page: Page, section: string): Promise<Locator> {
     return settings;
 }
 
+// Presses an item of the menu at the end of a row.
+async function choose_in_menu(row: Locator, name: string): Promise<void> {
+    await row.getByRole("button", {name: "Actions"}).click();
+    await row.getByRole("menuitem", {name}).click();
+}
+
 test("adds, edits and deletes a linkifier, and shows the server's errors", async ({page}) => {
     const settings = await open_section(page, "linkifier-settings");
     const name = unique_name("e2e");
@@ -35,7 +41,7 @@ test("adds, edits and deletes a linkifier, and shows the server's errors", async
     await expect(settings.getByRole("status")).toHaveText("Custom linkifier added!");
     await expect(row).toContainText("https://trac.example.com/ticket/{id}");
 
-    await row.getByRole("button", {name: "Edit"}).click();
+    await choose_in_menu(row, "Edit");
     const url_template = dialog.getByRole("textbox", {name: "URL template", exact: true});
     await url_template.fill("{id");
     await dialog.getByRole("button", {name: "Save changes"}).click();
@@ -45,7 +51,7 @@ test("adds, edits and deletes a linkifier, and shows the server's errors", async
     await expect(dialog).toBeHidden();
     await expect(row).toContainText("https://trac.example.com/commit/{id}");
 
-    await row.getByRole("button", {name: "Delete"}).click();
+    await choose_in_menu(row, "Delete");
     await dialog.getByRole("button", {name: "Confirm"}).click();
     await expect(row).toHaveCount(0);
 });
