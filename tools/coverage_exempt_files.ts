@@ -53,7 +53,6 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/groups/group_member_input.tsx",
     "src/groups/group_members_tab.tsx",
     "src/groups/group_permissions_tab.tsx",
-    "src/groups/group_request.tsx",
     "src/groups/group_settings.tsx",
     "src/groups/groups_overlay.tsx",
     "src/help/about_zulip.tsx",

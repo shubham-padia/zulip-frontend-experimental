@@ -485,6 +485,30 @@ describe("GroupsOverlay", () => {
         );
     });
 
+    it("shows why a group could not be reactivated", async () => {
+        const state = admin_state();
+        state.user_groups[24]!.deactivated = true;
+        const {container} = await render_overlay("#groups/24/hamletcharacters/general", {
+            state,
+            actions: {
+                async update_user_group() {
+                    await Promise.resolve();
+                    throw new ApiError({
+                        msg: "Insufficient permission",
+                        code: "BAD_REQUEST",
+                        http_status: 400,
+                    });
+                },
+            },
+        });
+        container.querySelector<HTMLButtonElement>(".group-settings-reactivate")!.click();
+        await next_task();
+        flush();
+        expect(container.querySelector("[role='alert']")?.textContent).toBe(
+            "Insufficient permission",
+        );
+    });
+
     it("says what keeps a group from being deactivated", async () => {
         let objections: unknown[] = [{type: "subgroup", supergroup_ids: [24, 15]}];
         const {container} = await render_overlay("#groups/25/leadership/general", {
