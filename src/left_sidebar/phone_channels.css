@@ -6,7 +6,8 @@
 
     .phone-channels-tabs {
         flex: none;
-        margin: 4px 16px 10px;
+        margin-block: 4px 10px;
+        margin-inline: calc(16px - var(--line-tab-ring-room));
     }
 
     .phone-channels-tabs > .line-tab {

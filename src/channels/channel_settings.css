@@ -126,13 +126,12 @@
     top: 0;
     z-index: 1;
     flex: none;
-    margin-top: 12px;
+    margin: 12px 0 0;
     padding: 0 var(--channel-settings-margin);
     background:
         linear-gradient(var(--color-line) 0 0) bottom /
             calc(100% - 2 * var(--channel-settings-margin)) 1px no-repeat,
         var(--color-background-behind-cards);
-    box-shadow: none;
 
     /* They scroll rather than wrap the number of subscribers. */
     .line-tab {

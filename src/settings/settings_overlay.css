@@ -53,13 +53,12 @@
 
     > * {
         flex: 1 1 auto;
-        padding-inline: 8px;
     }
 }
 
 /* The tabs of one section, such as the lists of users. */
 .settings-section-tabs {
-    margin: 2px 0 20px;
+    margin-block: 2px 20px;
 }
 
 .settings-nav {
