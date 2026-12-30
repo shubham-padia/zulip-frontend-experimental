@@ -371,6 +371,33 @@ describe("the edit form's compose tools", () => {
         app.dispose();
     });
 
+    it("closes only the question about pasted text on Escape", async () => {
+        const {app, field} = await open_editor();
+        const event = new Event("paste", {bubbles: true, cancelable: true});
+        Object.defineProperty(event, "clipboardData", {
+            value: {
+                files: [],
+                getData: (type: string) => (type === "text" ? "a".repeat(5000) : ""),
+            },
+        });
+        field.dispatchEvent(event);
+        await settle();
+        const paste = row(app, 2).querySelector<HTMLElement>(".compose-banner-paste-button")!;
+        await vi.waitFor(() => {
+            expect(document.activeElement).toBe(paste);
+        });
+        press("ArrowDown", {}, paste);
+        expect(paste.isConnected).toBe(true);
+        press("Escape", {}, paste);
+        flush();
+        expect(paste.isConnected).toBe(false);
+        expect(document.activeElement).toBe(field);
+        press("Escape", {}, field);
+        flush();
+        expect(field.isConnected).toBe(false);
+        app.dispose();
+    });
+
     it("saves an empty message, whose content the server marks as deleted", async () => {
         const {app, field} = await open_editor();
         type(field, "");
