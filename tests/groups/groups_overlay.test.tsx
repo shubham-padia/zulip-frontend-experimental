@@ -7,7 +7,7 @@ import {GroupsOverlay} from "../../src/groups/groups_overlay.tsx";
 import type {AppActions, AppState, UserGroup} from "../../src/state/types.ts";
 import {find_by_name} from "../fixtures/accessible_name.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
-import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
@@ -281,6 +281,15 @@ describe("GroupsOverlay", () => {
             "members",
             {add: [], delete: [12]},
         ]);
+    });
+
+    it("closes on Esc, back to the view behind it", async () => {
+        const {container} = await render_overlay("#groups/24/hamletcharacters/general");
+        press_esc_in_dialog(container.querySelector("dialog")!);
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#inbox");
+        expect(container.querySelector("dialog")).toBeNull();
     });
 
     it("focuses the row of a group opened by its link", async () => {
