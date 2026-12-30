@@ -1,6 +1,5 @@
 .message-problems {
-    /* In a low window, the text gives way first. */
-    flex: 0 0.2 auto;
+    flex: 0 1 auto;
     min-height: calc(var(--scaled-px) * 34);
     /* With the rows' padding, in line with the text of the field above. */
     margin: 0 8px 8px;
