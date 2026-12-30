@@ -110,6 +110,8 @@ export function TooltipLayer(): JSX.Element {
     let hovered: HTMLElement | undefined;
     // The element whose tooltip shows.
     let current: HTMLElement | undefined;
+    // Where it was then.
+    let shown_at: DOMRect | undefined;
     let observer: MutationObserver | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     // When the pointer last left a control whose tooltip showed.
@@ -129,6 +131,15 @@ export function TooltipLayer(): JSX.Element {
         observer?.disconnect();
     }
 
+    // Moves the tooltip along with a control that a change of the page has
+    // moved, such as the handle of a row that the arrow keys move.
+    function follow(anchor: HTMLElement): void {
+        const {left, top} = anchor.getBoundingClientRect();
+        if (left !== shown_at?.left || top !== shown_at.top) {
+            show(anchor);
+        }
+    }
+
     function watch(anchor: HTMLElement): void {
         observer?.disconnect();
         if (typeof MutationObserver === "undefined") {
@@ -143,6 +154,7 @@ export function TooltipLayer(): JSX.Element {
                 return;
             }
             read(current);
+            follow(current);
         });
         observer.observe(anchor, {
             attributes: true,
@@ -160,6 +172,7 @@ export function TooltipLayer(): JSX.Element {
     function show(anchor: HTMLElement): void {
         clearTimeout(timer);
         current = anchor;
+        shown_at = anchor.getBoundingClientRect();
         read(anchor);
         watch(anchor);
         tooltip.show(anchor);

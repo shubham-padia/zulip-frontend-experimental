@@ -355,6 +355,25 @@ describe("TooltipLayer", () => {
     });
 });
 
+it("moves along with a control that a change of the page moves", async () => {
+    vi.stubGlobal("innerHeight", 700);
+    const button = add_button({"data-tooltip": "Drag to reorder"});
+    const rect = vi
+        .spyOn(button, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(300, 300, 20, 20));
+    pointer("pointerover", button);
+    vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+    flush();
+    vi.advanceTimersByTime(0);
+    const top_before = Number.parseFloat(tooltip()!.style.top);
+    rect.mockReturnValue(new DOMRect(300, 340, 20, 20));
+    document.body.append(document.createElement("p"));
+    await Promise.resolve();
+    flush();
+    vi.advanceTimersByTime(0);
+    expect(Number.parseFloat(tooltip()!.style.top) - top_before).toBe(40);
+});
+
 it("shows on the side that the control names", () => {
     vi.stubGlobal("innerHeight", 700);
     const side_of = (attributes: Record<string, string>): string | undefined => {
