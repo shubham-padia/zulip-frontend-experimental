@@ -11,6 +11,7 @@ import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {install_fake_layout} from "../fixtures/fake_layout.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";
+import {chip_texts, field_with_files} from "../fixtures/message_files.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -94,6 +95,23 @@ it("saves what the user makes of the message in its draft", () => {
     expect(reason()).toBe("Message length shouldn't be greater than 20 characters.");
     type("Salad?");
     expect(send_button.hasAttribute("aria-disabled")).toBe(false);
+    dispose();
+});
+
+it("shows the files of the message as chips", () => {
+    const {container, field, type, drafts, draft_id, dispose} = render_card();
+    const content = "See [a.pdf](/user_uploads/2/ab/a.pdf)";
+    drafts.edit(draft_id, {...drafts.get(draft_id)!, content});
+    flush();
+    expect(field_with_files(container)).toBe("See ‹a.pdf›");
+    expect(chip_texts(container)).toEqual(["a.pdf"]);
+    type(`${field.value}!`);
+    expect(field_with_files(container)).toBe("See ‹a.pdf›!");
+    expect(drafts.get(draft_id)?.content).toBe(`${content}!`);
+    container.querySelector<HTMLButtonElement>(".compose-file-chip-remove")!.click();
+    flush();
+    expect(chip_texts(container)).toEqual([]);
+    expect(drafts.get(draft_id)?.content).toBe("See !");
     dispose();
 });
 
@@ -274,6 +292,13 @@ it("suggests names, and sends no message that is too long", async () => {
     field.focus();
     field.value = "@ham";
     field.setSelectionRange(4, 4);
+    type("@ham");
+    await vi.waitFor(() => {
+        flush();
+        expect(container.querySelector(".typeahead-menu")).not.toBeNull();
+    });
+    press("Enter");
+    expect(field.value).toBe("@_**King Hamlet** ");
     type("@ham");
     await vi.waitFor(() => {
         flush();

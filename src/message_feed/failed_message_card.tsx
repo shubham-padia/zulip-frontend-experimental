@@ -22,6 +22,7 @@ import {ComposeLimitIndicator} from "../compose/compose_limit_indicator.tsx";
 import {has_mac_keyboard, text_direction} from "../compose/compose_textarea.ts";
 import {get_message_too_long_for_compose_error} from "../compose/compose_validate.ts";
 import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
+import {create_uploads} from "../compose/create_uploads.tsx";
 import {
     delete_failed_draft,
     failed_message_text,
@@ -30,6 +31,7 @@ import {
     send_failed_draft,
 } from "../compose/failed_messages.ts";
 import {handle_message_field_key} from "../compose/message_field_events.ts";
+import {MessageLayer} from "../compose/message_layer.tsx";
 import {create_textarea_tools} from "../compose/textarea_tools.ts";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
@@ -67,6 +69,15 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
         drafts.edit(props.draft_id, {...current, content: text, updated_at: Date.now()});
     }
 
+    // Its files are chips, as in the message box.
+    const uploads = create_uploads({
+        get_textarea: () => textarea,
+        content,
+        set_content,
+        is_new_message: false,
+        has_chips_for_links: true,
+    });
+
     const field_height = use_edit_field_height({
         message_id: () => untrack(() => props.message.id),
         get_textarea: () => textarea,
@@ -76,11 +87,29 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
             footer?.scrollIntoView({block: "nearest"});
         }
     }
-    createEffect(content, () => {
+    function fit(): void {
         if (textarea !== undefined) {
             field_height.fit(textarea);
             keep_buttons_in_view();
         }
+    }
+    // The text of the field, with its chips.
+    const shown_text = createMemo(() => uploads.snapshot().text);
+    createEffect(shown_text, fit);
+    onSettled(() => {
+        // The unit tests' jsdom has no fonts.
+        if (footer === undefined || !("fonts" in document)) {
+            return undefined;
+        }
+        // It is as wide as the field, whose own height changes here.
+        const observer = new ResizeObserver(fit);
+        observer.observe(footer);
+        // After a reload, the card can show before its font has loaded.
+        document.fonts.addEventListener("loadingdone", fit);
+        return () => {
+            observer.disconnect();
+            document.fonts.removeEventListener("loadingdone", fit);
+        };
     });
     onCleanup(() => {
         if (textarea === undefined || document.activeElement !== textarea) {
@@ -116,7 +145,9 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
 
     const typeahead = create_compose_typeahead({
         get_textarea: () => textarea,
-        set_content,
+        set_content(text) {
+            set_content(uploads.read_field(text));
+        },
         get_context() {
             const {message} = props;
             return message.type === "stream"
@@ -219,15 +250,22 @@ export function FailedMessageCard(props: {message: Message; draft_id: string}): 
                     aria-label={$t({defaultMessage: "Message"})}
                     aria-describedby={reason_id}
                     aria-invalid={is_too_long() ? "true" : undefined}
-                    value={content()}
+                    value={uploads.field_text(content())}
                     onInput={(event) => {
-                        set_content(event.currentTarget.value);
+                        set_content(uploads.read_field(event.currentTarget.value));
                         typeahead.on_input();
                     }}
                     onBlur={() => {
                         typeahead.on_blur();
                     }}
                     onKeyDown={on_keydown}
+                />
+                <MessageLayer
+                    uploads={uploads}
+                    get_textarea={() => textarea}
+                    hidden={false}
+                    max_message_length={state.realm.max_message_length}
+                    is_over_limit={is_too_long()}
                 />
             </div>
             <div

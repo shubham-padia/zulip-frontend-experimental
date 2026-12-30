@@ -49,9 +49,9 @@ export function MessageLayer(props: {
     hidden: boolean;
     max_message_length: number;
     is_over_limit: boolean;
-    // The file whose problem the user looks at.
-    picked: string | undefined;
-    on_pick: (label: string) => void;
+    // The file whose problem the user looks at, where files can have one.
+    picked?: string | undefined;
+    on_pick?: (label: string) => void;
 }): JSX.Element {
     let layer: HTMLDivElement | undefined;
     const [selection, set_selection] = createSignal({start: 0, end: 0});
@@ -151,7 +151,7 @@ function FileChip(props: {
     token: FileToken;
     is_selected: boolean;
     is_picked: boolean;
-    on_pick: (label: string) => void;
+    on_pick: ((label: string) => void) | undefined;
     on_remove: (token: FileToken) => void;
 }): JSX.Element {
     const status = (): MessageFile["status"] | undefined => props.file?.status;
@@ -186,7 +186,7 @@ function FileChip(props: {
             }}
             onClick={() => {
                 if (has_failed()) {
-                    props.on_pick(props.token.label);
+                    props.on_pick?.(props.token.label);
                 }
             }}
         >

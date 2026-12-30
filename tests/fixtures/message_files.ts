@@ -3,7 +3,7 @@ import {expand_file_tokens} from "../../src/compose/file_tokens.ts";
 // The text of a message's field, with each chip as its name in ‹›.
 export function field_with_files(container: ParentNode): string {
     const field = container.querySelector<HTMLTextAreaElement>(
-        ".compose-textarea, .message-edit-textarea",
+        ".compose-textarea, .message-edit-textarea, .failed-message-textarea",
     );
     return expand_file_tokens(field?.value ?? "", (label) => `‹${label}›`);
 }
