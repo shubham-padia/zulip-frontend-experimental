@@ -27,6 +27,7 @@ import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
 
 import {CondensedContent} from "./condensed_content.tsx";
+import {mention_kind} from "./mention_kind.ts";
 import {MessageEditingIndicator} from "./message_editing_indicator.tsx";
 import {MessageReactions} from "./message_reactions.tsx";
 import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./muted_messages.tsx";
@@ -165,6 +166,11 @@ export function MessageRow(props: {
         () => sender_muted() && props.revealed_messages?.is_revealed(props.message.id) === true,
     );
     const is_hidden = createMemo(() => sender_muted() && !is_revealed());
+    // As in Zulip, a hidden message does not show that it mentions the
+    // user.
+    const mention = createMemo(() =>
+        is_hidden() ? undefined : mention_kind(props.message, state),
+    );
     // A /me message is a sentence that starts with the sender's name, and
     // the names of emoji, for users who chose text, need the pills.
     const reactions_first = createMemo(
@@ -244,6 +250,8 @@ export function MessageRow(props: {
                     "message-row-reactions-first": reactions_first(),
                     "message-row-muted-sender": is_hidden(),
                     "message-row-selected": props.selected === true,
+                    "message-row-direct-mention": mention() === "direct",
+                    "message-row-group-mention": mention() === "group",
                     "message-row-local-echo": props.message.is_local_echo,
                     "message-row-unread": state.unread_message_ids[props.message.id] !== undefined,
                     "message-row-failed": props.message.failed_request === true,

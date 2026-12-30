@@ -37,6 +37,23 @@
         --message-row-padding-top: 4px;
     }
 
+    /* The colors that Zulip gives them, paler. */
+    &.message-row-direct-mention {
+        --color-background-message-hover: var(
+            --color-background-direct-mention-hover
+        );
+
+        background-color: var(--color-background-direct-mention);
+    }
+
+    &.message-row-group-mention {
+        --color-background-message-hover: var(
+            --color-background-group-mention-hover
+        );
+
+        background-color: var(--color-background-group-mention);
+    }
+
     @media (hover: hover) {
         &:hover {
             background-color: var(--color-background-message-hover);
@@ -131,6 +148,13 @@
     /* That tag reaches down into the message. */
     .new-messages-tag + & {
         --message-row-padding-top: calc(var(--scaled-px) * 9 + 3px);
+    }
+
+    /* The pills stay off the edge of the tint. */
+    &:is(.message-row-direct-mention, .message-row-group-mention):has(
+            .message-reactions-row
+        ) {
+        padding-bottom: 9px;
     }
 
     /* The conversation's header would cover the controls any higher,
