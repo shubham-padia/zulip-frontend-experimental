@@ -24,15 +24,16 @@ export function create_kept<S extends object, T>(work_out: (state: S) => T): (st
     };
 }
 
-function create_kept_copy<K extends "users" | "presences" | "channels" | "unsubscribed_channels">(
-    key: K,
-): (state: Pick<AppState, K>) => AppState[K] {
+function create_kept_copy<
+    K extends "users" | "user_groups" | "presences" | "channels" | "unsubscribed_channels",
+>(key: K): (state: Pick<AppState, K>) => AppState[K] {
     return create_kept((state: Pick<AppState, K>) => deep(state[key]));
 }
 
 // The state must be the app's store, as a copy follows only a store's
 // changes.
 export const plain_users = create_kept_copy("users");
+export const plain_user_groups = create_kept_copy("user_groups");
 export const plain_presences = create_kept_copy("presences");
 export const plain_channels = create_kept_copy("channels");
 export const plain_unsubscribed_channels = create_kept_copy("unsubscribed_channels");
