@@ -1408,7 +1408,6 @@
     "Save draft and start a new message": "Tallenna luonnos ja aloita uusi viesti",
     "Saved": "Tallennettu",
     "Saved as draft": "Tallennettu luonnoksena",
-    "Saving": "Tallentaa",
     "Saving…": "Tallentaa…",
     "Schedule for {deliver_at}": "Aikataulutettu {deliver_at}",
     "Schedule for {formatted_send_later_time}": "Aikataulu kohteelle {formatted_send_later_time}",

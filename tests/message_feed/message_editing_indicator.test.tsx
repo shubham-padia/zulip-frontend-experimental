@@ -25,7 +25,7 @@ describe("MessageEditingIndicator", () => {
             draft.messages[1]!.last_edit_timestamp = draft.messages[1]!.timestamp;
         });
         expect(dots(1)).toBeNull();
-        expect(notice(1)!.textContent).toBe("(edited)");
+        expect(notice(1)!.textContent).toBe("Edited");
 
         app.update((draft) => {
             draft.typing_user_ids["edit:1"] = [8];
@@ -50,7 +50,7 @@ describe("MessageEditingIndicator", () => {
         });
         expect(dots(1)).toBeNull();
         expect(dots(2)).toBeNull();
-        expect(notice(1)!.textContent).toBe("(edited)");
+        expect(notice(1)!.textContent).toBe("Edited");
         expect(notice(2)).toBeNull();
         app.dispose();
     });

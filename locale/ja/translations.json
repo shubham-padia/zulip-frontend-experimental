@@ -1250,7 +1250,6 @@
     "Save draft and start a new message": "下書きを保存して新しいメッセージを作成",
     "Saved": "保存済",
     "Saved as draft": "下書きとして保存",
-    "Saving": "保存中",
     "Saving…": "保存中…",
     "Schedule for {deliver_at}": "{deliver_at} で予約",
     "Schedule for {formatted_send_later_time}": "{formatted_send_later_time} で予約",

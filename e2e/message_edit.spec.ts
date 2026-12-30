@@ -41,7 +41,7 @@ test("edits a message with the compose box's tools", async ({page, me}) => {
 
     await row.getByRole("button", {name: "Save", exact: true}).click();
     await expect(row.locator(".message-body strong")).toHaveText("world");
-    await expect(row.locator(".message-edited-notice")).toHaveText("(edited)");
+    await expect(row.locator(".message-edited-notice")).toHaveText("Edited");
     await expect
         .poll(async () => get_raw_content(me, message_id))
         .toBe("Hello :octopus: **world**");
@@ -143,10 +143,10 @@ test("shows an edit at once, and opens it again when it fails", async ({page, me
     await edit_to("After *echo*");
     await expect(row.locator(".message-edit-form")).toHaveCount(0);
     await expect(row.locator(".message-body em")).toHaveText("echo");
-    await expect(row.locator(".message-edited-notice")).toHaveText("(Saving)");
+    await expect(row.locator(".message-edited-notice")).toHaveText("Saving…");
     await expect.poll(() => held).toBe(true);
     answer.resolve(undefined);
-    await expect(row.locator(".message-edited-notice")).toHaveText("(edited)");
+    await expect(row.locator(".message-edited-notice")).toHaveText("Edited");
     await expect.poll(async () => get_raw_content(me, message_id)).toBe("After *echo*");
 
     // The server refuses the next edit.

@@ -1421,7 +1421,6 @@
     "Save draft and start a new message": "به صورت پیش‌نویس ذخیره کن و پیام جدید شروع کن",
     "Saved": "ذخیره شد",
     "Saved as draft": "بعنوان پيش نويس ذخیره شد",
-    "Saving": "در حال ذخیره سازی",
     "Saving…": "در حال ذخیره سازی…",
     "Schedule for {deliver_at}": "برنامه‌ریزی شده برای {deliver_at}",
     "Schedule for {formatted_send_later_time}": "برنامه‌ریزی شده برای {formatted_send_later_time}",

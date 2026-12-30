@@ -12,7 +12,7 @@ test("shows the edit and move history of a message, live", async ({page, me}) =>
     await expect(row.locator(".message-edited-notice")).toHaveCount(0);
 
     await edit_message(me, message_id, "First post.");
-    const notice = row.getByRole("button", {name: "(edited)"});
+    const notice = row.getByRole("button", {name: "Edited"});
     await expect(notice).toBeVisible();
     await notice.hover();
     await expect(page.getByRole("tooltip")).toContainText("View edit history");
@@ -53,7 +53,7 @@ test("marks a moved message and opens its history with Shift+H", async ({page, m
     const new_topic = `${topic} elsewhere`;
     await move_message(me, message_id, new_topic);
     await open_topic(page, me, new_topic);
-    await expect(row.getByRole("button", {name: "(moved)"})).toBeVisible();
+    await expect(row.getByRole("button", {name: "Moved"})).toBeVisible();
     // The click also opens the compose box, which Esc closes.
     await row.click();
     await page.keyboard.press("Escape");

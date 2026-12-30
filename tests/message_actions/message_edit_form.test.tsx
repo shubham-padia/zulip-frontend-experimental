@@ -683,7 +683,7 @@ describe("local echo of an edit", () => {
         const {app} = await edit(edits);
         expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
         expect(row(app, 2).querySelector(".message-body")!.textContent).toBe("Edited");
-        expect(notice(app)).toBe("(Saving)");
+        expect(notice(app)).toBe("Saving…");
         await edits.finish();
         expect(row(app, 2).querySelector(".message-body")!.textContent).toBe("Edited");
         expect(notice(app)).toBeUndefined();

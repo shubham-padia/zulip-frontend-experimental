@@ -1421,7 +1421,6 @@
     "Save draft and start a new message": "儲存草稿並開始新訊息",
     "Saved": "已儲存",
     "Saved as draft": "已儲存為草稿",
-    "Saving": "儲存中",
     "Saving…": "儲存中…",
     "Schedule for {deliver_at}": "排程於 {deliver_at}",
     "Schedule for {formatted_send_later_time}": "排程於 {formatted_send_later_time}",

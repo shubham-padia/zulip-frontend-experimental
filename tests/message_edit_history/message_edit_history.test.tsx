@@ -109,7 +109,7 @@ describe("MessageEditNotice", () => {
         const notice = app.container.querySelector<HTMLButtonElement>(
             "button.message-edited-notice",
         )!;
-        expect(notice.textContent).toBe("(edited)");
+        expect(notice.textContent).toBe("Edited");
         notice.click();
         flush();
         expect(edit_history_message_id()).toBe(5);
@@ -120,14 +120,14 @@ describe("MessageEditNotice", () => {
         });
         expect(app.container.querySelector("button.message-edited-notice")).toBeNull();
         expect(app.container.querySelector("span.message-edited-notice")!.textContent).toBe(
-            "(edited)",
+            "Edited",
         );
         app.dispose();
     });
 
     it("says moved for a message that was only moved", () => {
         const app = render_overlay({...message, last_edit_timestamp: undefined}, history_of([]));
-        expect(app.container.querySelector(".message-edited-notice")!.textContent).toBe("(moved)");
+        expect(app.container.querySelector(".message-edited-notice")!.textContent).toBe("Moved");
         app.update((draft) => {
             draft.realm.realm_message_edit_history_visibility_policy = "moves";
         });

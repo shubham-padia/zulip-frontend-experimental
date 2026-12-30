@@ -1363,7 +1363,6 @@
     "Save draft and start a new message": "Spara utkast och starta ett nytt meddelande",
     "Saved": "Sparad",
     "Saved as draft": "Spara utkast",
-    "Saving": "Sparar",
     "Saving…": "Sparar…",
     "Schedule for {deliver_at}": "Schema för {deliver_at}",
     "Schedule for {formatted_send_later_time}": "Schema för {formatted_send_later_time}",
