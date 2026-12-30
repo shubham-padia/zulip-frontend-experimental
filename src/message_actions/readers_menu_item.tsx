@@ -250,6 +250,10 @@ export function ReadersMenuItem(props: {
         });
     });
     const is_open = (): boolean => shows_readers(props.message_actions);
+    const is_menu_for_readers = (): boolean => {
+        const view = props.message_actions.menu()?.view;
+        return view?.kind === "items" && view.is_for_readers === true;
+    };
     let button: HTMLButtonElement | undefined;
 
     function close(): void {
@@ -381,6 +385,7 @@ export function ReadersMenuItem(props: {
                             label={label()}
                             role="dialog"
                             class="readers-popover"
+                            leaves_escape={is_menu_for_readers()}
                             closes_on_key={(event) =>
                                 !is_typing_target(event.target) && is_plain_key(event, "ArrowLeft")
                             }
