@@ -17,6 +17,7 @@ import type {Narrow} from "../narrow_url.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
 
 import type {Realm} from "./realm.ts";
+import type {ReadMessage} from "./unread.ts";
 import type {UserSettings} from "./user_settings.ts";
 
 export type User = {
@@ -992,6 +993,8 @@ export type AppActions = {
     // Marks a message, and the messages after it in the narrow, as
     // unread, as Zulip's unread_ops.mark_as_unread_from_here.
     mark_as_unread_from: (narrow: Narrow, message_id: number) => Promise<void>;
+    // Makes messages that were just marked as read unread again.
+    undo_mark_as_read: (messages: readonly ReadMessage[]) => Promise<void>;
     // Whether the server made the thumbnail of an uploaded image,
     // such as "2/4e/m2A3MSq/photo.png".
     has_thumbnail: (path_id: string) => Promise<boolean>;

@@ -163,6 +163,7 @@ export function make_fake_actions(): AppActions & {
         delete_topic: record("delete_topic"),
         unstar_all_messages_in_topic: record("unstar_all_messages_in_topic"),
         mark_as_unread_from: record("mark_as_unread_from"),
+        undo_mark_as_read: record("undo_mark_as_read"),
         change_settings: record("change_settings"),
         mark_all_as_read: record("mark_all_as_read"),
         unstar_all_messages: record("unstar_all_messages"),
