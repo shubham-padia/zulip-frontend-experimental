@@ -5,9 +5,8 @@ import "./user_card.css";
 import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, onSettled, untrack} from "solid-js";
+import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 
-import {create_clock} from "../clock.ts";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {profile_field_types} from "../custom_profile_fields.ts";
@@ -23,19 +22,10 @@ import {has_user_status} from "../user_status/status_emoji.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
+import {create_last_seen} from "./last_seen.ts";
 import type {ProfileFieldValue} from "./user_card_data.ts";
-import {
-    get_user_time,
-    needs_presence_fetch,
-    profile_summary_fields,
-    user_card_role_text,
-    user_last_seen_time_status,
-} from "./user_card_data.ts";
+import {profile_summary_fields, user_card_role_text} from "./user_card_data.ts";
 import {UserChipContent} from "./user_chip.tsx";
-
-// How often the card's local time and "Active ... ago" refresh while
-// it is open.
-const CLOCK_INTERVAL_MS = 30_000;
 
 // The user's email, as user_card_popover.init_email_clipboard: an
 // email too long for the card is cut short, and gets a copy button
@@ -145,29 +135,7 @@ export function UserCardDetails(props: {
     on_show_user: (user_id: number) => void;
 }): JSX.Element {
     const {state, actions} = use_app();
-    const {now, update: update_now} = create_clock(CLOCK_INTERVAL_MS);
-
-    // As the web app, the card shows "Loading…" while it asks the
-    // server when a user the client knows no activity of was last
-    // active. Untracked: only opening the card asks.
-    const fetches_presence = untrack(() => needs_presence_fetch(state, props.user));
-    const [presence_loading, set_presence_loading] = createSignal(fetches_presence);
-    async function load_presence(): Promise<void> {
-        try {
-            await actions.load_user_presence(props.user.user_id);
-        } catch {
-            // As the web app, the card then says what is known.
-        } finally {
-            // The answer may be of activity after the card opened.
-            update_now();
-            set_presence_loading(false);
-        }
-    }
-    onSettled(() => {
-        if (fetches_presence) {
-            void load_presence();
-        }
-    });
+    const {last_seen_text, local_time: user_local_time} = create_last_seen(() => props.user);
 
     // As the web app, a system bot shows no owner.
     const bot_owner = createMemo(() => {
@@ -177,11 +145,8 @@ export function UserCardDetails(props: {
             : undefined;
     });
     const is_me = (): boolean => props.user.user_id === state.current_user_id;
-    const local_time = createMemo(() =>
-        state.is_spectator || !props.user.is_active
-            ? undefined
-            : get_user_time(props.user, now(), state.user_settings.twenty_four_hour_time),
-    );
+    const local_time = (): string | undefined =>
+        state.is_spectator || !props.user.is_active ? undefined : user_local_time();
     const status_text = (): string | undefined => state.user_status_texts[props.user.user_id];
     async function clear_status(): Promise<void> {
         await report_failure(state, actions.update_user_status(cleared_status));
@@ -258,11 +223,7 @@ export function UserCardDetails(props: {
                     <Show when={!props.user.is_bot && !props.user.is_imported_stub}>
                         <div class="user-card-meta-row user-card-last-seen">
                             <ClockIcon class="user-card-meta-icon" />
-                            <span class="user-card-meta-text">
-                                {presence_loading()
-                                    ? $t({defaultMessage: "Loading…"})
-                                    : user_last_seen_time_status(state, props.user.user_id, now())}
-                            </span>
+                            <span class="user-card-meta-text">{last_seen_text()}</span>
                         </div>
                     </Show>
                     <Show when={!props.user.is_bot && props.user.is_imported_stub}>
