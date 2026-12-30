@@ -106,7 +106,7 @@ describe("UsersSection", () => {
         const container = rendered.container;
         expect(names(container)).toEqual(["Desdemona", "Iago", "King Hamlet", "Polonius"]);
         expect(container.textContent).toContain("hamlet@zulip.com");
-        expect(container.textContent).toContain("Email hidden");
+        expect(container.textContent).toContain("(hidden)");
         expect(container.querySelector("[role=tablist]")!.textContent).not.toContain("Imported");
 
         const role_select = container.querySelector<HTMLSelectElement>(

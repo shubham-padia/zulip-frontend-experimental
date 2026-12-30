@@ -50,6 +50,7 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsSortButton} from "../controls/settings_sort_button.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
+import {UserEmail} from "../controls/user_email.tsx";
 import {RichRowCell, RichRowPicture, RichRowSign, RowMenuButton} from "../rich_rows.tsx";
 import {SaveStatusIndicator, create_save_status, error_message} from "../save_status.tsx";
 import {
@@ -403,8 +404,7 @@ function UserList(props: {
                                     }
                                     detail={
                                         <span dir="ltr" class="user-email">
-                                            {user().delivery_email ??
-                                                $t({defaultMessage: "Email hidden"})}
+                                            <UserEmail delivery_email={user().delivery_email} />
                                         </span>
                                     }
                                 />
