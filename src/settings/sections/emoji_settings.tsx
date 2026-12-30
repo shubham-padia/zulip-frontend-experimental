@@ -68,7 +68,13 @@ function ChosenBar(props: {
                     fallback={
                         <div class="emoji-bar-note">
                             <span class="emoji-bar-sentence">
-                                {$t({defaultMessage: "Messages that have them keep them."})}
+                                {$t(
+                                    {
+                                        defaultMessage:
+                                            "{count, plural, one {Messages that have it keep it.} other {Messages that have them keep them.}}",
+                                    },
+                                    {count: props.chosen.length},
+                                )}
                             </span>{" "}
                             <span class="emoji-bar-sentence">
                                 {$t({defaultMessage: "This action cannot be undone."})}

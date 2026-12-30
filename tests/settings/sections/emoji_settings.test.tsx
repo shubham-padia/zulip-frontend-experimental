@@ -223,6 +223,9 @@ describe("EmojiSettings", () => {
         );
         tile(container, "ack").click();
         flush();
+        expect(container.querySelector(".emoji-bar-note")!.textContent).toBe(
+            "Messages that have it keep it. This action cannot be undone.",
+        );
         expect(container.querySelector(":scope .emoji-bar a")!.textContent).toBe("Open image");
         tile(container, "octopus").click();
         tile(container, "green_tick").click();
