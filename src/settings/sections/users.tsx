@@ -531,6 +531,7 @@ function InviteRow(props: {
                                     "z-user": () => (
                                         <SettingsUserPill
                                             user_id={props.invite.invited_by_user_id}
+                                            mark_current_user={false}
                                             has_picture={false}
                                         />
                                     ),

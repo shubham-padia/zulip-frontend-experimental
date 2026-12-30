@@ -66,22 +66,40 @@
 }
 
 /* Wrapped rather than cut short, as the date comes last. */
+.rich-row-detail:has(> .invite-detail) {
+    container: invite-detail / inline-size;
+}
+
 .invite-detail {
     white-space: normal;
     overflow-wrap: anywhere;
+
+    & .settings-user-pill {
+        display: inline;
+        color: inherit;
+    }
+
+    & .settings-user-pill-name {
+        white-space: normal;
+    }
 }
 
-.invite-detail .settings-user-pill {
-    display: inline;
-    color: inherit;
-}
+/* Where the date and a part of the name fit in one line, a long name
+   is what gives way. */
+@container invite-detail (width >= 19em) {
+    .invite-detail {
+        display: flex;
+        white-space: pre;
+        overflow-wrap: normal;
 
-.invite-detail .settings-user-pill-name {
-    white-space: normal;
-}
+        & .settings-user-pill {
+            display: inline-flex;
+        }
 
-.invite-detail .settings-user-pill-you {
-    margin-inline-start: 4px;
+        & .settings-user-pill-name {
+            white-space: nowrap;
+        }
+    }
 }
 
 @container app (width < 38.4em) {

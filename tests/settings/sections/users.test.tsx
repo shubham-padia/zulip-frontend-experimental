@@ -359,9 +359,7 @@ describe("UsersSection", () => {
         const first_row = (): string =>
             rendered!.container.querySelector(":scope tbody tr")!.textContent;
         expect(first_row()).toContain("Invite link");
-        expect(row_details(rendered.container)[0]).toBe(
-            "Invited by Iago(you), Nov 14, 2023, 10:13 PM",
-        );
+        expect(row_details(rendered.container)[0]).toBe("Invited by Iago, Nov 14, 2023, 10:13 PM");
         const revoke_of = (text: string): HTMLButtonElement =>
             menu_item(open_menu(rendered!.container, text), "Revoke");
         // Only owners manage invitations to become an owner.
