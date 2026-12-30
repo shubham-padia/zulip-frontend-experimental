@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
     create_place_keeper,
+    id_that_keeps_place,
     message_offset,
     open_next_feed_at,
     open_next_feed_at_shown_message,
@@ -59,6 +60,12 @@ describe("take_opening_place", () => {
         open_next_feed_at(lunch, {message_id: 8, offset: 90});
         expect(take(state, lunch, 7)).toEqual({message_id: 8, offset: 90});
     });
+});
+
+it("keeps the place at a message that the server knows", () => {
+    expect(id_that_keeps_place([3, 5, 5.01, 6], 5.01)).toBe(5);
+    expect(id_that_keeps_place([3, 5, 5.01, 6], 6)).toBe(6);
+    expect(id_that_keeps_place([5.01], 5.01)).toBeUndefined();
 });
 
 describe("create_place_keeper", () => {
