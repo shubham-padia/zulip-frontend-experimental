@@ -11,10 +11,11 @@ import "./toast.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createSignal, onSettled} from "solid-js";
+import {Show, createSignal, flush, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {CheckIcon, CircleAlertIcon} from "../icons.tsx";
+import {is_keyboard_used} from "../keyboard_used.ts";
 
 import {Spinner} from "./spinner.tsx";
 import {follow_message_box} from "./toast_place.ts";
@@ -115,8 +116,15 @@ export function Toast(props: {
                         {defaultMessage: "Show {count} more"},
                         {count: open_toasts().length - 1},
                     )}
-                    onClick={() => {
+                    onClick={(event) => {
+                        // It is about to go, and not every browser says
+                        // that the focus left.
+                        event.currentTarget.blur();
                         set_shows_all(true);
+                        if (is_keyboard_used()) {
+                            flush();
+                            toast_stack().querySelector<HTMLElement>(".toast-action")?.focus();
+                        }
                     }}
                 >
                     {`+${open_toasts().length - 1}`}
