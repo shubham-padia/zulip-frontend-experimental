@@ -51,6 +51,21 @@ export function member_matches(member: Member, query: string): boolean {
     );
 }
 
+// As member_matches, for a search that must also tell that nobody
+// matches: "co" is in every address that ends in ".com".
+export function member_matches_apart_from_domain(member: Member, query: string): boolean {
+    if (!member_matches(member, query)) {
+        return false;
+    }
+    if (member.type === "group" || member.user === undefined || query.includes("@")) {
+        return true;
+    }
+    const {delivery_email} = member.user;
+    const [local_part = ""] = delivery_email?.split("@", 1) ?? [];
+    const user = {...member.user, delivery_email: delivery_email === null ? null : local_part};
+    return query_matches_person(query, {type: "user", user});
+}
+
 export function compare_member_names(a: Member, b: Member): number {
     return compare_text(member_name(a), member_name(b));
 }
