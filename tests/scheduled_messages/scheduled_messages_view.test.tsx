@@ -2,6 +2,8 @@ import {flush} from "solid-js";
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {vivid_channel_color} from "../../src/channel_color.ts";
+import {compose_drafts} from "../../src/compose/compose_drafts.ts";
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_message_editing.ts";
 import {ScheduledMessagesView} from "../../src/scheduled_messages/scheduled_messages_view.tsx";
 import type {AppState} from "../../src/state/types.ts";
@@ -45,6 +47,7 @@ function make_state(): AppState {
             70: make_scheduled_message({
                 scheduled_message_id: 70,
                 topic: "lunch",
+                content: "Pizza at **noon**",
                 rendered_content: "<p>Pizza at <strong>noon</strong></p>",
                 scheduled_delivery_timestamp: seconds(2026, 12, 2, 16),
             }),
@@ -234,6 +237,40 @@ describe("ScheduledMessagesView", () => {
             .click();
         expect(editing.take_request()).toBeUndefined();
         expect(actions.calls).toHaveLength(2);
+        window.location.hash = "";
+    });
+
+    it.each([
+        // An archived channel is not in the state.
+        ["the channel is archived", {}],
+        [
+            "the user may not post",
+            {
+                9: make_channel({
+                    stream_id: 9,
+                    can_send_message_group: {direct_members: [], direct_subgroups: []},
+                }),
+            },
+        ],
+    ])("keeps a message as a draft when %s", async (_reason, channels) => {
+        const state = {...make_state(), channels};
+        const {container, actions} = render_view(state);
+        const drafts = compose_drafts(rendered!.state);
+        container
+            .querySelector<HTMLElement>(":scope [data-scheduled-message-id='70'] strong")!
+            .click();
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#drafts");
+        });
+        expect(actions.calls).toEqual([["delete_scheduled_message", 70]]);
+        expect(Object.values(drafts.get_all())).toEqual([
+            expect.objectContaining({channel_id: 9, topic: "lunch", content: "Pizza at **noon**"}),
+        ]);
+        expect(scheduled_message_editing(rendered!.state).take_request()).toBeUndefined();
+        expect(hotkey_feedback(rendered!.state).current()?.text).toBe(
+            "You do not have permission to post in this channel.",
+        );
+        localStorage.clear();
         window.location.hash = "";
     });
 
