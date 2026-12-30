@@ -74,6 +74,17 @@
     font-weight: 600;
 }
 
+/* Keys pressed together stay on one line, in the order of the keyboard. */
+.compose-send-menu-keys {
+    direction: ltr;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-inline: 2px;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
 .compose-send-menu-minor {
     font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
