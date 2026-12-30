@@ -1,0 +1,167 @@
+/* An open list of channels in a dialog, under its filter. */
+
+.channel-choice-filter {
+    flex: none;
+    max-width: none;
+    margin-bottom: 6px;
+}
+
+.channel-choice-list {
+    --lazy-row-height: calc(var(--scaled-px) * 36);
+
+    /* Its height stays the same while the filter leaves fewer rows, and
+       shrinks in a short window. */
+    flex: 0 1 calc(var(--scaled-px) * 264);
+    min-height: calc(var(--scaled-px) * 120);
+    /* The rows' names start where those of the fields do. */
+    margin-inline: -8px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar-thumb) transparent;
+
+    @media (hover: none) {
+        --lazy-row-height: calc(var(--scaled-px) * 52);
+    }
+
+    /* The last rows in view fade out, and at the end it lies below them.
+       Its height is FADE_HEIGHT in channel_choice_list.tsx. */
+    &::after {
+        content: "";
+        position: sticky;
+        bottom: 0;
+        display: block;
+        height: 20px;
+        background: linear-gradient(
+            transparent,
+            var(--color-background-dialog)
+        );
+        pointer-events: none;
+    }
+}
+
+.channel-choice-section-title {
+    padding: 10px 8px 4px;
+    overflow: hidden;
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
+    line-height: calc(var(--scaled-px) * 16);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.channel-choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    height: var(--lazy-row-height);
+    padding: 0 8px;
+    border-radius: 9px;
+    cursor: pointer;
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &.channel-choice-selected {
+        background-color: var(--color-background-quiet-selected);
+    }
+
+    &.channel-choice-active {
+        background-color: var(--color-background-current-option);
+
+        @media (forced-colors: active) {
+            outline: 2px solid Highlight;
+            outline-offset: -2px;
+        }
+    }
+}
+
+.channel-choice-tile {
+    --channel-tile-size: calc(var(--scaled-px) * 24);
+}
+
+.channel-choice-text {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: 9px;
+    min-width: 0;
+}
+
+.channel-choice-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    line-height: 1.4;
+    /* As in Zulip, spaces in a name show as they are. */
+    white-space: pre;
+    text-overflow: ellipsis;
+}
+
+/* Such as the channel that the messages are in, once another one is
+   chosen. */
+.channel-choice-noted:not(.channel-choice-selected, .channel-choice-active)
+    .channel-choice-name {
+    color: var(--color-text-muted);
+}
+
+.channel-choice-description {
+    /* A long one gives way to the name. */
+    flex: 1 9999 0;
+    min-width: 0;
+    overflow: hidden;
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.4;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* The server renders it as Markdown, here plain and on one line. */
+.channel-choice-description-text {
+    display: inline;
+
+    &,
+    & :is(p, a, strong, em, code) {
+        display: inline;
+        margin: 0;
+        padding: 0;
+        color: inherit;
+        font: inherit;
+        white-space: inherit;
+        background: none;
+        border: 0;
+    }
+
+    & br {
+        display: none;
+    }
+}
+
+.channel-choice-check {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-accent-text);
+    visibility: hidden;
+
+    .channel-choice-selected > & {
+        visibility: visible;
+    }
+}
+
+.channel-choice-empty {
+    margin: 0;
+    padding: 12px 8px;
+    color: var(--color-text-muted);
+}

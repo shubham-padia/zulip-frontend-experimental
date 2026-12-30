@@ -100,6 +100,7 @@ a shared place once a second part of the app needs it.
 | A link to an article in the help center                  | `HelpLink` in `src/controls/help_link.tsx`                                       |
 | A form field and its label                               | the classes in `src/controls/field.css`                                          |
 | What is wrong with a field, or follows from its value    | `NotedField` in `src/controls/noted_field.tsx`                                   |
+| A channel to choose in a dialog, from an open list       | `ChannelChoiceList` in `src/channels/channel_choice_list.tsx`                    |
 | A dialog with a form, or to confirm an action            | `FormDialog` in `src/layout/dialog.tsx`                                          |
 | A dialog that shows something                            | `Dialog` in `src/layout/dialog.tsx`                                              |
 | A full-screen overlay                                    | `OverlayModal` in `src/layout/overlay_modal.tsx`                                 |

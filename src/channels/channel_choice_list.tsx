@@ -1,0 +1,290 @@
+// The channels to choose one from in a dialog, open below a filter
+// instead of behind a button. It is an ARIA listbox whose field keeps
+// the focus: the arrow keys move a highlight, which Enter chooses.
+
+import "../controls/current_option.css";
+import "./channel_choice_list.css";
+
+import type {JSX} from "@solidjs/web";
+import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
+
+import {FilterField} from "../controls/filter_field.tsx";
+import {$t} from "../i18n.ts";
+import {CheckIcon} from "../icons.tsx";
+import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
+import {use_app} from "../state/app_context.ts";
+import type {ChannelInfo} from "../state/types.ts";
+import {MatchedQuery, MatchedText} from "../typeahead/matched_text.tsx";
+import {LazyRows} from "../views/lazy_rows.tsx";
+
+import {
+    filter_channel_choice_sections,
+    get_channel_choice_sections,
+} from "./channel_choice_sections.ts";
+import {ChannelTile} from "./channel_tile.tsx";
+
+// What a row says: the channel, its name, and a note or its
+// description.
+export function ChannelChoice(props: {
+    channel: ChannelInfo;
+    note?: string | undefined;
+}): JSX.Element {
+    return (
+        <>
+            <ChannelTile channel={props.channel} class="channel-choice-tile" />
+            <span class="channel-choice-text">
+                <span dir="auto" class="channel-choice-name">
+                    <MatchedText text={props.channel.name} />
+                </span>
+                <Show
+                    when={props.note}
+                    fallback={
+                        <Show when={props.channel.rendered_description !== ""}>
+                            {/* Its links are not for here, where a click
+                                chooses the channel. */}
+                            <span inert class="channel-choice-description">
+                                <RenderedText
+                                    class="channel-choice-description-text"
+                                    html={props.channel.rendered_description}
+                                />
+                            </span>
+                        </Show>
+                    }
+                >
+                    {(note) => <span class="channel-choice-description">{note()}</span>}
+                </Show>
+            </span>
+        </>
+    );
+}
+
+// Of the last rows in view, as in the stylesheet.
+const FADE_HEIGHT = 20;
+
+export function ChannelChoiceList(props: {
+    label: string;
+    channels: readonly ChannelInfo[];
+    selected_id: number;
+    // What to say of a channel instead of its description.
+    note: (channel: ChannelInfo) => string | undefined;
+    on_select: (channel_id: number) => void;
+    filter_ref: (element: HTMLInputElement) => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const list_id = createUniqueId();
+    const [query, set_query] = createSignal("");
+    const [is_filter_focused, set_is_filter_focused] = createSignal(false);
+    let list: HTMLDivElement | undefined;
+
+    const all_sections = createMemo(() => get_channel_choice_sections(state, props.channels));
+    const sections = createMemo(() => filter_channel_choice_sections(all_sections(), query()));
+    const shown_channels = createMemo(() => sections().flatMap((section) => section.channels));
+    const positions = createMemo(
+        () => new Map(shown_channels().map((channel, index) => [channel.stream_id, index])),
+    );
+    // The channel that the arrow keys went to since the filter last
+    // changed.
+    const [moved_to_id, set_moved_to_id] = createSignal<number | undefined>(() => {
+        query();
+        return undefined;
+    });
+    // The highlight starts at the chosen channel, or at the first match.
+    const active_id = (): number | undefined => {
+        const moved_to = moved_to_id();
+        if (moved_to !== undefined && positions().has(moved_to)) {
+            return moved_to;
+        }
+        return query().trim() === "" && positions().has(props.selected_id)
+            ? props.selected_id
+            : shown_channels()[0]?.stream_id;
+    };
+    const option_id = (channel_id: number): string => `${list_id}-${channel_id}`;
+
+    function scroll_to(channel_id: number, block: "nearest" | "center"): void {
+        const row = document.querySelector(`#${CSS.escape(option_id(channel_id))}`);
+        if (list === undefined || row === null) {
+            return;
+        }
+        // scrollIntoView would scroll the dialog too.
+        const view = list.getBoundingClientRect();
+        const {top, bottom, height} = row.getBoundingClientRect();
+        if (block === "center") {
+            list.scrollTop += top - view.top - (view.height - height) / 2;
+        } else if (positions().get(channel_id) === 0) {
+            // With the title above it.
+            list.scrollTop = 0;
+        } else if (top < view.top) {
+            list.scrollTop += top - view.top;
+        } else if (bottom > view.bottom - FADE_HEIGHT) {
+            list.scrollTop += bottom - view.bottom + FADE_HEIGHT;
+        }
+    }
+    // The dialog around the list has no size before it opens, which it
+    // does right after its content is there.
+    onSettled(() => {
+        queueMicrotask(() => {
+            scroll_to(props.selected_id, "center");
+        });
+    });
+
+    function filter_by(value: string): void {
+        set_query(value);
+        // Once the rows are there.
+        queueMicrotask(() => {
+            if (value === "") {
+                scroll_to(props.selected_id, "center");
+            } else if (list !== undefined) {
+                list.scrollTop = 0;
+            }
+        });
+    }
+
+    function choose(channel_id: number): void {
+        props.on_select(channel_id);
+        set_moved_to_id(undefined);
+        if (query() !== "") {
+            filter_by("");
+        }
+    }
+
+    function on_key_down(event: KeyboardEvent): void {
+        if (event.isComposing) {
+            return;
+        }
+        const channels = shown_channels();
+        const active = active_id();
+        switch (event.key) {
+            case "ArrowDown":
+            case "ArrowUp": {
+                event.preventDefault();
+                if (active === undefined) {
+                    return;
+                }
+                const step = event.key === "ArrowDown" ? 1 : -1;
+                const index = positions().get(active)! + step + channels.length;
+                const next = channels[index % channels.length]!.stream_id;
+                set_moved_to_id(next);
+                queueMicrotask(() => {
+                    scroll_to(next, "nearest");
+                });
+                return;
+            }
+            case "Enter":
+                // Not for the form around the list.
+                event.preventDefault();
+                if (active !== undefined) {
+                    choose(active);
+                }
+                return;
+            case "Escape":
+                // The first one is for the filter, the next for the dialog.
+                if (query() !== "") {
+                    event.preventDefault();
+                    filter_by("");
+                }
+        }
+    }
+
+    return (
+        <>
+            <FilterField
+                class="channel-choice-filter"
+                value={query()}
+                placeholder={$t({defaultMessage: "Filter channels"})}
+                label={$t({defaultMessage: "Filter channels"})}
+                input_ref={props.filter_ref}
+                on_input={filter_by}
+                listbox={{
+                    id: list_id,
+                    active_option_id: (() => {
+                        const active = active_id();
+                        return active === undefined ? undefined : option_id(active);
+                    })(),
+                    on_key_down,
+                    on_focus_change: set_is_filter_focused,
+                }}
+            />
+            <div
+                ref={(element) => {
+                    list = element;
+                }}
+                id={list_id}
+                class="channel-choice-list"
+                role="listbox"
+                // A browser would make it a stop for Tab, as it scrolls.
+                tabindex="-1"
+                aria-label={props.label}
+                data-lazy-scroller=""
+            >
+                <MatchedQuery value={query}>
+                    <For each={sections()} keyed={(section) => section.id}>
+                        {(section) => (
+                            <div role="group" aria-labelledby={`${list_id}-${section().id}-title`}>
+                                <div
+                                    id={`${list_id}-${section().id}-title`}
+                                    class="channel-choice-section-title"
+                                >
+                                    <span dir="auto">{section().title}</span>
+                                </div>
+                                <LazyRows
+                                    each={section().channels}
+                                    row_key={(channel) => channel.stream_id}
+                                    always_draw={(channel) =>
+                                        channel.stream_id === active_id() ||
+                                        channel.stream_id === props.selected_id
+                                    }
+                                >
+                                    {(channel) => (
+                                        <div
+                                            id={option_id(channel().stream_id)}
+                                            class={[
+                                                "channel-choice",
+                                                {
+                                                    "channel-choice-selected":
+                                                        channel().stream_id === props.selected_id,
+                                                    "channel-choice-noted":
+                                                        props.note(channel()) !== undefined,
+                                                    "current-option channel-choice-active":
+                                                        is_filter_focused() &&
+                                                        channel().stream_id === active_id(),
+                                                },
+                                            ]}
+                                            role="option"
+                                            aria-selected={
+                                                channel().stream_id === props.selected_id
+                                                    ? "true"
+                                                    : "false"
+                                            }
+                                            aria-posinset={
+                                                (positions().get(channel().stream_id) ?? 0) + 1
+                                            }
+                                            aria-setsize={shown_channels().length}
+                                            // The focus stays where it is.
+                                            onMouseDown={(event) => {
+                                                event.preventDefault();
+                                            }}
+                                            onClick={() => {
+                                                choose(channel().stream_id);
+                                            }}
+                                        >
+                                            <ChannelChoice
+                                                channel={channel()}
+                                                note={props.note(channel())}
+                                            />
+                                            <CheckIcon class="channel-choice-check" />
+                                        </div>
+                                    )}
+                                </LazyRows>
+                            </div>
+                        )}
+                    </For>
+                </MatchedQuery>
+                <Show when={shown_channels().length === 0}>
+                    <p class="channel-choice-empty">
+                        {$t({defaultMessage: "No matching results"})}
+                    </p>
+                </Show>
+            </div>
+        </>
+    );
+}

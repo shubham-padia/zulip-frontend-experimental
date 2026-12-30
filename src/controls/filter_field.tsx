@@ -11,6 +11,14 @@ import {CloseIcon, SearchIcon} from "../icons.tsx";
 
 import {IconButton} from "./icon_button.tsx";
 
+export type FilterFieldListbox = {
+    id: string;
+    // The option that Enter chooses, if there is one.
+    active_option_id: string | undefined;
+    on_key_down: (event: KeyboardEvent) => void;
+    on_focus_change: (is_focused: boolean) => void;
+};
+
 export function FilterField(props: {
     value: string;
     placeholder: string;
@@ -20,6 +28,8 @@ export function FilterField(props: {
     input_ref?: ((element: HTMLInputElement) => void) | undefined;
     on_input: (value: string) => void;
     on_enter?: (() => void) | undefined;
+    // For a list whose options the keys choose from here.
+    listbox?: FilterFieldListbox | undefined;
 }): JSX.Element {
     let input: HTMLInputElement | undefined;
     return (
@@ -37,10 +47,22 @@ export function FilterField(props: {
                 placeholder={props.placeholder}
                 aria-label={props.label}
                 autocomplete="off"
+                role={props.listbox === undefined ? undefined : "combobox"}
+                aria-autocomplete={props.listbox === undefined ? undefined : "list"}
+                aria-expanded={props.listbox === undefined ? undefined : "true"}
+                aria-controls={props.listbox?.id}
+                aria-activedescendant={props.listbox?.active_option_id}
+                onFocus={() => {
+                    props.listbox?.on_focus_change(true);
+                }}
+                onBlur={() => {
+                    props.listbox?.on_focus_change(false);
+                }}
                 onInput={(event) => {
                     props.on_input(event.currentTarget.value);
                 }}
                 onKeyDown={(event) => {
+                    props.listbox?.on_key_down(event);
                     if (
                         props.on_enter !== undefined &&
                         event.key === "Enter" &&
