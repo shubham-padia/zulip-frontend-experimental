@@ -154,7 +154,7 @@ function ChannelRow(props: {
                 class="folder-channel-name"
                 card={{kind: "channel_card", channel_id: props.channel.stream_id}}
             >
-                <ChannelTile channel={props.channel} class="org-list-channel-tile" />
+                <ChannelTile channel={props.channel} class="folder-channel-tile" />
                 <span dir="auto" class="folder-channel-name-text">
                     {props.channel.name}
                 </span>

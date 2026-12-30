@@ -14,6 +14,7 @@ import {
 import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
+import {choose_sort, row_details, row_names} from "../../fixtures/rich_rows.ts";
 import {
     choose_dropdown_option,
     close_dropdown,
@@ -52,7 +53,11 @@ function default_channel_state(role = 200): ReturnType<typeof make_app_state> {
     const state = make_app_state({
         users: {11: make_user({user_id: 11, role})},
         channels: {
-            1: make_channel({stream_id: 1, name: "Verona"}),
+            1: make_channel({
+                stream_id: 1,
+                name: "Verona",
+                rendered_description: "<p>A city in <strong>Italy</strong></p>",
+            }),
             2: make_channel({stream_id: 2, name: "core team", invite_only: true}),
         },
         // Those the user is not subscribed to are listed too.
@@ -69,12 +74,6 @@ function default_channel_state(role = 200): ReturnType<typeof make_app_state> {
     return state;
 }
 
-function names(container: ParentNode): string[] {
-    return [...container.querySelectorAll(".org-list-channel-name")].map(
-        (name) => name.textContent ?? "",
-    );
-}
-
 function params_of(init: RequestInit | undefined): URLSearchParams {
     const body = init?.body;
     return body instanceof URLSearchParams ? body : new URLSearchParams();
@@ -86,17 +85,17 @@ describe("DefaultChannelsSettings", () => {
             state: default_channel_state(),
         });
         const {container} = rendered;
-        expect(names(container)).toEqual(["design", "Verona"]);
+        expect(row_names(container)).toEqual(["design", "Verona"]);
+        expect(row_details(container)).toEqual(["A city in Italy"]);
         expect(container.querySelector(".zulip-icon-globe")).not.toBeNull();
-        container.querySelector<HTMLButtonElement>(".settings-table-sort-button")!.click();
-        flush();
-        expect(names(container)).toEqual(["Verona", "design"]);
+        choose_sort(container, "Descending");
+        expect(row_names(container)).toEqual(["Verona", "design"]);
 
         const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         filter.value = "ver";
         filter.dispatchEvent(new InputEvent("input", {bubbles: true}));
         flush();
-        expect(names(container)).toEqual(["Verona"]);
+        expect(row_names(container)).toEqual(["Verona"]);
         filter.value = "x";
         filter.dispatchEvent(new InputEvent("input", {bubbles: true}));
         flush();
