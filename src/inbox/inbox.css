@@ -192,10 +192,14 @@
 }
 
 /* On a phone, what is typed gets the whole row. */
-@container message-sheet (width < 28em) {
-    .inbox-head:has(.filter-field-input:is(:focus, :not(:placeholder-shown)))
-        > :not(.filter-field) {
-        display: none;
+@container app (width < 51.2em) {
+    @container message-sheet (width < 28em) {
+        .inbox-head:has(
+                .filter-field-input:is(:focus, :not(:placeholder-shown))
+            )
+            > :not(.filter-field) {
+            display: none;
+        }
     }
 }
 

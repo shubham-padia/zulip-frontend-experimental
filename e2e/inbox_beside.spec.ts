@@ -20,6 +20,8 @@ test("Inbox opens conversations beside its list", async ({page, me, othello}) =>
     await list.getByRole("textbox", {name: "Filter by name"}).fill(first);
     const rows = list.locator(".inbox-row");
     await expect(rows).toHaveCount(2);
+    // Only on a phone does the filter take the place of the others.
+    await expect(list.getByRole("button", {name: "Mark all as read"})).toBeVisible();
     const first_row = rows.filter({hasNotText: second});
     const second_row = rows.filter({hasText: second});
 
