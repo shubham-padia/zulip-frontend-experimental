@@ -26,7 +26,7 @@ import {get_caret_coordinates} from "../typeahead/textarea_caret.ts";
 import {
     TypeaheadList,
     create_typeahead_navigation,
-    get_top_edge,
+    get_vertical_edges,
     set_room,
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
@@ -114,9 +114,11 @@ export function place_at_caret(menu: HTMLElement, textarea: HTMLTextAreaElement)
     const line_bottom = line_top + caret.height;
     menu.style.removeProperty("--typeahead-room");
     const wanted_height = menu.offsetHeight;
-    const top_edge = Math.max(WINDOW_EDGE, get_top_edge(menu));
+    const edges = get_vertical_edges(menu);
+    const top_edge = Math.max(WINDOW_EDGE, edges.top);
+    const bottom_edge = Math.min(window.innerHeight - WINDOW_EDGE, edges.bottom);
     const room_above = line_top - CARET_GAP - top_edge;
-    const room_below = window.innerHeight - line_bottom - CARET_GAP - WINDOW_EDGE;
+    const room_below = bottom_edge - line_bottom - CARET_GAP;
     const above = wanted_height <= room_above || room_above >= room_below;
     set_room(menu, above ? room_above : room_below);
     const top = above ? line_top - CARET_GAP - menu.offsetHeight : line_bottom + CARET_GAP;
