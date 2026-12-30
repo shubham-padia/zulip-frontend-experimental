@@ -1,4 +1,4 @@
-/* The edges of a positioned box, to resize it with the mouse. */
+/* Edges and corners of a positioned box, to resize it with the mouse. */
 
 .resize-handle {
     --resize-handle-size: 10px;
@@ -63,4 +63,56 @@
 .resize-handle-top-right,
 .resize-handle-bottom-right {
     inset-inline-end: 0;
+}
+
+/* A short bar on the edge, right where the pointer is: hold here. It
+   grows and gets stronger while it is held. */
+.resize-edge-upright,
+.resize-edge-flat {
+    --resize-grip-length: 40px;
+
+    &::after {
+        content: "";
+        position: absolute;
+        border-radius: 3px;
+        background-color: var(--color-resize-grip);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 120ms;
+    }
+
+    &:hover::after,
+    &:active::after {
+        opacity: 1;
+    }
+
+    &:active {
+        --resize-grip-length: 56px;
+    }
+
+    &:active::after {
+        background-color: var(--color-resize-grip-held);
+    }
+}
+
+.resize-edge-upright::after {
+    inset-block-start: clamp(
+        0px,
+        var(--resize-grip-y, 50%) - var(--resize-grip-length) / 2,
+        100% - var(--resize-grip-length)
+    );
+    inset-inline-start: 2px;
+    width: 6px;
+    height: var(--resize-grip-length);
+}
+
+.resize-edge-flat::after {
+    inset-block-start: 2px;
+    inset-inline-start: clamp(
+        0px,
+        var(--resize-grip-x, 50%) - var(--resize-grip-length) / 2,
+        100% - var(--resize-grip-length)
+    );
+    width: var(--resize-grip-length);
+    height: 6px;
 }
