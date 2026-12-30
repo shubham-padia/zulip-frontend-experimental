@@ -218,6 +218,7 @@
     "App theme": "應用程式主題",
     "Archive #{channel_name}?": "封存 #{channel_name}？",
     "Archive channel": "封存頻道",
+    "Archived": "已封存",
     "Archived and non-archived": "已封存和未封存",
     "Archived channels": "已封存的頻道",
     "Archiving this channel will:": "封存此頻道將會：",

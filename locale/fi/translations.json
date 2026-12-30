@@ -215,6 +215,7 @@
     "App theme": "App-teema",
     "Archive #{channel_name}?": "Arkistoi #{channel_name}?",
     "Archive channel": "Arkistoitu kanava",
+    "Archived": "Arkistoitu",
     "Archived and non-archived": "Arkistoitu ja arkistoimaton",
     "Archived channels": "Arkistoidut kanavat",
     "Archiving this channel will:": "Kanavan arkistointi:",

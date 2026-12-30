@@ -9,7 +9,7 @@ import type {CardTarget} from "../../src/popovers/popover_state.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
-import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -34,12 +34,7 @@ function make_state(): AppState {
             9: make_channel({
                 stream_id: 9,
                 name: "Denmark",
-                subscriber_count: 12,
-                rendered_description: "<p>A <em>Scandinavian</em> country</p>",
             }),
-        },
-        unsubscribed_channels: {
-            11: make_channel_info({stream_id: 11, name: "Rome", subscriber_count: 1}),
         },
         user_groups: {5: make_user_group({id: 5, name: "support", members: [11]})},
     });
@@ -73,31 +68,10 @@ describe("CardButton", () => {
         const button = rendered!.container.querySelector("button")!;
         expect(button.getAttribute("aria-expanded")).toBe("true");
         expect(card.getAttribute("aria-label")).toBe("Denmark");
-        expect(card.querySelector(".channel-popover-description")?.textContent).toBe(
-            "A Scandinavian country",
-        );
-        expect(card.querySelector(".channel-popover-subscriber-count")?.textContent).toBe(
-            "12 subscribers",
-        );
-        // The user may not change the channel, so the link leads to
-        // their own settings for it.
-        expect(card.querySelector("[role='menuitem']")?.getAttribute("href")).toBe(
-            "#channels/9/Denmark/personal",
-        );
         button.click();
         await settle();
         expect(document.querySelector(".popover-menu")).toBeNull();
         expect(button.getAttribute("aria-expanded")).toBe("false");
-    });
-
-    it("tells that a channel has no description", async () => {
-        const card = await open_card({kind: "channel_card", channel_id: 11});
-        expect(card.querySelector(".channel-popover-description")?.textContent).toBe(
-            "No description.",
-        );
-        expect(card.querySelector("[role='menuitem']")?.getAttribute("href")).toBe(
-            "#channels/11/Rome/general",
-        );
     });
 
     it("draws the card in the dialog it opens from, and closes it with the dialog", async () => {

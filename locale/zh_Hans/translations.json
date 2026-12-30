@@ -214,6 +214,7 @@
     "App theme": "主题",
     "Archive #{channel_name}?": "归档#{channel_name}吗？",
     "Archive channel": "归档频道",
+    "Archived": "已归档",
     "Archived and non-archived": "已归档和未归档",
     "Archived channels": "已归档频道",
     "Archiving this channel will:": "归档此频道将：",
