@@ -6,6 +6,7 @@
 // the conversation changes, as HTML and as plain text.
 
 import {EMOJI_IMAGE_SELECTOR, MENTION_SELECTOR} from "../compose/compose_paste.ts";
+import {show_selected_quotes_for_copy} from "../rendered_markdown/quotes.ts";
 import {find_channel} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
@@ -657,6 +658,9 @@ export function copy_handler(event: CopyEvent, feed: Element, context: CopyConte
             if (maybe_update_range_for_code_blocks(range, event)) {
                 custom_handle_copy = true;
             }
+        }
+        if (!custom_handle_copy) {
+            show_selected_quotes_for_copy(selection);
         }
         return custom_handle_copy;
     }

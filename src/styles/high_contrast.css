@@ -79,8 +79,14 @@
         border-inline-end: 2px solid currentcolor;
     }
 
-    /* The bar beside a quote is a background. */
-    .rendered-markdown :is(blockquote, .quote-source)::before {
+    /* The bar beside a quote is a background, and so is the ground of a
+       quoted message. */
+    .rendered-markdown blockquote:not(.quoted-message)::before {
         background-color: CanvasText;
+    }
+
+    .rendered-markdown .quote-source {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
     }
 }

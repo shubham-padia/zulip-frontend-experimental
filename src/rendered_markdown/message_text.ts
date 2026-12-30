@@ -50,9 +50,9 @@ function potentially_collapse_quotes(content: Element): void {
 
 // The plain text of a message's rendered content, as the web app's
 // get_notification_content shows it: emoji as Unicode characters,
-// math as its LaTeX, quotes collapsed and spoilers hidden.
-function content_text(html: string): {text: string; has_file: boolean} {
-    const content = new DOMParser().parseFromString(html, "text/html").body;
+// math as its LaTeX, quotes collapsed and spoilers hidden. Changes the
+// element.
+function content_text(content: Element): string {
     for (const emoji of content.querySelectorAll(".emoji")) {
         if (emoji.tagName === "IMG") {
             // Custom emoji have no Unicode character.
@@ -80,16 +80,21 @@ function content_text(html: string): {text: string; has_file: boolean} {
         content.querySelector(
             ".message_inline_image, .inline-image, a[href^='/user_uploads'], img[src^='/user_uploads'], audio[src^='/user_uploads']",
         ) !== null;
-    return {text: content.textContent ?? "", has_file};
+    const text = content.textContent ?? "";
+    return text.trim() === "" && has_file ? $t({defaultMessage: "(attached file)"}) : text;
+}
+
+// The plain text of a part of a message, on one line.
+export function element_text(element: Element): string {
+    const content = document.createElement("div");
+    content.append(...element.cloneNode(true).childNodes);
+    return content_text(content).replaceAll(/\s+/g, " ").trim();
 }
 
 export function message_text(
     message: Pick<Message, "content" | "is_me_message" | "sender_full_name">,
 ): string {
-    const {text, has_file} = content_text(message.content);
-    if (text.trim() === "" && has_file) {
-        return $t({defaultMessage: "(attached file)"});
-    }
+    const text = content_text(new DOMParser().parseFromString(message.content, "text/html").body);
     if (message.is_me_message) {
         // "/me waves" reads "King Hamlet waves".
         return message.sender_full_name + text.slice(3);

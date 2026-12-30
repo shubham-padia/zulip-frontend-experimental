@@ -128,6 +128,8 @@ const USER_SCROLL_WINDOW_MS = 300;
 // For this long after the feed scrolls to its end, unless the user
 // moves, the list may still measure the blocks there and move them.
 const END_SETTLES_MS = 500;
+// How long the line of a quote is held in its place after it opens.
+const QUOTE_SETTLES_MS = 300;
 
 // The list's last item, after the blocks, whose keys are message
 // ids: the typing line, which scrolls with the messages, as in
@@ -1543,19 +1545,33 @@ function NarrowFeed(props: {
     // move to the bottom, and once the row has its new size, knows
     // whether it is still at the bottom, and shows the row from its
     // top if part of it is off the screen, such as after "Show less"
-    // at the end of a long message.
-    let user_resized_id: number | undefined;
+    // at the end of a long message. The line of a quote that opens stays
+    // in its place instead, for as long as the list may still move it.
+    let user_resized:
+        {message_id: number; still?: {element: Element; top: number; until: number}} | undefined;
     function keep_at_bottom(): void {
         bottom_frame ??= requestAnimationFrame(() => {
             bottom_frame = undefined;
             if (list !== undefined) {
                 update_stuck_header();
             }
-            if (user_resized_id !== undefined) {
-                const resized_id = user_resized_id;
-                user_resized_id = undefined;
+            if (user_resized?.still !== undefined && performance.now() > user_resized.still.until) {
+                user_resized = undefined;
+            }
+            if (user_resized !== undefined) {
+                const {message_id, still} = user_resized;
+                if (still === undefined) {
+                    user_resized = undefined;
+                }
                 if (!positioning) {
-                    navigation.show(resized_id);
+                    if (still === undefined) {
+                        navigation.show(message_id);
+                    } else {
+                        const moved = still.element.getBoundingClientRect().top - still.top;
+                        if (still.element.isConnected && Math.abs(moved) > 1) {
+                            list.scrollBy(moved);
+                        }
+                    }
                     set_at_bottom(
                         list.scrollOffset >=
                             list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX,
@@ -1570,11 +1586,20 @@ function NarrowFeed(props: {
         });
     }
     onCleanup(
-        message_condense({state, actions}).on_user_change((message_id) => {
+        message_condense({state, actions}).on_user_change((message_id, still) => {
             if (!message_ids().includes(message_id)) {
                 return;
             }
-            user_resized_id = message_id;
+            user_resized = {
+                message_id,
+                ...(still !== undefined && {
+                    still: {
+                        element: still,
+                        top: still.getBoundingClientRect().top,
+                        until: performance.now() + QUOTE_SETTLES_MS,
+                    },
+                }),
+            };
             // A resize from before the change would end the wait
             // before the row has its new size.
             if (bottom_frame !== undefined) {

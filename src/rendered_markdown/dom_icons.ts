@@ -49,6 +49,10 @@ export function close_icon(): SVGSVGElement {
     return lucide_icon("zulip-icon-close", [path("M18 6 6 18M6 6l12 12")]);
 }
 
+export function chevron_down_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-chevron-down", [path("m6 9 6 6 6-6")]);
+}
+
 export function chevron_left_icon(): SVGSVGElement {
     return lucide_icon("zulip-icon-chevron-left", [path("m15 18-6-6 6-6")]);
 }

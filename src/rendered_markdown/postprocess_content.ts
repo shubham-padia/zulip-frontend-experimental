@@ -668,8 +668,8 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     const hover_animated_images = process_media(content, context.image_previews);
     process_mentions(content, context);
     process_channel_links(content, context);
-    const quote_sources = process_quotes(content);
     process_times(content, context.twenty_four_hour_time);
+    const quote_sources = process_quotes(content);
     process_emoji(content, context.emojiset);
     process_emoji_only_message(content);
     process_spoilers(content);
