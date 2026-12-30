@@ -323,7 +323,6 @@ export function create_message_fetch(
         const current = state.narrows[key];
         const oldest = current.message_ids[0];
         const keep_place = !current.found_newest && oldest !== undefined;
-        const found_oldest = current.found_oldest;
         // On failure, the narrow keeps what it has.
         const response = keep_place
             ? await fetch_messages({
@@ -339,7 +338,9 @@ export function create_message_fetch(
             if (narrow_messages !== undefined) {
                 store_newest(draft, narrow, response);
                 if (keep_place) {
-                    narrow_messages.found_oldest = found_oldest;
+                    // Older ones may have come, such as by a move. They
+                    // load as the user scrolls up.
+                    narrow_messages.found_oldest = false;
                 }
             }
         });
