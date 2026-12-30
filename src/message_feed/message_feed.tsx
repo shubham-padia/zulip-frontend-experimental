@@ -100,6 +100,7 @@ import {OlderUnreadsBanner} from "./older_unreads_banner.tsx";
 import type {MessagePlace} from "./opening_place.ts";
 import {
     create_place_keeper,
+    id_that_keeps_place,
     message_offset,
     open_next_feed_at,
     recipient_header_height_px,
@@ -1474,7 +1475,11 @@ function NarrowFeed(props: {
         state,
         narrow: untrack(() => props.narrow),
         current_place() {
-            const message_id = selection.current_id();
+            const selected_id = selection.current_id();
+            const message_id =
+                selected_id === undefined
+                    ? undefined
+                    : id_that_keeps_place(untrack(message_ids), selected_id);
             return positioning || !scrolled_to_start || message_id === undefined
                 ? undefined
                 : {message_id, offset: message_offset(message_id)};
