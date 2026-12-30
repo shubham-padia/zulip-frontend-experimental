@@ -6,6 +6,7 @@ import {
     get_raw_content,
     send_channel_message,
     set_right_click_opens_menu,
+    update_message_flags,
 } from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
@@ -61,6 +62,31 @@ test("stars and unstars a message", async ({page, me, othello}) => {
     await page.mouse.down();
     await page.mouse.up();
     await expect.poll(async () => get_message_flags(me, message_id)).not.toContain("starred");
+});
+
+test("the place below a star belongs to the next message", async ({page, me, othello}) => {
+    const topic = unique_topic("star below");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "First.");
+    const starred_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Star.");
+    const last_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Last.");
+    await update_message_flags(me, [starred_id], "add", "starred");
+    await open_topic(page, me, topic);
+    const star = page.locator(
+        `.message-feed .message-row[data-message-id="${starred_id}"] .message-control-star`,
+    );
+    const last_row = page.locator(`.message-feed .message-row[data-message-id="${last_id}"]`);
+    const star_box = (await star.boundingBox())!;
+    const row_box = (await last_row.boundingBox())!;
+    // The element at the point, before the pointer raises a toolbar.
+    const message_id = await page.evaluate(
+        ({x, y}) =>
+            document
+                .elementFromPoint(x, y)
+                ?.closest(".message-row")
+                ?.getAttribute("data-message-id"),
+        {x: star_box.x + star_box.width / 2, y: row_box.y + 6},
+    );
+    expect(message_id).toBe(String(last_id));
 });
 
 test("reacts with an emoji of the toolbar", async ({page, me, othello}) => {

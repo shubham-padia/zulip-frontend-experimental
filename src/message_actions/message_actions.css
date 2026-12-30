@@ -38,6 +38,11 @@
         box-shadow: var(--box-shadow-message-controls);
         pointer-events: auto;
         top: var(--message-controls-raised-top);
+
+        --message-star-reach: calc(
+            var(--message-controls-resting-top) -
+                var(--message-controls-raised-top)
+        );
     }
 
     /* Only one message shows them: the one under the pointer or, while
@@ -55,6 +60,11 @@
             box-shadow: var(--box-shadow-message-controls);
             pointer-events: auto;
             top: var(--message-controls-raised-top);
+
+            --message-star-reach: calc(
+                var(--message-controls-resting-top) -
+                    var(--message-controls-raised-top)
+            );
         }
     }
 }
@@ -141,10 +151,8 @@
                 position: absolute;
                 top: 100%;
                 inset-inline: 0;
-                height: calc(
-                    var(--message-controls-resting-top) -
-                        var(--message-controls-raised-top)
-                );
+                /* Nothing at rest, when it would lie on the message below. */
+                height: var(--message-star-reach, 0);
             }
         }
     }
