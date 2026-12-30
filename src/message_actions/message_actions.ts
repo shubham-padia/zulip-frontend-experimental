@@ -51,7 +51,9 @@ const UNREAD_COUNT_STEP_SIZE = 25;
 // confirm before deleting the message or marking many messages as
 // unread, or the times to be reminded of the message at.
 export type MenuView =
-    | {kind: "items"}
+    // With shows_readers, the names of who has read the message are
+    // open beside their item, or on a phone below it.
+    | {kind: "items"; shows_readers?: boolean}
     | {kind: "remind"}
     | {kind: "confirm_delete"}
     | {kind: "confirm_unread"; count: string | undefined};
@@ -118,12 +120,9 @@ export type MessageActions = {
     start_move: (message_id: number) => void;
     stop_move: () => void;
 
-    // The message whose read receipts are open, if any.
-    read_receipts: Accessor<number | undefined>;
-    // Opens the message's read receipts, or closes them if they are
-    // open, as Shift+V does in the web app.
-    toggle_read_receipts: (message_id: number) => void;
-    close_read_receipts: () => void;
+    // Opens the menu with who has read the message, as Shift+V opens
+    // its read receipts in the web app.
+    show_readers: (message_id: number) => void;
 
     reporting: Accessor<number | undefined>;
     start_report: (message_id: number) => void;
@@ -229,13 +228,15 @@ function show_notice(text: string): void {
     }, NOTICE_DURATION_MS);
 }
 
+// Whether the open menu shows who has read its message.
+export function shows_readers(message_actions: MessageActions): boolean {
+    const view = message_actions.menu()?.view;
+    return view?.kind === "items" && view.shows_readers === true;
+}
+
 // Whether one of the dialogs that a feed shows for its messages is open.
 export function has_open_dialog(message_actions: MessageActions): boolean {
-    return (
-        message_actions.moving() !== undefined ||
-        message_actions.read_receipts() !== undefined ||
-        message_actions.reporting() !== undefined
-    );
+    return message_actions.moving() !== undefined || message_actions.reporting() !== undefined;
 }
 
 export function create_message_actions(options: {
@@ -260,7 +261,6 @@ export function create_message_actions(options: {
     >(undefined);
     const [touch_controls_id, set_touch_controls_id] = createSignal<number | undefined>(undefined);
     const [moving, set_moving] = createSignal<number | undefined>(undefined);
-    const [read_receipts, set_read_receipts] = createSignal<number | undefined>(undefined);
     const [reporting, set_reporting] = createSignal<number | undefined>(undefined);
     const [reading_prevented, set_reading_prevented] = createSignal(false);
 
@@ -500,25 +500,25 @@ export function create_message_actions(options: {
             restore_focus();
         },
 
-        read_receipts,
-        toggle_read_receipts(message_id) {
+        show_readers(message_id) {
             if (asked_to_log_in(state)) {
                 return;
             }
-            if (read_receipts() === message_id) {
-                set_read_receipts(undefined);
-                restore_focus();
-                return;
-            }
-            remember_focus(message_id);
-            set_menu(undefined);
             set_reaction_picker(undefined);
             selection.set_selected_id(message_id);
-            set_read_receipts(message_id);
-        },
-        close_read_receipts() {
-            set_read_receipts(undefined);
-            restore_focus();
+            // Unlike the menu, as in the web app, this also works while
+            // the message is being edited.
+            if (!state.realm.realm_enable_read_receipts) {
+                show_notice(
+                    $t({defaultMessage: "Read receipts are disabled for this organization."}),
+                );
+                return;
+            }
+            set_menu({
+                message_id,
+                view: {kind: "items", shows_readers: true},
+                anchor: undefined,
+            });
         },
 
         reporting,

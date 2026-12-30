@@ -83,7 +83,7 @@ describe("the message actions on a phone", () => {
                 "Remind me about this",
                 "Collapse message",
             ],
-            ["View read receipts", "Delete message"],
+            ["No one has read this message yet.", "Delete message"],
         ]);
     });
 
@@ -116,6 +116,31 @@ describe("the message actions on a phone", () => {
                 press("Escape", {}, sheet);
             }
         }
+    });
+
+    it("shows who has read the message below their number", async () => {
+        const rendered = await render({
+            async get_read_receipts() {
+                await Promise.resolve();
+                return [8];
+            },
+        });
+        rendered.update((draft) => {
+            draft.channel_subscribers[9] = {status: "loaded", subscribed: {8: true, 11: true}};
+        });
+        const sheet = await open(rendered, 2);
+        const item = sheet.querySelector<HTMLElement>(".message-menu-read_receipts")!;
+        expect(item.textContent).toBe("Read by 1 of 1");
+        expect(sheet.querySelector(".readers-pictures")).toBeNull();
+        item.click();
+        await settle();
+        const readers = sheet.querySelector<HTMLElement>(".readers-below")!;
+        expect(item.nextElementSibling).toBe(readers);
+        expect(readers.getAttribute("aria-label")).toBe("Read by 1 of 1");
+        expect(names(readers, ".reader")).toEqual(["King Hamlet"]);
+        item.click();
+        await settle();
+        expect(sheet.querySelector(".readers-below")).toBeNull();
     });
 
     it("reacts with a tap, and takes back a reaction that is marked", async () => {
