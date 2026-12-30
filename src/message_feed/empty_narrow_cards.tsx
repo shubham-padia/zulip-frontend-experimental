@@ -89,9 +89,12 @@ function PeopleCard(props: CardProps & {user_ids: readonly number[]}): JSX.Eleme
             }
             title={
                 <span dir="auto">
-                    {intl.formatList(
-                        get_recipient_names(props.user_ids, state, {show_muted_names: true}),
-                    )}
+                    {/* Below a single name is the person's role, so it
+                        need not say "(guest)" too. */}
+                    {person()?.full_name ??
+                        intl.formatList(
+                            get_recipient_names(props.user_ids, state, {show_muted_names: true}),
+                        )}
                 </span>
             }
             details={
