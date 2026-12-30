@@ -50,3 +50,34 @@ export function update_history_entry(fields: Record<string, unknown>): void {
     const state: unknown = window.history.state;
     window.history.replaceState({...(state instanceof Object && state), ...fields}, "");
 }
+
+const position_schema = z.object({
+    zulip_history_depth: z.number(),
+    zulip_depth_of_view_before: z.optional(z.number()),
+});
+
+// Where an entry is among this app's own.
+export type EntryPosition = {
+    depth: number;
+    // Undefined when no view of this app came before.
+    depth_of_view_before: number | undefined;
+};
+
+export function entry_position(state: unknown): EntryPosition | undefined {
+    const parsed = position_schema.safeParse(state);
+    return parsed.success
+        ? {
+              depth: parsed.data.zulip_history_depth,
+              depth_of_view_before: parsed.data.zulip_depth_of_view_before,
+          }
+        : undefined;
+}
+
+export function mark_entry({depth, depth_of_view_before}: EntryPosition): void {
+    update_history_entry({
+        zulip_history_depth: depth,
+        ...(depth_of_view_before !== undefined && {
+            zulip_depth_of_view_before: depth_of_view_before,
+        }),
+    });
+}

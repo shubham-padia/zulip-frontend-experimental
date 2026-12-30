@@ -7,40 +7,9 @@
 
 import type {Accessor} from "solid-js";
 import {createSignal, onSettled} from "solid-js";
-import * as z from "zod/mini";
 
-import {update_history_entry} from "./history_entry.ts";
+import {type EntryPosition, entry_position, mark_entry} from "./history_entry.ts";
 import {is_overlay_hash} from "./narrow_route.ts";
-
-const entry_schema = z.object({
-    zulip_history_depth: z.number(),
-    zulip_depth_of_view_before: z.optional(z.number()),
-});
-
-type EntryPosition = {
-    depth: number;
-    // Undefined when no view of this app came before.
-    depth_of_view_before: number | undefined;
-};
-
-function entry_position(state: unknown): EntryPosition | undefined {
-    const parsed = entry_schema.safeParse(state);
-    return parsed.success
-        ? {
-              depth: parsed.data.zulip_history_depth,
-              depth_of_view_before: parsed.data.zulip_depth_of_view_before,
-          }
-        : undefined;
-}
-
-function mark_entry({depth, depth_of_view_before}: EntryPosition): void {
-    update_history_entry({
-        zulip_history_depth: depth,
-        ...(depth_of_view_before !== undefined && {
-            zulip_depth_of_view_before: depth_of_view_before,
-        }),
-    });
-}
 
 // Drafts, scheduled messages and reminders are overlays in Zulip, so
 // closing them returns to the view they were opened over.
