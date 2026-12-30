@@ -1311,6 +1311,33 @@ describe("subscription and stream events", () => {
         expect(effects.stale_narrow_keys).toEqual(new Set());
     });
 
+    it("looks for older messages once a channel's history becomes public", () => {
+        const state = make_app_state();
+        state.channels[9]!.history_public_to_subscribers = false;
+        state.narrows = {
+            "topic:9:lunch": loaded([4], true, true),
+            "topic:9:empty": loaded([], true, true),
+            // Opens where a link leads.
+            "topic:9:dinner": {...loaded([], false), loading: true},
+        };
+        const update = {type: "stream", op: "update", stream_id: 9};
+        const now_public = {...update, property: "history_public_to_subscribers", value: true};
+        expect(apply(state, now_public).stale_narrow_keys).toEqual(new Set(["topic:9:empty"]));
+        expect(state.narrows["topic:9:lunch"]!.found_oldest).toBe(false);
+        expect(apply(state, now_public).stale_narrow_keys).toEqual(new Set());
+
+        state.channels[9]!.history_public_to_subscribers = false;
+        state.narrows["topic:9:lunch"]!.found_oldest = true;
+        apply(state, {
+            ...update,
+            property: "invite_only",
+            value: false,
+            is_web_public: false,
+            history_public_to_subscribers: true,
+        });
+        expect(state.narrows["topic:9:lunch"]!.found_oldest).toBe(false);
+    });
+
     it("updates global channel properties", () => {
         const state = make_app_state();
         const update = {type: "stream", op: "update", stream_id: 9};
