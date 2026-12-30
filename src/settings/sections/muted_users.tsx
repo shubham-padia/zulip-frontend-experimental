@@ -6,18 +6,21 @@
 import "./personal_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal} from "solid-js";
+import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {format_day_of_year} from "../../dates.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {unmute_user} from "../api/personal_lists.ts";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsSortButton} from "../controls/settings_sort_button.tsx";
+import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
+import {RichRowCell, RichRowPicture} from "../rich_rows.tsx";
 import {error_message} from "../save_status.tsx";
 import {SettingsBanner, SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {format_settings_date} from "./settings_date.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 
 type MutedUserRow = {
@@ -65,6 +68,12 @@ export function MutedUsersSection(): JSX.Element {
         }
     };
 
+    const columns = createMemo(() => [
+        {label: $t({defaultMessage: "User"}), sort: sort.column("user_name")},
+        {label: $t({defaultMessage: "Date muted"}), sort: sort.column("date_muted")},
+        {label: $t({defaultMessage: "Actions"})},
+    ]);
+
     return (
         <div class="settings-personal-list">
             <SettingsListHeader title={$t({defaultMessage: "Muted users"})}>
@@ -73,20 +82,15 @@ export function MutedUsersSection(): JSX.Element {
                     on_input={set_filter}
                     label={$t({defaultMessage: "Filter muted users"})}
                 />
+                <SettingsSortButton columns={columns()} />
             </SettingsListHeader>
             <Show when={failure()}>
                 {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
             </Show>
             <SettingsTable
                 label={$t({defaultMessage: "Muted users"})}
-                columns={[
-                    {label: $t({defaultMessage: "User"}), sort: sort.column("user_name")},
-                    {label: $t({defaultMessage: "Date muted"}), sort: sort.column("date_muted")},
-                    {
-                        label: $t({defaultMessage: "Actions"}),
-                        class: "settings-table-actions-header",
-                    },
-                ]}
+                columns={columns()}
+                rich_rows
                 filter={filter()}
                 has_rows={shown_rows().length > 0}
                 empty_message={
@@ -96,29 +100,48 @@ export function MutedUsersSection(): JSX.Element {
                 }
             >
                 <LazyRows as="tr" each={shown_rows()} row_key={(row) => row.user_id}>
-                    {(row) => (
-                        <tr class="settings-table-row">
-                            <td class="settings-table-cell">{row().user_name}</td>
-                            <td class="settings-table-cell">
-                                {format_settings_date(row().date_muted, now)}
-                            </td>
-                            <td class="settings-table-cell settings-table-actions-cell">
-                                <div class="settings-table-actions">
-                                    <Show when={row().can_unmute}>
-                                        <SettingsButton
-                                            variant="danger"
-                                            size="compact"
-                                            on_click={() => {
-                                                void unmute(row().user_id);
-                                            }}
-                                        >
-                                            {$t({defaultMessage: "Unmute"})}
-                                        </SettingsButton>
-                                    </Show>
-                                </div>
-                            </td>
-                        </tr>
-                    )}
+                    {(row) => {
+                        const name_id = createUniqueId();
+                        return (
+                            <tr class="settings-table-row">
+                                <RichRowCell
+                                    sign={<RichRowPicture user_id={row().user_id} />}
+                                    name_id={name_id}
+                                    name={
+                                        <SettingsUserPill
+                                            user_id={row().user_id}
+                                            has_picture={false}
+                                        />
+                                    }
+                                    detail={$t(
+                                        {defaultMessage: "Muted {date}"},
+                                        {
+                                            date: format_day_of_year(
+                                                new Date(row().date_muted * 1000),
+                                                now,
+                                            ),
+                                        },
+                                    )}
+                                />
+                                <td class="settings-table-cell settings-table-actions-cell">
+                                    <div class="settings-table-actions">
+                                        <Show when={row().can_unmute}>
+                                            <SettingsButton
+                                                variant="danger"
+                                                size="compact"
+                                                subject_id={name_id}
+                                                on_click={() => {
+                                                    void unmute(row().user_id);
+                                                }}
+                                            >
+                                                {$t({defaultMessage: "Unmute"})}
+                                            </SettingsButton>
+                                        </Show>
+                                    </div>
+                                </td>
+                            </tr>
+                        );
+                    }}
                 </LazyRows>
             </SettingsTable>
         </div>
