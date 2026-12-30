@@ -177,10 +177,25 @@ describe("ChannelPicker", () => {
             "No matching results",
         );
         // Enter must not submit the compose form around the picker,
-        // and Escape must close only the picker.
+        // and Escape must clear the filter, then close only the picker.
         expect(key(search, "Enter").defaultPrevented).toBe(true);
         expect(picked).toEqual([1]);
         expect(key(search, "Escape").defaultPrevented).toBe(true);
+        expect(search.value).toBe("");
+        expect(is_popover_open(popover)).toBe(true);
+        expect(key(search, "Escape").defaultPrevented).toBe(true);
+        expect(is_popover_open(popover)).toBe(false);
+        expect(document.activeElement).toBe(button);
+        app.dispose();
+    });
+
+    it("closes on Escape where there is no channel to choose", () => {
+        const setup_result = setup(undefined, make_app_state({channels: {}}));
+        const {app, button, popover} = setup_result;
+        open(setup_result);
+        const list = app.container.querySelector(".channel-picker-options")!;
+        expect(options(app)).toEqual([]);
+        expect(key(list, "Escape").defaultPrevented).toBe(true);
         expect(is_popover_open(popover)).toBe(false);
         expect(document.activeElement).toBe(button);
         app.dispose();

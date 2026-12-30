@@ -14,6 +14,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal, createUniqueId, onCleanup} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {FilterField} from "../controls/filter_field.tsx";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
 import {place_beside_button} from "../popovers/beside_button.ts";
@@ -265,7 +266,7 @@ export function ChannelPicker(props: {
                     });
                 }}
                 id={popover_id}
-                class="channel-picker-popover"
+                class="page-colors channel-picker-popover"
                 popover="auto"
                 // The filter, or else the list, has the focus.
                 onKeyDown={on_list_key}
@@ -273,29 +274,22 @@ export function ChannelPicker(props: {
                 aria-label={$t({defaultMessage: "Select a channel"})}
             >
                 <Show when={show_search()}>
-                    <input
-                        ref={(element) => {
+                    <FilterField
+                        class="channel-picker-field"
+                        value={query()}
+                        placeholder={$t({defaultMessage: "Filter channels"})}
+                        label={$t({defaultMessage: "Filter channels"})}
+                        input_ref={(element) => {
                             search = element;
                         }}
-                        class="channel-picker-search"
-                        type="text"
-                        autocomplete="off"
-                        spellcheck="false"
-                        placeholder={$t({defaultMessage: "Filter channels"})}
-                        aria-label={$t({defaultMessage: "Filter channels"})}
-                        role="combobox"
-                        aria-autocomplete="list"
-                        aria-expanded="true"
-                        aria-controls={list_id}
-                        aria-activedescendant={
-                            shown_options().length > 0
-                                ? typeahead_option_id(list_id, navigation.active_index())
-                                : undefined
-                        }
-                        value={query()}
-                        onInput={(event) => {
-                            set_query(event.currentTarget.value);
+                        listbox={{
+                            id: list_id,
+                            active_option_id:
+                                shown_options().length > 0
+                                    ? typeahead_option_id(list_id, navigation.active_index())
+                                    : undefined,
                         }}
+                        on_input={set_query}
                     />
                 </Show>
                 <div
