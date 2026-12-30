@@ -37,7 +37,6 @@ import {
     replace_group_with_members,
     selection_of_pills,
 } from "./browse_groups.ts";
-import {AddMembersHint} from "./group_member_input.tsx";
 import {
     can_add_members_to_user_group,
     can_join_user_group,
@@ -265,7 +264,10 @@ export function GroupMembersTab(props: {group: UserGroup}): JSX.Element {
                                         "You are not allowed to add members to this group",
                                 })}
                             >
-                                <AddMembersHint />
+                                {$t({
+                                    defaultMessage:
+                                        "Enter a user role, user group, or #channel to add multiple users at once.",
+                                })}
                             </Show>
                         </p>
                     </Show>

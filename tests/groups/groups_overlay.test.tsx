@@ -911,10 +911,10 @@ describe("GroupsOverlay", () => {
         expect(selected()).toBe("General");
         await go_to("#groups/24/hamletcharacters/general");
         [...container.querySelectorAll<HTMLElement>(":scope .group-settings-tabs a")]
-            .find((tab) => tab.textContent === "Members")!
+            .find((tab) => tab.textContent.startsWith("Members"))!
             .click();
         await go_to("#groups/24/hamletcharacters/members");
-        expect(selected()).toBe("Members");
+        expect(selected()).toBe("Members 2");
         const link = (): string | null | undefined =>
             row(container, 24).querySelector(".channels-overlay-row-link")?.getAttribute("href");
         expect(link()).toBe("#groups/24/hamletcharacters/members");

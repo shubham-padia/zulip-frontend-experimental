@@ -235,9 +235,13 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
     const is_disabled = (tab: GroupSettingsTab): boolean =>
         tab === "permissions" && props.group.deactivated;
     const shown_tab = (): GroupSettingsTab => (is_disabled(props.tab) ? "general" : props.tab);
-    const tabs = (): {tab: GroupSettingsTab; label: string}[] => [
+    const tabs = (): {tab: GroupSettingsTab; label: string; count?: number}[] => [
         {tab: "general", label: $t({defaultMessage: "General"})},
-        {tab: "members", label: $t({defaultMessage: "Members"})},
+        {
+            tab: "members",
+            label: $t({defaultMessage: "Members"}),
+            count: props.group.members.length + props.group.direct_subgroup_ids.length,
+        },
         {tab: "permissions", label: $t({defaultMessage: "Permissions"})},
     ];
     return (
@@ -247,9 +251,10 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
                 class="channel-settings-tabs group-settings-tabs"
                 label={$t({defaultMessage: "Group settings"})}
                 value={shown_tab()}
-                tabs={tabs().map(({tab, label}) => ({
+                tabs={tabs().map(({tab, label, count}) => ({
                     key: tab,
                     label,
+                    count,
                     href: group_edit_url(props.group, tab),
                     disabled: is_disabled(tab),
                 }))}
