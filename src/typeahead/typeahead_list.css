@@ -10,6 +10,7 @@
     min-width: min(var(--scaled-px) * 240, 100%);
     max-width: min(var(--scaled-px) * 320, calc(100vw - 16px));
     padding: 6px;
+    font-family: var(--font-family-app);
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.35;
     color: var(--color-text-default);
