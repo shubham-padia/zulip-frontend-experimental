@@ -22,6 +22,9 @@ export type UnreadPlace = UnreadChannelMessage | UnreadDirectMessage;
 // An unread message's place, and whether it mentions the user.
 export type UnreadEntry = {place: UnreadPlace | undefined; is_mentioned: boolean};
 
+// A message that became read, with what makes it unread again.
+export type ReadMessage = {id: number; entry: UnreadEntry};
+
 export function unread_entry(state: AppState, message_id: number): UnreadEntry {
     const conversation = state.unread_direct_messages[message_id];
     return {

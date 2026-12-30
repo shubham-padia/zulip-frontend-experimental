@@ -15,7 +15,7 @@ import {narrow_terms, place_matches_narrow} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
 import {is_rate_limit, is_transient_error, wait_to_retry} from "./retry.ts";
 import type {AppActions, AppState, MarkAllAsReadScope, Message} from "./types.ts";
-import type {UnreadEntry} from "./unread.ts";
+import type {ReadMessage, UnreadEntry} from "./unread.ts";
 import {
     add_unread,
     counts_as_unread_mention,
@@ -61,6 +61,7 @@ export type UnreadOps = Pick<
     | "mark_narrow_as_unread"
     | "mark_all_as_read"
     | "mark_as_unread_from"
+    | "undo_mark_as_read"
 > &
     Pick<DataActions, "without_outdated_read_flags"> & {
         // Puts what the user has read, or marked as unread, and the server
@@ -84,7 +85,7 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
     // Tells a request for earlier changes, which waits to be sent
     // again, that the user made another one.
     const read_flag_changes = new EventTarget();
-    function restore_unread(messages: {id: number; entry: UnreadEntry}[]): void {
+    function restore_unread(messages: readonly ReadMessage[]): void {
         update((draft) => {
             for (const {id, entry} of messages) {
                 add_unread(draft, id, entry.place);
@@ -130,23 +131,34 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
         }
     }
 
-    // As the web app's do_mark_unread_by_ids: shows the messages as
-    // unread at once, then tells the server. A failed request makes
-    // them read again, except after losing the connection, which it
-    // waits out.
     async function mark_messages_as_unread(messages: Message[]): Promise<void> {
-        const skipped_channel_ids = new Set<number>();
-        const marked: {id: number; entry: UnreadEntry}[] = [];
+        const marked: ReadMessage[] = [];
         for (const message of messages) {
-            if (message.type === "stream" && state.channels[message.stream_id] === undefined) {
-                skipped_channel_ids.add(message.stream_id);
-                continue;
-            }
             const place = unread_place_of(message, state.current_user_id);
             const kinds = mention_kinds_of_message(message);
             const is_mentioned = counts_as_unread_mention(state, place, kinds);
             marked.push({id: message.id, entry: {place, is_mentioned}});
         }
+        await mark_as_unread_again(marked);
+    }
+
+    // As the web app's do_mark_unread_by_ids: shows the messages as
+    // unread at once, then tells the server. A failed request makes
+    // them read again, except after losing the connection, which it
+    // waits out.
+    async function mark_as_unread_again(messages: readonly ReadMessage[]): Promise<void> {
+        const skipped_channel_ids = new Set<number>();
+        const marked = messages.filter(({entry: {place}}) => {
+            if (
+                place !== undefined &&
+                "stream_id" in place &&
+                state.channels[place.stream_id] === undefined
+            ) {
+                skipped_channel_ids.add(place.stream_id);
+                return false;
+            }
+            return true;
+        });
         show_skipped_channels(skipped_channel_ids);
         if (marked.length === 0) {
             return;
@@ -474,6 +486,10 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
                 "remove",
                 {from_id: message_id},
             );
+        },
+
+        async undo_mark_as_read(messages) {
+            await mark_as_unread_again(messages);
         },
 
         async mark_all_as_read(scope) {
