@@ -14,7 +14,6 @@ import {createMemo, createSignal, createUniqueId} from "solid-js";
 
 import type {ServerUserTopic} from "../../api/register.ts";
 import {update_user_topic} from "../../api/user_topics.ts";
-import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {find_channel} from "../../state/channel_info.ts";
@@ -24,6 +23,7 @@ import {TopicLabel} from "../../topic_label.tsx";
 import {get_final_topic_display_name} from "../../topics.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
 import {SettingsFilterInput, SettingsSelect} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
@@ -138,21 +138,17 @@ export function TopicsSection(): JSX.Element {
                     },
                 )}
             </SettingsListIntro>
-            {/* As SettingsListHeader, with the title's (?) and save status. */}
-            <div class="settings-list-header">
-                <div class="settings-personal-list-title-row">
-                    <h3 class="settings-list-title">{$t({defaultMessage: "Topic settings"})}</h3>
-                    <HelpLink url="/help/topic-notifications" />
-                    <SaveStatusIndicator status={save_status.status()} />
-                </div>
-                <div class="settings-list-header-controls">
-                    <SettingsFilterInput
-                        value={filter()}
-                        on_input={set_filter}
-                        label={$t({defaultMessage: "Filter topics"})}
-                    />
-                </div>
-            </div>
+            <SettingsListHeader
+                title={$t({defaultMessage: "Topic settings"})}
+                help_url="/help/topic-notifications"
+            >
+                <SettingsFilterInput
+                    value={filter()}
+                    on_input={set_filter}
+                    label={$t({defaultMessage: "Filter topics"})}
+                />
+                <SaveStatusIndicator status={save_status.status()} />
+            </SettingsListHeader>
             <SettingsTable
                 label={$t({defaultMessage: "Topic settings"})}
                 columns={[

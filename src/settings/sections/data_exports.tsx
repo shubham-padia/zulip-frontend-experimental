@@ -182,6 +182,11 @@ export function DataExportsSection(): JSX.Element {
                                 <SettingsListHeader
                                     title={$t({defaultMessage: "Export permissions"})}
                                 >
+                                    <SettingsFilterInput
+                                        value={consent_text()}
+                                        on_input={set_consent_text}
+                                        label={$t({defaultMessage: "Filter users"})}
+                                    />
                                     <SettingsSelect
                                         label={$t({defaultMessage: "Filter by export permission"})}
                                         value={consent_filter()}
@@ -200,11 +205,6 @@ export function DataExportsSection(): JSX.Element {
                                                 value === "not-granted" ? "not-granted" : "granted",
                                             );
                                         }}
-                                    />
-                                    <SettingsFilterInput
-                                        value={consent_text()}
-                                        on_input={set_consent_text}
-                                        label={$t({defaultMessage: "Filter users"})}
                                     />
                                 </SettingsListHeader>
                                 <SettingsTable

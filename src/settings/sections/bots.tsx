@@ -168,28 +168,18 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                         : $t({defaultMessage: "You do not have permission to create bots."})}
                 </SettingsBanner>
             </Show>
-            <div class="settings-bots-top-row">
-                <Tabs
-                    class="settings-section-tabs"
-                    label={$t({defaultMessage: "Bots"})}
-                    value={tab()}
-                    tabs={[
-                        {key: "all-bots", label: $t({defaultMessage: "All bots"})},
-                        {key: "your-bots", label: $t({defaultMessage: "Your bots"})},
-                    ]}
-                    on_change={(key) => {
-                        window.location.hash = `#${props.page}/bots/${key}`;
-                    }}
-                />
-                <Show when={bot_types().length > 0}>
-                    <SettingsAddButton
-                        text={$t({defaultMessage: "Add a new bot"})}
-                        on_click={() => {
-                            set_dialog({kind: "add"});
-                        }}
-                    />
-                </Show>
-            </div>
+            <Tabs
+                class="settings-section-tabs"
+                label={$t({defaultMessage: "Bots"})}
+                value={tab()}
+                tabs={[
+                    {key: "all-bots", label: $t({defaultMessage: "All bots"})},
+                    {key: "your-bots", label: $t({defaultMessage: "Your bots"})},
+                ]}
+                on_change={(key) => {
+                    window.location.hash = `#${props.page}/bots/${key}`;
+                }}
+            />
             <Show when={tab() === "your-bots" && botserver_bots(state).length > 0}>
                 <BotserverConfig run={run} />
             </Show>
@@ -211,6 +201,14 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                         set_active(value === "active");
                     }}
                 />
+                <Show when={bot_types().length > 0}>
+                    <SettingsAddButton
+                        text={$t({defaultMessage: "Add a new bot"})}
+                        on_click={() => {
+                            set_dialog({kind: "add"});
+                        }}
+                    />
+                </Show>
             </SettingsListHeader>
             <Show when={failure()}>
                 {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}

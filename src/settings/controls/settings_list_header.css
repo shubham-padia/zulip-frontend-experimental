@@ -1,10 +1,6 @@
 .settings-list-header {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    align-items: center;
-    justify-content: space-between;
-    min-height: calc(var(--scaled-px) * 36);
+    display: grid;
+    gap: 8px;
     margin-bottom: 12px;
 }
 
@@ -18,33 +14,27 @@
     line-height: 1.4286;
 }
 
-/* The controls stay beside the title on a narrow screen, the filter
-   giving up some of its width first. They wrap below the title only
-   when there is less room than the narrowest filter needs, or a
-   button. */
+/* What does not fit beside the filter goes below it. */
 .settings-list-header-controls {
     display: flex;
-    flex: 1 1 calc(var(--scaled-px) * 120);
+    flex-wrap: wrap;
     gap: 8px;
     align-items: center;
     justify-content: flex-end;
     min-width: 0;
+    min-height: calc(var(--scaled-px) * 36);
 }
 
-.settings-list-header-controls:has(.action-button) {
-    flex-basis: auto;
-}
-
-/* Without a status, there is no gap after it either, so that the
-   controls start in line with the title above them. */
+/* Without a status, there is no gap after it either. */
 .settings-list-header-controls > .settings-save-status:empty {
     margin-inline-end: -8px;
 }
 
-.settings-list-header-controls .settings-filter {
-    flex: 0 1 auto;
-    width: calc(var(--base-font-size-px) * 12.2);
-    min-width: calc(var(--base-font-size-px) * 8);
+/* The filter starts where the table does. */
+.settings-list-header-controls > .settings-filter {
+    flex: 1 1 calc(var(--scaled-px) * 140);
+    width: auto;
+    max-width: none;
 }
 
 /* Its words stay beside the arrow in browsers where the select is as wide
@@ -53,29 +43,18 @@
     text-align: end;
 }
 
-@container app (width < 23em) {
-    .settings-list-header-controls {
-        flex-wrap: wrap;
-    }
-}
-
-/* A filter with a dropdown or a button takes a row of its own on a
-   narrow screen. */
-@container app (width < 40em) {
-    .settings-list-header-controls:has(.settings-filter):has(
-            .settings-select,
-            .settings-sort-button,
-            .action-button
+/* On a phone, a filter with several controls has a row of its own, and
+   the choice below it starts where the filter does. */
+@container app (width < 38.4em) {
+    .settings-list-header-controls:has(> .settings-select):has(
+            > .action-button
         ) {
-        flex-basis: 100%;
-    }
+        & > .settings-filter {
+            flex-basis: 100%;
+        }
 
-    .settings-list-header-controls:has(.action-button) > .settings-filter {
-        flex: 1 1 calc(var(--scaled-px) * 140);
-    }
-
-    .settings-list-header-controls:has(.settings-select, .settings-sort-button)
-        > .settings-filter {
-        flex: 1 1 calc(var(--scaled-px) * 140);
+        & > .settings-select {
+            margin-inline-end: auto;
+        }
     }
 }

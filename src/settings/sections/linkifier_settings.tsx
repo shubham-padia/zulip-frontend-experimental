@@ -166,6 +166,11 @@ export function LinkifierSettings(): JSX.Element {
                 />
             </SettingsListIntro>
             <SettingsListHeader title={$t({defaultMessage: "Linkifiers"})}>
+                <SettingsFilterInput
+                    value={filter()}
+                    on_input={set_filter}
+                    label={$t({defaultMessage: "Filter linkifiers"})}
+                />
                 <Show
                     when={added()}
                     fallback={<SaveStatusIndicator status={order_status.status()} />}
@@ -174,11 +179,6 @@ export function LinkifierSettings(): JSX.Element {
                         {$t({defaultMessage: "Custom linkifier added!"})}
                     </span>
                 </Show>
-                <SettingsFilterInput
-                    value={filter()}
-                    on_input={set_filter}
-                    label={$t({defaultMessage: "Filter linkifiers"})}
-                />
                 <Show when={is_admin()}>
                     <SettingsAddButton
                         text={$t({defaultMessage: "Add linkifier"})}

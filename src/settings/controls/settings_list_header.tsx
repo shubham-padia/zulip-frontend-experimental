@@ -1,5 +1,6 @@
-// The title row above a settings table, with its filters at the
-// right, as zulip/zulip's settings_panel_list_header (Apache-2.0).
+// What stands above a settings table, as zulip/zulip's
+// settings_panel_list_header (Apache-2.0): its title, and a row with the
+// filter, which takes the room that the other controls leave.
 
 import "./settings_list_header.css";
 
@@ -16,7 +17,8 @@ export function SettingsListHeader(props: {
     // where the page has the same title.
     title: string | undefined;
     help_url?: string | undefined;
-    // Filters and buttons, at the right.
+    // The filter, and after it what else filters and sorts the list, and
+    // the button that adds to it.
     children?: JSX.Element;
 }): JSX.Element {
     const page = useContext(SectionPageContext);

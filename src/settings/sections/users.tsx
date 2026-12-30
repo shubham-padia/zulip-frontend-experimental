@@ -343,12 +343,8 @@ function UserList(props: {
     };
 
     return (
-        <div class="users-list">
+        <div>
             <SettingsListHeader title={undefined}>
-                <SaveStatusIndicator status={role_status.status()} />
-                <Show when={props.kind === "deactivated"}>
-                    <HelpLink url="/help/deactivate-or-reactivate-a-user" />
-                </Show>
                 <SettingsFilterInput
                     value={text()}
                     on_input={set_text}
@@ -359,6 +355,7 @@ function UserList(props: {
                             : $t({defaultMessage: "Filter users"})
                     }
                 />
+                <SaveStatusIndicator status={role_status.status()} />
                 <SettingsSelect
                     label={$t({defaultMessage: "Filter by role"})}
                     value={role_filter()}
@@ -369,6 +366,9 @@ function UserList(props: {
                     }}
                 />
                 <SettingsSortButton columns={columns()} />
+                <Show when={props.kind === "deactivated"}>
+                    <HelpLink url="/help/deactivate-or-reactivate-a-user" />
+                </Show>
                 <Show when={props.kind === "active" && can_invite_users(state)}>
                     <InviteButton />
                 </Show>
@@ -685,7 +685,7 @@ function InvitationList(): JSX.Element {
         invite.invited_as === ROLE_OWNER && !is_owner();
 
     return (
-        <div class="users-list invites-list">
+        <div>
             <Show when={!can_invite()}>
                 <SettingsBanner variant="info">
                     {$t({
@@ -862,7 +862,7 @@ export function UsersSection(): JSX.Element {
     };
 
     return (
-        <div class="users-section">
+        <div>
             <Tabs
                 class="settings-section-tabs"
                 label={$t({defaultMessage: "Users"})}
