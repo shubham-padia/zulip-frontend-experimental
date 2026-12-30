@@ -46,6 +46,13 @@ body {
         scroll-margin: 8px;
     }
 
+    /* Safari before 18.4 marks no focus that a key moves in a menu that
+       the pointer opened. See keyboard_used.ts. */
+    .keyboard-used .popover-menu :focus:not(:focus-visible, [popover]) {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+
     /* What is selected gets the focus as its list opens, and shows its
        place by its fill until a key is pressed. */
     :root:not(.keyboard-used)

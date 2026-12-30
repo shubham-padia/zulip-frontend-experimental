@@ -16,6 +16,7 @@ import {For, Show, createEffect, onSettled, untrack} from "solid-js";
 import {trap_tab} from "../focus_trap.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 import type {IconComponent} from "../icons.tsx";
+import {shows_focus} from "../keyboard_used.ts";
 import {is_page_rtl} from "../layout/page_direction.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
 
@@ -114,18 +115,6 @@ export function focus_first_item(get_part: () => HTMLElement | null | undefined)
             first_focus(part)?.focus();
         }
     });
-}
-
-// Whether an element shows its focus, as it does after a key press,
-// but not after a press of the mouse.
-function shows_focus(element: Element): boolean {
-    try {
-        return element.matches(":focus-visible");
-    } catch {
-        // A DOM that does not know the selector, such as the unit
-        // tests', shows all focus.
-        return true;
-    }
 }
 
 // What the layer that shows the open popover gives each of them, to
