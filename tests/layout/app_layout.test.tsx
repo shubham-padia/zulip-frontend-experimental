@@ -854,6 +854,31 @@ describe("AppLayout", () => {
         ).toBe(true);
     });
 
+    it("shows signs in place of a hidden left sidebar, whose edge can be dragged", async () => {
+        stub_media_queries(1440);
+        const {container} = await render_at("#recent");
+        const layout = container.querySelector<HTMLElement>(".app-layout")!;
+        const edge = container.querySelector<HTMLElement>(".sidebar-resize-edge")!;
+        edge.dispatchEvent(new KeyboardEvent("keydown", {key: "Home", bubbles: true}));
+        flush();
+        expect(layout.style.getPropertyValue("--open-left-sidebar-width")).toContain("200");
+        expect(container.querySelector(".sidebar-rail")).toBeNull();
+
+        const toggle = container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!;
+        toggle.click();
+        flush();
+        expect(container.querySelector(".sidebar-resize-edge")).toBeNull();
+        expect(
+            container.querySelector(":scope .sidebar-rail [aria-current='page']")!.textContent,
+        ).toBe("Recent");
+        // Out of sight, the sidebar keeps its place.
+        expect(container.querySelector(".stub-left-sidebar")).not.toBeNull();
+
+        toggle.click();
+        flush();
+        expect(container.querySelector(".sidebar-rail")).toBeNull();
+    });
+
     it("hides and shows the sidebars at a wide width, remembering it", async () => {
         stub_media_queries(1440);
         const {container} = await render_at("");

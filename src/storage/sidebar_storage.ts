@@ -29,3 +29,15 @@ export function load_hidden_sidebars(): HiddenSidebars {
 export function save_hidden_sidebars(hidden: HiddenSidebars): void {
     save(SIDEBARS_STORAGE_KEY, {left: hidden.left, right: hidden.right});
 }
+
+export const LEFT_SIDEBAR_WIDTH_KEY = "zulip_new_frontend.left_sidebar_width";
+
+// The width that the user gave the left sidebar, in pixels at the
+// default font size, or undefined for its own.
+export function load_left_sidebar_width(): number | undefined {
+    return load_saved(LEFT_SIDEBAR_WIDTH_KEY, z.nullable(z.number())) ?? undefined;
+}
+
+export function save_left_sidebar_width(width: number | undefined): void {
+    save(LEFT_SIDEBAR_WIDTH_KEY, width ?? null);
+}

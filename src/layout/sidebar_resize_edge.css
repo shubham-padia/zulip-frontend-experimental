@@ -1,0 +1,20 @@
+/* Over the edge of the sheet, clear of the sidebar's scrollbar. */
+.sidebar-resize-edge {
+    z-index: 11;
+    direction: inherit;
+    inset-block: 0 var(--sheet-margin);
+    inset-inline-start: calc(
+        var(--safe-area-inline-start) + var(--left-sidebar-width) - 3px
+    );
+    height: auto;
+    cursor: col-resize;
+
+    &:focus-visible {
+        outline: none;
+
+        &::after {
+            opacity: 1;
+            background-color: var(--color-resize-grip-held);
+        }
+    }
+}
