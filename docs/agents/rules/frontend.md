@@ -120,6 +120,7 @@ a shared place once a second part of the app needs it.
 | A field for several lines of text                        | `TextArea` in `src/controls/text_area.tsx`                                       |
 | The settings overlay's controls and dialogs              | `src/settings/settings_controls.tsx`, `src/settings/controls/`                   |
 | The text of a failed request, and errors to show as is   | `error_text` and `UserError` in `src/api/error_text.ts`                          |
+| A request a button sends, with its error beside it       | `create_request` in `src/create_request.ts`                                      |
 | Saying why an action from a menu or view failed          | `report_failure` in `src/hotkeys/report_failure.ts`                              |
 | Many requests in a row, which the server may slow down   | `send_when_allowed` in `src/state/retry.ts`                                      |
 | Whether the user may do something                        | `src/state/permissions.ts`                                                       |
