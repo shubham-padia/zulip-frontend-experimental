@@ -1,8 +1,9 @@
 /* The saved snippets list, as the web app's saved snippets dropdown,
-   in the Frosted popover look. */
+   with a snippet's title and text in one line. */
 
 .saved-snippets-popover.popover-menu {
-    width: min(var(--scaled-px) * 320, calc(100vw - 16px));
+    width: calc(var(--scaled-px) * 520);
+    max-width: calc(100vw - 16px);
 }
 
 .saved-snippets-filter {
@@ -11,7 +12,7 @@
 }
 
 .saved-snippets-list {
-    max-height: calc(var(--scaled-px) * 240);
+    max-height: calc(var(--scaled-px) * 280);
     overflow-y: auto;
 }
 
@@ -22,20 +23,40 @@
 }
 
 .saved-snippet-row {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 2px;
+    border-radius: var(--border-radius-popover-menu-item);
+
+    .popover-sheet & {
+        padding-inline-end: 4px;
+        border-radius: 0;
+
+        &:not(:first-child) {
+            border-top: 1px solid var(--color-line);
+        }
+    }
+
+    /* The row marks itself, with its buttons. */
+    &:focus-within {
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    /* The finger that opened the list would mark the row under it. */
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
+    }
 }
 
 .saved-snippet-item.popover-menu-item {
     flex: 1 1 0;
     min-width: 0;
-}
 
-.saved-snippet-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+    &:not(:active) {
+        background: none;
+    }
 }
 
 .saved-snippet-item-title,
@@ -45,13 +66,78 @@
     white-space: nowrap;
 }
 
+/* One column for all titles, so that the eye can run down them. */
 .saved-snippet-item-title {
-    font-weight: 600;
+    flex: 0 0 calc(var(--scaled-px) * 158);
+    font-weight: 500;
 }
 
 .saved-snippet-item-content {
+    flex: 1 1 0;
+    min-width: 0;
     font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
+}
+
+.saved-snippet-buttons {
+    display: flex;
+    flex: none;
+    gap: 2px;
+}
+
+/* With a pointer, a row's buttons lie over the end of its text once it
+   is pointed at or has the focus. They can always get the focus. Where
+   a finger can tap the row too, they always show. */
+@media (hover: hover) and (not (any-pointer: coarse)) {
+    .saved-snippet-buttons {
+        position: absolute;
+        inset-inline-end: 4px;
+        opacity: 0;
+    }
+
+    .saved-snippet-row:is(:hover, :focus-within) {
+        & .saved-snippet-buttons {
+            opacity: 1;
+        }
+
+        & .saved-snippet-item {
+            padding-inline-end: calc(var(--scaled-px) * 58 + 10px);
+        }
+    }
+}
+
+/* On a phone the list is a card, and a title stands over its text, as
+   there is no room for both in one line. */
+.popover-sheet {
+    & .saved-snippets-filter {
+        margin-bottom: 11px;
+    }
+
+    & .saved-snippets-list {
+        max-height: 50dvh;
+        background-color: var(--color-background-dialog);
+        border-radius: 12px;
+    }
+
+    & .saved-snippet-item {
+        flex-direction: column;
+        gap: 0;
+        align-items: stretch;
+        justify-content: center;
+    }
+
+    & .saved-snippet-item-title,
+    & .saved-snippet-item-content {
+        flex: none;
+    }
+}
+
+@media (hover: none) {
+    .saved-snippet-edit,
+    .saved-snippet-delete {
+        width: calc(var(--scaled-px) * 40);
+        height: calc(var(--scaled-px) * 44);
+    }
 }
 
 /* The dialogs to create, edit and delete a snippet. */

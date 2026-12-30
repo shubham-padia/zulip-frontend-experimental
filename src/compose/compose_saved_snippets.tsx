@@ -323,30 +323,37 @@ function SavedSnippetsList(props: {
                                     props.on_insert(snippet);
                                 }}
                             >
-                                <span class="saved-snippet-text">
-                                    <span class="saved-snippet-item-title">{snippet.title}</span>
-                                    <span dir="auto" class="saved-snippet-item-content">
-                                        {snippet.content}
-                                    </span>
+                                <span
+                                    dir="auto"
+                                    class="saved-snippet-item-title"
+                                    data-tooltip={snippet.title}
+                                    data-tooltip-truncated=""
+                                >
+                                    {snippet.title}
+                                </span>
+                                <span dir="auto" class="saved-snippet-item-content">
+                                    {snippet.content}
                                 </span>
                             </button>
-                            <IconButton
-                                class="saved-snippet-edit"
-                                label={$t({defaultMessage: "Edit snippet"})}
-                                icon={EditLineIcon}
-                                onClick={() => {
-                                    props.on_edit(snippet);
-                                }}
-                            />
-                            <IconButton
-                                class="saved-snippet-delete"
-                                label={$t({defaultMessage: "Delete snippet"})}
-                                icon={TrashIcon}
-                                tone="danger"
-                                onClick={() => {
-                                    props.on_delete(snippet);
-                                }}
-                            />
+                            <span class="saved-snippet-buttons">
+                                <IconButton
+                                    class="saved-snippet-edit"
+                                    label={$t({defaultMessage: "Edit snippet"})}
+                                    icon={EditLineIcon}
+                                    onClick={() => {
+                                        props.on_edit(snippet);
+                                    }}
+                                />
+                                <IconButton
+                                    class="saved-snippet-delete"
+                                    label={$t({defaultMessage: "Delete snippet"})}
+                                    icon={TrashIcon}
+                                    tone="danger"
+                                    onClick={() => {
+                                        props.on_delete(snippet);
+                                    }}
+                                />
+                            </span>
                         </div>
                     )}
                 </For>
