@@ -8,23 +8,11 @@
     color: var(--color-text-muted);
 }
 
-.compose-send-button.compose-send-button-disabled {
-    opacity: 0.45;
-    box-shadow: none;
-}
-
 .compose-send-button.compose-send-button-words {
     gap: 7px;
     width: auto;
     padding-inline: 12px;
     font-variant-numeric: tabular-nums;
-
-    /* Words that say why it waits have to be readable. */
-    &.compose-send-button-disabled {
-        color: var(--color-text-muted);
-        background-color: var(--color-background-button-pressed);
-        opacity: 1;
-    }
 }
 
 /* The key that sends does nothing while it waits. */
