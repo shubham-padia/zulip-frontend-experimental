@@ -25,6 +25,7 @@ import {ComposeBar} from "./compose_bar.tsx";
 import "./compose_box.css";
 import {use_compose_click_away} from "./compose_click_away.ts";
 import {run_compose_command} from "./compose_commands.ts";
+import {compose_drafts} from "./compose_drafts.ts";
 import {create_compose_errors} from "./compose_errors.ts";
 import {use_field_focus} from "./compose_field_focus.ts";
 import {key_leaves_compose} from "./compose_focus.ts";
@@ -59,6 +60,7 @@ import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
 import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {UploadFilesButton, create_uploads} from "./create_uploads.tsx";
+import {send_with_draft} from "./failed_messages.ts";
 import {handle_message_field_key, handle_message_field_paste} from "./message_field_events.ts";
 import {create_message_preview} from "./message_preview.tsx";
 import {PreviewButton} from "./preview_button.tsx";
@@ -328,7 +330,7 @@ export function ComposeBox(props: {
     function clear_sent(): void {
         const draft_id = compose.start_sending();
         if (draft_id !== undefined) {
-            compose.sent(draft_id);
+            compose_drafts(state).delete([draft_id]);
         }
         sizing.set_size("original");
         preview.hide();
@@ -378,28 +380,11 @@ export function ComposeBox(props: {
         update_typing(undefined);
         errors.clear();
         focus_message();
-        try {
-            await actions.send_message(to, message_content, {
-                on_delivered_late() {
-                    if (draft_id !== undefined) {
-                        compose.sent(draft_id);
-                    }
-                },
-                on_sent(sent) {
-                    banners.on_sent(sent_to, sent);
-                },
-            });
-            if (draft_id !== undefined) {
-                compose.sent(draft_id);
-            }
-        } catch {
-            // As in Zulip, the message stays in the feed, marked
-            // failed, to retry or dismiss there, so the box shows no
-            // error. Its draft stays too.
-            if (draft_id !== undefined) {
-                compose.send_failed(draft_id);
-            }
-        }
+        // As in Zulip, a message that fails stays in the feed, to send
+        // again or delete there, so the box shows no error.
+        await send_with_draft({state, actions}, draft_id, to, message_content, (sent) => {
+            banners.on_sent(sent_to, sent);
+        });
     }
 
     const scheduling = create_compose_scheduling({

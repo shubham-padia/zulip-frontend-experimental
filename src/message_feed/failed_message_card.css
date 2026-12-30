@@ -1,0 +1,85 @@
+.failed-message-card {
+    overflow: hidden;
+    box-sizing: border-box;
+    max-width: calc(var(--scaled-px) * 560);
+    margin-top: 4px;
+    background-color: var(--color-background-content-card);
+    border: 1px solid var(--color-border-content-card);
+    border-radius: var(--border-radius-content-card);
+
+    &:focus-within {
+        border-color: var(--color-border-compose-focus);
+        box-shadow: var(--box-shadow-compose-focus);
+    }
+
+    /* The suggestions reach over the card's edge. */
+    &:has(.typeahead-menu) {
+        overflow: visible;
+    }
+}
+
+/* The suggestions are placed in the field. */
+.failed-message-field {
+    position: relative;
+}
+
+.failed-message-textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-height: 50vh;
+    margin: 0;
+    padding: 10px 14px;
+    font: inherit;
+    color: var(--color-text-message-default);
+    background: none;
+    border: 0;
+    outline: 0;
+    resize: none;
+}
+
+.failed-message-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-block: 7px;
+    padding-inline: 14px 8px;
+    font-size: calc(var(--scaled-px) * 12.5);
+    line-height: 1.4;
+    background-color: var(--color-background-message-ground);
+    border-radius: 0 0 9px 9px;
+}
+
+.failed-message-reason {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-danger);
+}
+
+.failed-message-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
+}
+
+.failed-message-buttons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: auto;
+}
+
+/* After Delete, though Tab gets to it first. */
+.failed-message-send {
+    order: 1;
+}
+
+/* The button to the feed's end lies beside the cards on a phone, as in
+   message_feed.css, and all cards have the same width. */
+@media screen {
+    .message-body:has(> .failed-message-card) {
+        padding-inline-end: calc(var(--scaled-px) * 32);
+    }
+}

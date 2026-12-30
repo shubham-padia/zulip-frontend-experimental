@@ -339,56 +339,6 @@
     max-width: var(--message-text-max-width);
 }
 
-/* A message that failed to send, as Zulip's failed_message. */
-.message-row.message-row-failed .message-body > .rendered-markdown {
-    opacity: 0.55;
-}
-
-.message-failed-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 4px;
-}
-
-.message-failed-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: calc(var(--scaled-px) * 26);
-    margin: 0;
-    padding: 0 9px;
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 13);
-    font-weight: 600;
-    color: var(--color-danger);
-    background-color: color-mix(in srgb, var(--color-danger) 9%, transparent);
-    border: 0;
-    border-radius: 7px;
-    cursor: pointer;
-
-    &:hover {
-        background-color: color-mix(
-            in srgb,
-            var(--color-danger) 16%,
-            transparent
-        );
-    }
-
-    &:active {
-        background-color: color-mix(
-            in srgb,
-            var(--color-danger) 24%,
-            transparent
-        );
-    }
-}
-
-.message-failed-icon {
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
-}
-
 /* As in Zulip, a message fades in after an edit, so that the user
    notices the change. */
 .message-row-just-edited :is(.message-body, .message-status-text) {

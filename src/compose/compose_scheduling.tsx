@@ -20,6 +20,7 @@ import type {MessageRecipient, ScheduledMessage} from "../state/types.ts";
 
 import type {ComposeStartOptions, MessageToSchedule} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
+import {keep_draft_sending} from "./failed_messages.ts";
 
 export type ComposeScheduling = {
     schedule: (choice: ScheduleChoice, wildcard_acknowledged?: boolean) => Promise<void>;
@@ -101,6 +102,10 @@ export function create_compose_scheduling(options: {
         const from_narrow = options.narrow_key();
         const message = compose.start_scheduling();
         in_progress = message;
+        const finished = Promise.withResolvers<undefined>();
+        if (message !== undefined) {
+            keep_draft_sending(message.draft_id, finished.promise);
+        }
         try {
             const scheduled_message_id = await actions.schedule_message(
                 to,
@@ -135,10 +140,11 @@ export function create_compose_scheduling(options: {
             }
         } catch (request_error) {
             if (message !== undefined) {
-                compose.send_failed(message.draft_id);
+                compose.scheduling_failed(message.draft_id);
             }
             show_error(request_error);
         } finally {
+            finished.resolve(undefined);
             if (in_progress === message) {
                 in_progress = undefined;
             }
