@@ -222,6 +222,15 @@ describe("has_next_unread_topic", () => {
         expect(has_next_unread_topic(state, nameless)).toBe(false);
     });
 
+    it("ignores unread messages of a channel once the user leaves it", () => {
+        const state = make_state();
+        unread(state, 10, "plays");
+        expect(has_next_unread_topic(state, {kind: "combined_feed"})).toBe(true);
+        delete state.channels[10];
+        expect(has_next_unread_topic(state, {kind: "combined_feed"})).toBe(false);
+        expect(next(state, {kind: "combined_feed"})).toBeUndefined();
+    });
+
     it("counts a topic that the n key skips once", () => {
         const state = make_state();
         const kept_unread = new Set([unread(state, 9, "lunch")]);
