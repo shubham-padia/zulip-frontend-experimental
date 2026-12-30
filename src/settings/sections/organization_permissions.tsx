@@ -117,7 +117,17 @@ function ChannelPermissions(): JSX.Element {
             can_edit={can_edit()}
             pending={pending}
             invalid={texts.any}
-            build_request={() => request_from_changes(pending, groups.converters)}
+            build_request={() =>
+                request_from_changes(pending, {
+                    ...groups.converters,
+                    can_create_web_public_channel_group: () => ({
+                        can_create_web_public_channel_group: {
+                            new: web_public_group.value(),
+                            old: web_public_group.server(),
+                        },
+                    }),
+                })
+            }
         >
             <PermissionField
                 name="can_create_public_channel_group"
