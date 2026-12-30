@@ -129,7 +129,7 @@ describe("DefaultChannelsSettings", () => {
             state: default_channel_state(),
         });
         const remove = rendered.container.querySelector<HTMLButtonElement>(
-            ":scope [data-stream-id='1'] .default-channel-remove-button",
+            ":scope [data-stream-id='1'] .settings-icon-button",
         )!;
         remove.focus();
         remove.click();

@@ -205,10 +205,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                     {(channel) => {
                         const name_id = createUniqueId();
                         return (
-                            <tr
-                                class="settings-table-row default-channel-row"
-                                data-stream-id={channel.stream_id}
-                            >
+                            <tr class="settings-table-row" data-stream-id={channel.stream_id}>
                                 <RichRowCell
                                     sign={
                                         <ChannelTile
@@ -235,7 +232,6 @@ export function DefaultChannelsSettings(): JSX.Element {
                                                 subject_id={name_id}
                                                 icon={CloseIcon}
                                                 intent="danger"
-                                                class="default-channel-remove-button"
                                                 busy={removing() === channel.stream_id}
                                                 on_click={() => {
                                                     void remove(channel);
