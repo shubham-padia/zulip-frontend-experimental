@@ -11,7 +11,7 @@ import {is_numeric_string} from "../util.ts";
 export type NamedItem = MemberItem | {type: "channel"; channel: ChannelInfo};
 
 // The user's and the group's id can be the same.
-function item_key(item: NamedItem): string {
+export function item_key(item: NamedItem): string {
     if (item.type === "user") {
         return `user:${item.user.user_id}`;
     }
@@ -68,7 +68,21 @@ export function items_from_text<T extends NamedItem>(
         .map((name) => name.trim())
         .filter((name) => name !== "");
     // A name can have commas itself.
-    const rest = names.length > 1 && add(text.trim()) ? [] : names.filter((name) => !add(name));
+    const rest: string[] = [];
+    if (names.length < 2 || !add(text.trim())) {
+        for (let index = 0; index < names.length; index += 1) {
+            const name = names[index]!;
+            if (add(name)) {
+                continue;
+            }
+            const next_name = names[index + 1];
+            if (next_name !== undefined && add(`${name}, ${next_name}`)) {
+                index += 1;
+            } else {
+                rest.push(name);
+            }
+        }
+    }
     return {items: items.values().toArray(), rest: rest.join(", ")};
 }
 

@@ -8,6 +8,7 @@ import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {CloseIcon, SearchIcon} from "../icons.tsx";
+import {text_after_paste} from "../pills/pill_text.ts";
 
 import {IconButton} from "./icon_button.tsx";
 
@@ -30,6 +31,9 @@ export function FilterField(props: {
     on_enter?: (() => void) | undefined;
     // For a list whose options the keys choose from here.
     listbox?: FilterFieldListbox | undefined;
+    // Takes the text after a paste of several lines, which the field
+    // itself would join without a space.
+    on_paste_lines?: ((value: string) => void) | undefined;
 }): JSX.Element {
     let input: HTMLInputElement | undefined;
     return (
@@ -60,6 +64,13 @@ export function FilterField(props: {
                 }}
                 onInput={(event) => {
                     props.on_input(event.currentTarget.value);
+                }}
+                onPaste={(event) => {
+                    const text = text_after_paste(event);
+                    if (props.on_paste_lines !== undefined && text?.includes("\n") === true) {
+                        event.preventDefault();
+                        props.on_paste_lines(text);
+                    }
                 }}
                 onKeyDown={(event) => {
                     props.listbox?.on_key_down(event);
