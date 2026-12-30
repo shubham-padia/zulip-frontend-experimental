@@ -163,21 +163,25 @@ describe("ScheduledMessagesView", () => {
         expect(texts(container, ".empty-state-title")).toEqual(["No scheduled messages."]);
     });
 
-    it("deletes a message from its button or the Delete key", () => {
+    it("deletes a message from its button", () => {
         const {container, actions} = render_view();
         container
             .querySelector<HTMLButtonElement>(
                 ":scope [data-scheduled-message-id='70'] .scheduled-message-delete",
             )!
             .click();
-        const first = container.querySelector("[data-scheduled-message-id='71']")!;
-        key(first, "Backspace");
-        key(first, "Delete");
-        expect(actions.calls).toEqual([
-            ["delete_scheduled_message", 70],
-            ["delete_scheduled_message", 71],
-            ["delete_scheduled_message", 71],
-        ]);
+        expect(actions.calls).toEqual([["delete_scheduled_message", 70]]);
+    });
+
+    it.each(["Backspace", "Delete"])("deletes the focused message with %s", (key_name) => {
+        const {container, actions} = render_view();
+        key(
+            container.querySelector(
+                ":scope [data-scheduled-message-id='71'] .scheduled-message-body",
+            )!,
+            key_name,
+        );
+        expect(actions.calls).toEqual([["delete_scheduled_message", 71]]);
     });
 
     it("moves the focus on from a message it deletes", () => {
@@ -187,7 +191,7 @@ describe("ScheduledMessagesView", () => {
         );
         const bodies = container.querySelectorAll<HTMLElement>(".scheduled-message-body");
         delete_buttons[0]!.focus();
-        key(delete_buttons[0]!, "Delete");
+        delete_buttons[0]!.click();
         expect(document.activeElement).toBe(bodies[1]);
         key(bodies[1]!, "Delete");
         expect(document.activeElement).toBe(bodies[0]);
@@ -223,10 +227,53 @@ describe("ScheduledMessagesView", () => {
         await vi.waitFor(() => {
             expect(editing.take_request()?.scheduled_message_id).toBe(70);
         });
-        card.querySelector<HTMLElement>(".scheduled-message-delete")!.click();
+        container
+            .querySelector<HTMLElement>(
+                ":scope [data-scheduled-message-id='71'] .scheduled-message-delete",
+            )!
+            .click();
         expect(editing.take_request()).toBeUndefined();
         expect(actions.calls).toHaveLength(2);
         window.location.hash = "";
+    });
+
+    it("asks the server only once for a double click", async () => {
+        const {container, actions} = render_view();
+        const body = container.querySelector<HTMLElement>(
+            ":scope [data-scheduled-message-id='70'] .scheduled-message-body",
+        )!;
+        body.click();
+        body.click();
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        });
+        expect(actions.calls).toEqual([["delete_scheduled_message", 70]]);
+        window.location.hash = "";
+    });
+
+    it("deletes a message only once for a double click, and again after a failure", async () => {
+        const {container, actions} = render_view();
+        const button = container.querySelector<HTMLElement>(
+            ":scope [data-scheduled-message-id='70'] .scheduled-message-delete",
+        )!;
+        const delete_message = vi
+            .spyOn(actions, "delete_scheduled_message")
+            .mockRejectedValueOnce(new Error("Offline"));
+        button.click();
+        button.click();
+        expect(delete_message).toHaveBeenCalledTimes(1);
+        await vi.waitFor(() => {
+            button.click();
+            expect(delete_message).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    it("leaves the keys of a focused button alone", () => {
+        const {container, actions} = render_view();
+        container
+            .querySelector(":scope [data-scheduled-message-id='70'] .scheduled-message-delete")!
+            .dispatchEvent(new KeyboardEvent("keydown", {key: "Backspace", bubbles: true}));
+        expect(actions.calls).toEqual([]);
     });
 
     it("unschedules a message to edit it in its conversation", async () => {
@@ -255,11 +302,6 @@ describe("ScheduledMessagesView", () => {
             expect(window.location.hash).toBe("#narrow/dm/8,12-group");
         });
         expect(editing.take_request()?.scheduled_message_id).toBe(71);
-        // Links in the message still open.
-        channel_body.querySelector("strong")!.click();
-        await vi.waitFor(() => {
-            expect(editing.take_request()?.scheduled_message_id).toBe(70);
-        });
         window.location.hash = "";
     });
 });

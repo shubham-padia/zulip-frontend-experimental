@@ -77,12 +77,9 @@ export function RemindersView(): JSX.Element {
                             "data-nav-col": "body",
                         }}
                         delete_label={$t({defaultMessage: "Delete reminder"})}
-                        on_delete={() => {
-                            void report_failure(
-                                state,
-                                actions.delete_reminder(reminder.reminder_id),
-                            );
-                        }}
+                        on_delete={async () =>
+                            report_failure(state, actions.delete_reminder(reminder.reminder_id))
+                        }
                     />
                 )}
             </For>

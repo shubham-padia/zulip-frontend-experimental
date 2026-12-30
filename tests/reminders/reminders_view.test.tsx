@@ -148,7 +148,9 @@ describe("RemindersView", () => {
                 ":scope [data-reminder-id='17'] .scheduled-message-delete",
             )!
             .click();
-        const first = container.querySelector("[data-reminder-id='18']")!;
+        const first = container.querySelector(
+            ":scope [data-reminder-id='18'] .scheduled-message-body",
+        )!;
         key(first, "Backspace");
         expect(actions.calls).toEqual([
             ["delete_reminder", 17],

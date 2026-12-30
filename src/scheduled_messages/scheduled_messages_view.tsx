@@ -63,8 +63,8 @@ function ScheduledMessageHeader(props: {
 function ScheduledMessageCard(props: {
     today: Date;
     scheduled_message: ScheduledMessage;
-    on_edit: () => void;
-    on_delete: () => void;
+    on_edit: () => Promise<boolean>;
+    on_delete: () => Promise<boolean>;
 }): JSX.Element {
     const {state} = use_app();
     return (
@@ -84,26 +84,16 @@ function ScheduledMessageCard(props: {
             }
             scheduled_delivery_timestamp={props.scheduled_message.scheduled_delivery_timestamp}
             rendered_content={props.scheduled_message.rendered_content}
-            on_open={() => {
-                props.on_edit();
-            }}
+            on_open={async () => props.on_edit()}
             // As the web app's overlay, Enter edits the message too; its
             // links still open.
             body={{
                 role: "button",
                 "data-nav-col": "edit",
                 "aria-label": $t({defaultMessage: "Edit scheduled message"}),
-                onKeyDown(event) {
-                    if (event.key === "Enter" && event.target === event.currentTarget) {
-                        event.preventDefault();
-                        props.on_edit();
-                    }
-                },
             }}
             delete_label={$t({defaultMessage: "Delete scheduled message"})}
-            on_delete={() => {
-                props.on_delete();
-            }}
+            on_delete={async () => props.on_delete()}
         />
     );
 }
@@ -146,17 +136,17 @@ export function ScheduledMessagesView(): JSX.Element {
                     <ScheduledMessageCard
                         scheduled_message={scheduled_message}
                         today={today()}
-                        on_edit={() => {
-                            void report_failure(state, edit_scheduled_message(scheduled_message));
-                        }}
-                        on_delete={() => {
-                            void report_failure(
+                        on_edit={async () =>
+                            report_failure(state, edit_scheduled_message(scheduled_message))
+                        }
+                        on_delete={async () =>
+                            report_failure(
                                 state,
                                 actions.delete_scheduled_message(
                                     scheduled_message.scheduled_message_id,
                                 ),
-                            );
-                        }}
+                            )
+                        }
                     />
                 )}
             </For>
