@@ -3,8 +3,10 @@
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {Spinner} from "../controls/spinner.tsx";
 import {$t} from "../i18n.ts";
+import {ImageOffIcon, RetryIcon} from "../icons.tsx";
 
 import type {LightboxMedia} from "./lightbox_media.ts";
 import {full_image_size} from "./lightbox_media.ts";
@@ -35,17 +37,57 @@ function LoadingMedia(): JSX.Element {
     );
 }
 
+function MediaFailure(props: {media: LightboxMedia; on_retry: () => void}): JSX.Element {
+    return (
+        <div class="lightbox-failure" role="alert">
+            <ImageOffIcon class="lightbox-failure-icon" />
+            <strong class="lightbox-failure-title">
+                {props.media.kind === "video"
+                    ? $t({defaultMessage: "This video didn't load"})
+                    : $t({defaultMessage: "This image didn't load"})}
+            </strong>
+            <span>
+                {props.media.download_url === undefined
+                    ? $t({defaultMessage: "Check your connection and try again."})
+                    : $t({
+                          defaultMessage:
+                              "Check your connection and try again, or download the file.",
+                      })}
+            </span>
+            <Button
+                variant="secondary"
+                class="lightbox-retry"
+                onClick={() => {
+                    props.on_retry();
+                }}
+            >
+                <RetryIcon class="lightbox-retry-icon" />
+                {$t({defaultMessage: "Retry"})}
+            </Button>
+        </div>
+    );
+}
+
 export function LightboxMediaView(props: {
     media: LightboxMedia;
     // The full-size image, once it has loaded.
     loaded_src: string | undefined;
-    // Whether it could not be loaded, so that nothing is on its way.
+    // Whether it could not be loaded, with no preview to show instead.
     failed: boolean;
     on_video_error: () => void;
+    on_retry: () => void;
     pan_zoom: PanZoom;
 }): JSX.Element {
     return (
         <Switch>
+            <Match when={props.failed}>
+                <MediaFailure
+                    media={props.media}
+                    on_retry={() => {
+                        props.on_retry();
+                    }}
+                />
+            </Match>
             <Match when={props.media.kind === "image"}>
                 <div
                     class={["lightbox-image-frame", {"lightbox-moving": props.pan_zoom.moving()}]}
@@ -63,14 +105,8 @@ export function LightboxMediaView(props: {
                     }}
                 >
                     <Show
-                        when={
-                            props.loaded_src ?? (props.failed ? undefined : props.media.preview_src)
-                        }
-                        fallback={
-                            <Show when={!props.failed}>
-                                <LoadingMedia />
-                            </Show>
-                        }
+                        when={props.loaded_src ?? props.media.preview_src}
+                        fallback={<LoadingMedia />}
                     >
                         {(src) => (
                             <img

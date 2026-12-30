@@ -18,6 +18,7 @@ import {asked_to_log_in} from "../login/login_prompt.ts";
 import {edit_history_access} from "../message_edit_history/edit_history.ts";
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {message_condense} from "../message_feed/condense.ts";
+import {use_app} from "../state/app_context.ts";
 import {can_move_message} from "../state/message_permissions.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 
@@ -94,6 +95,7 @@ export function use_message_hotkeys(
     state: AppState,
     actions: AppActions,
 ): void {
+    const app = use_app();
     const condense = message_condense({state, actions});
     // As in the web app, > and < act on the selection, wherever it is
     // in the feed.
@@ -189,7 +191,7 @@ export function use_message_hotkeys(
                     condense.toggle_collapse(message);
                     break;
                 case "show_lightbox":
-                    return show_lightbox_near_message(message_id, message_ids(), state);
+                    return show_lightbox_near_message(message_id, message_ids(), app);
             }
             return true;
         },

@@ -27,6 +27,10 @@ export type LightboxMedia = {
     // Where the preview links to, which "Open original" opens.
     url: string;
     title: string;
+    // The message the preview is in, if it is in one.
+    message_id: number | undefined;
+    // Whether the preview is in a dialog, such as the edit history.
+    is_in_dialog: boolean;
     // The previewed element, to find it again in the message list.
     element: MediaElement;
 };
@@ -98,6 +102,7 @@ export function parse_lightbox_media(element: MediaElement): LightboxMedia | und
     const url = link?.getAttribute("href") ?? element.getAttribute("src") ?? "";
     const title = link?.getAttribute("title") ?? link?.getAttribute("aria-label") ?? url;
     const path = upload_path(url);
+    const message_id = element.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"];
     const media = {
         preview_src: undefined,
         preview_video_src: undefined,
@@ -106,6 +111,9 @@ export function parse_lightbox_media(element: MediaElement): LightboxMedia | und
         embed_url: undefined,
         url,
         title,
+        // Now, as an edit draws the message's content again without it.
+        message_id: message_id === undefined ? undefined : Number(message_id),
+        is_in_dialog: element.closest("dialog") !== null,
         element,
     };
 

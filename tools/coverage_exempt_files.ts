@@ -94,8 +94,6 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/left_sidebar/zoomed_dms.tsx",
     "src/left_sidebar/zoomed_topics.tsx",
     "src/lightbox/lightbox.tsx",
-    "src/lightbox/lightbox_header.tsx",
-    "src/lightbox/lightbox_hotkey.ts",
     "src/lightbox/lightbox_media_view.tsx",
     "src/login/login_card.tsx",
     "src/login/login_form.tsx",
