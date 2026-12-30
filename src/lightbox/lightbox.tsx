@@ -12,7 +12,7 @@ import {Show, createMemo, createSignal, flush, onSettled} from "solid-js";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
-import {reading_order_key} from "../layout/page_direction.ts";
+import {is_page_rtl, reading_order_key} from "../layout/page_direction.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
 import type {AppContextValue} from "../state/app_context.ts";
 import {AppContext, use_app} from "../state/app_context.ts";
@@ -32,7 +32,10 @@ export type LightboxOptions = {
 export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.Element {
     const {state} = use_app();
     const [index, set_index] = createSignal(props.index);
-    const pan_zoom = create_pan_zoom();
+    const pan_zoom = create_pan_zoom((direction) => {
+        const is_next = (direction === "left") !== is_page_rtl();
+        show(index() + (is_next ? 1 : -1));
+    });
     let dialog: HTMLDialogElement | undefined;
     // The full-size image, once it has loaded.
     const [loaded_src, set_loaded_src] = createSignal<string | undefined>();

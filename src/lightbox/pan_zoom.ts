@@ -1,9 +1,10 @@
 // Zooming an image and moving it, with buttons, keys, the wheel, a
 // mouse or one or two fingers, as zulip/zulip's web/src/lightbox.ts
-// does with the panzoom library (Apache-2.0).
+// does with the panzoom library (Apache-2.0). One finger on an image
+// that fits the frame swipes it away instead.
 
 import type {Accessor} from "solid-js";
-import {createSignal} from "solid-js";
+import {createSignal, untrack} from "solid-js";
 
 // As Zulip's limits. At 1, the image fits the frame.
 export const MIN_ZOOM = 1 / 16;
@@ -13,6 +14,9 @@ export const ZOOM_STEP = Math.SQRT2;
 // How much of a zoomed image stays in the frame, in pixels of the
 // image at its unzoomed size, however far it is dragged, as in Zulip.
 const KEPT_IN_VIEW_PX = 50;
+
+// How far a finger drags the image to swipe it away.
+const SWIPE_DISTANCE_PX = 60;
 
 export type Point = {x: number; y: number};
 export type Size = {width: number; height: number};
@@ -80,11 +84,16 @@ function middle(points: Point[]): Point {
     };
 }
 
-export function create_pan_zoom(): PanZoom {
+export function create_pan_zoom(
+    // A finger moved the whole image to the left or right, and let go.
+    on_swipe?: (direction: "left" | "right") => void,
+): PanZoom {
     const [view, set_view] = createSignal<ImageView>(whole_image);
     const [moving, set_moving] = createSignal(false);
     // Where the mouse button or each finger is, by pointer id.
     const pointers = new Map<number, Point>();
+    // Whether a finger may be swiping, until another joins it.
+    let may_swipe = false;
 
     function point_in_frame(event: MouseEvent): Point | undefined {
         if (!(event.currentTarget instanceof HTMLElement)) {
@@ -111,12 +120,14 @@ export function create_pan_zoom(): PanZoom {
         });
     }
 
+    function is_reset(): boolean {
+        const {zoom, x, y} = view();
+        return zoom === whole_image.zoom && x === whole_image.x && y === whole_image.y;
+    }
+
     return {
         zoom: () => view().zoom,
-        is_reset() {
-            const {zoom, x, y} = view();
-            return zoom === whole_image.zoom && x === whole_image.x && y === whole_image.y;
-        },
+        is_reset,
         transform: () => `translate(${view().x}px, ${view().y}px) scale(${view().zoom})`,
         moving,
         // About the middle of the frame.
@@ -146,6 +157,7 @@ export function create_pan_zoom(): PanZoom {
             }
             // The image follows the finger outside the frame too.
             event.currentTarget.setPointerCapture(event.pointerId);
+            may_swipe = event.pointerType === "touch" && pointers.size === 0 && untrack(is_reset);
             pointers.set(event.pointerId, point);
             set_moving(true);
         },
@@ -163,6 +175,11 @@ export function create_pan_zoom(): PanZoom {
                 one === undefined || other === undefined
                     ? 1
                     : Math.max(1, Math.hypot(one.x - other.x, one.y - other.y));
+            if (may_swipe) {
+                // Only sideways.
+                set_view((current) => ({...current, x: current.x + point.x - before[0]!.x}));
+                return;
+            }
             const factor = distance(after) / distance(before);
             change_view(event.currentTarget, (current) =>
                 zoom_view(current, current.zoom * factor, middle(before), middle(after)),
@@ -171,6 +188,14 @@ export function create_pan_zoom(): PanZoom {
         on_pointer_end(event) {
             pointers.delete(event.pointerId);
             set_moving(pointers.size > 0);
+            if (may_swipe) {
+                may_swipe = false;
+                const {x} = untrack(view);
+                set_view(whole_image);
+                if (event.type === "pointerup" && Math.abs(x) >= SWIPE_DISTANCE_PX) {
+                    on_swipe?.(x < 0 ? "left" : "right");
+                }
+            }
         },
     };
 }
