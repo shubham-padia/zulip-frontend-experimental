@@ -36,6 +36,7 @@ import "./code_blocks.css";
 import "./code_highlight.css";
 import "./embeds.css";
 import "./rendered_markdown.css";
+import "../file_kind.css";
 import "./file_tiles.css";
 import "./quotes.css";
 import {keep_open_quotes, show_quote_picture, toggle_quote} from "./quotes.ts";
