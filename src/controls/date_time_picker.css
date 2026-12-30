@@ -22,6 +22,31 @@
         padding-inline-start: 9px;
     }
 
+    /* A finger reaches the buttons past their edges. */
+    @media (hover: none) {
+        .date-time-picker-month {
+            gap: 16px;
+            padding-inline-end: 8px;
+        }
+
+        .date-time-picker-time {
+            gap: 12px;
+            padding-inline-end: 8px;
+        }
+
+        .date-time-picker
+            :is(.date-time-picker-month, .date-time-picker-time)
+            .icon-button {
+            position: relative;
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset: -8px;
+            }
+        }
+    }
+
     .date-time-picker-month-name {
         flex: 1;
         font-weight: 600;
@@ -166,7 +191,11 @@
         .date-time-picker-time {
             flex: none;
             gap: 2px;
-            padding-inline-start: 0;
+            padding-inline: 0;
+
+            @media (hover: none) {
+                gap: 8px;
+            }
         }
 
         .date-time-picker-time-input {

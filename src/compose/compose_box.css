@@ -113,6 +113,18 @@
     }
 }
 
+@media (hover: none) {
+    .compose-bar-icon-button {
+        position: relative;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -8px -1px;
+        }
+    }
+}
+
 .compose-bar-start-button {
     display: flex;
     flex: 0 1 auto;
@@ -367,6 +379,34 @@
     }
 }
 
+/* A finger reaches them past their edges, up to the next button. */
+@media (hover: none) {
+    .compose-recipient-row
+        :is(
+            .compose-size-button,
+            .compose-close-button,
+            .topic-input-new-button,
+            .dm-recipient-add-button
+        ) {
+        position: relative;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -10px -3px;
+        }
+    }
+
+    .compose-recipient-row
+        :is(.topic-input-new-button, .dm-recipient-add-button)::after {
+        inset-inline: -4px -7px;
+    }
+
+    .compose-recipient-row .compose-close-button::after {
+        inset-inline-end: -8px;
+    }
+}
+
 .compose-close-button {
     order: 1;
     /* Centered on the 32px fields. */
@@ -523,7 +563,8 @@
     padding: 0;
 
     @media (hover: none) {
-        min-height: calc(var(--scaled-px) * 44);
+        min-width: 44px;
+        min-height: max(44px, var(--scaled-px) * 44);
     }
 
     /* It waits, for a message or until this one can be sent. If it says
@@ -576,11 +617,11 @@
 
     /* As large as fingers need, where the row also has room for Send. */
     @media (hover: none) {
-        --strip-button-height: calc(var(--scaled-px) * 44);
+        --strip-button-height: max(44px, var(--scaled-px) * 44);
         --strip-button-width: clamp(
             var(--scaled-px) * 32,
             (100cqi - var(--scaled-px) * 100) / 6,
-            var(--scaled-px) * 44
+            max(44px, var(--scaled-px) * 44)
         );
         --toolbar-icon-size: calc(var(--scaled-px) * 20);
     }
@@ -645,8 +686,8 @@
     --toolbar-icon-size: calc(var(--scaled-px) * 17);
 
     @media (hover: none) {
-        --strip-button-width: calc(var(--scaled-px) * 44);
-        --strip-button-height: calc(var(--scaled-px) * 44);
+        --strip-button-width: max(44px, var(--scaled-px) * 44);
+        --strip-button-height: max(44px, var(--scaled-px) * 44);
         --toolbar-icon-size: calc(var(--scaled-px) * 19);
     }
 
