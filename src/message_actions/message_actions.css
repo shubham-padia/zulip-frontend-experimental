@@ -9,11 +9,19 @@
             (var(--message-line-height-px) - var(--message-control-size)) / 2 -
             3px
     );
+    --message-controls-top: var(--message-controls-resting-top);
 
-    position: absolute;
-    top: var(--message-controls-resting-top);
-    grid-column: 2 / 3;
-    inset-inline-end: 0;
+    /* The margins take their height from the row, and let them come
+       down to its top edge, when it is the first one on the screen. */
+    position: sticky;
+    grid-area: 1 / 2 / 2 / 3;
+    place-self: start end;
+    margin-top: calc(
+        var(--message-controls-top) - var(--message-row-padding-top)
+    );
+    margin-bottom: calc(
+        var(--message-row-padding-top) - var(--message-control-size) - 6px
+    );
     /* Over the message above and the content of its own, and under the
        stuck header. */
     z-index: 1;
@@ -36,8 +44,9 @@
         border-width: 1px;
         box-shadow: var(--box-shadow-message-controls);
         pointer-events: auto;
-        top: var(--message-controls-raised-top);
+        top: var(--message-controls-stuck-top);
 
+        --message-controls-top: var(--message-controls-raised-top);
         --message-star-reach: calc(
             var(--message-controls-resting-top) -
                 var(--message-controls-raised-top)
@@ -58,8 +67,9 @@
             border-width: 1px;
             box-shadow: var(--box-shadow-message-controls);
             pointer-events: auto;
-            top: var(--message-controls-raised-top);
+            top: var(--message-controls-stuck-top);
 
+            --message-controls-top: var(--message-controls-raised-top);
             --message-star-reach: calc(
                 var(--message-controls-resting-top) -
                     var(--message-controls-raised-top)
