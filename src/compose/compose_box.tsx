@@ -207,6 +207,10 @@ export function ComposeBox(props: {
         get_compose_element: () => compose_element,
         focus_field,
     });
+    // Whether to notify everyone is a question, not a mistake.
+    const is_content_wrong = (): boolean =>
+        errors.field_error("content") !== undefined &&
+        errors.error()?.banner?.kind !== "wildcard_warning";
 
     const update_typing = use_compose_typing(recipient);
 
@@ -689,8 +693,7 @@ export function ComposeBox(props: {
                             class={[
                                 "compose-content-field",
                                 {
-                                    "compose-missing-field":
-                                        errors.field_error("content") !== undefined,
+                                    "compose-missing-field": is_content_wrong(),
                                     "compose-approaching-limit": length_level() === "approaching",
                                     "compose-over-limit": length_level() === "over",
                                 },
@@ -719,9 +722,7 @@ export function ComposeBox(props: {
                                     state,
                                 )}
                                 aria-label={$t({defaultMessage: "Message"})}
-                                aria-invalid={
-                                    errors.field_error("content") === undefined ? undefined : "true"
-                                }
+                                aria-invalid={is_content_wrong() ? "true" : undefined}
                                 aria-describedby={
                                     errors.field_error("content") === undefined
                                         ? undefined
