@@ -25,6 +25,8 @@
     border: 0 solid var(--color-line);
     border-radius: 9px;
     pointer-events: none;
+    /* Its emoji are not part of what the messages say. */
+    user-select: none;
 
     /* The focus that a click or a tap leaves behind does not show, nor
        does it need the controls. A field always shows its focus. */
