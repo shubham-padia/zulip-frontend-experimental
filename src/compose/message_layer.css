@@ -10,9 +10,9 @@
 }
 
 /* Exactly over the field's text: whatever moves its text, such as its
-   padding or font, is the same here (compose_box.css and
-   message_edit_form.css). The scrollbar, which takes room from the text,
-   is there too, under the pointer of nobody. */
+   padding or font, is the same here (compose_box.css,
+   message_edit_form.css and failed_message_card.css). The scrollbar, which
+   takes room from the text, is there too, under the pointer of nobody. */
 .message-layer {
     position: absolute;
     inset: 0;
@@ -41,7 +41,8 @@
 
 /* Lines have the height of a chip where the text has one. */
 .compose-content-field,
-.message-edit-field {
+.message-edit-field,
+.failed-message-field {
     --message-field-line-height: var(--message-line-height-unitless);
 
     &:has(.compose-file-chip) {
