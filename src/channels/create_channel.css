@@ -11,7 +11,6 @@
     .channels-overlay-title {
         flex: 1 1 100%;
         margin-inline-start: 8px;
-        font-size: calc(var(--scaled-px) * 20);
     }
 
     @container app (width < 40em) {
@@ -33,7 +32,6 @@
         .channels-overlay-title {
             flex: 1 1 0;
             margin: 0;
-            font-size: calc(var(--scaled-px) * 17);
         }
     }
 }
@@ -50,14 +48,6 @@
     @container app (width < 40em) {
         padding-inline: 12px;
     }
-}
-
-.channels-overlay-panel:has(.create-channel-page) {
-    background-color: var(--color-background-behind-cards);
-}
-
-.create-channel-form:has(> .create-channel-page) {
-    border-top: 0;
 }
 
 .create-channel-columns {

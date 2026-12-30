@@ -2,11 +2,6 @@
     padding-block: 12px;
 }
 
-/* The line that a card has between its rows. */
-.create-channel-permission-section > .permission-rule + .permission-rule {
-    border-top: 1px solid var(--color-line);
-}
-
 .permission-rule-sentence {
     margin: 0;
     color: var(--color-text-muted);

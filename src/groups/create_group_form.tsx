@@ -23,6 +23,7 @@ import {NotedField} from "../controls/noted_field.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {CreateFormFooter, create_subscribers_loading} from "../settings/create_form.tsx";
+import {SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
@@ -284,10 +285,9 @@ export function CreateGroupForm(): JSX.Element {
                                         }}
                                     />
                                 </div>
-                                <section class="create-channel-permission-section">
-                                    <h4 class="create-group-subtitle">
-                                        {$t({defaultMessage: "Group permissions"})}
-                                    </h4>
+                                <SettingsSubsection
+                                    title={$t({defaultMessage: "Group permissions"})}
+                                >
                                     <GroupPermissionFields
                                         values={permissions()}
                                         on_change={(setting, value) => {
@@ -297,7 +297,7 @@ export function CreateGroupForm(): JSX.Element {
                                             }));
                                         }}
                                     />
-                                </section>
+                                </SettingsSubsection>
                             </>
                         }
                     >

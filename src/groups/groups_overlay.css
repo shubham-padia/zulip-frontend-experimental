@@ -178,11 +178,3 @@
     color: inherit;
     font-size: inherit;
 }
-
-.create-group-subtitle {
-    margin: 0;
-    padding-top: 14px;
-    border-top: 1px solid var(--color-line);
-    font-size: calc(var(--scaled-px) * 15);
-    font-weight: 600;
-}
