@@ -9,6 +9,11 @@
         max-width: none;
         height: calc(var(--scaled-px) * 40);
     }
+
+    /* Clear of the tabs, which stay at the top. */
+    .member-finder-field input {
+        scroll-margin-block-start: calc(var(--scaled-px) * 56);
+    }
 }
 
 .member-finder > .settings-checkbox {

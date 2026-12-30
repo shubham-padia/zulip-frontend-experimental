@@ -179,6 +179,34 @@ describe("MemberFinder", () => {
         expect(finder_names(container, "Not in")[0]).toBe("Be a bot Bot");
     });
 
+    it("brings into view what was found, and what the arrow keys choose", async () => {
+        const container = render_finder();
+        const shown: string[] = [];
+        Element.prototype.scrollIntoView = function (this: Element): void {
+            const name = this.querySelector(".member-finder-name")?.textContent;
+            shown.push(name ?? this.tagName);
+        };
+        type_in_finder(container, "be");
+        expect(shown).toEqual(["INPUT", "Bea Hazel"]);
+        await press_in_finder(container, "ArrowDown");
+        expect(shown.slice(2)).toEqual(["INPUT", "Bella Fir"]);
+        // Somebody who is in already.
+        type_in_finder(container, "anna alder");
+        expect(shown.slice(4)).toEqual(["INPUT", "Anna Alder"]);
+        // Others join and leave, also the first of those found.
+        type_in_finder(container, "be");
+        expect(shown.slice(6)).toEqual(["INPUT", "Bea Hazel"]);
+        for (const members of [[1, 2], [1, 2, 8], [1]]) {
+            rendered!.update((draft) => {
+                draft.user_groups[5]!.members = members;
+            });
+        }
+        expect(shown).toHaveLength(8);
+        type_in_finder(container, "");
+        expect(shown).toHaveLength(8);
+        Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    });
+
     it("shows more than the first five that match", async () => {
         const container = render_finder();
         type_in_finder(container, "be");

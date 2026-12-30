@@ -227,6 +227,7 @@ export function MemberFinder(props: {
     const [to_remove, set_to_remove] = createSignal<ReadonlyMap<string, Member>>(new Map());
     // The rows whose "Undo" was clicked.
     const [undoing, set_undoing] = createSignal<ReadonlySet<string>>(new Set());
+    let finder: HTMLDivElement | undefined;
     let input: HTMLInputElement | undefined;
 
     const query = (): string => text().trim();
@@ -530,6 +531,23 @@ export function MemberFinder(props: {
         }
     }
 
+    // What was found may be below the edge of the window, under the hint
+    // and the choices between it and the field. A text, so that the list
+    // stays where it is when others join or leave.
+    createEffect(
+        () => (query() === "" ? "" : `${chosen_key() ?? ""} ${query()}`),
+        (search) => {
+            if (search === "") {
+                return;
+            }
+            const row =
+                finder?.querySelector(".member-finder-row-chosen") ??
+                finder?.querySelector(".member-finder-row");
+            input?.scrollIntoView?.({block: "nearest"});
+            row?.scrollIntoView?.({block: "nearest"});
+        },
+    );
+
     const status = (): string => {
         const item = enter_item();
         if (item !== undefined) {
@@ -615,7 +633,12 @@ export function MemberFinder(props: {
     );
 
     return (
-        <div class="member-finder">
+        <div
+            ref={(element) => {
+                finder = element;
+            }}
+            class="member-finder"
+        >
             {/* The keys come from the field in it. */}
             <div onKeyDown={on_field_key}>
                 <SettingsFilterInput
