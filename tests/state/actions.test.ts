@@ -3474,6 +3474,51 @@ describe("message edits, moves and deletes", () => {
             });
         });
 
+        it("drops an undo that waits when the user marks the view as read again", async () => {
+            const {state, actions} = setup(read_state());
+            const answers: ((response: Response) => void)[] = [];
+            const fetch_mock = vi.fn<typeof fetch>(
+                async () =>
+                    new Promise((resolve) => {
+                        answers.push(resolve);
+                    }),
+            );
+            vi.stubGlobal("fetch", fetch_mock);
+            const entry = {place: {conversation: "8"}, is_mentioned: false};
+            const undoing = actions.undo_mark_as_read([{id: 21, entry}]);
+            await vi.waitFor(() => {
+                expect(answers).toHaveLength(1);
+            });
+            const marking = actions.mark_narrow_as_read({kind: "dm", user_ids: [8]});
+            expect(state.unread_message_ids).toEqual({});
+            await Promise.resolve();
+            // The second request waits for the first.
+            expect(answers).toHaveLength(1);
+            answers[0]!(
+                success_response({
+                    messages: [21],
+                    ignored_because_not_subscribed_channels: [],
+                }),
+            );
+            await undoing;
+            await vi.waitFor(() => {
+                expect(answers).toHaveLength(2);
+            });
+            answers[1]!(
+                success_response({
+                    processed_count: 1,
+                    updated_count: 1,
+                    first_processed_id: 21,
+                    last_processed_id: 21,
+                    found_oldest: true,
+                    found_newest: true,
+                }),
+            );
+            await marking;
+            expect(requests_of(fetch_mock)[1]?.path).toBe("/messages/flags/narrow");
+            expect(state.unread_message_ids).toEqual({});
+        });
+
         it("leaves the messages of channels the user has left as read", async () => {
             const {state, actions} = setup(read_state());
             const fetch_mock = stub_fetch_sequence([]);
