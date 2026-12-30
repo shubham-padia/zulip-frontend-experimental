@@ -158,6 +158,13 @@
     height: calc(var(--scaled-px) * 13);
 }
 
+.settings-nav-arrow {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-text-muted);
+}
+
 .settings-content-column {
     display: flex;
     flex-direction: column;
@@ -240,7 +247,6 @@
 
     .settings-page-nav-only .settings-content-column {
         order: -1;
-        background: none;
     }
 
     .settings-page-nav-only .settings-content,
@@ -253,13 +259,58 @@
     }
 
     .settings-page-nav-only .settings-header {
-        padding-inline-start: 18px;
+        padding-inline-start: 16px;
+    }
+
+    /* The sections are a card on the gray, as those of the You tab. */
+    .settings-page-nav-only .settings-nav-column {
+        padding: 4px 16px 16px;
+        overflow-y: auto;
+        background-color: var(--color-background-behind-cards);
+        border: 0;
+    }
+
+    .settings-page-nav-only .settings-nav {
+        flex: none;
+        overflow: hidden;
+        background-color: var(--color-background-dialog);
+        border-radius: 10px;
+        box-shadow: var(--box-shadow-card);
+    }
+
+    .settings-page-nav-only .settings-nav-row {
+        gap: 14px;
+        min-height: max(45px, var(--scaled-px) * 45);
+        margin: 0;
+        padding-inline: 14px;
+        color: var(--color-text-default);
+        font-size: calc(var(--scaled-px) * 16);
+        font-weight: 400;
+        letter-spacing: -0.011em;
+        border-radius: 0;
     }
 
     /* No section is open beside the list. */
     .settings-page-nav-only .settings-nav-row-current {
         background: none;
+    }
+
+    .settings-page-nav-only .settings-nav-icon {
+        width: calc(var(--scaled-px) * 20);
+        height: calc(var(--scaled-px) * 20);
         color: var(--color-text-muted);
-        font-weight: 500;
+    }
+
+    /* The line between rows starts at their text. */
+    .settings-page-nav-only .settings-nav > * + * {
+        position: relative;
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline: calc(28px + var(--scaled-px) * 20) 0;
+            border-top: 1px solid var(--color-line);
+        }
     }
 }

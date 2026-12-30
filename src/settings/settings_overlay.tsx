@@ -16,7 +16,7 @@ import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_w
 import {trap_tab} from "../focus_trap.ts";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
-import {ChevronDownIcon, ChevronLeftIcon, CloseIcon} from "../icons.tsx";
+import {ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
@@ -53,6 +53,8 @@ function SettingsNavRow(props: {
     section: SettingsSection;
     href: string;
     current: boolean;
+    // Whether the section takes the place of the list.
+    opens_page: boolean;
 }): JSX.Element {
     const {state} = use_app();
     let link: HTMLAnchorElement | undefined;
@@ -88,6 +90,9 @@ function SettingsNavRow(props: {
                             <SettingsIcon name="lock" class="settings-nav-lock-icon" />
                         </span>
                     )}
+                </Show>
+                <Show when={props.opens_page}>
+                    <ChevronRightIcon class="settings-nav-arrow" />
                 </Show>
             </a>
         </li>
@@ -346,6 +351,7 @@ export function SettingsOverlay(props: {
                                     section={section}
                                     href={props.section_hash(section)}
                                     current={section === current_section()}
+                                    opens_page={show_nav_only()}
                                 />
                             )}
                         </For>
@@ -381,7 +387,7 @@ export function SettingsOverlay(props: {
                         </Show>
                         <h1 class="settings-header-title">
                             {show_nav_only()
-                                ? tab_title(props.route.tab)
+                                ? $t({defaultMessage: "Settings"})
                                 : current_section().label()}
                         </h1>
                         <Show when={!show_nav_only() && current_section().help_url}>

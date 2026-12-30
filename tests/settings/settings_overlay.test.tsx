@@ -149,6 +149,8 @@ describe("the settings overlay", () => {
         const {container} = await render_at("#settings");
         expect(container.querySelector(".settings-page-nav-only")).not.toBeNull();
         expect(container.querySelector(".settings-back-button")).toBeNull();
+        expect(text(container, ".settings-header-title")).toBe("Settings");
+        expect(container.querySelector(".settings-nav-arrow")).not.toBeNull();
 
         await go_to("#settings/profile");
         const back = container.querySelector<HTMLAnchorElement>(".settings-back-button")!;
