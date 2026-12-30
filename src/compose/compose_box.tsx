@@ -814,7 +814,11 @@ export function ComposeBox(props: {
                         {(message) => (
                             <p
                                 id={errors.hint_id("content")}
-                                class="compose-field-hint"
+                                class={
+                                    errors.error()?.is_shown_already === true
+                                        ? "visually-hidden"
+                                        : "compose-field-hint"
+                                }
                                 role="alert"
                             >
                                 {message()}

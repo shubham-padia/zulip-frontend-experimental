@@ -328,6 +328,7 @@ describe("validate_compose", () => {
         ).toEqual({
             field: "content",
             message: "Message length shouldn't be greater than 3 characters.",
+            is_shown_already: true,
         });
     });
 
@@ -345,6 +346,7 @@ describe("validate_compose", () => {
         ).toEqual({
             field: "content",
             message: "Cannot send message while files are being uploaded.",
+            is_shown_already: true,
         });
     });
 });
