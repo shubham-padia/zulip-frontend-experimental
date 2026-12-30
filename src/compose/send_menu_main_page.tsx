@@ -1,4 +1,4 @@
-// The first page of the send menu: the key that sends, scheduling, and
+// The first page of the send menu: scheduling, the key that sends, and
 // drafts, as zulip/zulip's send_later_popover.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
@@ -8,7 +8,7 @@ import {KeyboardKey} from "../controls/keyboard_key.tsx";
 import {shown_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {$t} from "../i18n.ts";
-import {CalendarClockIcon, CalendarIcon, FileCheckIcon, navigation_icons} from "../icons.tsx";
+import {CalendarClockIcon, ClockIcon, FileCheckIcon, navigation_icons} from "../icons.tsx";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
@@ -72,6 +72,44 @@ export function SendMenuMainPage(props: {
 
     return (
         <>
+            <Show when={props.schedule}>
+                {(schedule) => (
+                    <>
+                        <SendMenuItem keep_open on_choose={props.on_choose_time}>
+                            <CalendarClockIcon class="popover-menu-item-icon" />
+                            {$t({defaultMessage: "Schedule message"})}
+                        </SendMenuItem>
+                        <Show when={schedule().schedule_for}>
+                            {(timestamp) => (
+                                <SendMenuItem
+                                    on_choose={() => {
+                                        props.on_schedule_for(timestamp());
+                                    }}
+                                >
+                                    <ClockIcon class="popover-menu-item-icon" />
+                                    {$t(
+                                        {
+                                            defaultMessage:
+                                                "Schedule for {formatted_send_later_time}",
+                                        },
+                                        {
+                                            formatted_send_later_time: format_send_at_time(
+                                                timestamp(),
+                                                schedule().twenty_four_hour_time,
+                                            ),
+                                        },
+                                    )}
+                                </SendMenuItem>
+                            )}
+                        </Show>
+                        <a class="popover-menu-item" role="menuitem" href="#scheduled">
+                            <navigation_icons.scheduled class="popover-menu-item-icon" />
+                            {$t({defaultMessage: "View scheduled messages"})}
+                        </a>
+                        <PopoverMenuSeparator />
+                    </>
+                )}
+            </Show>
             <For each={choices()}>
                 {(choice) => (
                     <SendMenuItem
@@ -104,44 +142,6 @@ export function SendMenuMainPage(props: {
                     </SendMenuItem>
                 )}
             </For>
-            <Show when={props.schedule}>
-                {(schedule) => (
-                    <>
-                        <PopoverMenuSeparator />
-                        <SendMenuItem keep_open on_choose={props.on_choose_time}>
-                            <CalendarIcon class="popover-menu-item-icon" />
-                            {$t({defaultMessage: "Schedule message"})}
-                        </SendMenuItem>
-                        <Show when={schedule().schedule_for}>
-                            {(timestamp) => (
-                                <SendMenuItem
-                                    on_choose={() => {
-                                        props.on_schedule_for(timestamp());
-                                    }}
-                                >
-                                    <CalendarClockIcon class="popover-menu-item-icon" />
-                                    {$t(
-                                        {
-                                            defaultMessage:
-                                                "Schedule for {formatted_send_later_time}",
-                                        },
-                                        {
-                                            formatted_send_later_time: format_send_at_time(
-                                                timestamp(),
-                                                schedule().twenty_four_hour_time,
-                                            ),
-                                        },
-                                    )}
-                                </SendMenuItem>
-                            )}
-                        </Show>
-                        <a class="popover-menu-item" role="menuitem" href="#scheduled">
-                            <navigation_icons.scheduled class="popover-menu-item-icon" />
-                            {$t({defaultMessage: "View scheduled messages"})}
-                        </a>
-                    </>
-                )}
-            </Show>
             <Show when={props.on_new_message !== undefined}>
                 <PopoverMenuSeparator />
                 <SendMenuItem
