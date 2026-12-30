@@ -24,12 +24,14 @@ import {Show, createSignal, onCleanup, onSettled} from "solid-js";
 import {was_focus_moved_by_key} from "../keyboard_used.ts";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {watch_long_press} from "../long_press.ts";
+import {on_next_pointer_move} from "../pointer_moved.ts";
 
 import {
     LONG_HOVER_DELAY_MS,
     TOOLTIP_DELAY_MS,
     TooltipHotkeys,
     TooltipNote,
+    after_pointer_move,
     create_tooltip,
     show_pressed_tooltip,
 } from "./tooltip.tsx";
@@ -114,6 +116,7 @@ export function TooltipLayer(): JSX.Element {
     let shown_at: DOMRect | undefined;
     let observer: MutationObserver | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let stop_waiting: (() => void) | undefined;
     // When the pointer last left a control whose tooltip showed.
     let left_at = -Infinity;
 
@@ -126,6 +129,7 @@ export function TooltipLayer(): JSX.Element {
 
     function hide(): void {
         clearTimeout(timer);
+        stop_waiting?.();
         tooltip.hide();
         current = undefined;
         observer?.disconnect();
@@ -188,9 +192,14 @@ export function TooltipLayer(): JSX.Element {
             left_at = Date.now();
         }
         hide();
-        if (anchor === undefined) {
-            return;
+        if (anchor !== undefined) {
+            stop_waiting = after_pointer_move(event, () => {
+                show_hovered(anchor);
+            });
         }
+    }
+
+    function show_hovered(anchor: HTMLElement): void {
         const is_slow = anchor.matches(slow_selector);
         if (!is_slow && Date.now() - left_at < TOOLTIP_WARM_MS) {
             show(anchor);
@@ -232,6 +241,9 @@ export function TooltipLayer(): JSX.Element {
             was_focus_moved_by_key()
         ) {
             show(anchor);
+            // The pointer's own place matters again once it moves.
+            stop_waiting?.();
+            stop_waiting = on_next_pointer_move(hide);
         } else if (current !== undefined && current !== hovered) {
             hide();
         }
@@ -269,6 +281,7 @@ export function TooltipLayer(): JSX.Element {
         document.addEventListener("pointerover", on_pointer_over, {capture: true});
         document.addEventListener("pointerout", on_pointer_out, {capture: true});
         document.addEventListener("pointerdown", on_pointer_down, {capture: true});
+        document.addEventListener("keydown", hide, {capture: true});
         document.addEventListener("focusin", on_focus_in);
         document.addEventListener("focusout", on_focus_out);
         return watch_long_press(
@@ -284,9 +297,11 @@ export function TooltipLayer(): JSX.Element {
         document.removeEventListener("pointerover", on_pointer_over, true);
         document.removeEventListener("pointerout", on_pointer_out, true);
         document.removeEventListener("pointerdown", on_pointer_down, true);
+        document.removeEventListener("keydown", hide, true);
         document.removeEventListener("focusin", on_focus_in);
         document.removeEventListener("focusout", on_focus_out);
         clearTimeout(timer);
+        stop_waiting?.();
         observer?.disconnect();
     });
 

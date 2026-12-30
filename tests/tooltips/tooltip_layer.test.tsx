@@ -4,6 +4,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {LONG_PRESS_MS} from "../../src/long_press.ts";
+import {install_pointer_moved} from "../../src/pointer_moved.ts";
 import {
     LONG_HOVER_DELAY_MS,
     TOOLTIP_DELAY_MS,
@@ -14,13 +15,15 @@ import {TOOLTIP_WARM_MS, TooltipLayer, tooltip_anchor} from "../../src/tooltips/
 import {press_tab} from "../fixtures/keyboard.ts";
 
 let dispose: (() => void) | undefined;
+let pointer_x = 0;
 
 function pointer(type: string, target: EventTarget, pointer_type = "mouse"): void {
+    pointer_x += 1;
     const event = new Event(type, {bubbles: true});
     Object.defineProperties(event, {
         pointerType: {value: pointer_type},
         isPrimary: {value: true},
-        clientX: {value: 0},
+        clientX: {value: pointer_x},
         clientY: {value: 0},
         relatedTarget: {value: null},
     });
@@ -280,6 +283,28 @@ describe("TooltipLayer", () => {
         pointer("pointerout", button);
         flush();
         expect(tooltip()).toBeNull();
+    });
+
+    it("hides on a key, and waits for the move of a pointer that something came under", () => {
+        install_pointer_moved(window);
+        const undo = add_button({"data-tooltip": "Undo"});
+        const other = add_button({"data-tooltip": "Expand compose box"});
+        const send = (type: string, target: Element, x: number): void => {
+            target.dispatchEvent(new PointerEvent(type, {bubbles: true, clientX: x}));
+            vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+            flush();
+        };
+        send("pointerover", undo, 5);
+        send("pointermove", undo, 5);
+        expect(tooltip()?.textContent).toBe("Undo");
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "j"}));
+        flush();
+        expect(tooltip()).toBeNull();
+
+        send("pointerover", other, 5);
+        expect(tooltip()).toBeNull();
+        send("pointermove", other, 6);
+        expect(tooltip()?.textContent).toBe("Expand compose box");
     });
 
     it("shows at once on keyboard focus, not on focus from a click", () => {
