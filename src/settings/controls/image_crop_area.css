@@ -7,10 +7,22 @@
 }
 
 .image-crop-area {
+    box-sizing: border-box;
     height: min(var(--scaled-px) * 360, 50vh);
+    /* Room for the handles at the corners of a picture that fills it. */
+    padding: 7px;
     overflow: hidden;
     border-radius: var(--border-radius-button);
     background-color: var(--color-background-input);
+}
+
+/* As dark as what is around the image inside. */
+.image-crop-area:has(.cropper-container) {
+    background-color: hsl(220deg 13% 7%);
+}
+
+.image-crop-frame {
+    height: 100%;
 }
 
 .image-crop-source {

@@ -76,14 +76,17 @@ export function ImageCropArea(props: {
                     {"image-crop-user-avatar": props.target === "user_avatar"},
                 ]}
             >
-                <img
-                    ref={(element) => {
-                        image = element;
-                    }}
-                    class="image-crop-source"
-                    src={props.image.url}
-                    alt=""
-                />
+                {/* Cropper.js fills it, whatever its padding. */}
+                <div class="image-crop-frame">
+                    <img
+                        ref={(element) => {
+                            image = element;
+                        }}
+                        class="image-crop-source"
+                        src={props.image.url}
+                        alt=""
+                    />
+                </div>
             </div>
             <Show when={load_failed()}>
                 <p class="image-crop-error" role="alert">
