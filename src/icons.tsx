@@ -985,6 +985,14 @@ export function VolumeIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function SortIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-sort">
+            <path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16" />
+        </Icon>
+    );
+}
+
 export function SmartphoneIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-smartphone">

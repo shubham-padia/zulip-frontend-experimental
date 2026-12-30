@@ -1,0 +1,196 @@
+/* Rows of a settings table that need no column headers. */
+
+.rich-rows {
+    --lazy-row-height: calc(var(--scaled-px) * 58);
+}
+
+@container app (width >= 38.4em) {
+    .rich-rows .settings-table-row > .settings-table-cell {
+        height: calc(var(--scaled-px) * 58);
+        padding: 8px 6px;
+        color: var(--color-text-muted);
+        font-size: calc(var(--scaled-px) * 13);
+    }
+
+    /* The name takes the room that the other cells leave, and is cut short
+       there. */
+    .rich-rows .settings-table-row > .rich-row-cell {
+        width: 100%;
+        max-width: 0;
+        padding-inline-start: 14px;
+    }
+
+    .rich-rows .settings-table-row > .settings-table-cell:last-child {
+        padding-inline-end: 10px;
+    }
+}
+
+.rich-row-content {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.rich-row-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.rich-row-name {
+    overflow: hidden;
+    color: var(--color-text-default);
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
+    line-height: calc(20 / 14);
+    text-overflow: ellipsis;
+
+    /* Room for the focus ring of the name, which the box cuts off. */
+    margin: -3px;
+    padding: 3px;
+
+    & .settings-user-pill {
+        display: flex;
+    }
+}
+
+.rich-row-detail {
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: calc(18 / 13);
+    text-overflow: ellipsis;
+}
+
+.rich-row-picture,
+.rich-row-sign {
+    flex: none;
+    width: calc(var(--scaled-px) * 36);
+    height: calc(var(--scaled-px) * 36);
+}
+
+.rich-row-picture-image {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    border-radius: calc(var(--scaled-px) * 9);
+    object-fit: cover;
+}
+
+.rich-row-sign {
+    display: grid;
+    place-items: center;
+    border-radius: calc(var(--scaled-px) * 9);
+
+    /* A channel's tile has its own color. */
+    &:not(.channel-tile) {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 10%,
+            transparent
+        );
+        color: var(--color-accent-text);
+    }
+}
+
+.rich-row-sign-icon {
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+}
+
+/* What someone types, in a row. */
+.rich-row-code {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background-color: var(--color-background-quiet-hover);
+    color: var(--color-text-default);
+    font-family: var(--font-family-mono);
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 400;
+}
+
+.row-menu {
+    text-align: start;
+}
+
+/* On a phone, the other cells are the line below the name. */
+@container app (width < 38.4em) {
+    .rich-rows {
+        --lazy-row-height: calc(var(--scaled-px) * 64);
+
+        & .settings-table-row {
+            --rich-row-sign-start: 12px;
+
+            min-height: calc(var(--scaled-px) * 64);
+            padding-block: 8px;
+            padding-inline-start: calc(
+                var(--rich-row-sign-start) + 12px + var(--scaled-px) * 36
+            );
+
+            /* Room for the handle that moves the row. */
+            &:has(.row-move-handle) {
+                --rich-row-sign-start: calc(6px + var(--scaled-px) * 28);
+            }
+
+            &:has(.settings-icon-button) {
+                padding-inline-end: calc(4px + var(--scaled-px) * 44);
+            }
+        }
+
+        & .settings-table-row > .rich-row-cell:nth-child(n) {
+            position: static;
+            flex: 0 0 100%;
+            margin: 0;
+            padding: 0;
+            overflow: visible;
+        }
+
+        & .settings-table-row > .settings-table-cell {
+            white-space: normal;
+        }
+
+        & .rich-row-name,
+        & .rich-row-detail {
+            white-space: nowrap;
+        }
+
+        & .rich-row-content {
+            display: block;
+        }
+
+        & .rich-row-picture,
+        & .rich-row-sign {
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: var(--rich-row-sign-start);
+            margin-block: auto;
+        }
+
+        & .settings-table-row .settings-icon-button {
+            width: calc(var(--scaled-px) * 44);
+            height: calc(var(--scaled-px) * 44);
+        }
+
+        & .settings-table-row > .settings-table-actions-cell:nth-child(n) {
+            inset-inline-end: 4px;
+        }
+
+        /* Where only buttons follow the name, they take the room that
+           their words need. */
+        & .settings-table-row:not(:has(> :nth-child(3))) {
+            flex-wrap: nowrap;
+            gap: 4px;
+            padding-inline-end: 4px;
+
+            & > .rich-row-cell:nth-child(n) {
+                flex: 1 1 0;
+            }
+
+            & > .settings-table-actions-cell:nth-child(n) {
+                position: static;
+                flex: none;
+            }
+        }
+    }
+}
