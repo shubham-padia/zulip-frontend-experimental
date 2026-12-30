@@ -170,8 +170,17 @@ export function create_message_store(context: ActionContext): MessageStore {
     }
 
     return {
-        fetch_messages: async (options) =>
-            with_events(async () => get_messages({account, ...options, signal})),
+        fetch_messages: async ({anchor, ...options}) =>
+            with_events(async () =>
+                get_messages({
+                    account,
+                    ...options,
+                    // The id of a message that is not sent is a fraction,
+                    // which the server refuses.
+                    anchor: typeof anchor === "number" ? Math.floor(anchor) : anchor,
+                    signal,
+                }),
+            ),
         fetch_messages_by_id: async (message_ids) =>
             with_events(async () => get_messages_by_id({account, message_ids, signal})),
         store_messages,
