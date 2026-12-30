@@ -2923,6 +2923,34 @@ describe("scheduling", () => {
         expect(calls.filter((call) => call[0] === "schedule_message")).toHaveLength(2);
     });
 
+    it("says which files the scheduled message will not have", async () => {
+        const state = dm_state();
+        state.realm.max_file_upload_size_mib = 1;
+        const {container, app} = mount(topic_narrow, {state});
+        type(textarea(container), "Lunch tomorrow?");
+        schedule_tomorrow(container);
+        await settle();
+        add_scheduled_message(app, tomorrow_at_nine);
+        click(container, ".waiting-message-cancel");
+        await settle();
+        const input = container.querySelector<HTMLInputElement>(".compose-file-input")!;
+        const too_large = new File([new Uint8Array(2 * 1024 * 1024)], "menu.pdf");
+        Object.defineProperty(input, "files", {value: [too_large], configurable: true});
+        input.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+
+        expect(banner_text(container)).toContain("Send without menu.pdf");
+        click(container, ".compose-send-options");
+        const [schedule, schedule_for] =
+            document.querySelectorAll<HTMLElement>('[role="menuitem"]');
+        expect(schedule_for!.textContent).toContain("Send without menu.pdf");
+        schedule!.click();
+        flush();
+        expect(document.querySelector(".send-later-pages")!.textContent).toContain(
+            "Send without menu.pdf",
+        );
+    });
+
     it("changes when the message goes out", async () => {
         const {container, calls, app} = mount(topic_narrow);
         type(textarea(container), "Lunch tomorrow?");

@@ -17,6 +17,23 @@ function files_left_out(uploads: Pick<Uploads, "files">): {count: number; name?:
         : {count: failed.length};
 }
 
+// Undefined where the message has all of its files.
+export function send_without_files_words(uploads: Pick<Uploads, "files">): string | undefined {
+    const {count, name} = files_left_out(uploads);
+    if (count === 0) {
+        return undefined;
+    }
+    return name === undefined
+        ? $t(
+              {
+                  defaultMessage:
+                      "{count, plural, one {Send without # file} other {Send without # files}}",
+              },
+              {count},
+          )
+        : $t({defaultMessage: "Send without {filename}"}, {filename: name});
+}
+
 export function send_words(
     uploads: Pick<Uploads, "files" | "is_uploading" | "progress">,
     {is_empty, is_over_limit}: {is_empty: boolean; is_over_limit: boolean},
@@ -30,19 +47,7 @@ export function send_words(
             {progress: format_progress(uploads.progress())},
         );
     }
-    const {count, name} = files_left_out(uploads);
-    if (count === 0 || is_empty) {
-        return undefined;
-    }
-    return name === undefined
-        ? $t(
-              {
-                  defaultMessage:
-                      "{count, plural, one {Send without # file} other {Send without # files}}",
-              },
-              {count},
-          )
-        : $t({defaultMessage: "Send without {filename}"}, {filename: name});
+    return is_empty ? undefined : send_without_files_words(uploads);
 }
 
 // The same for the button that saves an edited message.

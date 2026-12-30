@@ -157,7 +157,13 @@ export function EnterSendsMenu(props: {
                                             }
                                             on_choose={schedule}
                                             reader_times={props.schedule?.reader_times}
-                                        />
+                                        >
+                                            <Show when={props.schedule?.without_files}>
+                                                {(words) => (
+                                                    <p class="send-later-note">{words()}</p>
+                                                )}
+                                            </Show>
+                                        </SendLaterPages>
                                     </Show>
                                 </div>
                             </Popover>
