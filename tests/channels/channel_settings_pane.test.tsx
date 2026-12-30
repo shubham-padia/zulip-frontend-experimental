@@ -1154,7 +1154,7 @@ describe("ChannelSettingsPane", () => {
             draft.channels[9]!.is_web_public = true;
         });
         expect(text("Who can subscribe to this channel")).toBe(
-            "Everyone can subscribe to this channel.",
+            "Only those who are not guests can subscribe to this channel.",
         );
         await go_to("#channels/10/Verona/permissions");
         expect(text("Who can subscribe to this channel")).toBe(

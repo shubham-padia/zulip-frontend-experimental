@@ -122,19 +122,14 @@ function other_subscribers(privacy: ChannelPrivacy): OtherHolders {
                 also: $t({defaultMessage: "Also those who can subscribe anyone"}),
             };
         case "public":
-            return {
-                only: $t({defaultMessage: "Only those who are not guests"}),
-                also: $t({
-                    defaultMessage: "Everyone except guests can subscribe to a public channel",
-                }),
-            };
         case "web_public":
             break;
     }
+    // The server lets no guest subscribe.
     return {
-        only: $t({defaultMessage: "Everyone"}),
+        only: $t({defaultMessage: "Only those who are not guests"}),
         also: $t({
-            defaultMessage: "Everyone can subscribe to a web-public channel",
+            defaultMessage: "Everyone except guests can subscribe to a public channel",
         }),
     };
 }
