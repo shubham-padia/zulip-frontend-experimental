@@ -289,8 +289,11 @@ describe("DmRecipientInput", () => {
         expect(app.container.querySelector(".pill-image")!.getAttribute("src")).toBe("/avatar/99");
         app.container.querySelector<HTMLElement>(".pill")!.click();
         expect(document.activeElement).not.toBe(input);
-        app.container.querySelector<HTMLElement>(".dm-recipient-field")!.click();
-        expect(document.activeElement).toBe(input);
+        for (const empty_part of [".dm-recipient-field", ".dm-recipient-lines"]) {
+            input.blur();
+            app.container.querySelector<HTMLElement>(empty_part)!.click();
+            expect(document.activeElement).toBe(input);
+        }
         app.dispose();
     });
 
