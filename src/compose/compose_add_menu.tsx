@@ -71,8 +71,7 @@ export function ComposeAddMenu(props: {tools: ComposeTool[]; disabled: boolean})
             </button>
             <Show when={anchor()}>
                 {(current) => (
-                    // Out of the toolbar, whose arrow keys move
-                    // between its buttons.
+                    // Out of the toolbar's own buttons and styles.
                     <Portal>
                         <Popover
                             anchor={current()}

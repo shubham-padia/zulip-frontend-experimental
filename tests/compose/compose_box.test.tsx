@@ -1725,6 +1725,16 @@ describe("toolbar", () => {
         const other = press_key(buttons[0]!, "a");
         expect(other.defaultPrevented).toBe(false);
     });
+
+    it("leaves the arrow keys in the + menu to the menu", () => {
+        const {container} = mount(topic_narrow);
+        const poll = add_menu_item("compose-add-poll-item", container)!;
+        poll.focus();
+        press_key(poll, "End");
+        expect(document.activeElement?.closest(".compose-add-menu")).not.toBeNull();
+        press_key(document.activeElement!, "Home");
+        expect(document.activeElement?.closest(".compose-add-menu")).not.toBeNull();
+    });
 });
 
 describe("poll and to-do list buttons", () => {
