@@ -234,7 +234,8 @@ test("messages drawn while scrolling up leave what is on screen in place", async
                 await new Promise((resolve) => requestAnimationFrame(resolve));
             }
         });
-        expect(Math.round((await row_top(id)) - before)).toBe(450);
+        // The list places blocks of fractional heights at whole pixels.
+        expect(Math.abs((await row_top(id)) - before - 450)).toBeLessThan(0.75);
     }
 });
 
