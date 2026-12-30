@@ -15,6 +15,9 @@ const report_message_feature_level = 382;
 // The server disables moderation requests with -1.
 const disabled_channel_id = -1;
 
+// The reason that the server requires a description for.
+export const OTHER_REPORT_TYPE = "other";
+
 export type ReportType = {key: string; name: string};
 
 const report_types_schema = z.array(z.object({key: z.string(), name: z.string()}));
@@ -41,12 +44,7 @@ export function report_types(state: AppState): ReportType[] {
             {key: "harassment", name: $t({defaultMessage: "Harassment"})},
             {key: "inappropriate", name: $t({defaultMessage: "Inappropriate content"})},
             {key: "norms", name: $t({defaultMessage: "Violates community norms"})},
-            {key: "other", name: $t({defaultMessage: "Other reason"})},
+            {key: OTHER_REPORT_TYPE, name: $t({defaultMessage: "Other reason"})},
         ]
     );
-}
-
-// The server requires a description for "Other reason".
-export function report_needs_description(report_type: string, description: string): boolean {
-    return report_type === "other" && description.trim() === "";
 }

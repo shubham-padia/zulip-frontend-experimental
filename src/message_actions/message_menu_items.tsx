@@ -161,8 +161,9 @@ export function menu_items(
             label: $t({defaultMessage: "Report message"}),
             hotkey: undefined,
             icon: FlagIcon,
+            keep_open: true,
             run() {
-                message_actions.start_report(id);
+                message_actions.set_menu_view({kind: "report"});
             },
         });
     }

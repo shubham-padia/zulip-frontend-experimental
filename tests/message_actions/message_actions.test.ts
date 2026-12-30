@@ -134,8 +134,8 @@ describe("dialogs", () => {
         const {message_actions, dispose} = setup();
         message_actions.toggle_menu(1);
         flush();
-        message_actions.start_report(1);
-        message_actions.stop_report();
+        message_actions.start_move(1);
+        message_actions.stop_move();
         await settle();
         expect(document.activeElement).toBe(button);
         dispose();
@@ -149,8 +149,8 @@ describe("dialogs", () => {
         message_actions.set_opened_from("page");
         message_actions.toggle_menu(1);
         flush();
-        message_actions.start_report(1);
-        message_actions.stop_report();
+        message_actions.start_move(1);
+        message_actions.stop_move();
         await settle();
         expect(document.activeElement).toBe(document.body);
         dispose();
@@ -271,9 +271,6 @@ describe("a spectator", () => {
         const {message_actions, actions, dispose} = setup({state});
         for (const act of [
             () => {
-                message_actions.start_report(1);
-            },
-            () => {
                 message_actions.toggle_hide_link_previews(1);
             },
             () => {
@@ -289,7 +286,6 @@ describe("a spectator", () => {
             close_login_prompt();
             flush();
         }
-        expect(message_actions.reporting()).toBeUndefined();
         expect(message_actions.menu()).toBeUndefined();
         expect(actions.calls).toEqual([]);
         dispose();
