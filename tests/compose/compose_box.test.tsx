@@ -495,14 +495,13 @@ describe("sending", () => {
         await settle();
         // The failed message stays in the feed, not in the box.
         expect(textarea(container).value).toBe("");
-        // The feed shows Retry and Dismiss, as in Zulip.
         expect(hints(container)).toEqual([]);
         expect(textarea(container).getAttribute("aria-invalid")).toBeNull();
 
-        // The draft can come back.
+        // Its conversation shows it, so it does not come back in the box.
         click(container, ".compose-close-button");
         click(container, ".compose-reply-button");
-        expect(textarea(container).value).toBe("Hi ");
+        expect(textarea(container).value).toBe("");
     });
 
     it("deletes the draft when a resend succeeds", async () => {
@@ -515,14 +514,13 @@ describe("sending", () => {
             await Promise.resolve();
             throw new TypeError("Failed to fetch");
         };
-        const {container} = mount({kind: "dm", user_ids: [8]}, {actions});
+        const {container, app} = mount({kind: "dm", user_ids: [8]}, {actions});
         type(textarea(container), "Hi");
         press_enter(textarea(container), {ctrlKey: true});
         await settle();
+        expect(Object.keys(compose_drafts(app.state).get_all())).toHaveLength(1);
         resent[0]?.();
-        click(container, ".compose-close-button");
-        click(container, ".compose-reply-button");
-        expect(textarea(container).value).toBe("");
+        expect(compose_drafts(app.state).get_all()).toEqual({});
     });
 
     it("keeps text typed while a failed send was in flight", async () => {

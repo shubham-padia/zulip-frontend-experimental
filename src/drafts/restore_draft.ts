@@ -27,16 +27,20 @@ export function restore_draft(
         restore_narrow(draft, (channel_id) =>
             can_use_empty_topic(state, find_channel(state, channel_id)),
         ) ?? previous_narrow;
-    const compose = compose_controller(state);
-    const options = draft_compose_options(
-        draft_id,
-        draft.kind === "channel"
-            ? draft
-            : {...draft, user_ids: restorable_user_ids(draft.user_ids, state)},
-    );
-    const field = compose.start(options, narrow);
-    if (field !== undefined) {
-        compose.request_when_shown({kind: "focus", field});
+    // The conversation shows a message that is being sent. The box could
+    // send it a second time.
+    if (!draft.is_sending_saving) {
+        const compose = compose_controller(state);
+        const options = draft_compose_options(
+            draft_id,
+            draft.kind === "channel"
+                ? draft
+                : {...draft, user_ids: restorable_user_ids(draft.user_ids, state)},
+        );
+        const field = compose.start(options, narrow);
+        if (field !== undefined) {
+            compose.request_when_shown({kind: "focus", field});
+        }
     }
     if (narrow === undefined) {
         leave_card_view();

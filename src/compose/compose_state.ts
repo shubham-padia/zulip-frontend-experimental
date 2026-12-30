@@ -193,11 +193,9 @@ export type ComposeController = {
     // Reactive: whether the box was opened to reply to a message of
     // the view the user is still in.
     is_reply: Accessor<boolean>;
-    // The message from start_sending was sent.
-    sent: (draft_id: string) => void;
-    // The message from start_sending or start_scheduling failed, so its
-    // draft is restored the next time the box opens to its recipient.
-    send_failed: (draft_id: string) => void;
+    // The message from start_scheduling failed, so its draft is
+    // restored the next time the box opens to its recipient.
+    scheduling_failed: (draft_id: string) => void;
     // Passes a request to the compose box, which handles it at once.
     // Without a compose box on screen, nothing happens. Returns
     // whether a compose box took it.
@@ -291,7 +289,11 @@ function create_compose_controller(state: AppState): ComposeController {
 
     // As Zulip's drafts.update_draft.
     function update_draft(
-        options: {force_save?: boolean; is_sending_saving?: boolean} = {},
+        options: {
+            force_save?: boolean;
+            is_sending_saving?: boolean;
+            is_scheduling?: boolean;
+        } = {},
     ): string | undefined {
         if (draft_id !== undefined && drafts.get(draft_id) === undefined) {
             // The draft was deleted while restored in the box.
@@ -312,6 +314,9 @@ function create_compose_controller(state: AppState): ComposeController {
             content,
             updated_at: Date.now(),
             is_sending_saving: options.is_sending_saving ?? old_draft?.is_sending_saving ?? false,
+            ...((options.is_scheduling ?? old_draft?.is_scheduling) === true && {
+                is_scheduling: true,
+            }),
         };
         if (draft_id !== undefined) {
             drafts.edit(draft_id, draft);
@@ -325,7 +330,11 @@ function create_compose_controller(state: AppState): ComposeController {
     function stop_sending(sending_draft_id: string): void {
         const draft = drafts.get(sending_draft_id);
         if (draft !== undefined) {
-            drafts.edit(sending_draft_id, {...draft, is_sending_saving: false});
+            drafts.edit(sending_draft_id, {
+                ...draft,
+                is_sending_saving: false,
+                is_scheduling: false,
+            });
         }
     }
 
@@ -358,6 +367,8 @@ function create_compose_controller(state: AppState): ComposeController {
         for (const [id, draft] of Object.entries(drafts.get_all())) {
             if (
                 !draft.is_sending_saving &&
+                // The conversation shows it already.
+                draft.failed_to_send !== true &&
                 same_recipient(draft, recipient) &&
                 (latest === undefined || draft.updated_at > latest[1].updated_at)
             ) {
@@ -542,6 +553,11 @@ function create_compose_controller(state: AppState): ComposeController {
         }
         if (opts.draft_id !== undefined) {
             draft_id = opts.draft_id;
+            const draft = drafts.get(draft_id);
+            if (draft?.failed_to_send === true) {
+                // It is in the box now, rather than in its conversation.
+                drafts.edit(draft_id, {...draft, failed_to_send: false});
+            }
         }
         is_content_unedited_restored_draft = restoring_draft;
         publish();
@@ -658,7 +674,11 @@ function create_compose_controller(state: AppState): ComposeController {
         start_sending() {
             // Even short messages the user tried to send are saved,
             // so that a failed one is never lost.
-            const sending_draft_id = update_draft({force_save: true, is_sending_saving: true});
+            const sending_draft_id = update_draft({
+                force_save: true,
+                is_sending_saving: true,
+                is_scheduling: false,
+            });
             current_message += 1;
             content = "";
             draft_id = undefined;
@@ -671,7 +691,11 @@ function create_compose_controller(state: AppState): ComposeController {
             return sending_draft_id;
         },
         start_scheduling() {
-            const saved_id = update_draft({force_save: true, is_sending_saving: true});
+            const saved_id = update_draft({
+                force_save: true,
+                is_sending_saving: true,
+                is_scheduling: true,
+            });
             const draft = saved_id === undefined ? undefined : drafts.get(saved_id);
             return saved_id === undefined || draft === undefined
                 ? undefined
@@ -691,10 +715,7 @@ function create_compose_controller(state: AppState): ComposeController {
         },
         save_for_next_session() {
             finish_content(false);
-            const being_sent = Object.entries(drafts.get_all())
-                .filter(([, draft]) => draft.is_sending_saving)
-                .toSorted(([, a], [, b]) => b.updated_at - a.updated_at)[0]?.[0];
-            const saved_id = open && content !== "" ? update_draft({force_save: true}) : being_sent;
+            const saved_id = open && content !== "" ? update_draft({force_save: true}) : undefined;
             if (saved_id !== undefined) {
                 save_open_draft_id(state.current_user_id, saved_id);
             }
@@ -740,10 +761,7 @@ function create_compose_controller(state: AppState): ComposeController {
             can_restore_drafts = false;
             publish();
         },
-        sent(sent_draft_id) {
-            drafts.delete([sent_draft_id]);
-        },
-        send_failed: stop_sending,
+        scheduling_failed: stop_sending,
         request(request) {
             if (request_handler === undefined) {
                 return false;

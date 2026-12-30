@@ -6,6 +6,7 @@ import {message_length_status} from "../compose/compose_limit.ts";
 import type {QuoteOptions} from "../compose/compose_reply.ts";
 import {forward_messages, get_forward_content} from "../compose/compose_reply.ts";
 import {content_to_send} from "../compose/compose_validate.ts";
+import {send_with_draft} from "../compose/failed_messages.ts";
 import type {HotkeyFeedback} from "../hotkeys/hotkey_feedback.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t} from "../i18n.ts";
@@ -118,58 +119,9 @@ export async function forward_to(
         return;
     }
 
-    const feedback = hotkey_feedback(state);
-    let failure: HotkeyFeedback | undefined;
-    let failed_local_id: number | undefined;
-
-    function hide_failure(): void {
-        if (failure !== undefined) {
-            feedback.hide(failure);
-            failure = undefined;
-        }
-    }
-
-    async function attempt(request: () => Promise<void>): Promise<void> {
-        try {
-            await with_sending_toast(state, request);
-        } catch (error) {
-            failure = {
-                kind: "failed",
-                title: $t({defaultMessage: "Message not sent"}),
-                text: error_text(error),
-                waits: true,
-                duration_ms: TOAST_DURATION_MS,
-                action: {
-                    label: $t({defaultMessage: "Try again"}),
-                    run() {
-                        hide_failure();
-                        void attempt(send_again);
-                    },
-                },
-            };
-            feedback.show(failure);
-        }
-    }
-
-    async function send(): Promise<void> {
-        await actions.send_message(to, content, {
-            on_sent({message_id}) {
-                show_sent(message_id, to, state, actions);
-            },
-            on_failed(local_id) {
-                failed_local_id = local_id;
-            },
-            on_delivered_late: hide_failure,
-        });
-    }
-
-    async function send_again(): Promise<void> {
-        // The user may have dismissed the failed message in its
-        // conversation.
-        await (failed_local_id === undefined || state.messages[failed_local_id] === undefined
-            ? send()
-            : actions.resend_message(failed_local_id));
-    }
-
-    await attempt(send);
+    await with_sending_toast(state, async () =>
+        send_with_draft({state, actions}, undefined, to, content, ({message_id}) => {
+            show_sent(message_id, to, state, actions);
+        }),
+    );
 }

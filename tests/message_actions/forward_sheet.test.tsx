@@ -222,55 +222,46 @@ describe("forwarding a message on a phone", () => {
     });
 
     it("offers to send again what failed", async () => {
-        let is_offline = true;
-        const resend_message = vi.fn<AppActions["resend_message"]>(async () => {
-            await (is_offline ? Promise.reject(new Error("offline")) : Promise.resolve());
+        const send_message = vi.fn<AppActions["send_message"]>(async (_to, _content, sent) => {
+            sent!.on_failed!();
+            await Promise.reject(
+                new ApiError({http_status: 400, code: "BAD_REQUEST", msg: "Too fast"}),
+            );
         });
-        let deliver_late: (() => void) | undefined;
-        const rendered = await open({
-            async send_message(_to, _content, sent) {
-                app!.update((draft) => {
-                    draft.messages[6.01] = make_channel_message({id: 6.01});
-                });
-                deliver_late = sent!.on_delivered_late;
-                sent!.on_failed!(6.01);
-                await Promise.reject(
-                    new ApiError({http_status: 400, code: "BAD_REQUEST", msg: "Too fast"}),
-                );
-            },
-            resend_message,
-        });
+        const rendered = await open({send_message});
         options()[0]!.click();
         await settle();
         const feedback = hotkey_feedback(rendered.state);
-        expect(feedback.current()).toMatchObject({
-            kind: "failed",
-            title: "Message not sent",
-            text: "Too fast",
+        await vi.waitFor(() => {
+            flush();
+            expect(feedback.current()).toMatchObject({
+                kind: "failed",
+                title: "Your message to King Hamlet was not sent.",
+                text: "Too fast",
+            });
         });
         feedback.current()!.action!.run();
-        await settle();
-        expect(resend_message).toHaveBeenLastCalledWith(6.01);
-        expect(feedback.current()!.text).toBe("Could not reach the Zulip server.");
-        is_offline = false;
-        feedback.current()!.action!.run();
-        await settle();
+        flush();
         expect(feedback.current()).toBeUndefined();
-        expect(resend_message).toHaveBeenCalledTimes(2);
-        // The server had it after all, once nothing says otherwise.
-        deliver_late!();
+        await settle();
+        expect(send_message).toHaveBeenCalledTimes(2);
+        await vi.waitFor(() => {
+            flush();
+            expect(feedback.current()?.kind).toBe("failed");
+        });
+        // The server had it after all.
+        send_message.mock.calls[0]![2]!.on_delivered_late!();
         flush();
         expect(feedback.current()).toBeUndefined();
     });
 
-    it("sends anew what the user dismissed, and says while it sends", async () => {
+    it("says that it is sending while that takes long", async () => {
         const {promise, resolve} = Promise.withResolvers<undefined>();
-        const send_message = vi.fn<AppActions["send_message"]>(async (_to, _content, sent) => {
-            sent!.on_failed!(6.01);
-            await promise;
-            throw new Error("offline");
+        const rendered = await open({
+            async send_message() {
+                await promise;
+            },
         });
-        const rendered = await open({send_message});
         const feedback = hotkey_feedback(rendered.state);
         vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
         options()[0]!.click();
@@ -281,14 +272,7 @@ describe("forwarding a message on a phone", () => {
         await vi.advanceTimersByTimeAsync(10);
         vi.useRealTimers();
         await settle();
-        expect(feedback.all()).toHaveLength(1);
-        expect(feedback.current()!.title).toBe("Message not sent");
-        // The failed message is not in the app any more.
-        feedback.current()!.action!.run();
-        await settle();
-        expect(send_message).toHaveBeenCalledTimes(2);
-        expect(rendered.actions.calls.map(([name]) => name)).not.toContain("resend_message");
-        feedback.hide(feedback.current());
+        expect(feedback.all()).toEqual([]);
     });
 
     it("opens the message box for more than one tap", async () => {

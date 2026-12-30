@@ -324,6 +324,32 @@ describe("load_narrow", () => {
     });
 });
 
+describe("messages that failed to send", () => {
+    const narrow: Narrow = {kind: "dm", user_ids: [8]};
+
+    it("shows them among newer messages, as far as those are loaded", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            messages_reply([45, 46], {found_newest: true}),
+            messages_reply([30], {found_oldest: true}),
+        ]);
+        const {state, actions} = setup();
+        actions.add_failed_message({kind: "dm", user_ids: [8]}, "hi", "a");
+        actions.add_failed_message({kind: "dm", user_ids: [9]}, "elsewhere", "b");
+        await actions.load_narrow(narrow);
+        expect(state.narrows["dm:8"]?.message_ids).toEqual([45, 46]);
+        await actions.load_older(narrow);
+        expect(state.narrows["dm:8"]?.message_ids).toEqual([30, 40.01, 45, 46]);
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks the server only for ids that it knows", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([30])]);
+        const {actions} = setup();
+        await actions.load_narrow(narrow, 40.01);
+        expect(requests_of(fetch_mock)[0]?.params["anchor"]).toBe("40");
+    });
+});
+
 describe("preload_messages", () => {
     it("stores the newest messages of every narrow, and where they start", async () => {
         const fetch_mock = stub_fetch_sequence([messages_reply([30, 31])]);
@@ -1792,43 +1818,8 @@ describe("send_message", () => {
         );
         expect(state.messages[50.01]).toMatchObject({sender_full_name: "", sender_email: ""});
         await expect(sending).rejects.toMatchObject({code: "BAD_REQUEST"});
-        expect(on_failed).toHaveBeenCalledExactlyOnceWith(50.01);
+        expect(on_failed).toHaveBeenCalledExactlyOnceWith();
         expect(state.messages[50.01]).toMatchObject({is_local_echo: true, failed_request: true});
-    });
-
-    it("resends a failed message", async () => {
-        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST"), success({id: 42})]);
-        const {state, actions} = setup();
-        let resent = 0;
-        await expect(
-            actions.send_message({kind: "dm", user_ids: [8]}, "hi", {
-                on_delivered_late() {
-                    resent += 1;
-                },
-            }),
-        ).rejects.toThrow();
-        expect(state.messages[40.01]?.failed_request).toBe(true);
-        const resending = actions.resend_message(40.01);
-        expect(state.messages[40.01]?.failed_request).toBe(false);
-        await resending;
-        expect(resent).toBe(1);
-        expect(state.messages[40.01]).toBeUndefined();
-        expect(state.messages[42]).toMatchObject({is_local_echo: false, type: "private"});
-        expect(requests_of(fetch_mock).map((request) => request.params["local_id"])).toEqual([
-            "40.01",
-            "40.01",
-        ]);
-        // Only failed messages resend.
-        await actions.resend_message(42);
-        expect(requests_of(fetch_mock)).toHaveLength(2);
-    });
-
-    it("resends once when asked twice", async () => {
-        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST"), success({id: 42})]);
-        const {actions} = setup();
-        await expect(actions.send_message({kind: "dm", user_ids: [8]}, "hi")).rejects.toThrow();
-        await Promise.all([actions.resend_message(40.01), actions.resend_message(40.01)]);
-        expect(requests_of(fetch_mock)).toHaveLength(2);
     });
 
     it("counts a message as sent when its event came but the answer was lost", async () => {
@@ -1928,7 +1919,6 @@ describe("send_message", () => {
             success({id: 42, automatic_new_visibility_policy: 3}),
             success({id: 43}),
             error_reply("BAD_REQUEST"),
-            success({id: 44, automatic_new_visibility_policy: 2}),
         ]);
         const {actions} = setup();
         const sent: SentMessage[] = [];
@@ -1944,27 +1934,55 @@ describe("send_message", () => {
                 on_sent,
             }),
         ).rejects.toThrow();
-        expect(sent).toHaveLength(2);
-        await actions.resend_message(43.01);
         expect(sent).toEqual([
             {message_id: 42, automatic_new_visibility_policy: "followed"},
             {message_id: 43, automatic_new_visibility_policy: undefined},
-            {message_id: 44, automatic_new_visibility_policy: "unmuted"},
         ]);
     });
 
-    it("keeps a message failed when its resend fails", async () => {
-        stub_fetch_sequence([error_reply("BAD_REQUEST"), error_reply("BAD_REQUEST")]);
+    it("tells of a failure before it shows, with the message's draft", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST"), success({id: 42})]);
         const {state, actions} = setup();
+        const failures: (boolean | undefined)[] = [];
+        const options = {
+            draft_id: "a",
+            on_failed(): void {
+                failures.push(state.messages[40.01]?.failed_request);
+            },
+        };
         await expect(
-            actions.send_message({kind: "channel", channel_id: 9, topic: "lunch"}, "hi"),
+            actions.send_message({kind: "dm", user_ids: [8]}, "hi", options),
         ).rejects.toThrow();
-        await expect(actions.resend_message(40.01)).rejects.toThrow();
-        expect(state.messages[40.01]?.failed_request).toBe(true);
+        expect(failures).toEqual([undefined]);
+        expect(state.messages[40.01]).toMatchObject({failed_request: true, draft_id: "a"});
+        await actions.send_message({kind: "dm", user_ids: [8]}, "hi", options);
+        expect(state.messages[42]?.draft_id).toBeUndefined();
+    });
+
+    it("shows messages that failed before", () => {
+        const {state, actions} = setup();
+        actions.add_failed_message({kind: "dm", user_ids: [8]}, "*first*", "a");
+        actions.add_failed_message({kind: "dm", user_ids: [8]}, "second", "b");
+        expect(state.local_echo_ids).toEqual([40.01, 40.02]);
+        expect(state.messages[40.01]).toMatchObject({
+            is_local_echo: true,
+            failed_request: true,
+            draft_id: "a",
+            content: "<p><em>first</em></p>",
+        });
+    });
+
+    it("gives no message an id that the server could give", () => {
+        const {state, actions} = setup();
+        for (let count = 0; count < 101; count += 1) {
+            actions.add_failed_message({kind: "dm", user_ids: [8]}, "hi", "a");
+        }
+        expect(state.local_echo_ids).toHaveLength(101);
+        expect(state.local_echo_ids).not.toContain(41);
     });
 
     it("dismisses a failed message", async () => {
-        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
         const state = make_app_state({
             narrows: {
                 "topic:9:lunch": {
@@ -1985,8 +2003,6 @@ describe("send_message", () => {
         actions.dismiss_failed_message(40.01);
         expect(state.messages[40.01]).toBeUndefined();
         expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3]);
-        await actions.resend_message(40.01);
-        expect(requests_of(fetch_mock)).toHaveLength(1);
     });
 });
 

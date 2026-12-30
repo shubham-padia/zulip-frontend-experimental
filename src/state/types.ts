@@ -267,6 +267,9 @@ type MessageBase = {
     is_local_echo: boolean;
     // Whether sending the local echo failed.
     failed_request?: boolean;
+    // The draft that keeps the local echo's content until the server
+    // has the message.
+    draft_id?: string | undefined;
     // A content edit shown before the server confirmed it, as the web
     // app's local_edit_timestamp: what the message showed before, to
     // show again if the edit fails.
@@ -697,6 +700,17 @@ export type SettingsChange = Partial<
 // app's mark_as_read_option.
 export type MarkAllAsReadScope = "muted_topics" | "topics_not_followed" | "all_messages";
 
+export type SendMessageOptions = {
+    draft_id?: string;
+    // The send failed. Runs before the state shows it.
+    on_failed?: () => void;
+    // The event of a message whose send failed shows that the server has
+    // it after all.
+    on_delivered_late?: () => void;
+    // The server's answer, once the message is sent.
+    on_sent?: (sent: SentMessage) => void;
+};
+
 // What the UI can ask the data layer to do. Each returns when the
 // request is done; failures surface as rejected promises, with an
 // ApiError where the server answered.
@@ -757,20 +771,15 @@ export type AppActions = {
     // request fails; a later call tries again.
     fetch_channel_topics: (channel_id: number) => Promise<void>;
     // Sends a message with a local echo. When the send fails, the
-    // echo stays, marked failed_request; on_delivered_late runs if
-    // a resend of it succeeds, or its event shows that the server
-    // has it after all. on_sent runs with the server's answer once the
-    // message, or a resend of it, is sent. on_failed runs with the id
-    // that resend_message takes, before this throws.
+    // echo stays, marked failed_request.
     send_message: (
-        to: {kind: "channel"; channel_id: number; topic: string} | {kind: "dm"; user_ids: number[]},
+        to: MessageRecipient,
         content: string,
-        options?: {
-            on_delivered_late?: () => void;
-            on_sent?: (sent: SentMessage) => void;
-            on_failed?: (local_id: number) => void;
-        },
+        options?: SendMessageOptions,
     ) => Promise<void>;
+    // Shows a message that failed to send, such as before a reload or in
+    // another tab, as send_message leaves one.
+    add_failed_message: (to: MessageRecipient, content: string, draft_id: string) => void;
     // Schedules a message, and returns its id. The server's event
     // adds it to the state.
     schedule_message: (
@@ -792,8 +801,6 @@ export type AppActions = {
         note: string,
     ) => Promise<number>;
     delete_reminder: (reminder_id: number) => Promise<void>;
-    // Sends a failed message again.
-    resend_message: (message_id: number) => Promise<void>;
     // Removes a failed message.
     dismiss_failed_message: (message_id: number) => void;
     mark_as_read: (message_ids: number[]) => Promise<void>;
