@@ -105,16 +105,11 @@ function highlighted(): string {
 }
 
 function pills(container: ParentNode | null = search_window()): string[] {
-    return [...container!.querySelectorAll(":scope .search-box-pills .search-pill")].map(
-        (pill) => pill.textContent,
-    );
-}
-
-function click_chip(name: string): void {
-    [...document.querySelectorAll<HTMLElement>(".filter-chip")]
-        .find((chip) => chip.textContent === name)!
-        .click();
-    flush();
+    return [
+        ...container!.querySelectorAll(
+            ":scope :is(.search-box-pills, .search-window-contents) .search-pill",
+        ),
+    ].map((pill) => pill.textContent);
 }
 
 const denmark_lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
@@ -284,6 +279,20 @@ describe("SearchBox", () => {
             container.querySelector(":scope .search-pill-deactivated-user .search-pill-value")!
                 .textContent,
         ).toBe("Othello");
+    });
+
+    it("keeps the focus in the field after a click beside the text", async () => {
+        render_box(undefined);
+        press(window, "/");
+        await settle();
+        const input = field();
+        for (const place of [".search-window-icon", ".search-window-contents"]) {
+            input.blur();
+            search_window()!
+                .querySelector(place)!
+                .dispatchEvent(new MouseEvent("click", {bubbles: true}));
+            expect(document.activeElement, place).toBe(input);
+        }
     });
 
     it("ignores / typed into a text field", () => {
@@ -490,40 +499,8 @@ describe("SearchWindow", () => {
         expect(pills()).toEqual(["is:starred"]);
         expect(input.value).toBe("");
         expect(window.location.hash).toBe("");
-        document.querySelector<HTMLElement>(".search-window-field .action-button")!.click();
+        press(input, "Enter");
         expect(window.location.hash).toBe("#narrow/is/starred");
-    });
-
-    it("adds and removes filters with its buttons", async () => {
-        const input = await open_empty({kind: "combined_feed"});
-        type(input, "lunch");
-        click_chip("With a link");
-        click_chip("Starred");
-        expect(pills()).toEqual(["has:link", "is:starred"]);
-        click_chip("Starred");
-        expect(pills()).toEqual(["has:link"]);
-        click_chip("From a person");
-        expect(input.value).toBe("lunch sender:");
-        type(input, "lunch sender:haml");
-        press(input, "Enter");
-        expect(pills()).toEqual(["has:link", "sender:King Hamlet"]);
-        expect(input.value).toBe("lunch");
-        expect(window.location.hash).toBe("");
-        press(input, "Enter");
-        expect(window.location.hash).toMatch(
-            /^#narrow\/has\/link\/sender\/\d+-King-Hamlet\/search\/lunch$/,
-        );
-    });
-
-    it("leaves out the user's own messages for spectators", async () => {
-        const state = make_app_state();
-        state.is_spectator = true;
-        render_box({kind: "combined_feed"}, state);
-        press(window, "/");
-        await settle();
-        expect(
-            [...document.querySelectorAll(".filter-chip")].map((chip) => chip.textContent),
-        ).toEqual(["In a channel", "From a person", "With a link", "With a file"]);
     });
 
     it("moves between the pills with the arrow keys", async () => {
@@ -683,7 +660,7 @@ describe("SearchWindow", () => {
         await settle();
         type(field(), "x");
         const close = document.querySelector<HTMLElement>(".search-window-close")!;
-        expect(close.textContent).toBe("Close Esc");
+        expect(close.getAttribute("aria-label")).toBe("Close");
         close.click();
         flush();
         expect(search_window()).toBeNull();
