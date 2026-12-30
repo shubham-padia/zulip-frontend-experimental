@@ -13,7 +13,6 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/channels/channel_name_conflict.tsx",
     "src/channels/channel_other_permissions.tsx",
     "src/channels/channel_overview_tab.tsx",
-    "src/channels/channel_people.tsx",
     "src/channels/channel_setting_fields.tsx",
     "src/channels/channel_settings_pane.tsx",
     "src/channels/channel_side_list.tsx",
