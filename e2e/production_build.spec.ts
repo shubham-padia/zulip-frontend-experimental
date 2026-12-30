@@ -124,7 +124,10 @@ async function read_look(page: Page): Promise<Look> {
                 background_color: pixels(style.backgroundColor),
                 border_color: pixels(style.borderTopColor),
                 border_width: style.borderWidth,
-                border_radius: style.borderRadius,
+                // Its start corner is square where the open channel is
+                // the last row in view, which moves with the rows.
+                border_radius:
+                    selector === ".app-sheet" ? style.borderStartEndRadius : style.borderRadius,
                 font: `${style.fontSize} ${style.fontWeight} ${style.fontFamily}`,
                 padding: style.padding,
                 size: [width, height],
