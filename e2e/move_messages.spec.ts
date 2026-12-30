@@ -30,10 +30,13 @@ test("moves a topic to another channel from its menu", async ({page, me, othello
 
     const dialog = page.locator(".message-move-dialog");
     await expect(dialog.locator(".dialog-title")).toHaveText(`Move “${topic}”`);
-    // The channels are there at once, with the topic's own chosen.
+    // The channels are there at once, near the topic's own, and none is
+    // chosen yet.
     const channels = dialog.getByRole("listbox", {name: "New channel"});
-    await expect(channels.locator("[aria-selected=true]")).toContainText(CHANNEL);
-    await expect(channels.locator("[aria-selected=true]")).toBeInViewport({ratio: 1});
+    await expect(channels.getByRole("option", {name: "It is here now"})).toBeInViewport({
+        ratio: 1,
+    });
+    await expect(channels.locator("[aria-selected=true]")).toHaveCount(0);
     const filter = dialog.getByRole("combobox", {name: "Filter channels"});
     await filter.fill(other);
     await filter.press("Enter");
@@ -41,6 +44,11 @@ test("moves a topic to another channel from its menu", async ({page, me, othello
     await expect(channels.locator("[aria-selected=true]")).toContainText(other);
     await expect(channels.locator("[aria-selected=true]")).toBeInViewport({ratio: 1});
     await expect(dialog.locator(".topic-input")).toBeFocused();
+    // A filter that hides the chosen channel does not hide where the
+    // messages go.
+    await filter.fill("no such channel");
+    await expect(channels.locator("[aria-selected=true]")).toContainText(other);
+    await expect(dialog.locator(".message-move-chosen-channel")).toContainText(other);
     // As the web app, a notice goes to the new topic only.
     await expect(
         dialog.getByRole("checkbox", {name: "Send automated notice to new topic"}),

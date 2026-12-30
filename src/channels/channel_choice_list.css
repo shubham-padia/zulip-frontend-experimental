@@ -75,13 +75,11 @@
         background-color: var(--color-background-quiet-selected);
     }
 
+    /* What Enter would choose. Quieter than what is chosen, as that is
+       where the messages go. */
     &.channel-choice-active {
-        background-color: var(--color-background-current-option);
-
-        @media (forced-colors: active) {
-            outline: 2px solid Highlight;
-            outline-offset: -2px;
-        }
+        outline: 1.5px solid var(--color-text-muted);
+        outline-offset: -1.5px;
     }
 }
 
@@ -108,11 +106,15 @@
     text-overflow: ellipsis;
 }
 
-/* Such as the channel that the messages are in, once another one is
-   chosen. */
-.channel-choice-noted:not(.channel-choice-selected, .channel-choice-active)
+/* It can still be chosen, to go back to it. */
+.channel-choice-present {
+    .channel-choice-tile {
+        opacity: 0.6;
+    }
+
     .channel-choice-name {
-    color: var(--color-text-muted);
+        color: var(--color-text-muted);
+    }
 }
 
 .channel-choice-description {

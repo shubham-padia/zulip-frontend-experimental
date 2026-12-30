@@ -21,7 +21,10 @@ function name_of(option: Element | null): string | undefined {
     return option?.querySelector(".channel-choice-name")?.textContent;
 }
 
-function render_list(more_channels = 0): Rendered {
+function render_list({
+    more_channels = 0,
+    chosen_id,
+}: {more_channels?: number; chosen_id?: number} = {}): Rendered {
     const state = make_app_state({
         channels: {
             1: make_channel({
@@ -48,7 +51,7 @@ function render_list(more_channels = 0): Rendered {
     let submitted = false;
     const app = render_with_app(
         () => {
-            const [selected_id, set_selected_id] = createSignal(2);
+            const [selected_id, set_selected_id] = createSignal(chosen_id);
             return (
                 <form
                     onSubmit={(event) => {
@@ -60,7 +63,7 @@ function render_list(more_channels = 0): Rendered {
                         label="New channel"
                         channels={channels}
                         selected_id={selected_id()}
-                        note={(channel) => (channel.stream_id === 2 ? "Here" : undefined)}
+                        present_id={2}
                         on_select={(id) => {
                             chosen.push(id);
                             set_selected_id(id);
@@ -104,20 +107,25 @@ function type(app: Rendered, value: string): void {
 }
 
 const row_height = 40;
-const list_height = 100;
+const list_height = 140;
 const fade_height = 20;
 
-// Rows below each other in a list with room for two and a half.
+// Rows below each other in a list with room for three and a half.
 function mock_layout(): void {
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
-        this: Element,
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (
+        this: HTMLElement,
     ) {
         const list = this.closest("[role=listbox]");
         if (list === null || list === this) {
-            return new DOMRect(0, 0, 300, list_height);
+            return 0;
         }
-        const index = [...list.querySelectorAll("[role=option]")].indexOf(this);
-        return new DOMRect(0, index * row_height - list.scrollTop, 300, row_height);
+        const row = this.role === "group" ? this.querySelector("[role=option]")! : this;
+        return [...list.querySelectorAll("[role=option]")].indexOf(row) * row_height;
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
+        this: HTMLElement,
+    ) {
+        return this.role === "listbox" ? list_height : row_height;
     });
 }
 
@@ -127,7 +135,7 @@ afterEach(() => {
     document.body.replaceChildren();
 });
 
-it("shows the channels at once, with the chosen one marked", () => {
+it("shows the channels at once, with the present one named but not chosen", () => {
     const app = render_list();
     expect(app.options().map((option) => name_of(option))).toEqual([
         "design",
@@ -137,11 +145,12 @@ it("shows the channels at once, with the chosen one marked", () => {
     ]);
     expect(app.options().map((option) => option.getAttribute("aria-selected"))).toEqual([
         "false",
-        "true",
+        "false",
         "false",
         "false",
     ]);
-    expect(app.options()[1]!.textContent).toContain("Here");
+    expect(app.container.querySelector(".channel-choice-selected")).toBeNull();
+    expect(app.options()[1]!.textContent).toContain("It is here now");
     // A link in a description can't take the click or the focus.
     expect(app.container.querySelector("a")!.closest("[inert]")).not.toBeNull();
     const groups = [...app.container.querySelectorAll("[role=group]")].map(
@@ -165,7 +174,7 @@ it("chooses with a click", () => {
     app.dispose();
 });
 
-it("moves the highlight with the arrow keys, starting at the chosen channel", () => {
+it("moves the highlight with the arrow keys, starting at the present channel", () => {
     const app = render_list();
     expect(app.active()).toBe("frontend");
     // It shows only while the keys work.
@@ -189,7 +198,7 @@ it("moves the highlight with the arrow keys, starting at the chosen channel", ()
 it("filters, and shows every channel again once one is chosen", () => {
     const app = render_list();
     type(app, "e");
-    // The first match, although the chosen channel matches too.
+    // The first match, although the present channel matches too.
     expect(app.active()).toBe("design");
     type(app, "mo");
     expect(app.options().map((option) => name_of(option))).toEqual(["mobile"]);
@@ -198,6 +207,31 @@ it("filters, and shows every channel again once one is chosen", () => {
     expect(app.chosen).toEqual([3]);
     expect(app.filter.value).toBe("");
     expect(app.options()).toHaveLength(4);
+    app.dispose();
+});
+
+it("keeps the chosen channel in view above the matches", () => {
+    const app = render_list({chosen_id: 3});
+    const chosen = (): (string | undefined)[] =>
+        app
+            .options()
+            .filter((option) => option.getAttribute("aria-selected") === "true")
+            .map((option) => name_of(option));
+    expect(chosen()).toEqual(["mobile"]);
+    type(app, "rome");
+    expect(app.options().map((option) => name_of(option))).toEqual(["mobile", "Rome"]);
+    expect(chosen()).toEqual(["mobile"]);
+    expect(app.container.querySelector("[role=group]")!.textContent).toMatch(/^New channel/);
+    // Enter takes the match.
+    expect(app.active()).toBe("Rome");
+    type(app, "paris");
+    expect(app.options().map((option) => name_of(option))).toEqual(["mobile"]);
+    expect(app.container.textContent).toContain("No matching results");
+    press(app, "Enter");
+    expect(app.chosen).toEqual([]);
+    // It is there only once if it matches.
+    type(app, "o");
+    expect(app.options().map((option) => name_of(option))).toEqual(["frontend", "mobile", "Rome"]);
     app.dispose();
 });
 
@@ -232,58 +266,54 @@ it("leaves the keys to an input method while it composes", () => {
     app.dispose();
 });
 
-it("scrolls to the chosen channel, and as far as the highlight needs", async () => {
+it("starts with a whole row, near the present channel, and scrolls as the highlight needs", async () => {
     mock_layout();
-    const app = render_list();
+    const app = render_list({more_channels: 6});
     const list = app.container.querySelector("[role=listbox]")!;
+    const lowest = (index: number): number => (index + 1) * row_height + fade_height - list_height;
     await Promise.resolve();
-    // The second row, with its middle in the middle of the list.
-    expect(list.scrollTop).toBe(10);
-    press(app, "ArrowDown");
-    await Promise.resolve();
-    expect(list.scrollTop).toBe(3 * row_height - list_height + fade_height);
-    press(app, "ArrowUp");
-    await Promise.resolve();
-    expect(list.scrollTop).toBe(40);
-    press(app, "ArrowUp");
-    await Promise.resolve();
+    // One row above "frontend", which is the second.
     expect(list.scrollTop).toBe(0);
-    type(app, "Rome");
-    press(app, "Enter");
-    await Promise.resolve();
-    expect(list.scrollTop).toBe(3.5 * row_height - list_height / 2);
-    app.dispose();
-});
-
-it("scrolls up as far as a row above needs", async () => {
-    mock_layout();
-    const app = render_list();
-    const list = app.container.querySelector("[role=listbox]")!;
-    await Promise.resolve();
-    // To the last row, and back to the one before it.
+    press(app, "ArrowDown");
     press(app, "ArrowDown");
     await Promise.resolve();
-    press(app, "ArrowDown");
-    await Promise.resolve();
+    expect(list.scrollTop).toBe(lowest(3));
     list.scrollTop = 3 * row_height;
     press(app, "ArrowUp");
     await Promise.resolve();
     expect(list.scrollTop).toBe(2 * row_height);
+    press(app, "ArrowUp");
+    press(app, "ArrowUp");
+    await Promise.resolve();
+    expect(list.scrollTop).toBe(0);
     app.dispose();
 });
 
 it("goes back to the chosen channel when the filter is cleared", async () => {
     mock_layout();
-    const app = render_list();
+    const app = render_list({more_channels: 6, chosen_id: 103});
     const list = app.container.querySelector("[role=listbox]")!;
-    app.options()[3]!.click();
+    await Promise.resolve();
+    // One row above it, which is the seventh.
+    expect(list.scrollTop).toBe(5 * row_height);
     type(app, "e");
     await Promise.resolve();
     expect(list.scrollTop).toBe(0);
     press(app, "Escape");
     await Promise.resolve();
-    expect(app.active()).toBe("Rome");
-    expect(list.scrollTop).toBe(3.5 * row_height - list_height / 2);
+    expect(app.active()).toBe("team 103");
+    expect(list.scrollTop).toBe(5 * row_height);
+    app.dispose();
+});
+
+it("keeps the chosen channel in view when the list gets lower", async () => {
+    mock_layout();
+    const app = render_list({more_channels: 6, chosen_id: 103});
+    const list = app.container.querySelector("[role=listbox]")!;
+    await Promise.resolve();
+    list.scrollTop = 0;
+    window.dispatchEvent(new Event("resize"));
+    expect(list.scrollTop).toBe(5 * row_height);
     app.dispose();
 });
 
@@ -306,7 +336,7 @@ it("draws the chosen channel of a long list wherever the list is scrolled", () =
             disconnect = vi.fn();
         },
     );
-    const app = render_list(60);
+    const app = render_list({more_channels: 60});
     const names = (): (string | undefined)[] => app.options().map((option) => name_of(option));
     expect(names()).not.toContain("team 155");
     type(app, "team 155");

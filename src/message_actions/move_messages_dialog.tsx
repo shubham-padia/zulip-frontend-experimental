@@ -11,6 +11,7 @@ import {Show, createEffect, createMemo, createSignal, createUniqueId, untrack} f
 
 import {error_text} from "../api/error_text.ts";
 import {ChannelChoice, ChannelChoiceList} from "../channels/channel_choice_list.tsx";
+import {ChannelTile} from "../channels/channel_tile.tsx";
 import {TopicInput} from "../compose/topic_input.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {NotedField} from "../controls/noted_field.tsx";
@@ -132,6 +133,20 @@ function PropagateModeSelect(props: {
 
 function is_in_field(element: Element | null): boolean {
     return element instanceof HTMLInputElement || element instanceof HTMLSelectElement;
+}
+
+// Where the messages go, beside their topic, whatever part of the list
+// of channels is in view.
+function ChosenChannel(props: {channel: ChannelInfo}): JSX.Element {
+    return (
+        <div class="message-move-row message-move-chosen-channel">
+            <span class="field-label">{$t({defaultMessage: "Channel"})}</span>
+            <span class="message-move-chosen-channel-name">
+                <ChannelTile channel={props.channel} class="message-move-chosen-channel-tile" />
+                <span dir="auto">{props.channel.name}</span>
+            </span>
+        </div>
+    );
 }
 
 // The channel of messages that the user may only move within it.
@@ -282,8 +297,8 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
     // to it, while the dialog is open.
     const is_channel_gone = (): boolean =>
         can_change_channel && channels().every((channel) => channel.stream_id !== channel_id());
-    const channel_note = (stream_id: number): string | undefined =>
-        stream_id === from.stream_id ? $t({defaultMessage: "It is here now"}) : undefined;
+    const new_channel_id = (): number | undefined =>
+        channel_id() === from.stream_id ? undefined : channel_id();
 
     // As the web app, a message whose place the view on screen
     // cannot tell is placed by the server.
@@ -432,8 +447,8 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                             <ChannelChoiceList
                                 label={$t({defaultMessage: "New channel"})}
                                 channels={channels()}
-                                selected_id={channel_id()}
-                                note={(channel) => channel_note(channel.stream_id)}
+                                selected_id={new_channel_id()}
+                                present_id={from.stream_id}
                                 filter_ref={(element) => {
                                     channel_filter = element;
                                 }}
@@ -466,11 +481,14 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                                 }}
                             />
                         </Show>
+                        <Show when={can_change_channel && channel()}>
+                            {(current) => <ChosenChannel channel={current()} />}
+                        </Show>
                         <div
                             ref={(element) => {
                                 topic_row = element;
                             }}
-                            class="message-move-topic"
+                            class="message-move-row message-move-topic-row"
                         >
                             <span class="field-label" aria-hidden="true">
                                 {$t({defaultMessage: "Topic"})}

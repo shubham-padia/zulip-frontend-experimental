@@ -339,7 +339,19 @@
     color: var(--color-text-muted);
 }
 
-.message-move-topic {
+/* The channel and the topic below each other, their names in line. */
+.message-move-fields:has(> .message-move-chosen-channel) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+
+    & > * {
+        grid-column: 1 / -1;
+    }
+}
+
+.message-move-row {
+    --row-height: calc(var(--scaled-px) * 36);
+
     display: flex;
     /* For the focus ring, when it scrolls into view. */
     scroll-margin-block: 6px;
@@ -347,17 +359,38 @@
     gap: 12px;
     min-width: 0;
 
-    & > .field-label {
-        --topic-height: calc(var(--scaled-px) * 36);
+    .message-move-fields:has(> .message-move-chosen-channel) > & {
+        display: grid;
+        grid-template-columns: subgrid;
+    }
 
+    & > .field-label {
         flex: none;
         margin: 0;
-        line-height: var(--topic-height);
-
-        @media (hover: none) {
-            --topic-height: max(44px, var(--scaled-px) * 44);
-        }
+        line-height: var(--row-height);
     }
+}
+
+.message-move-topic-row {
+    @media (hover: none) {
+        --row-height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
+.message-move-chosen-channel-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: var(--row-height);
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.message-move-chosen-channel-tile {
+    --channel-tile-size: calc(var(--scaled-px) * 24);
 }
 
 .message-move-topic-field {
@@ -433,6 +466,7 @@
 /* Its words start where the label below does. */
 .message-move-select {
     display: block;
+    justify-self: start;
     max-width: calc(100% + 9px);
     margin-block: -4px 8px;
     margin-inline-start: -9px;

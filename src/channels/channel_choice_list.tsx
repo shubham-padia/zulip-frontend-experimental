@@ -2,7 +2,6 @@
 // instead of behind a button. It is an ARIA listbox whose field keeps
 // the focus: the arrow keys move a highlight, which Enter chooses.
 
-import "../controls/current_option.css";
 import "./channel_choice_list.css";
 
 import type {JSX} from "@solidjs/web";
@@ -11,12 +10,14 @@ import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "so
 import {FilterField} from "../controls/filter_field.tsx";
 import {$t} from "../i18n.ts";
 import {CheckIcon} from "../icons.tsx";
+import {follow_size} from "../popovers/follow_size.ts";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {MatchedQuery, MatchedText} from "../typeahead/matched_text.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
 
+import type {ChannelChoiceSection} from "./channel_choice_sections.ts";
 import {
     filter_channel_choice_sections,
     get_channel_choice_sections,
@@ -64,9 +65,10 @@ const FADE_HEIGHT = 20;
 export function ChannelChoiceList(props: {
     label: string;
     channels: readonly ChannelInfo[];
-    selected_id: number;
-    // What to say of a channel instead of its description.
-    note: (channel: ChannelInfo) => string | undefined;
+    // The channel that is chosen, once one is.
+    selected_id: number | undefined;
+    // Where the user starts from, which is no new choice.
+    present_id: number;
     on_select: (channel_id: number) => void;
     filter_ref: (element: HTMLInputElement) => void;
 }): JSX.Element {
@@ -77,7 +79,25 @@ export function ChannelChoiceList(props: {
     let list: HTMLDivElement | undefined;
 
     const all_sections = createMemo(() => get_channel_choice_sections(state, props.channels));
-    const sections = createMemo(() => filter_channel_choice_sections(all_sections(), query()));
+    const matching_sections = createMemo(() =>
+        filter_channel_choice_sections(all_sections(), query()),
+    );
+    // The chosen channel stays in view, above the matches, when it is
+    // not one of them, so that nobody takes the match for it.
+    const chosen_apart = createMemo((): ChannelInfo | undefined => {
+        const {selected_id} = props;
+        return matching_sections().some((section) =>
+            section.channels.some((channel) => channel.stream_id === selected_id),
+        )
+            ? undefined
+            : props.channels.find((channel) => channel.stream_id === selected_id);
+    });
+    const sections = createMemo((): ChannelChoiceSection[] => {
+        const chosen = chosen_apart();
+        return chosen === undefined
+            ? matching_sections()
+            : [{id: "chosen", title: props.label, channels: [chosen]}, ...matching_sections()];
+    });
     const shown_channels = createMemo(() => sections().flatMap((section) => section.channels));
     const positions = createMemo(
         () => new Map(shown_channels().map((channel, index) => [channel.stream_id, index])),
@@ -88,43 +108,77 @@ export function ChannelChoiceList(props: {
         query();
         return undefined;
     });
+    const start_id = (): number => props.selected_id ?? props.present_id;
     // The highlight starts at the chosen channel, or at the first match.
     const active_id = (): number | undefined => {
         const moved_to = moved_to_id();
         if (moved_to !== undefined && positions().has(moved_to)) {
             return moved_to;
         }
-        return query().trim() === "" && positions().has(props.selected_id)
-            ? props.selected_id
-            : shown_channels()[0]?.stream_id;
+        return query().trim() === "" && positions().has(start_id())
+            ? start_id()
+            : matching_sections()[0]?.channels[0]?.stream_id;
     };
     const option_id = (channel_id: number): string => `${list_id}-${channel_id}`;
 
-    function scroll_to(channel_id: number, block: "nearest" | "center"): void {
-        const row = document.querySelector(`#${CSS.escape(option_id(channel_id))}`);
-        if (list === undefined || row === null) {
+    // Where a row is in what scrolls. Not from getBoundingClientRect, as
+    // the dialog may still grow while it opens.
+    function row_place(channel_id: number): {row: HTMLElement; top: number} | undefined {
+        const row = document.querySelector<HTMLElement>(`#${CSS.escape(option_id(channel_id))}`);
+        return list === undefined || row === null
+            ? undefined
+            : {row, top: row.offsetTop - list.offsetTop};
+    }
+
+    // scrollIntoView would scroll the dialog too.
+    function scroll_into_view(channel_id: number): void {
+        const place = row_place(channel_id);
+        if (list === undefined || place === undefined) {
             return;
         }
-        // scrollIntoView would scroll the dialog too.
-        const view = list.getBoundingClientRect();
-        const {top, bottom, height} = row.getBoundingClientRect();
-        if (block === "center") {
-            list.scrollTop += top - view.top - (view.height - height) / 2;
-        } else if (positions().get(channel_id) === 0) {
+        const {row, top} = place;
+        const lowest_bottom = list.scrollTop + list.offsetHeight - FADE_HEIGHT;
+        if (positions().get(channel_id) === 0) {
             // With the title above it.
             list.scrollTop = 0;
-        } else if (top < view.top) {
-            list.scrollTop += top - view.top;
-        } else if (bottom > view.bottom - FADE_HEIGHT) {
-            list.scrollTop += bottom - view.bottom + FADE_HEIGHT;
+        } else if (top < list.scrollTop) {
+            list.scrollTop = top;
+        } else if (top + row.offsetHeight > lowest_bottom) {
+            list.scrollTop += top + row.offsetHeight - lowest_bottom;
         }
     }
+
+    // In the middle, or near it, so that the list starts with a whole row
+    // or a section's title.
+    function scroll_to_middle(channel_id: number): void {
+        const place = row_place(channel_id);
+        const section = place?.row.closest<HTMLElement>("[role=group]");
+        if (list === undefined || place === undefined || !section) {
+            return;
+        }
+        const {offsetHeight: height} = place.row;
+        const rows_above = Math.floor((list.offsetHeight - height) / 2 / height);
+        const top = place.top - rows_above * height;
+        const section_top = section.offsetTop - list.offsetTop;
+        list.scrollTop = Math.max(top, section_top);
+        scroll_into_view(channel_id);
+    }
+
     // The dialog around the list has no size before it opens, which it
     // does right after its content is there.
     onSettled(() => {
         queueMicrotask(() => {
-            scroll_to(props.selected_id, "center");
+            scroll_to_middle(start_id());
         });
+        // Notes in the dialog about the chosen channel leave the list less
+        // room.
+        return list === undefined
+            ? undefined
+            : follow_size(list, () => {
+                  if (props.selected_id !== undefined && query() === "") {
+                      scroll_to_middle(props.selected_id);
+                  }
+              });
     });
 
     function filter_by(value: string): void {
@@ -132,7 +186,7 @@ export function ChannelChoiceList(props: {
         // Once the rows are there.
         queueMicrotask(() => {
             if (value === "") {
-                scroll_to(props.selected_id, "center");
+                scroll_to_middle(start_id());
             } else if (list !== undefined) {
                 list.scrollTop = 0;
             }
@@ -165,7 +219,7 @@ export function ChannelChoiceList(props: {
                 const next = channels[index % channels.length]!.stream_id;
                 set_moved_to_id(next);
                 queueMicrotask(() => {
-                    scroll_to(next, "nearest");
+                    scroll_into_view(next);
                 });
                 return;
             }
@@ -231,7 +285,7 @@ export function ChannelChoiceList(props: {
                                     row_key={(channel) => channel.stream_id}
                                     always_draw={(channel) =>
                                         channel.stream_id === active_id() ||
-                                        channel.stream_id === props.selected_id
+                                        channel.stream_id === start_id()
                                     }
                                 >
                                     {(channel) => (
@@ -242,9 +296,9 @@ export function ChannelChoiceList(props: {
                                                 {
                                                     "channel-choice-selected":
                                                         channel().stream_id === props.selected_id,
-                                                    "channel-choice-noted":
-                                                        props.note(channel()) !== undefined,
-                                                    "current-option channel-choice-active":
+                                                    "channel-choice-present":
+                                                        channel().stream_id === props.present_id,
+                                                    "channel-choice-active":
                                                         is_filter_focused() &&
                                                         channel().stream_id === active_id(),
                                                 },
@@ -269,7 +323,11 @@ export function ChannelChoiceList(props: {
                                         >
                                             <ChannelChoice
                                                 channel={channel()}
-                                                note={props.note(channel())}
+                                                note={
+                                                    channel().stream_id === props.present_id
+                                                        ? $t({defaultMessage: "It is here now"})
+                                                        : undefined
+                                                }
                                             />
                                             <CheckIcon class="channel-choice-check" />
                                         </div>
@@ -279,7 +337,7 @@ export function ChannelChoiceList(props: {
                         )}
                     </For>
                 </MatchedQuery>
-                <Show when={shown_channels().length === 0}>
+                <Show when={matching_sections().length === 0}>
                     <p class="channel-choice-empty">
                         {$t({defaultMessage: "No matching results"})}
                     </p>

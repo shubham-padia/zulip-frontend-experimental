@@ -245,9 +245,13 @@ describe("the destination", () => {
         app.dispose();
     });
 
-    it("lists the channels the user is not subscribed to", async () => {
+    it("lists the channels the user is not subscribed to, and names the chosen one", async () => {
         const app = await render_form();
+        expect(text_of(app, ".message-move-chosen-channel-name")).toBe("Denmark");
+        expect(app.dialog().querySelector("[aria-selected=true]")).toBeNull();
         pick_channel(app, "Rome");
+        expect(text_of(app, ".message-move-chosen-channel-name")).toBe("Rome");
+        expect(text_of(app, "[aria-selected=true]")).toContain("Rome");
         expect(app.actions.calls).toContainEqual(["fetch_channel_topic_names", 20]);
         expect(confirm_button(app).disabled).toBe(false);
         confirm_button(app).click();
