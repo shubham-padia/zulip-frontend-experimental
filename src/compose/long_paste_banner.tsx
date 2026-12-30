@@ -159,6 +159,11 @@ export function create_long_paste_banner(options: {
             : $t({defaultMessage: "Do you want to convert the pasted text into a file?"});
     }
 
+    function dismiss(): void {
+        close();
+        options.get_textarea()?.focus();
+    }
+
     return {
         current,
         close,
@@ -168,15 +173,22 @@ export function create_long_paste_banner(options: {
         view: () => (
             <Show when={current()} keyed>
                 {(paste) => (
-                    <div class="compose-banners">
+                    <div
+                        class="compose-banners"
+                        onKeyDown={(event) => {
+                            // Not the edit of the message too.
+                            if (event.key === "Escape") {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                dismiss();
+                            }
+                        }}
+                    >
                         <ComposeBannerRow
                             type="info"
                             kind="long-paste"
                             closable
-                            on_close={() => {
-                                close();
-                                options.get_textarea()?.focus();
-                            }}
+                            on_close={dismiss}
                             text={text(paste)}
                             actions={
                                 <LongPasteActions
