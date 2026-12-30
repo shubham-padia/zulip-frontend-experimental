@@ -10,7 +10,6 @@ import * as z from "zod/mini";
 
 import {$t, intl} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
-import {create_picker_texts} from "../controls/picker_texts.ts";
 import {create_pending_changes} from "../pending_changes.tsx";
 import type {OrgJoinRestriction} from "../realm_settings_data.ts";
 import {
@@ -43,7 +42,6 @@ export function JoinSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
     const pending = create_pending_changes("joining");
-    const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_owner();
     const invite_required = create_realm_field(pending, "invite_required", z.boolean(), false);
     const groups = create_group_fields(pending, [
@@ -102,7 +100,7 @@ export function JoinSettings(): JSX.Element {
             help_url={help_url("restrict-account-creation")}
             can_edit={can_edit()}
             pending={pending}
-            invalid={() => texts.any() || waiting_period_days(waiting_period.input()) === undefined}
+            invalid={() => waiting_period_days(waiting_period.input()) === undefined}
             build_request={() =>
                 request_from_changes(pending, {
                     ...groups.converters,
@@ -128,16 +126,10 @@ export function JoinSettings(): JSX.Element {
                 disabled={!can_edit() || !has_email()}
                 on_change={invite_required.set}
             />
-            <PermissionField
-                name="can_invite_users_group"
-                groups={groups}
-                texts={texts}
-                can_edit={can_edit()}
-            />
+            <PermissionField name="can_invite_users_group" groups={groups} can_edit={can_edit()} />
             <PermissionField
                 name="create_multiuse_invite_group"
                 groups={groups}
-                texts={texts}
                 can_edit={can_edit()}
             />
             <SettingsField

@@ -2,6 +2,12 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {OrganizationSettings} from "../../../src/settings/sections/organization_settings.tsx";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import {
+    can_change_rule,
+    choose_holder,
+    permission_rule,
+    rule_text,
+} from "../../fixtures/permission_rule.ts";
 import {stub_popover_api} from "../../fixtures/popover.ts";
 import {
     DESDEMONA,
@@ -76,74 +82,23 @@ describe("OrganizationSettings", () => {
         expect(billing.querySelector(".help-link")!.getAttribute("href")).toBe(
             "https://zulip.com/help/self-hosted-billing",
         );
-        const input = billing.querySelector<HTMLInputElement>(".member-pill-input")!;
-        input.focus();
-        type_into(input, "owners");
-        input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
-        await settle();
+        const rule = permission_rule(billing, "Who can manage plans and billing");
+        expect(rule_text(rule)).toBe("Administrators can manage plans and billing. / 2 people");
+        choose_holder(rule, "hamletcharacters");
         button(billing, "Save changes").click();
         await settle();
         expect(JSON.parse(request_params(fetch_mock)["can_manage_billing_group"]!)).toEqual({
-            new: {direct_subgroups: [10, 11], direct_members: []},
+            new: {direct_members: [], direct_subgroups: [11, 24]},
             old: 11,
         });
-    });
-
-    it("opens a group picker's suggestions on a click or typing, not on focus", async () => {
-        const {container} = render(DESDEMONA);
-        const billing = subsection(container, "Billing");
-        const input = billing.querySelector<HTMLInputElement>(".member-pill-input")!;
-        const pill_count = billing.querySelectorAll(".pill").length;
-        const key = (name: string): KeyboardEvent => {
-            const event = new KeyboardEvent("keydown", {
-                key: name,
-                bubbles: true,
-                cancelable: true,
-            });
-            input.dispatchEvent(event);
-            return event;
-        };
-        input.focus();
-        await settle();
-        expect(input.getAttribute("aria-expanded")).toBe("false");
-
-        // With nothing typed, Tab moves on, even with the list open.
-        expect(key("Tab").defaultPrevented).toBe(false);
-        input.click();
-        await settle();
-        expect(input.getAttribute("aria-expanded")).toBe("true");
-        expect(key("Tab").defaultPrevented).toBe(false);
-        expect(billing.querySelectorAll(".pill")).toHaveLength(pill_count);
-
-        // The first Esc closes the list and keeps the focus; the hotkey
-        // dispatcher skips a handled key, so the second one is left to
-        // close the overlay.
-        expect(key("Escape").defaultPrevented).toBe(true);
-        await settle();
-        expect(input.getAttribute("aria-expanded")).toBe("false");
-        expect(document.activeElement).toBe(input);
-        expect(key("Escape").defaultPrevented).toBe(false);
-
-        // Typing or the down arrow opens the list again.
-        type_into(input, "own");
-        await settle();
-        expect(input.getAttribute("aria-expanded")).toBe("true");
-        key("Escape");
-        await settle();
-        expect(key("ArrowDown").defaultPrevented).toBe(true);
-        await settle();
-        expect(input.getAttribute("aria-expanded")).toBe("true");
-
-        // Leaving the field closes it.
-        input.blur();
-        await settle();
-        expect(input.getAttribute("aria-expanded")).toBe("false");
     });
 
     it("lets administrators change all but billing and retention", () => {
         const {container} = render(IAGO, {realm_plan_type: 2});
         const billing = subsection(container, "Billing");
-        expect(billing.querySelector<HTMLInputElement>("input")!.disabled).toBe(true);
+        expect(can_change_rule(permission_rule(billing, "Who can manage plans and billing"))).toBe(
+            false,
+        );
         expect(billing.querySelector(".help-link")!.getAttribute("href")).toBe(
             "http://localhost:9991/help/zulip-cloud-billing",
         );

@@ -132,7 +132,7 @@ describe("rank_members, as in Zulip's tests", () => {
         ],
     ])("suggests who has a permission of a group for %j", (query, expected) => {
         const compare = (a: MemberItem, b: MemberItem): number =>
-            compare_permission_holders(a, b, second_bob_group);
+            compare_permission_holders(a, b, new Set(second_bob_group.members));
         expect(names(rank_members({query, users, groups, compare}))).toEqual(expected);
     });
 
