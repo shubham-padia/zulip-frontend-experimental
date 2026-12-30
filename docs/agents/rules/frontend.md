@@ -119,6 +119,7 @@ a shared place once a second part of the app needs it.
 | The settings overlay's controls and dialogs              | `src/settings/settings_controls.tsx`, `src/settings/controls/`                   |
 | The text of a failed request, and errors to show as is   | `error_text` and `UserError` in `src/api/error_text.ts`                          |
 | Saying why an action from a menu or view failed          | `report_failure` in `src/hotkeys/report_failure.ts`                              |
+| Many requests in a row, which the server may slow down   | `send_when_allowed` in `src/state/retry.ts`                                      |
 | Whether the user may do something                        | `src/state/permissions.ts`                                                       |
 | People or a channel by name                              | `src/state/find_by_name.ts`                                                      |
 | A list with many rows                                    | `LazyRows` in `src/views/lazy_rows.tsx`                                          |

@@ -3,7 +3,11 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {get_retry_backoff_seconds, wait_to_retry} from "../../src/state/retry.ts";
+import {
+    get_retry_backoff_seconds,
+    send_when_allowed,
+    wait_to_retry,
+} from "../../src/state/retry.ts";
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -107,5 +111,51 @@ describe("wait_to_retry", () => {
         expect(await is_over()).toBe(false);
         await vi.advanceTimersByTimeAsync(10_500);
         expect(await is_over()).toBe(true);
+    });
+});
+
+describe("send_when_allowed", () => {
+    const rate_limit = new ApiError({
+        msg: "",
+        code: "RATE_LIMIT_HIT",
+        http_status: 429,
+        retry_after: 2,
+    });
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("waits out a rate limit, and gives up on other errors", async () => {
+        const request = vi.fn(async () => {
+            await Promise.resolve();
+        });
+        request.mockRejectedValueOnce(rate_limit).mockRejectedValueOnce(rate_limit);
+        const sent = send_when_allowed(request, new AbortController().signal);
+        await vi.advanceTimersByTimeAsync(1900);
+        expect(request).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(4000);
+        await sent;
+        expect(request).toHaveBeenCalledTimes(3);
+
+        const error = new TypeError("Failed to fetch");
+        request.mockRejectedValueOnce(error);
+        await expect(send_when_allowed(request, new AbortController().signal)).rejects.toBe(error);
+    });
+
+    it("stops waiting once it is aborted", async () => {
+        const request = vi.fn(async () => {
+            throw rate_limit;
+        });
+        const controller = new AbortController();
+        const sent = expect(send_when_allowed(request, controller.signal)).rejects.toThrow();
+        await vi.advanceTimersByTimeAsync(100);
+        controller.abort();
+        await sent;
+        expect(request).toHaveBeenCalledTimes(1);
     });
 });
