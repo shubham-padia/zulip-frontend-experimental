@@ -18,6 +18,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.restoreAllMocks();
     document.body.replaceChildren();
 });
 
@@ -65,6 +66,34 @@ it("draws the options in view, and the others once the user goes to them", () =>
     list.dispatchEvent(new Event("scroll"));
     flush();
     expect(names()).toEqual(letters("b", 12));
+    app.dispose();
+});
+
+it("reaches up to what cuts it off", () => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+        this: Element,
+    ) {
+        return this.id === "sheet" ? new DOMRect(0, 100, 300, 500) : new DOMRect(0, 200, 300, 300);
+    });
+    const app = render_with_app(() => (
+        <div id="sheet" style={{overflow: "auto"}}>
+            <TypeaheadList
+                id="list"
+                label="Letters"
+                items={["a"]}
+                navigation={create_typeahead_navigation(() => ["a"])}
+                on_select={() => undefined}
+                render_item={(item) => <span>{item}</span>}
+            />
+        </div>
+    ));
+    // From the sheet's top at 100 to the list's end at 500, less the gap
+    // to the field.
+    expect(
+        app.container
+            .querySelector<HTMLElement>(".typeahead-menu")!
+            .style.getPropertyValue("--typeahead-room"),
+    ).toBe("396px");
     app.dispose();
 });
 
