@@ -181,10 +181,13 @@ export function ProfilePictureDialog(props: {
         {defer: true},
     );
 
-    // The button that opened the image is gone.
+    // The button that opened the image is gone. In a low window, the
+    // first of the places stays in view beside the picture.
     createEffect(cropper, (ready) => {
         if (ready !== undefined) {
-            columns?.querySelector<HTMLInputElement>(":scope .image-crop-zoom")?.focus();
+            columns
+                ?.querySelector<HTMLInputElement>(":scope .image-crop-zoom")
+                ?.focus({preventScroll: true});
         }
     });
 
