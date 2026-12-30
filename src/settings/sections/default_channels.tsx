@@ -16,6 +16,7 @@ import {CloseIcon, TrashIcon} from "../../icons.tsx";
 import {RenderedText} from "../../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
+import type {ChannelInfo} from "../../state/types.ts";
 import {add_default_channel, channels_by_name, remove_default_channel} from "../api/channels.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
@@ -25,7 +26,7 @@ import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_h
 import {SettingsSortButton} from "../controls/settings_sort_button.tsx";
 import {RichRowCell} from "../rich_rows.tsx";
 import {error_message} from "../save_status.tsx";
-import {SettingsFilterInput} from "../settings_controls.tsx";
+import {FailureBanner, SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {AdminOnlyBanner} from "./realm_section_shared.tsx";
@@ -141,13 +142,18 @@ export function DefaultChannelsSettings(): JSX.Element {
         );
     });
 
-    const remove = async (stream_id: number): Promise<void> => {
+    const remove = async ({stream_id, name}: ChannelInfo): Promise<void> => {
         set_removing(stream_id);
         set_failure(undefined);
         try {
             await remove_default_channel(account, stream_id);
         } catch (error) {
-            set_failure(error_message(error));
+            set_failure(
+                $t(
+                    {defaultMessage: "Could not remove {name} from the default channels: {error}"},
+                    {name, error: error_message(error)},
+                ),
+            );
         } finally {
             set_removing(undefined);
         }
@@ -168,13 +174,6 @@ export function DefaultChannelsSettings(): JSX.Element {
                 })}
             </SettingsListIntro>
             <SettingsListHeader title={$t({defaultMessage: "Default channels"})}>
-                <Show when={failure()}>
-                    {(message) => (
-                        <span class="settings-save-status settings-save-status-failed" role="alert">
-                            {message()}
-                        </span>
-                    )}
-                </Show>
                 <SettingsFilterInput
                     value={filter()}
                     on_input={set_filter}
@@ -190,6 +189,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                     />
                 </Show>
             </SettingsListHeader>
+            <FailureBanner message={failure()} />
             <SettingsTable
                 label={$t({defaultMessage: "Default channels"})}
                 columns={columns()}
@@ -238,7 +238,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                                                 class="default-channel-remove-button"
                                                 busy={removing() === channel.stream_id}
                                                 on_click={() => {
-                                                    void remove(channel.stream_id);
+                                                    void remove(channel);
                                                 }}
                                             />
                                         </div>

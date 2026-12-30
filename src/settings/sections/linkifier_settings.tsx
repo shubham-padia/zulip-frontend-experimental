@@ -25,8 +25,13 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {RichRowCell, RichRowSign, RowMenuButton} from "../rich_rows.tsx";
-import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
-import {SettingsFilterInput} from "../settings_controls.tsx";
+import {
+    SaveStatusIndicator,
+    create_save_status,
+    order_failure,
+    save_failure,
+} from "../save_status.tsx";
+import {FailureBanner, SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {LinkifierDialog, linkifier_help_path} from "./linkifier_dialog.tsx";
@@ -114,7 +119,7 @@ export function LinkifierSettings(): JSX.Element {
             set_added(false);
             return order_status.run(async () => {
                 await reorder_linkifiers(account, ids);
-            });
+            }, order_failure);
         },
     });
 
@@ -173,7 +178,7 @@ export function LinkifierSettings(): JSX.Element {
                 />
                 <Show
                     when={added()}
-                    fallback={<SaveStatusIndicator status={order_status.status()} />}
+                    fallback={<SaveStatusIndicator has_banner status={order_status.status()} />}
                 >
                     <span class="settings-save-status settings-save-status-saved" role="status">
                         {$t({defaultMessage: "Custom linkifier added!"})}
@@ -188,6 +193,7 @@ export function LinkifierSettings(): JSX.Element {
                     />
                 </Show>
             </SettingsListHeader>
+            <FailureBanner message={save_failure(order_status.status())} />
             <SettingsTable
                 label={$t({defaultMessage: "Linkifiers"})}
                 columns={columns()}

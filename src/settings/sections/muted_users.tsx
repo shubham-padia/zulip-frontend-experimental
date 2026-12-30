@@ -18,7 +18,7 @@ import {SettingsSortButton} from "../controls/settings_sort_button.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {RichRowCell, RichRowPicture} from "../rich_rows.tsx";
 import {error_message} from "../save_status.tsx";
-import {SettingsBanner, SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
+import {FailureBanner, SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
@@ -59,12 +59,17 @@ export function MutedUsersSection(): JSX.Element {
         });
     });
 
-    const unmute = async (user_id: number): Promise<void> => {
+    const unmute = async ({user_id, user_name}: MutedUserRow): Promise<void> => {
         set_failure(undefined);
         try {
             await unmute_user(account, user_id);
         } catch (error) {
-            set_failure(error_message(error));
+            set_failure(
+                $t(
+                    {defaultMessage: "Could not unmute {name}: {error}"},
+                    {name: user_name, error: error_message(error)},
+                ),
+            );
         }
     };
 
@@ -84,9 +89,7 @@ export function MutedUsersSection(): JSX.Element {
                 />
                 <SettingsSortButton columns={columns()} />
             </SettingsListHeader>
-            <Show when={failure()}>
-                {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
-            </Show>
+            <FailureBanner message={failure()} />
             <SettingsTable
                 label={$t({defaultMessage: "Muted users"})}
                 columns={columns()}
@@ -131,7 +134,7 @@ export function MutedUsersSection(): JSX.Element {
                                                 size="compact"
                                                 subject_id={name_id}
                                                 on_click={() => {
-                                                    void unmute(row().user_id);
+                                                    void unmute(row());
                                                 }}
                                             >
                                                 {$t({defaultMessage: "Unmute"})}

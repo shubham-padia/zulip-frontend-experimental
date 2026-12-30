@@ -24,8 +24,8 @@ import {get_final_topic_display_name} from "../../topics.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
-import {SettingsFilterInput, SettingsSelect} from "../settings_controls.tsx";
+import {SaveStatusIndicator, create_save_status, save_failure} from "../save_status.tsx";
+import {FailureBanner, SettingsFilterInput, SettingsSelect} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {format_settings_date} from "./settings_date.ts";
@@ -147,8 +147,9 @@ export function TopicsSection(): JSX.Element {
                     on_input={set_filter}
                     label={$t({defaultMessage: "Filter topics"})}
                 />
-                <SaveStatusIndicator status={save_status.status()} />
+                <SaveStatusIndicator has_banner status={save_status.status()} />
             </SettingsListHeader>
+            <FailureBanner message={save_failure(save_status.status())} />
             <SettingsTable
                 label={$t({defaultMessage: "Topic settings"})}
                 columns={[
@@ -197,13 +198,29 @@ export function TopicsSection(): JSX.Element {
                                         label={$t({defaultMessage: "Topic visibility"})}
                                         subject_id={topic_id}
                                         on_change={(value) => {
-                                            void save_status.run(async () =>
-                                                update_user_topic({
-                                                    account,
-                                                    stream_id: row().stream_id,
-                                                    topic: row().topic,
-                                                    visibility_policy: Number(value),
-                                                }),
+                                            const {stream_id, topic} = row();
+                                            void save_status.run(
+                                                async () =>
+                                                    update_user_topic({
+                                                        account,
+                                                        stream_id,
+                                                        topic,
+                                                        visibility_policy: Number(value),
+                                                    }),
+                                                (error) =>
+                                                    $t(
+                                                        {
+                                                            defaultMessage:
+                                                                "Could not change {name}: {error}",
+                                                        },
+                                                        {
+                                                            name: get_final_topic_display_name(
+                                                                topic,
+                                                                state.realm,
+                                                            ),
+                                                            error,
+                                                        },
+                                                    ),
                                             );
                                         }}
                                     />

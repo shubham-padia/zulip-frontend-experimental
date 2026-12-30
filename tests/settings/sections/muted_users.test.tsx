@@ -72,7 +72,9 @@ describe("MutedUsersSection", () => {
         );
         await settle();
         expect(fetch_mock.mock.calls[0]![1]!.method).toBe("DELETE");
-        expect(container.querySelector(".settings-banner")!.textContent).toBe("Not muted");
+        expect(container.querySelector(".settings-banner")!.textContent).toBe(
+            "Could not unmute King Hamlet: Not muted",
+        );
 
         fail = false;
         click(

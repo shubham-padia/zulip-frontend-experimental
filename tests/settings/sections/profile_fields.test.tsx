@@ -7,7 +7,12 @@ import {find_by_name} from "../../fixtures/accessible_name.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_custom_profile_field} from "../../fixtures/custom_profile_field.ts";
 import {make_user} from "../../fixtures/example_user.ts";
-import {request_params, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import {
+    json_response,
+    request_params,
+    stub_fetch_routes,
+    success_response,
+} from "../../fixtures/fetch.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
@@ -164,6 +169,26 @@ describe("ProfileFieldsSection", () => {
             (element) => element.querySelector("td")!.textContent,
         );
         expect(labels).toEqual(["Editor", "Phone", "Mentor"]);
+    });
+
+    it("says what could not be saved, and why", async () => {
+        const refuse = (): Response =>
+            json_response(400, {result: "error", msg: "Nope", code: "BAD_REQUEST"});
+        stub_fetch_routes({
+            "/json/realm/profile_fields": refuse,
+            "/json/realm/profile_fields/1": refuse,
+        });
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
+        const {container} = rendered;
+        find_by_name(row(container, "Phone"), "Required Phone").click();
+        await settle();
+        const alert = (): string => container.querySelector("[role=alert]")!.textContent;
+        expect(alert()).toBe("Could not change Phone: Nope");
+        container
+            .querySelector("[aria-label='Move Phone']")!
+            .dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+        await settle();
+        expect(alert()).toBe("Could not change the order: Nope");
     });
 
     it("deletes a field after a confirmation", async () => {

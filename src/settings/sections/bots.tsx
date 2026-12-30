@@ -24,7 +24,12 @@ import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {error_message} from "../save_status.tsx";
-import {SettingsBanner, SettingsFilterInput, SettingsSelect} from "../settings_controls.tsx";
+import {
+    FailureBanner,
+    SettingsBanner,
+    SettingsFilterInput,
+    SettingsSelect,
+} from "../settings_controls.tsx";
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
@@ -150,7 +155,12 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
             try {
                 await request();
             } catch (error) {
-                set_failure(error_message(error));
+                set_failure(
+                    $t(
+                        {defaultMessage: "Could not download botserverrc: {error}"},
+                        {error: error_message(error)},
+                    ),
+                );
             }
         })();
     };
@@ -210,9 +220,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                     />
                 </Show>
             </SettingsListHeader>
-            <Show when={failure()}>
-                {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
-            </Show>
+            <FailureBanner message={failure()} />
             <div class="settings-bots-table">
                 <SettingsTable
                     label={title()}

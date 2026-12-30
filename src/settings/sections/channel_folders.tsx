@@ -31,7 +31,7 @@ import {
 } from "../api/channel_folders.ts";
 import {channels_by_name} from "../api/channels.ts";
 import {SaveDiscardButtons, create_pending_changes} from "../pending_changes.tsx";
-import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
+import {SaveStatusIndicator, create_save_status, order_failure} from "../save_status.tsx";
 import {SettingsButton, SettingsEmptyState, SettingsSubsection} from "../settings_controls.tsx";
 
 import {CreateFolderDialog, DeleteFolderDialog, FolderFields} from "./channel_folder_dialogs.tsx";
@@ -209,7 +209,7 @@ export function ChannelFoldersSection(): JSX.Element {
                 .map((folder) => folder.id);
             return order_status.run(async () => {
                 await reorder_channel_folders(account, [...ids, ...archived]);
-            });
+            }, order_failure);
         },
     });
 

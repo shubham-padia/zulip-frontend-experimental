@@ -61,6 +61,7 @@ import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {RichRowCell, RichRowPicture, RichRowSign, RowMenuButton} from "../rich_rows.tsx";
 import {SaveStatusIndicator, create_save_status, error_message} from "../save_status.tsx";
 import {
+    FailureBanner,
     SettingsBanner,
     SettingsButton,
     SettingsFilterInput,
@@ -373,9 +374,7 @@ function UserList(props: {
                     <InviteButton />
                 </Show>
             </SettingsListHeader>
-            <Show when={role_failure()}>
-                {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
-            </Show>
+            <FailureBanner message={role_failure()} />
             <SettingsTable
                 label={title()}
                 columns={columns()}
@@ -710,9 +709,7 @@ function InvitationList(): JSX.Element {
                     <InviteButton />
                 </Show>
             </SettingsListHeader>
-            <Show when={failure()}>
-                {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
-            </Show>
+            <FailureBanner message={failure()} />
             <Show when={failure() === undefined || invites() !== undefined}>
                 <SettingsTable
                     label={$t({defaultMessage: "Invitations"})}

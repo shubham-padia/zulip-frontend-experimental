@@ -24,7 +24,13 @@ import {
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
+import {
+    SaveStatusIndicator,
+    create_save_status,
+    order_failure,
+    save_failure,
+} from "../save_status.tsx";
+import {FailureBanner} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {count_users_with_field} from "./people_data.ts";
@@ -53,7 +59,7 @@ export function ProfileFieldsSection(): JSX.Element {
         on_reorder: async (ids) =>
             save_status.run(async () => {
                 await reorder_profile_fields(account, ids);
-            }),
+            }, order_failure),
     });
 
     const summary_count = createMemo(
@@ -65,6 +71,18 @@ export function ProfileFieldsSection(): JSX.Element {
     const field_by_id = (id: number): CustomProfileField | undefined =>
         fields().find((field) => field.id === id);
     const rows = createMemo(() => reorder.order().flatMap((id) => field_by_id(id) ?? []));
+
+    const update_field = async (
+        {id, name}: CustomProfileField,
+        changes: Parameters<typeof update_profile_field>[2],
+    ): Promise<void> => {
+        await save_status.run(
+            async () => {
+                await update_profile_field(account, id, changes);
+            },
+            (error) => $t({defaultMessage: "Could not change {name}: {error}"}, {name, error}),
+        );
+    };
 
     const columns = createMemo(() => [
         {label: $t({defaultMessage: "Label"}), class: "profile-fields-label-column"},
@@ -82,7 +100,7 @@ export function ProfileFieldsSection(): JSX.Element {
     return (
         <div class="profile-fields-section">
             <SettingsListHeader title={$t({defaultMessage: "Custom profile fields"})}>
-                <SaveStatusIndicator status={save_status.status()} />
+                <SaveStatusIndicator has_banner status={save_status.status()} />
                 <Show when={is_admin()}>
                     <SettingsAddButton
                         text={$t({defaultMessage: "Add a new profile field"})}
@@ -92,6 +110,7 @@ export function ProfileFieldsSection(): JSX.Element {
                     />
                 </Show>
             </SettingsListHeader>
+            <FailureBanner message={save_failure(save_status.status())} />
             <SettingsTable
                 label={$t({defaultMessage: "Custom profile fields"})}
                 columns={columns()}
@@ -151,14 +170,8 @@ export function ProfileFieldsSection(): JSX.Element {
                                                 disabled={summary_is_full_for(field())}
                                                 onChange={(event) => {
                                                     const checked = event.currentTarget.checked;
-                                                    void save_status.run(async () => {
-                                                        await update_profile_field(
-                                                            account,
-                                                            field().id,
-                                                            {
-                                                                display_in_profile_summary: checked,
-                                                            },
-                                                        );
+                                                    void update_field(field(), {
+                                                        display_in_profile_summary: checked,
                                                     });
                                                 }}
                                             />
@@ -181,11 +194,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                         checked={field().required}
                                         onChange={(event) => {
                                             const checked = event.currentTarget.checked;
-                                            void save_status.run(async () => {
-                                                await update_profile_field(account, field().id, {
-                                                    required: checked,
-                                                });
-                                            });
+                                            void update_field(field(), {required: checked});
                                         }}
                                     />
                                     <label

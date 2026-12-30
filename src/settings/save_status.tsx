@@ -18,6 +18,11 @@ export function error_message(error: unknown): string {
     return error_text(error, $t({defaultMessage: "Could not save the change."}));
 }
 
+// For a list whose new order was not saved.
+export function order_failure(error: string): string {
+    return $t({defaultMessage: "Could not change the order: {error}"}, {error});
+}
+
 // How long "Saved" shows, about as in the web app.
 const SAVED_SHOWN_MS = 1000;
 
@@ -25,7 +30,12 @@ const SAVED_SHOWN_MS = 1000;
 // newer save replaces the status of an older one still running.
 export function create_save_status(): {
     status: () => SaveStatus;
-    run: (save: () => Promise<unknown>) => Promise<boolean>;
+    // describe_failure puts the reason in a sentence that says what
+    // failed, where the place of the status does not tell.
+    run: (
+        save: () => Promise<unknown>,
+        describe_failure?: (error: string) => string,
+    ) => Promise<boolean>;
     // For a change that was saved elsewhere, such as in a dialog.
     show_saved: () => void;
     // For a change that was given up, with the error it had.
@@ -51,7 +61,7 @@ export function create_save_status(): {
             clearTimeout(saved_timer);
             set_status({kind: "idle"});
         },
-        async run(save) {
+        async run(save, describe_failure = (error) => error) {
             clearTimeout(saved_timer);
             generation += 1;
             const current = generation;
@@ -64,7 +74,7 @@ export function create_save_status(): {
                 return true;
             } catch (error) {
                 if (current === generation) {
-                    set_status({kind: "failed", message: error_message(error)});
+                    set_status({kind: "failed", message: describe_failure(error_message(error))});
                 }
                 return false;
             }
@@ -72,7 +82,16 @@ export function create_save_status(): {
     };
 }
 
-export function SaveStatusIndicator(props: {status: SaveStatus}): JSX.Element {
+// Why the last change was not saved, for a FailureBanner.
+export function save_failure(status: SaveStatus): string | undefined {
+    return status.kind === "failed" ? status.message : undefined;
+}
+
+export function SaveStatusIndicator(props: {
+    status: SaveStatus;
+    // Where a FailureBanner says why a change was not saved.
+    has_banner?: boolean;
+}): JSX.Element {
     return (
         <span class="settings-save-status" role="status">
             <Switch>
@@ -84,10 +103,8 @@ export function SaveStatusIndicator(props: {status: SaveStatus}): JSX.Element {
                 <Match when={props.status.kind === "saved"}>
                     <span class="settings-save-status-saved">{$t({defaultMessage: "Saved"})}</span>
                 </Match>
-                <Match when={props.status.kind === "failed" && props.status}>
-                    {(failed) => (
-                        <span class="settings-save-status-failed">{failed().message}</span>
-                    )}
+                <Match when={props.has_banner !== true && save_failure(props.status)}>
+                    {(message) => <span class="settings-save-status-failed">{message()}</span>}
                 </Match>
             </Switch>
         </span>

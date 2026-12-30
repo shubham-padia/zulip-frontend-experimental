@@ -102,7 +102,7 @@ describe("AlertWordsSection", () => {
         click(container.querySelector<HTMLButtonElement>("button[aria-label=Delete]")!);
         await settle();
         expect(container.querySelector(".settings-banner")!.textContent).toBe(
-            "Error removing alert word Apple!",
+            "Could not remove Apple: Bad",
         );
     });
 });

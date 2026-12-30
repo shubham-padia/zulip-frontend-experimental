@@ -4,7 +4,7 @@ import {TopicsSection} from "../../../src/settings/sections/topics.tsx";
 import type {UserTopic} from "../../../src/state/types.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_channel_info} from "../../fixtures/example_channel.ts";
-import {stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
 import {
@@ -137,6 +137,20 @@ describe("TopicsSection", () => {
             };
         });
         expect(cell_texts(container, 2)).toEqual(["dinner", "lunch"]);
+    });
+
+    it("says which topic could not be changed, and why", async () => {
+        stub_fetch_routes({
+            "/json/user_topics": () =>
+                json_response(400, {result: "error", msg: "Nope", code: "BAD_REQUEST"}),
+        });
+        const {container} = render_section();
+        select_value(container.querySelectorAll("select")[2]!, "0");
+        await settle();
+        expect(container.querySelector("[role=alert]")!.textContent).toBe(
+            "Could not change Lunch: Nope",
+        );
+        expect(container.querySelector("[role=status]")!.textContent).toBe("");
     });
 
     it("says when no topics are configured", () => {

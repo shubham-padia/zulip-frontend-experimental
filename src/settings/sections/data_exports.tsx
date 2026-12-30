@@ -29,6 +29,7 @@ import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {
+    FailureBanner,
     SettingsBanner,
     SettingsButton,
     SettingsFilterInput,
@@ -171,9 +172,7 @@ export function DataExportsSection(): JSX.Element {
                     ]}
                     on_change={set_tab}
                 />
-                <Show when={failure()}>
-                    {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
-                </Show>
+                <FailureBanner message={failure()} />
                 <Show when={failure() === undefined || exports() !== undefined}>
                     <Show
                         when={tab() === "data-exports"}

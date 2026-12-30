@@ -403,7 +403,7 @@ export function SettingsBanner(props: {
                 `settings-banner-${props.variant}`,
                 {"settings-banner-with-buttons": props.buttons !== undefined},
             ]}
-            role={props.role ?? "note"}
+            role={props.role ?? (props.variant === "danger" ? "alert" : "note")}
         >
             <Show when={props.buttons} fallback={props.children}>
                 {(buttons) => (
@@ -414,6 +414,15 @@ export function SettingsBanner(props: {
                 )}
             </Show>
         </div>
+    );
+}
+
+// Says above a list what failed, and why.
+export function FailureBanner(props: {message: string | undefined}): JSX.Element {
+    return (
+        <Show when={props.message}>
+            {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
+        </Show>
     );
 }
 

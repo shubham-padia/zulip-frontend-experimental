@@ -20,6 +20,7 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {error_message} from "../save_status.tsx";
 import {SettingsBanner, SettingsField, SettingsTextInput} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
@@ -62,7 +63,7 @@ export function AlertWordsSection(): JSX.Element {
     const {state, account} = use_app();
     const [adding, set_adding] = createSignal(false);
     const [status, set_status] = createSignal<
-        {kind: "removed" | "failed"; word: string} | undefined
+        {kind: "removed"; word: string} | {kind: "failed"; word: string; error: string} | undefined
     >(undefined);
     const sort = create_table_sort<"word">("word");
     const words = createMemo(
@@ -74,8 +75,8 @@ export function AlertWordsSection(): JSX.Element {
         try {
             await remove_alert_words(account, [word]);
             set_status({kind: "removed", word});
-        } catch {
-            set_status({kind: "failed", word});
+        } catch (error) {
+            set_status({kind: "failed", word, error: error_message(error)});
         }
     };
 
@@ -106,12 +107,9 @@ export function AlertWordsSection(): JSX.Element {
                                   },
                                   {alert_word: current.word, b: bold},
                               )
-                            : $t_jsx(
-                                  {
-                                      defaultMessage:
-                                          "Error removing alert word <b>{alert_word}</b>!",
-                                  },
-                                  {alert_word: current.word, b: bold},
+                            : $t(
+                                  {defaultMessage: "Could not remove {name}: {error}"},
+                                  {name: current.word, error: current.error},
                               )}
                     </SettingsBanner>
                 )}

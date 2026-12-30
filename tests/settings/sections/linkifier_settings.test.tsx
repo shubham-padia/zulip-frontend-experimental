@@ -368,4 +368,19 @@ describe("LinkifierSettings", () => {
         expect(routes.mock.calls).toHaveLength(2);
         expect(container.querySelector("[data-movable-row=dragged]")).toBeNull();
     });
+
+    it("says why a new order was refused", async () => {
+        stub_fetch_routes({
+            "/json/realm/linkifiers": () =>
+                json_response(400, {result: "error", msg: "Nope", code: "BAD_REQUEST"}),
+        });
+        rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
+        rendered.container
+            .querySelector(".row-move-handle")!
+            .dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+        await settle();
+        expect(rendered.container.querySelector("[role=alert]")!.textContent).toBe(
+            "Could not change the order: Nope",
+        );
+    });
 });

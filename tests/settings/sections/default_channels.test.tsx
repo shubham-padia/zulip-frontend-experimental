@@ -140,7 +140,9 @@ describe("DefaultChannelsSettings", () => {
         await settle();
         expect(routes).toHaveBeenCalledTimes(1);
         expect(document.activeElement).toBe(remove);
-        expect(rendered.container.querySelector("[role=alert]")!.textContent).toBe("Nope");
+        expect(rendered.container.querySelector("[role=alert]")!.textContent).toBe(
+            "Could not remove Verona from the default channels: Nope",
+        );
         fail = false;
         remove.click();
         await settle();
