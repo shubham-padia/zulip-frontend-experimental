@@ -26,9 +26,9 @@ export function TimeZoneOffer(props: {time_zone: string}): JSX.Element {
         set_saving(true);
         try {
             await update_user_settings(account, settings);
-            hotkey_feedback(state).show(done);
+            hotkey_feedback(state).show({...done, kind: "done"});
         } catch {
-            hotkey_feedback(state).show(failed);
+            hotkey_feedback(state).show({...failed, kind: "failed"});
         }
         set_saving(false);
     }

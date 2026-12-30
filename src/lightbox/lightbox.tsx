@@ -12,6 +12,7 @@ import {Show, createMemo, createSignal, flush, onSettled} from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
+import {CircleAlertIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {chevron_left_icon, chevron_right_icon} from "../rendered_markdown/dom_icons.ts";
@@ -196,6 +197,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                             <div class="toast-region lightbox-notice" role="status">
                                 <Show when={failed_media() === media()}>
                                     <div class="toast">
+                                        <CircleAlertIcon class="toast-icon toast-icon-failed" />
                                         <span class="toast-text">
                                             {$t(
                                                 {defaultMessage: "Could not fetch {file_name}."},

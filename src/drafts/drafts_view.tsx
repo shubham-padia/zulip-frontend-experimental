@@ -15,7 +15,7 @@ import type {Draft} from "../compose/compose_drafts.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {compose_controller, draft_compose_options} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
-import {ToastRegion} from "../controls/toast.tsx";
+import {Toast, ToastRegion} from "../controls/toast.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
@@ -104,36 +104,41 @@ function DeletedToast(props: {
     return (
         <ToastRegion>
             <Show when={props.count > 0}>
-                <div class="toast drafts-toast">
-                    <span class="toast-text drafts-toast-message">
-                        {$t(
-                            {
-                                defaultMessage:
-                                    "{count, plural, one {# draft was deleted.} other {# drafts were deleted.}}",
-                            },
-                            {count: props.count},
-                        )}
-                    </span>
-                    <button
-                        type="button"
-                        class="toast-action drafts-toast-undo-button"
-                        onClick={() => {
-                            props.on_undo();
-                        }}
-                    >
-                        {$t({defaultMessage: "Undo"})}
-                    </button>
-                    <button
-                        type="button"
-                        class="drafts-toast-close-button"
-                        aria-label={$t({defaultMessage: "Close"})}
-                        onClick={() => {
-                            props.on_close();
-                        }}
-                    >
-                        <CloseIcon class="drafts-toast-close-icon" />
-                    </button>
-                </div>
+                <Toast
+                    kind="done"
+                    class="drafts-toast"
+                    actions={
+                        <>
+                            <button
+                                type="button"
+                                class="toast-action drafts-toast-undo-button"
+                                onClick={() => {
+                                    props.on_undo();
+                                }}
+                            >
+                                {$t({defaultMessage: "Undo"})}
+                            </button>
+                            <button
+                                type="button"
+                                class="toast-action drafts-toast-close-button"
+                                aria-label={$t({defaultMessage: "Close"})}
+                                onClick={() => {
+                                    props.on_close();
+                                }}
+                            >
+                                <CloseIcon class="drafts-toast-close-icon" />
+                            </button>
+                        </>
+                    }
+                >
+                    {$t(
+                        {
+                            defaultMessage:
+                                "{count, plural, one {# draft was deleted.} other {# drafts were deleted.}}",
+                        },
+                        {count: props.count},
+                    )}
+                </Toast>
             </Show>
         </ToastRegion>
     );

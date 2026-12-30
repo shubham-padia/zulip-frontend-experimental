@@ -1,8 +1,8 @@
 import {render} from "@solidjs/web";
-import {flush} from "solid-js";
-import {afterEach, expect, it} from "vitest";
+import {Show, createSignal, flush} from "solid-js";
+import {afterEach, expect, it, vi} from "vitest";
 
-import {ToastRegion, keep_toasts_above} from "../../src/controls/toast.tsx";
+import {Toast, ToastRegion} from "../../src/controls/toast.tsx";
 
 let dispose: (() => void) | undefined;
 
@@ -10,36 +10,114 @@ afterEach(() => {
     dispose?.();
     dispose = undefined;
     document.body.replaceChildren();
+    vi.restoreAllMocks();
 });
 
-it("stacks the toasts of all regions, each region announced by itself", () => {
+function box_at(element: Element, rect: DOMRect): void {
+    element.getBoundingClientRect = () => rect;
+}
+
+function toasts(): HTMLElement[] {
+    return [...document.querySelectorAll<HTMLElement>(".toast")];
+}
+
+function shown(): string[] {
+    return toasts()
+        .filter((toast) => !toast.classList.contains("toast-waiting"))
+        .map((toast) => toast.querySelector(".toast-text")!.textContent);
+}
+
+it("shows the newest toast, and the others once asked to", () => {
+    const [has_second, set_has_second] = createSignal(false);
+    const [has_third, set_has_third] = createSignal(false);
     dispose = render(
         () => (
             <>
+                {/* The newest one's region may be the first. */}
                 <ToastRegion>
-                    <div class="toast">First</div>
+                    <Show when={has_third()}>
+                        <Toast>Third</Toast>
+                    </Show>
                 </ToastRegion>
                 <ToastRegion>
-                    <div class="toast">Second</div>
+                    <Toast kind="done">First</Toast>
+                </ToastRegion>
+                <ToastRegion>
+                    <Show when={has_second()}>
+                        <Toast kind="failed">Second</Toast>
+                    </Show>
                 </ToastRegion>
             </>
         ),
         document.body,
     );
     flush();
-    const stacks = document.querySelectorAll("body > .toast-stack");
-    expect(stacks).toHaveLength(1);
-    const regions = [...stacks[0]!.querySelectorAll("[role=status]")];
-    expect(regions.map((region) => region.textContent)).toEqual(["First", "Second"]);
+    expect(document.querySelectorAll("body > .toast-stack")).toHaveLength(1);
+    expect(shown()).toEqual(["First"]);
+    expect(document.querySelector(".toast-more")).toBeNull();
+
+    set_has_second(true);
+    flush();
+    expect(shown()).toEqual(["Second"]);
+    set_has_third(true);
+    flush();
+    expect(shown()).toEqual(["Third"]);
+    const more = document.querySelector<HTMLElement>(".toast-more")!;
+    expect(more.textContent).toBe("+2");
+    expect(more.getAttribute("aria-label")).toBe("Show 2 more");
+
+    more.click();
+    flush();
+    expect(shown()).toEqual(["Third", "First", "Second"]);
+    expect(document.querySelector(".toast-more")).toBeNull();
+
+    // With one left, the next one hides it again.
+    set_has_second(false);
+    set_has_third(false);
+    flush();
+    expect(shown()).toEqual(["First"]);
+    set_has_third(true);
+    flush();
+    expect(shown()).toEqual(["Third"]);
 });
 
-it("keeps toasts above an element while asked to", () => {
-    const box = document.createElement("div");
-    document.body.append(box);
-    box.getBoundingClientRect = () => new DOMRect(0, window.innerHeight - 160, 600, 160);
-    const stop = keep_toasts_above(box);
+it("stays above the message box, or else at the end of the view", () => {
+    document.body.innerHTML =
+        '<div class="app-main-column"><div class="compose-area"></div></div><div id="root"></div>';
+    const [column, box] = [
+        document.querySelector(".app-main-column")!,
+        document.querySelector(".compose-area")!,
+    ];
+    box_at(column, new DOMRect(200, 40, 600, window.innerHeight - 50));
+    box_at(box, new DOMRect(200, window.innerHeight - 160, 600, 150));
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+        run(0);
+        return 1;
+    });
+    const page = document.documentElement;
+    dispose = render(
+        () => (
+            <ToastRegion>
+                <Toast>Copied!</Toast>
+            </ToastRegion>
+        ),
+        document.querySelector("#root")!,
+    );
+    flush();
     const stack = document.querySelector<HTMLElement>("body > .toast-stack")!;
     expect(stack.style.getPropertyValue("--height-below-toasts")).toBe("160px");
-    stop();
-    expect(stack.style.getPropertyValue("--height-below-toasts")).toBe("");
+    expect(stack.style.left).toBe("200px");
+    expect(stack.style.right).toBe(`${window.innerWidth - 800}px`);
+    // jsdom has no layout, so the height is 0.
+    expect(page.style.getPropertyValue("--height-of-toasts")).toBe("0px");
+
+    // In a view without a box.
+    box.remove();
+    window.dispatchEvent(new Event("hashchange"));
+    expect(stack.style.getPropertyValue("--height-below-toasts")).toBe("10px");
+
+    dispose();
+    dispose = undefined;
+    flush();
+    expect(page.style.getPropertyValue("--height-of-toasts")).toBe("");
 });

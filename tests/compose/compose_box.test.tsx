@@ -1288,6 +1288,7 @@ describe("keyboard shortcuts", () => {
         expect(press_key(document.body, "r").defaultPrevented).toBe(true);
         expect(is_open(container)).toBe(false);
         expect(feedback.current()).toEqual({
+            kind: "failed",
             title: "Reply not allowed",
             text: "You don't have permission to reply to this conversation.",
         });

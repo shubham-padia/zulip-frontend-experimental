@@ -132,7 +132,7 @@ export type MessageActions = {
 
     // A short note for the user, such as a failure. It stays when the
     // action it tells of also changes the view.
-    show_notice: (text: string) => void;
+    show_notice: (text: string, kind: "done" | "failed") => void;
 
     // Whether the feed stopped marking messages as read, after the
     // user marked some as unread, as the web app's prevent_reading.
@@ -248,8 +248,8 @@ export function create_message_actions(options: {
     const [reporting, set_reporting] = createSignal<number | undefined>(undefined);
     const [reading_prevented, set_reading_prevented] = createSignal(false);
 
-    function show_notice(text: string): void {
-        hotkey_feedback(state).show({text});
+    function show_notice(text: string, kind: "done" | "failed"): void {
+        hotkey_feedback(state).show({kind, text});
     }
 
     // Runs a request, telling the user when it fails.
@@ -258,7 +258,7 @@ export function create_message_actions(options: {
             try {
                 await request();
             } catch (error) {
-                show_notice(error_text(error, failure));
+                show_notice(error_text(error, failure), "failed");
             }
         })();
     }
@@ -405,7 +405,7 @@ export function create_message_actions(options: {
                     if (is_in_feed(message_id)) {
                         selection.set_selected_id(message_id);
                     } else {
-                        show_notice(text);
+                        show_notice(text, "failed");
                     }
                 }
             })();
@@ -621,9 +621,9 @@ export function create_message_actions(options: {
                             ? {channel_id: message.stream_id, topic: message.topic, message_id}
                             : undefined,
                     );
-                    show_notice($t({defaultMessage: "Message link copied!"}));
+                    show_notice($t({defaultMessage: "Message link copied!"}), "done");
                 } catch {
-                    show_notice($t({defaultMessage: "Could not copy the link."}));
+                    show_notice($t({defaultMessage: "Could not copy the link."}), "failed");
                 }
             })();
         },
@@ -680,6 +680,7 @@ export function create_message_actions(options: {
                                 ),
                             },
                         ),
+                        "done",
                     );
                 },
                 $t({defaultMessage: "Could not schedule the reminder."}),

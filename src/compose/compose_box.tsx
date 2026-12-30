@@ -2,7 +2,6 @@ import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, flush, onSettled, untrack} from "solid-js";
 
-import {keep_toasts_above} from "../controls/toast.tsx";
 import {ComposeDraftsLink, use_compose_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {stop_tab_at_ends} from "../focus_trap.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
@@ -489,10 +488,6 @@ export function ComposeBox(props: {
             },
         });
     }
-
-    createEffect(open, (is_open) =>
-        is_open && compose_element !== undefined ? keep_toasts_above(compose_element) : undefined,
-    );
 
     // Opens the box from the closed one's mention or emoji button.
     function reply_with(tool: ComposeBarTool): void {

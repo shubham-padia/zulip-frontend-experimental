@@ -4,7 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createSignal, untrack} from "solid-js";
 
-import {ToastRegion} from "../controls/toast.tsx";
+import {Toast, ToastRegion} from "../controls/toast.tsx";
 import {$t, intl} from "../i18n.ts";
 import {feed_end} from "../message_feed/feed_end.ts";
 import {message_hash} from "../message_link.ts";
@@ -176,31 +176,19 @@ function SentToastView(props: {
         <ToastRegion>
             <Show when={props.toast} keyed>
                 {(toast) => (
-                    <div
-                        class="toast compose-sent-toast"
-                        onPointerEnter={() => {
+                    <Toast
+                        kind="done"
+                        class="compose-sent-toast"
+                        on_hold={() => {
                             set_held_toast(toast);
                         }}
-                        onPointerLeave={() => {
+                        on_release={() => {
                             set_held_toast(undefined);
                         }}
-                        onFocusIn={() => {
-                            set_held_toast(toast);
-                        }}
-                        onFocusOut={() => {
-                            set_held_toast(undefined);
-                        }}
-                    >
-                        <Show
-                            when={toast.place === "outside"}
-                            fallback={
-                                <>
-                                    <span class="toast-text">
-                                        {$t({
-                                            defaultMessage:
-                                                "Sent! Scroll down to view your message.",
-                                        })}
-                                    </span>
+                        actions={
+                            <Show
+                                when={toast.place === "outside"}
+                                fallback={
                                     <button
                                         type="button"
                                         class="toast-action"
@@ -211,23 +199,27 @@ function SentToastView(props: {
                                     >
                                         {$t({defaultMessage: "Scroll down"})}
                                     </button>
-                                </>
-                            }
-                        >
-                            <span class="toast-text">
-                                {sent_toast_label(toast.message, props.channel_name, state)}
-                            </span>
-                            <a
-                                class="toast-action"
-                                href={message_hash(toast.message, make_narrow_url_context(state))}
-                                onClick={() => {
-                                    props.on_done();
-                                }}
+                                }
                             >
-                                {$t({defaultMessage: "Go to conversation"})}
-                            </a>
-                        </Show>
-                    </div>
+                                <a
+                                    class="toast-action"
+                                    href={message_hash(
+                                        toast.message,
+                                        make_narrow_url_context(state),
+                                    )}
+                                    onClick={() => {
+                                        props.on_done();
+                                    }}
+                                >
+                                    {$t({defaultMessage: "Go to conversation"})}
+                                </a>
+                            </Show>
+                        }
+                    >
+                        {toast.place === "outside"
+                            ? sent_toast_label(toast.message, props.channel_name, state)
+                            : $t({defaultMessage: "Sent! Scroll down to view your message."})}
+                    </Toast>
                 )}
             </Show>
         </ToastRegion>

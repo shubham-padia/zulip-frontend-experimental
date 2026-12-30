@@ -42,16 +42,6 @@
     }
 }
 
-.drafts-select-all-button,
-.drafts-toast-close-button {
-    padding: 0;
-    font: inherit;
-    color: inherit;
-    background: none;
-    border: 0;
-    cursor: pointer;
-}
-
 /* As the prototype's filter chips. */
 .drafts-select-all-button {
     display: inline-flex;
@@ -59,12 +49,14 @@
     gap: 6px;
     height: var(--view-tool-height);
     padding: 0 12px;
+    font: inherit;
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     color: var(--color-text-message-default);
     background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
+    cursor: pointer;
     transition:
         background-color 150ms,
         border-color 150ms,
@@ -156,18 +148,7 @@
 }
 
 .drafts-toast-close-button {
-    display: grid;
-    place-items: center;
-    width: calc(var(--scaled-px) * 22);
-    height: calc(var(--scaled-px) * 22);
-    margin-inline-end: -4px;
-    color: var(--color-text-toast);
-    border-radius: 6px;
-    opacity: 0.7;
-
-    &:hover {
-        opacity: 1;
-    }
+    color: var(--color-text-toast-detail);
 }
 
 .drafts-toast-close-icon {

@@ -1,18 +1,6 @@
-/* What keyboard shortcuts say in a toast, such as "You're done!" after
-   the last unread topic. */
-
-.hotkey-feedback-title {
-    font-weight: 600;
-    white-space: nowrap;
-}
-
+/* A link in what keyboard shortcuts say in a toast. */
 .hotkey-feedback-text > a {
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 2px;
-}
-
-.hotkey-feedback-spinner {
-    align-self: center;
-    color: inherit;
 }
