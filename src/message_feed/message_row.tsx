@@ -204,7 +204,9 @@ export function MessageRow(props: {
         }
     };
     createEffect(
-        () => props.selected === true && toolbar_emojis?.selects_with_keys() === true,
+        () =>
+            popover_open() ||
+            (props.selected === true && toolbar_emojis?.selects_with_keys() === true),
         (shows_toolbar) => {
             if (shows_toolbar) {
                 note_use();
