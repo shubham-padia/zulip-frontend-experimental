@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import type {ChannelPickerOption} from "../../src/compose/channel_picker.tsx";
 import {ChannelPicker, get_channel_picker_options} from "../../src/compose/channel_picker.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {drop_on_page} from "../fixtures/drop.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {system_group_ids} from "../fixtures/example_group.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
@@ -199,6 +200,14 @@ describe("ChannelPicker", () => {
         expect(is_popover_open(popover)).toBe(false);
         expect(document.activeElement).toBe(button);
         app.dispose();
+    });
+
+    it("closes as files are dropped on the page", () => {
+        const setup_result = setup(9);
+        open(setup_result);
+        drop_on_page(["Files"]);
+        expect(is_popover_open(setup_result.popover)).toBe(false);
+        setup_result.app.dispose();
     });
 
     it("closes on Escape back to the button, and on Tab", () => {
