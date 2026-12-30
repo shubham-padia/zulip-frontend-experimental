@@ -4,7 +4,8 @@
 
 // Handles a keydown inside the list. From a control beside a row, in
 // the same item, the focus moves as from the row; from anything else
-// in the list, it moves to the closest row in that direction.
+// in the list, it moves to the closest row in that direction, and from
+// the list itself to its first or last row.
 export function move_focus_with_arrow_key(
     event: KeyboardEvent & {currentTarget: HTMLElement},
     options: {
@@ -32,6 +33,8 @@ export function move_focus_with_arrow_key(
     let target: HTMLElement | undefined;
     if (current_row !== null && current_row !== undefined) {
         target = rows[rows.indexOf(current_row) + (is_down ? 1 : -1)];
+    } else if (active === event.currentTarget) {
+        target = is_down ? rows[0] : rows.at(-1);
     } else {
         // Rows before the focused element compare as -1, after as 1.
         const active_range = document.createRange();
