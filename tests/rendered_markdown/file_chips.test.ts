@@ -38,10 +38,19 @@ it("shows files on lines of their own as chips", () => {
     ]);
     // Spaces before the end of the line do not show.
     expect(chips(`<p>${link("a.pdf")} <br>\nIt has the numbers.</p>`)).toEqual(["file-text"]);
+    // Several may share a line.
+    expect(
+        chips(`<p>The numbers:<br>\n${link("a.pdf")} ${link("b.csv")} ${link("c.zip")}</p>`),
+    ).toEqual(["file-text", "file-spreadsheet", "file-archive"]);
 });
 
 it("leaves links within text, media and other sites' files alone", () => {
     expect(chips(`<p>See ${link("a.pdf")}</p><p>${link("a.pdf")} has it.</p>`)).toEqual([
+        undefined,
+        undefined,
+    ]);
+    expect(chips(`<p>${link("a.pdf")} ${link("b.csv")} and ${link("c.zip")}</p>`)).toEqual([
+        undefined,
         undefined,
         undefined,
     ]);
