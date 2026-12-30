@@ -42,8 +42,10 @@ export type PopoverCloseReason = "escape" | "outside" | "item";
 // The padding of .popover-menu.
 const NESTED_PADDING_PX = 6;
 
+// A card's main actions are buttons in the look of the app's others,
+// with the class popover-button.
 const ITEM_SELECTOR =
-    ".popover-menu-item:not([aria-disabled='true']), .popover-menu-choice, .popover-confirm button";
+    ".popover-menu-item:not([aria-disabled='true']), .popover-menu-choice, .popover-button, .popover-confirm button";
 
 function anchor_rect(anchor: PopoverAnchor): Rect {
     if (anchor instanceof HTMLElement) {
@@ -394,7 +396,7 @@ export function Popover(
                 const item =
                     event.target instanceof Element
                         ? event.target.closest<HTMLElement>(
-                              ".popover-menu-item, .popover-menu-choice, .popover-confirm-accept",
+                              ".popover-menu-item, .popover-menu-choice, .popover-button, .popover-confirm-accept",
                           )
                         : null;
                 if (item !== null && item.dataset["keepOpen"] === undefined) {
