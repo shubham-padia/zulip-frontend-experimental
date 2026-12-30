@@ -210,6 +210,7 @@ it("lets the poll's author set and change the question", () => {
     app.container.querySelector<HTMLButtonElement>(".widget-edit-title")!.click();
     press(app.container.querySelector(".widget-title-input")!, "Escape");
     expect(app.container.querySelector(".widget-title")!.textContent).toBe("Dinner?");
+    expect(document.activeElement).toBe(app.container.querySelector(".widget-edit-title"));
     expect(sent_events(app)).toHaveLength(1);
     app.dispose();
 });
