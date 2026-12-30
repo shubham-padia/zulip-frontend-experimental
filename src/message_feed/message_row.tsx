@@ -28,6 +28,7 @@ import {MessageContent} from "../widgets/message_content.tsx";
 
 import {CondensedContent} from "./condensed_content.tsx";
 import {MessageEditingIndicator} from "./message_editing_indicator.tsx";
+import {mention_kind} from "./mention_kind.ts";
 import {MessageReactions} from "./message_reactions.tsx";
 import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
@@ -166,6 +167,11 @@ export function MessageRow(props: {
     );
     const is_hidden = createMemo(() => sender_muted() && !is_revealed());
     // A /me message is a sentence that starts with the sender's name, and
+    // As in Zulip, a hidden message does not show that it mentions the
+    // user.
+    const mention = createMemo(() =>
+        is_hidden() ? undefined : mention_kind(props.message, state),
+    );
     // the names of emoji, for users who chose text, need the pills.
     const reactions_first = createMemo(
         () =>
@@ -261,6 +267,8 @@ export function MessageRow(props: {
                     set_just_edited(false);
                 }
             }}
+                    "message-row-direct-mention": mention() === "direct",
+                    "message-row-group-mention": mention() === "group",
             // A focus inside a message selects it, for the keyboard
             // shortcuts; the feed selects a clicked message.
             onFocusIn={() => {
