@@ -93,6 +93,51 @@ it("reads as a sentence, and counts each active person once", () => {
     );
 });
 
+it("leaves out guests where the server lets them do nothing", () => {
+    const state = dev_state(IAGO);
+    const EVERYONE = 15;
+    const everyone_count = (props: Partial<PermissionRuleProps>): number => {
+        const {rule} = render_rule(EVERYONE, {state, ...props});
+        const count = Number.parseInt(rule_text(rule).split(" / ", 2)[1]!, 10);
+        rendered?.dispose();
+        return count;
+    };
+    const guests = Object.values(state.users).filter(
+        (user) => user.is_guest && user.is_active,
+    ).length;
+    expect(guests).toBeGreaterThan(0);
+    expect(everyone_count({refuses_guests: true})).toBe(everyone_count({}) - guests);
+
+    const {rule, value} = render_rule(EVERYONE, {
+        state,
+        refuses_guests: true,
+        others: {only: "Only others", also: "Also others"},
+    });
+    // The two are the same here, so only the true one is there to choose,
+    // and nobody else is left.
+    expect(rule_text(rule)).toMatch(/^Everyone except guests can create groups\. \/ \d+ people$/);
+    open_chooser(rule);
+    expect(chooser_options(rule).slice(0, 2)).toEqual(["Everyone except guests ✓", "Moderators"]);
+    type_in_chooser(rule, "hamletch");
+    press_in_chooser(rule, "Enter");
+    expect(value()).toEqual({direct_members: [], direct_subgroups: [MEMBERS, HAMLET_CHARACTERS]});
+    rendered?.dispose();
+
+    // A guest whom a group brings along does not count.
+    const guest_id = Object.values(state.users).find((user) => user.is_guest)!.user_id;
+    state.user_groups[HAMLET_CHARACTERS]!.members = [11, guest_id];
+    expect(rule_text(render_rule(HAMLET_CHARACTERS, {state}).rule)).toContain("2 people");
+    rendered?.dispose();
+    expect(
+        rule_text(
+            render_rule(HAMLET_CHARACTERS, {
+                state,
+                config: {...config, allow_everyone_group: false},
+            }).rule,
+        ),
+    ).toContain("1 person");
+});
+
 it("tells how many more there are after the first names", () => {
     const state = dev_state(IAGO);
     for (let id = 101; id <= 107; id += 1) {

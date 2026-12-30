@@ -93,6 +93,9 @@ export function GroupPermissionFields(props: {
                             value={props.values[setting]}
                             config={config()}
                             others={other_holders(setting)}
+                            // As zerver/views/user_groups.py, where guests
+                            // can't even leave a group.
+                            refuses_guests={setting !== "can_mention_group"}
                             permission_group={state.user_groups[props.group_id ?? -1]}
                             on_change={(value) => {
                                 props.on_change(setting, value);

@@ -301,7 +301,11 @@ export function PermissionChooser(props: {
                         <ChoiceRow
                             choice={choice}
                             nobody_text={props.nobody_text}
-                            count={count_choice(choice, plain_state())}
+                            count={count_choice(
+                                choice,
+                                plain_state(),
+                                props.config.allow_everyone_group,
+                            )}
                             email={
                                 choice.type === "user" &&
                                 repeated_names().has(choice.user.full_name)

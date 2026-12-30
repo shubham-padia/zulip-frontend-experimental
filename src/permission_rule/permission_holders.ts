@@ -3,6 +3,7 @@
 
 import type {GroupPermissionSettingConfig} from "../api/register.ts";
 import {$t} from "../i18n.ts";
+import {count_people} from "../people.ts";
 import {item_key} from "../pills/pill_text.ts";
 import type {GroupSettingSuggestionOptions} from "../settings/realm_settings_data.ts";
 import {
@@ -12,7 +13,11 @@ import {
 import type {GroupSettingMembers} from "../state/group_setting_value.ts";
 import {get_group_setting_members, get_group_setting_value} from "../state/group_setting_value.ts";
 import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
-import {get_display_group_name, get_user_ids_in_setting_group} from "../state/user_groups.ts";
+import {
+    get_display_group_name,
+    get_user_group_from_name,
+    get_user_ids_in_setting_group,
+} from "../state/user_groups.ts";
 import type {MemberItem} from "../typeahead/member_ranking.ts";
 
 type PeopleState = Pick<AppState, "users" | "user_groups">;
@@ -72,20 +77,52 @@ export function permission_holders(
     ];
 }
 
-// How many people have a permission, counting nobody twice, and no bots.
-export function count_people(value: GroupSettingValue, state: PeopleState): number {
-    let count = 0;
-    for (const user_id of get_user_ids_in_setting_group(value, state)) {
-        const user = state.users[user_id];
-        if (user?.is_active === true && !user.is_bot) {
-            count += 1;
-        }
+// A setting that no guest gets anything from, with "Everyone except
+// guests" in the place of "Everyone including guests", which means the
+// same there.
+export function value_without_guests(
+    value: GroupSettingValue,
+    state: PeopleState,
+): GroupSettingValue {
+    const {user_ids, group_ids} = get_group_setting_members(value, state);
+    const members = get_user_group_from_name("role:members", state);
+    if (
+        members === undefined ||
+        group_ids.every((group_id) => state.user_groups[group_id]?.name !== "role:everyone")
+    ) {
+        return value;
     }
-    return count;
+    const other_ids = group_ids.filter(
+        (group_id) =>
+            group_id !== members.id && state.user_groups[group_id]?.name !== "role:everyone",
+    );
+    return get_group_setting_value({user_ids, group_ids: [members.id, ...other_ids]}, state);
 }
 
-export function count_choice(choice: PermissionChoice, state: PeopleState): number | undefined {
-    return choice.type === "user_group" ? count_people(choice.group.id, state) : undefined;
+// How many people have a permission, counting nobody twice, no bots, and
+// guests only where the server lets them have it.
+export function count_holders(
+    value: GroupSettingValue,
+    state: PeopleState,
+    allows_guests: boolean,
+): number {
+    const user_ids = [...get_user_ids_in_setting_group(value, state)];
+    return count_people(
+        allows_guests
+            ? user_ids
+            : user_ids.filter((user_id) => state.users[user_id]?.is_guest !== true),
+        state,
+    );
+}
+
+export function count_choice(
+    choice: PermissionChoice,
+    state: PeopleState,
+    allows_guests: boolean,
+): number | undefined {
+    return choice.type === "user_group"
+        ? count_holders(choice.group.id, state, allows_guests)
+        : undefined;
 }
 
 // What the chooser lists. While nothing is typed, the roles come first,

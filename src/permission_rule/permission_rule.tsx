@@ -11,6 +11,7 @@ import type {GroupPermissionSettingConfig} from "../api/register.ts";
 import {HelpLink} from "../controls/help_link.tsx";
 import {$t, $t_parts, intl, is_translated} from "../i18n.ts";
 import {PlusIcon} from "../icons.tsx";
+import {people_count_text} from "../people.ts";
 import {Popover} from "../popovers/popover.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_group_setting_members} from "../state/group_setting_value.ts";
@@ -19,7 +20,12 @@ import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 
 import {PermissionChooser} from "./permission_chooser.tsx";
 import type {PermissionHolder} from "./permission_holders.ts";
-import {NOBODY_KEY, count_people, permission_holders} from "./permission_holders.ts";
+import {
+    NOBODY_KEY,
+    count_holders,
+    permission_holders,
+    value_without_guests,
+} from "./permission_holders.ts";
 
 // The names after these are a number. A single one more would take no
 // more room than the number.
@@ -48,6 +54,9 @@ export type PermissionRuleProps = {
     config: GroupPermissionSettingConfig;
     on_change: (value: GroupSettingValue) => void;
     disabled: boolean;
+    // Whether the server lets no guest use the permission, whatever the
+    // setting says.
+    refuses_guests?: boolean;
     // Who else has the permission, whomever the setting names.
     others?: OtherHolders | undefined;
     // The group whose permission it is, if it is one of a group.
@@ -61,9 +70,16 @@ export type PermissionRuleProps = {
 
 export function PermissionRule(props: PermissionRuleProps): JSX.Element {
     const {state} = use_app();
+    const config = (): GroupPermissionSettingConfig =>
+        props.refuses_guests === true
+            ? {...props.config, allow_everyone_group: false}
+            : props.config;
+    const shown_value = createMemo(() =>
+        props.refuses_guests === true ? value_without_guests(props.value, state) : props.value,
+    );
     const nobody_text = (): string => props.others?.only ?? $t({defaultMessage: "Nobody"});
     const holders = createMemo((): PermissionHolder[] => {
-        const all = permission_holders(props.value, state);
+        const all = permission_holders(shown_value(), state);
         if (all.length === 0) {
             return [{key: NOBODY_KEY, name: nobody_text()}];
         }
@@ -97,17 +113,20 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
     const people_count = createMemo((): number | undefined =>
         keys()[0] === NOBODY_KEY
             ? undefined
-            : count_people(props.value, {
-                  users: plain_users(state),
-                  user_groups: plain_user_groups(state),
-              }),
+            : count_holders(
+                  shown_value(),
+                  {users: plain_users(state), user_groups: plain_user_groups(state)},
+                  config().allow_everyone_group,
+              ),
     );
 
     // Nobody is left to add to everyone.
+    const everyone = (): string =>
+        config().allow_everyone_group ? "role:everyone" : "role:members";
     const also_text = (): string | undefined =>
         keys()[0] === NOBODY_KEY ||
-        get_group_setting_members(props.value, state).group_ids.some(
-            (group_id) => state.user_groups[group_id]?.name === "role:everyone",
+        get_group_setting_members(shown_value(), state).group_ids.some(
+            (group_id) => state.user_groups[group_id]?.name === everyone(),
         )
             ? undefined
             : props.others?.also;
@@ -220,12 +239,7 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
                     {props.mark}
                 </p>
                 <Show when={people_count()}>
-                    <p class="permission-rule-count">
-                        {$t(
-                            {defaultMessage: "{count, plural, one {# person} other {# people}}"},
-                            {count: people_count()},
-                        )}
-                    </p>
+                    <p class="permission-rule-count">{people_count_text(people_count() ?? 0)}</p>
                 </Show>
                 <Show when={also_text()}>
                     {(text_of_others) => <p class="permission-rule-count">{text_of_others()}</p>}
@@ -248,8 +262,8 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
                         }}
                     >
                         <PermissionChooser
-                            value={props.value}
-                            config={props.config}
+                            value={shown_value()}
+                            config={config()}
                             nobody_text={nobody_text()}
                             permission_group={props.permission_group}
                             width={anchor().offsetWidth}

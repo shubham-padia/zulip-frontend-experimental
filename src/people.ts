@@ -16,6 +16,22 @@ type UsersState = Pick<AppState, "users">;
 
 type PeopleState = DisplayNameState & Pick<AppState, "current_user_id">;
 
+// How many of these are people, without bots and those deactivated.
+export function count_people(user_ids: Iterable<number>, state: UsersState): number {
+    let count = 0;
+    for (const user_id of user_ids) {
+        const user = state.users[user_id];
+        if (user?.is_active === true && !user.is_bot) {
+            count += 1;
+        }
+    }
+    return count;
+}
+
+export function people_count_text(count: number): string {
+    return $t({defaultMessage: "{count, plural, one {# person} other {# people}}"}, {count});
+}
+
 // Whether these are the participants of the current user's
 // conversation with themselves.
 export function is_conversation_with_self(

@@ -89,6 +89,10 @@ export function ChannelPermissionRules(props: {
                                                     sentence={field.sentence}
                                                     label={field.label()}
                                                     help_url={field.help_url}
+                                                    refuses_guests={
+                                                        field.name ===
+                                                        "can_remove_subscribers_group"
+                                                    }
                                                     value={value()}
                                                     config={config()}
                                                     disabled={props.is_disabled(field.name)}
