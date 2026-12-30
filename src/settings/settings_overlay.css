@@ -108,7 +108,7 @@
 .settings-nav-row-current,
 .settings-nav-row-current:hover {
     background-color: var(--color-background-current-row);
-    color: light-dark(hsl(217deg 72% 40%), hsl(217deg 90% 86%));
+    color: var(--color-text-current-row);
     font-weight: 600;
 }
 

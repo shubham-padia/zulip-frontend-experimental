@@ -56,10 +56,14 @@
     --channel-folder-name-start: calc(var(--scaled-px) * 20 + 8px);
 }
 
+/* As in the list of settings beside it. */
 .channel-folder-row-current {
-    background-color: var(--color-background-segmented-control-selected);
-    box-shadow: var(--box-shadow-segmented-control-selected);
+    background-color: var(--color-background-current-row);
     font-weight: 600;
+
+    :is(.channel-folder-button, .channel-folder-icon, .channel-folder-count) {
+        color: var(--color-text-current-row);
+    }
 }
 
 .channel-folder-row-target {
@@ -191,8 +195,6 @@
         flex-direction: row;
         gap: 6px;
         min-width: 0;
-        /* Room for the shadow of the chosen one. */
-        padding-block: 2px;
         overflow-x: auto;
         scrollbar-width: none;
     }

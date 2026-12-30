@@ -438,6 +438,10 @@
         hsl(217deg 100% 95%),
         hsl(217deg 45% 27%)
     );
+    --color-text-current-row: light-dark(
+        hsl(217deg 72% 40%),
+        hsl(217deg 90% 86%)
+    );
     /* The option of a list that Enter takes, in the navy of the frame. Its
        colors are in current_option.css. */
     --color-background-current-option: light-dark(
