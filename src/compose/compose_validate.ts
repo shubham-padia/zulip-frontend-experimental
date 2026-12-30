@@ -45,6 +45,9 @@ export type ComposeError = {
     field: ComposeField;
     message: string;
     banner?: ComposeErrorBanner;
+    // The Send button or the line below the text already shows it, so
+    // that the message is only for screen readers.
+    is_shown_already?: true;
 };
 
 export type MentionState = SuggestionState & Pick<AppState, "current_user_id" | "user_groups">;
@@ -354,12 +357,14 @@ export function validate_compose(options: {
         return {
             field: "content",
             message: get_message_too_long_for_compose_error(realm.max_message_length),
+            is_shown_already: true,
         };
     }
     if (options.upload_in_progress === true) {
         return {
             field: "content",
             message: $t({defaultMessage: "Cannot send message while files are being uploaded."}),
+            is_shown_already: true,
         };
     }
     if (options.mention_state !== undefined) {

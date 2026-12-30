@@ -204,6 +204,13 @@ function hints(container: HTMLElement): string[] {
     return [...container.querySelectorAll(".compose-field-hint")].map((hint) => hint.textContent);
 }
 
+function content_description(container: HTMLElement): string | undefined {
+    const id = textarea(container).getAttribute("aria-describedby");
+    return id === null
+        ? undefined
+        : document.querySelector(`[id="${CSS.escape(id)}"]`)?.textContent;
+}
+
 async function settle(): Promise<void> {
     await new Promise((resolve) => {
         setTimeout(resolve, 0);
@@ -622,9 +629,14 @@ describe("validation", () => {
         type(textarea(container), "Too long");
         press_enter(textarea(container), {ctrlKey: true});
         expect(calls).toEqual([]);
-        expect(hints(container)).toEqual([
+        // The line below the text says it, except to a screen reader.
+        expect(container.querySelector(".message-problem-reason")!.textContent).toBe(
+            "3 characters too many",
+        );
+        expect(hints(container)).toEqual([]);
+        expect(content_description(container)).toBe(
             "Message length shouldn't be greater than 5 characters.",
-        ]);
+        );
     });
 
     it("shows a recipient error at once, and disables the message", () => {
@@ -2573,7 +2585,11 @@ describe("uploads", () => {
         choose_files(container, [text_file()]);
         expect(container.querySelector(".compose-send-button-disabled")).not.toBeNull();
         click(container, ".compose-send-button");
-        expect(hints(container)).toEqual(["Cannot send message while files are being uploaded."]);
+        // The Send button says it, except to a screen reader.
+        expect(hints(container)).toEqual([]);
+        expect(content_description(container)).toBe(
+            "Cannot send message while files are being uploaded.",
+        );
         expect(calls.some((call) => call[0] === "send_message")).toBe(false);
     });
 
