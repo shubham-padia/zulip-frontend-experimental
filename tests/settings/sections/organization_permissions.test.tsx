@@ -459,7 +459,7 @@ describe("OrganizationPermissions", () => {
         button(channels, "Save changes").click();
         await settle();
         expect(request_params(fetch_mock)).toEqual({
-            can_create_web_public_channel_group: "11",
+            can_create_web_public_channel_group: JSON.stringify({new: 11, old: 10}),
         });
         toggle(checkbox(channels, "Allow creating web-public channels"));
         expect(channels.querySelector("#id_realm_can_create_web_public_channel_group")).toBeNull();
