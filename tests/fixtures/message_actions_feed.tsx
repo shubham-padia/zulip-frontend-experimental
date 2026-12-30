@@ -28,6 +28,7 @@ export function setup_feed_environment(): void {
 }
 
 export function clean_up_feed_environment(): void {
+    document.documentElement.classList.remove("keyboard-used", "pointer-used");
     close_popover();
     vi.unstubAllGlobals();
     document.body.replaceChildren();

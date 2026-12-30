@@ -1,7 +1,7 @@
 // Whether the last thing pressed was a key or the pointer, as a class
 // of the page, which has neither before the first press. The browser
 // shows the focus ring also where the app itself moves the focus after a
-// link or a reload, and in Safari after a press of the pointer.
+// link or a reload, and Safari may show it after a press of the pointer.
 
 const MODIFIER_KEYS = new Set(["Alt", "Control", "Meta", "Shift"]);
 
@@ -41,6 +41,22 @@ export function install_keyboard_used(page: Document): void {
         }
         left_at = undefined;
     });
+    show_moved_focus();
+}
+
+// Where the pointer had the focus before, Safari does not mark the focus
+// that the app moves for a key, such as in a menu that the pointer
+// opened. From version 18.4 on, it can be told to.
+function show_moved_focus(): void {
+    const {prototype} = HTMLElement;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- Called on the element.
+    prototype.focus = new Proxy(prototype.focus, {
+        apply(focus, element: HTMLElement, [options]: [FocusOptions?]): void {
+            Reflect.apply(focus, element, [
+                is_keyboard_used() ? {focusVisible: true, ...options} : options,
+            ]);
+        },
+    });
 }
 
 // Whether focus that the browser marks as visible comes from the app,
@@ -52,4 +68,11 @@ export function was_pointer_used(): boolean {
 // Whether the last press was of a key.
 export function is_keyboard_used(): boolean {
     return document.documentElement.classList.contains("keyboard-used");
+}
+
+// Whether an element shows its focus, as it does after a key press,
+// but not after a press of the mouse. For focus that the app moved, the
+// browser's own answer is not always right in Safari.
+export function shows_focus(element: Element): boolean {
+    return is_keyboard_used() || (!was_pointer_used() && element.matches(":focus-visible"));
 }
