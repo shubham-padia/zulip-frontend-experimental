@@ -10,7 +10,8 @@ import {Portal} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
-import {is_keyboard_used} from "../keyboard_used.ts";
+import {LAYER_SELECTOR} from "../focus_trap.ts";
+import {is_keyboard_used, was_tab_pressed} from "../keyboard_used.ts";
 import {is_touch_screen, prefers_reduced_motion} from "../layout/media_query.ts";
 import {is_page_rtl} from "../layout/page_direction.ts";
 
@@ -61,6 +62,17 @@ export function show_pressed_tooltip(anchor: HTMLElement): void {
     if (tooltip_under_pointer?.anchor === anchor) {
         tooltip_under_pointer.show(anchor);
     }
+}
+
+// Whether the focus came into a dialog or popover from outside, as when
+// it opens. A tooltip would only cover what the user opened.
+export function is_opening_focus(event: FocusEvent): boolean {
+    const layer = event.target instanceof Element ? event.target.closest(LAYER_SELECTOR) : null;
+    return (
+        layer !== null &&
+        !was_tab_pressed() &&
+        !(event.relatedTarget instanceof Node && layer.contains(event.relatedTarget))
+    );
 }
 
 export function create_tooltip(options: {
@@ -240,6 +252,7 @@ export function create_tooltip(options: {
                 if (
                     event.currentTarget.matches(":focus-visible") &&
                     is_keyboard_used() &&
+                    !is_opening_focus(event) &&
                     !is_touch_screen()
                 ) {
                     show(event.currentTarget);

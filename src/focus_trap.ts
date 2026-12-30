@@ -14,7 +14,8 @@ const FOCUSABLE_SELECTOR = [
 // the settings overlay, keeps focus itself.
 // Toasts are popovers only to show over it, and their buttons are among
 // the container's.
-const LAYER_SELECTOR = "dialog, [role='dialog'], [aria-modal='true'], [popover]:not(.toast-stack)";
+export const LAYER_SELECTOR =
+    "dialog, [role='dialog'], [aria-modal='true'], [popover]:not(.toast-stack)";
 
 // As the browser's own Tab order, a group of radio buttons is one
 // stop: its checked button, or its first one while none is checked.

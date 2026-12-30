@@ -7,6 +7,7 @@ import {
     is_keyboard_used,
     shows_focus,
     was_pointer_used,
+    was_tab_pressed,
 } from "../src/keyboard_used.ts";
 
 beforeAll(() => {
@@ -21,6 +22,7 @@ it("says whether the last thing pressed was a key", () => {
     document.dispatchEvent(new KeyboardEvent("keydown", {key: "Tab"}));
     expect(root.classList.contains("keyboard-used")).toBe(true);
     expect(was_pointer_used()).toBe(false);
+    expect(was_tab_pressed()).toBe(true);
     expect(is_keyboard_used()).toBe(true);
     document.dispatchEvent(new PointerEvent("pointerdown"));
     expect(root.classList.contains("keyboard-used")).toBe(false);
@@ -58,6 +60,7 @@ it("shows the focus that a key makes the app move", () => {
     button.focus({preventScroll: true});
     expect(focus).toHaveBeenLastCalledWith({preventScroll: true});
     document.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown"}));
+    expect(was_tab_pressed()).toBe(false);
     button.focus({preventScroll: true});
     expect(focus).toHaveBeenLastCalledWith({focusVisible: true, preventScroll: true});
     expect(document.activeElement).toBe(button);

@@ -3,6 +3,7 @@ import {render} from "@solidjs/web";
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {install_keyboard_used} from "../../src/keyboard_used.ts";
 import {LONG_PRESS_MS} from "../../src/long_press.ts";
 import {
     LONG_HOVER_DELAY_MS,
@@ -319,6 +320,31 @@ describe("TooltipLayer", () => {
         button.blur();
         flush();
         expect(tooltip()).toBeNull();
+    });
+
+    it("does not show on what gets the focus as it opens", () => {
+        const opener = add_button({});
+        const dialog = document.createElement("dialog");
+        document.body.append(dialog);
+        const close = add_button({"data-tooltip": "Close"});
+        const copy = add_button({"data-tooltip": "Copy"});
+        dialog.append(close, copy);
+        for (const button of [close, copy]) {
+            vi.spyOn(button, "matches").mockReturnValue(true);
+        }
+        const move_focus = (from: Element, to: Element): string | undefined => {
+            to.dispatchEvent(new FocusEvent("focusin", {bubbles: true, relatedTarget: from}));
+            flush();
+            return tooltip()?.textContent;
+        };
+        expect(move_focus(opener, close)).toBeUndefined();
+        expect(move_focus(close, copy)).toBe("Copy");
+        expect(move_focus(copy, close)).toBe("Close");
+
+        // As after a click on an empty part of the dialog.
+        install_keyboard_used(document);
+        close.dispatchEvent(new KeyboardEvent("keydown", {key: "Tab", bubbles: true}));
+        expect(move_focus(document.body, copy)).toBe("Copy");
     });
 
     it("does not show on focus on a touch screen", () => {
