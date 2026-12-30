@@ -11,8 +11,18 @@
 .compose-send-button.compose-send-button-words {
     gap: 7px;
     width: auto;
-    padding-inline: 12px;
+    /* Large text on a phone may need two lines. */
+    min-width: 0;
+    padding: 4px 12px;
     font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    white-space: normal;
+    text-wrap: balance;
+}
+
+.compose-send-group:has(.compose-send-button-words) {
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 /* The key that sends does nothing while it waits. */
