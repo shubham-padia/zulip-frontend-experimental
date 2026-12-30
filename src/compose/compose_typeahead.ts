@@ -8,7 +8,12 @@
 import {has_content_access} from "../channels/channel_permissions.ts";
 import type {EmojiData} from "../emoji/emoji_data.ts";
 import type {EmojiItem, EmojiSuggestion} from "../emoji/emoji_matching.ts";
-import {get_emoji_collection, get_emoji_matcher, sort_emojis} from "../emoji/emoji_matching.ts";
+import {
+    get_emoji_collection,
+    get_emoji_matcher,
+    make_frequently_used_matcher,
+    sort_emojis,
+} from "../emoji/emoji_matching.ts";
 import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {get_mention_syntax} from "../people.ts";
@@ -173,9 +178,13 @@ export type TopicSuggestion = {
     used_syntax_prefix: string;
 };
 
+// Emoji come as sort_emojis sorts them: the one with exactly the name
+// that was typed, those the user uses often, and the rest.
+export type EmojiSection = "exact" | "frequently_used" | "other";
+
 export type ComposeSuggestion =
     | TopicSuggestion
-    | {type: "emoji"; emoji: EmojiSuggestion}
+    | {type: "emoji"; emoji: EmojiSuggestion; section: EmojiSection}
     | (SectionedMention & {type: "mention"; is_silent: boolean})
     | {type: "slash"; command: SlashCommand}
     | {type: "stream"; channel: ChannelInfo | Channel}
@@ -399,6 +408,18 @@ function get_all_candidates(
         const matcher = get_emoji_matcher(token);
         const collection =
             context.emoji_data === undefined ? [] : get_emoji_collection(context.emoji_data);
+        const is_frequently_used = make_frequently_used_matcher(
+            token,
+            context.frequently_used_emojis,
+        );
+        const get_section = (emoji: EmojiSuggestion): EmojiSection => {
+            if (is_frequently_used(emoji)) {
+                return "frequently_used";
+            }
+            return emoji.emoji_name === token.replaceAll(" ", "_").toLowerCase()
+                ? "exact"
+                : "other";
+        };
         return {
             completing: "emoji",
             token,
@@ -406,7 +427,7 @@ function get_all_candidates(
                 collection.filter((emoji) => matcher(emoji)),
                 token,
                 context.frequently_used_emojis,
-            ).map((emoji) => ({type: "emoji", emoji})),
+            ).map((emoji) => ({type: "emoji", emoji, section: get_section(emoji)})),
         };
     }
 

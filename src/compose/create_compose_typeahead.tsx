@@ -414,6 +414,17 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
                 has_conversation: sections().has("topic") || sections().has("conversation"),
             });
         }
+        if (item.type !== "emoji" || !sections().has("frequently_used")) {
+            return undefined;
+        }
+        switch (item.section) {
+            case "exact":
+                return $t({defaultMessage: "Exact match"});
+            case "frequently_used":
+                return $t({defaultMessage: "Frequently used"});
+            case "other":
+                return $t({defaultMessage: "Other emoji"});
+        }
         return undefined;
     }
 
