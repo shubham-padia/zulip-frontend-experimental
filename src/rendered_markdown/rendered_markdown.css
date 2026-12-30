@@ -463,17 +463,33 @@
        styled as the code block buttons, as Zulip's
        markdown_audio.hbs. */
     .media-audio-wrapper {
-        display: inline-flex;
+        display: inline-grid;
+        grid-template-columns: minmax(0, auto) auto;
         align-items: center;
-        gap: 6px;
+        gap: 4px 6px;
         max-width: 100%;
         vertical-align: middle;
+
+        /* The recording's name, which is no text of the message's. */
+        &[data-name]::after {
+            content: attr(data-name);
+            grid-column: 1 / -1;
+            /* Never wider than the player. */
+            width: 0;
+            min-width: 100%;
+            overflow: hidden;
+            font-size: calc(var(--scaled-px) * 12.5);
+            line-height: calc(var(--scaled-px) * 18);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--color-text-faint);
+        }
     }
 
     .media-audio-element {
-        flex: 0 1 auto;
         /* Native players shrink in narrow viewports. */
-        max-width: calc(100% - var(--scaled-px) * 32);
+        min-width: 0;
+        max-width: 100%;
     }
 
     .media-audio-download {
@@ -482,17 +498,13 @@
         place-items: center;
         width: 1.8571em; /* 26px at 14px/1em */
         height: 1.8571em;
-        border: 1px solid var(--color-border-popover-menu);
         border-radius: 7px;
         color: var(--color-text-muted);
-        background: var(--color-background-popover-menu);
-        backdrop-filter: var(--backdrop-filter-glass);
-        box-shadow: 0 1px 3px
-            light-dark(hsl(0deg 0% 0% / 12%), hsl(0deg 0% 0% / 35%));
         text-decoration: none;
 
         &:hover {
             color: var(--color-text-default);
+            background-color: var(--color-background-message-ground-hover);
         }
 
         .content-icon {
