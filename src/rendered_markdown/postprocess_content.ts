@@ -447,6 +447,22 @@ function icon_for_sign(icon: SVGSVGElement, sign: string): HTMLElement {
     return wrapper;
 }
 
+// A topic link is a plain Markdown link in a reminder, and where a name
+// has characters that break the syntax for topic links.
+function mark_markdown_topic_links(content: DocumentFragment, context: PostprocessContext): void {
+    for (const link of content.querySelectorAll("a[href]:not([class], [target])")) {
+        const topic = topic_of_link(link.getAttribute("href") ?? "");
+        const name = topic === "" ? context.empty_topic_display_name : topic;
+        if (
+            name !== undefined &&
+            link.textContent.startsWith("#") &&
+            link.textContent.endsWith(` > ${name}`)
+        ) {
+            link.classList.add("stream-topic");
+        }
+    }
+}
+
 // Channel, topic and message links show the channel's current name
 // and, as an icon in its color, its privacy, as Zulip's
 // rendered_markdown.ts does.
@@ -674,6 +690,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_file_links(content, upload_path);
     const hover_animated_images = process_media(content, context.image_previews);
     process_mentions(content, context);
+    mark_markdown_topic_links(content, context);
     process_channel_links(content, context);
     process_times(content, context.twenty_four_hour_time);
     const quote_sources = context.folds_quotes === true ? process_quotes(content) : [];
