@@ -151,6 +151,34 @@ describe("ChannelFoldersSection", () => {
         expect(channel_names(container)).toEqual(["announce"]);
     });
 
+    it("keeps showing a folder that moves in the order, until it is deleted", () => {
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
+        const {container} = rendered;
+        const description = container.querySelector<HTMLTextAreaElement>(
+            ":scope .channel-folder-details textarea",
+        )!;
+        type_into(description, "Being written");
+        description.focus();
+        // Someone else moves the first folder, and nobody chose one here.
+        rendered.update((draft) => {
+            draft.channel_folders[1]!.order = 0;
+            draft.channel_folders[2]!.order = 1;
+        });
+        expect(folder_names(container)).toEqual(["Engineering", "Information"]);
+        expect(container.querySelector(".channel-folder-row-current")!.textContent).toContain(
+            "Information",
+        );
+        expect(document.activeElement).toBe(description);
+        expect(description.value).toBe("Being written");
+
+        rendered.update((draft) => {
+            draft.channel_folders[2]!.is_archived = true;
+        });
+        expect(container.querySelector(".channel-folder-row-current")!.textContent).toContain(
+            "Engineering",
+        );
+    });
+
     it("opens a channel's card from its name", () => {
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
         rendered.container.querySelector<HTMLButtonElement>(".folder-channel-name")!.click();

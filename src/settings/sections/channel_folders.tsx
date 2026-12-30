@@ -182,11 +182,14 @@ export function ChannelFoldersSection(): JSX.Element {
     const is_admin = (): boolean => is_organization_admin(state);
     const can_reorder = (): boolean =>
         is_admin() && state.realm.zulip_feature_level >= channel_folder_order_feature_level;
-    // The first one, until the user chooses, and after the chosen one is
-    // deleted.
-    const shown_folder = createMemo(
-        () => folders().find((folder) => folder.id === chosen_id()) ?? folders()[0],
-    );
+    // The first one, until the user chooses, and after the one that is
+    // shown is deleted. It stays shown when the order changes, as someone
+    // may be writing in it.
+    const shown_folder = createMemo<ChannelFolder | undefined>((previous) => {
+        const find = (id: number | undefined): ChannelFolder | undefined =>
+            folders().find((folder) => folder.id === id);
+        return find(chosen_id()) ?? find(previous?.id) ?? folders()[0];
+    });
     const channel_counts = createMemo(() => {
         const counts = new Map<number, number>();
         for (const {folder_id} of channels_by_name(state)) {
