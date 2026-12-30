@@ -10,7 +10,7 @@ test("Tab goes into Inbox and Recent conversations, then moves natively", async 
     await send_channel_message(othello, {channel: CHANNEL, topic: unique_topic("tab")}, "Hi.");
 
     await page.goto("/#inbox");
-    await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
+    await expect(page.getByRole("heading", {level: 1})).toHaveText("Inbox");
     const inbox = page.locator(".inbox-view");
     const inbox_first_row = inbox.locator("[data-nav-row]").first();
     await expect(inbox_first_row).toBeVisible();
@@ -21,7 +21,7 @@ test("Tab goes into Inbox and Recent conversations, then moves natively", async 
     // From there, Shift+Tab goes back to the search box, and the
     // arrow keys go on from where Tab left the focus.
     await page.keyboard.press("Shift+Tab");
-    const inbox_search = inbox.getByRole("textbox", {name: "Filter", exact: true});
+    const inbox_search = inbox.getByRole("textbox", {name: "Filter by name"});
     await expect(inbox_search).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(inbox_first_row.locator("[data-nav-col]").first()).toBeFocused();

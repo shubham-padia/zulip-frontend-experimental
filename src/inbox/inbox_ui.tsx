@@ -155,12 +155,16 @@ export function InboxView(props: {
             has_open_conversation={props.open_narrow !== undefined}
             open_key={open_key()}
         >
-            <div class="view-tools" role="group" aria-label={$t({defaultMessage: "Inbox filters"})}>
+            <div
+                class="view-tools inbox-head"
+                role="group"
+                aria-label={$t({defaultMessage: "Inbox filters"})}
+            >
                 <TopicsFilterDropdown filter={filter()} on_change={change_filter} />
                 <FilterField
                     value={search()}
-                    placeholder={$t({defaultMessage: "Filter"})}
-                    label={$t({defaultMessage: "Filter"})}
+                    placeholder={$t({defaultMessage: "Filter by name"})}
+                    label={$t({defaultMessage: "Filter by name"})}
                     on_input={change_search}
                 />
             </div>

@@ -124,7 +124,7 @@ describe("the settings overlay", () => {
     it("closes on Esc and on a click on the backdrop", async () => {
         const {container} = await render_at("#settings");
         // The home view, as nothing was open before.
-        expect(text(container, ".narrow-title-name")).toBe("Inbox");
+        expect(text(container, "h1")).toBe("Inbox");
         container
             .querySelector(".settings-content")!
             .dispatchEvent(

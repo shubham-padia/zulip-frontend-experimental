@@ -39,9 +39,12 @@
     max-width: none;
     padding-block-start: 4px;
 
-    /* Where the filters are above the list, not in the title's row. */
+    /* Where a channel's filters are above the list, not in the title's
+       row. */
     @container message-sheet (width < 45.3333em) {
-        padding-block-start: 12px;
+        &:not(:has(.inbox-head)) {
+            padding-block-start: 12px;
+        }
 
         .view-tools {
             margin-bottom: 8px;
@@ -63,47 +66,80 @@
     }
 }
 
-/* The list's title and filters, in one short row. */
-.list-pane {
-    .sheet-title {
-        border-block-end-color: transparent;
-    }
+/* The Inbox's head: which topics count, as plain text with an arrow, and
+   a filter that takes the rest of the width. It takes the place of the
+   title, which only screen readers get. */
+.inbox-view .inbox-head {
+    --inbox-head-button-padding: 10px;
 
-    .narrow-title {
-        padding-inline: 20px calc(100% - var(--scaled-px) * 96);
-    }
+    flex-wrap: nowrap;
+    /* The first letter and the icons of the rows start on one edge. */
+    padding-inline-start: calc(
+        var(--inbox-padding-inline-start) + 1px -
+            var(--inbox-head-button-padding)
+    );
 
-    .narrow-title-icon,
-    .narrow-title-description-line {
-        display: none;
-    }
-
-    .inbox-view .view-tools {
+    @container app (width >= 51.2em) {
         position: absolute;
         inset-block-start: 0;
-        inset-inline: calc(var(--scaled-px) * 100) 12px;
-        flex-wrap: nowrap;
-        justify-content: flex-end;
+        inset-inline: var(--view-page-padding-inline);
         height: var(--sheet-title-height);
         margin: 0;
+    }
 
-        .filter-field {
-            flex: 1 1 calc(var(--scaled-px) * 90);
-            min-width: calc(var(--scaled-px) * 90);
-            max-width: calc(var(--scaled-px) * 150);
+    /* On a phone it is on the gray behind the list. */
+    @container app (width < 51.2em) {
+        --color-background-filter-field: light-dark(
+            var(--color-background-sheet),
+            hsl(0deg 0% 100% / 11%)
+        );
+    }
+
+    .filter-field {
+        /* Its text is cut off before that of the choice. */
+        flex: 1 1 calc(var(--scaled-px) * 80);
+        min-width: calc(var(--scaled-px) * 80);
+    }
+
+    .topics-filter-button {
+        flex: 0 1 auto;
+        min-width: 0;
+        padding-inline: var(--inbox-head-button-padding);
+        font-size: calc(var(--scaled-px) * 15);
+        font-weight: 600;
+        background-color: transparent;
+        border: 0;
+
+        > span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
-        .topics-filter-button {
-            flex: 0 1 auto;
-            min-width: 0;
-
-            > span {
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-            }
+        &[aria-expanded="true"] {
+            background-color: var(--color-background-quiet-hover);
         }
     }
+
+    .topics-filter-button:focus-visible {
+        outline-offset: -2px;
+    }
+
+    .topics-filter-button-chevron {
+        flex: none;
+    }
+}
+
+/* On a phone, what is typed gets the whole row. */
+@container message-sheet (width < 28em) {
+    .inbox-head:has(.filter-field-input:is(:focus, :not(:placeholder-shown)))
+        > :not(.filter-field) {
+        display: none;
+    }
+}
+
+.list-pane .sheet-title {
+    border-block-end-color: transparent;
 }
 
 /* Lines of the list: headers and rows. The link or button of each

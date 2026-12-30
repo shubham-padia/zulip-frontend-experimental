@@ -236,10 +236,8 @@ describe("AppLayout", () => {
         const {container, update} = await render_at("#inbox");
         const inbox = container.querySelector<HTMLElement>(":scope .message-sheet > .stub-inbox")!;
         expect(inbox.dataset["opensBeside"]).toBe("false");
-        expect(text(container, ".narrow-title-name")).toBe("Inbox");
-        expect(text(container, ".narrow-title-description")).toBe(
-            "Overview of your conversations with unread messages.",
-        );
+        // The Inbox's filters are in its title's place.
+        expect(text(container, "h1.visually-hidden")).toBe("Inbox");
         expect(document.title).toBe("Inbox - Zulip Dev - Zulip");
         update((draft) => {
             add_unread(draft, 1, {stream_id: 9, topic: "lunch"});
@@ -306,7 +304,7 @@ describe("AppLayout", () => {
             draft.realm.zulip_feature_level = 398;
         });
         expect(container.querySelector(".stub-reminders")).toBeNull();
-        expect(text(container, ".narrow-title-name")).toBe("Inbox");
+        expect(text(container, "h1.visually-hidden")).toBe("Inbox");
     });
 
     it("notes a conversation's scheduled messages above the compose box", async () => {
