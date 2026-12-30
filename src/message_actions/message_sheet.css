@@ -114,7 +114,8 @@
     justify-content: center;
     min-height: calc(var(--scaled-px) * 64);
     padding: 6px 4px;
-    font-size: calc(var(--scaled-px) * 13);
+    /* On a narrow phone, large text would break within a word. */
+    font-size: min(var(--scaled-px) * 13, 4.4vw);
     font-weight: 500;
     background-color: var(--color-background-dialog);
     border-radius: 12px;
