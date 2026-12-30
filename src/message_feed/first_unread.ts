@@ -80,28 +80,32 @@ function may_be_first_unread(state: UnreadState, narrow: Narrow, message_id: num
     return place !== undefined && place_matches_narrow(place, narrow, state);
 }
 
+// How many unread messages a topic or a direct message conversation
+// has. Undefined for other narrows.
+export function conversation_unread_count(state: UnreadState, narrow: Narrow): number | undefined {
+    switch (narrow.kind) {
+        case "topic":
+            return state.unread_topic_counts[narrow.channel_id]?.[narrow.topic.toLowerCase()] ?? 0;
+        case "dm":
+            return (
+                state.unread_direct_message_counts[
+                    pm_lookup_key_from_user_ids(narrow.user_ids, state.current_user_id)
+                ] ?? 0
+            );
+    }
+    return undefined;
+}
+
 // Whether a conversation or channel has unread messages, by the counts
 // the state keeps, so that opening one without any does not go through
 // all the unread messages of other ones.
 function may_have_unread(state: UnreadState, narrow: Narrow): boolean {
-    switch (narrow.kind) {
-        case "topic":
-            return (
-                (state.unread_topic_counts[narrow.channel_id]?.[narrow.topic.toLowerCase()] ?? 0) >
-                0
-            );
-        case "channel":
-            return Object.values(state.unread_topic_counts[narrow.channel_id] ?? {}).some(
-                (count) => count > 0,
-            );
-        case "dm":
-            return (
-                (state.unread_direct_message_counts[
-                    pm_lookup_key_from_user_ids(narrow.user_ids, state.current_user_id)
-                ] ?? 0) > 0
-            );
+    if (narrow.kind === "channel") {
+        return Object.values(state.unread_topic_counts[narrow.channel_id] ?? {}).some(
+            (count) => count > 0,
+        );
     }
-    return true;
+    return conversation_unread_count(state, narrow) !== 0;
 }
 
 // The message a narrow opens at, selected: its first unread one, or

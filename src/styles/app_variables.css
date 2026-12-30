@@ -486,6 +486,11 @@
         hsl(216deg 70% 47%),
         hsl(208deg 100% 66%)
     );
+    /* The tag at the top of the unread messages' bar. */
+    --color-text-new-messages: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(217deg 60% 12%)
+    );
     --color-text-empty-list-message: var(--color-text-muted);
     /* Rows of Inbox and Recent conversations, under the pointer. */
     --color-background-view-row-hover: var(--color-background-message-hover);
@@ -498,14 +503,6 @@
     --color-background-recipient-header: var(--color-background-sheet);
     --color-text-recipient-header: var(--color-text-default);
     --color-date: var(--color-text-muted);
-    --color-new-messages-line: light-dark(
-        hsl(343deg 69% 49%),
-        hsl(346deg 81% 69%)
-    );
-    --color-text-new-messages: light-dark(
-        hsl(343deg 72% 45%),
-        hsl(348deg 100% 78%)
-    );
     --color-border-date-divider: var(--color-line);
 
     /* Message actions: the floating pill of controls, the star

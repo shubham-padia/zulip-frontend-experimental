@@ -117,14 +117,30 @@
         --message-unread-bar-top-radius: 0;
     }
 
+    /* Or it begins at the tag that says how many messages are new. */
+    &:where(.new-messages-tag + *) {
+        --message-unread-bar-top: 0;
+        --message-unread-bar-top-radius: 0;
+    }
+
+    &:where(.date-divider-new-messages + *) {
+        --message-unread-bar-top: calc(var(--scaled-px) * -12);
+        --message-unread-bar-top-radius: 0;
+    }
+
+    /* That tag reaches down into the message. */
+    .new-messages-tag + & {
+        --message-row-padding-top: calc(var(--scaled-px) * 9 + 3px);
+    }
+
     /* The conversation's header would cover the controls any higher,
-       and they would cover the word on a line for new messages. */
+       and they would cover the line for a new day. */
     &:is(
         .recipient-block:not(.recipient-block-continued)
             > .recipient-block-messages
             > :first-child,
         .date-divider + *,
-        .new-messages-line + *
+        .new-messages-tag:first-child + *
     ) {
         --message-controls-raised-top: -2px;
     }

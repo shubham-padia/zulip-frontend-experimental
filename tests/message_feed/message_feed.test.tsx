@@ -1430,6 +1430,92 @@ it("reads the messages the selection moves past, and all of them at the end", as
     vi.restoreAllMocks();
 });
 
+it("says how many messages are new, above the first one or on its day's line", async () => {
+    const some_new = read_feed(lunch, {unread: [2, 3]});
+    await settle();
+    const tag = some_new.container.querySelector(".new-messages-tag")!;
+    expect(tag.textContent).toBe("2 new");
+    expect(tag.nextElementSibling?.getAttribute("data-message-id")).toBe("2");
+    some_new.update((draft) => {
+        draft.unread_message_ids = {};
+    });
+    expect(tag.textContent).toBe("2 new");
+    some_new.dispose();
+
+    const all_new = read_feed(lunch);
+    await settle();
+    expect(all_new.container.querySelector(".new-messages-tag")).toBeNull();
+    const divider = all_new.container.querySelector(".date-divider")!;
+    expect(divider.querySelector(".new-messages-label")!.textContent).toBe("3 new");
+    all_new.dispose();
+    vi.restoreAllMocks();
+});
+
+it("counts what the user missed as new, also after a message of a muted topic", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const state = make_feed_state(combined_feed, [
+        make_channel_message({id: 1, topic: "lunch"}),
+        make_channel_message({id: 2, topic: "tea"}),
+    ]);
+    state.user_topics = make_user_topics({9: {tea: "muted"}});
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {state});
+    await settle();
+    app.update((draft) => {
+        draft.messages[3] = make_channel_message({id: 3, topic: "lunch"});
+        const narrow_messages = draft.narrows[narrow_key(combined_feed)]!;
+        narrow_messages.message_ids.push(3);
+        narrow_messages.caught_up_from_id = 2;
+        narrow_messages.caught_up_to_id = 3;
+        add_unread(draft, 3, {stream_id: 9, topic: "lunch"});
+    });
+    await settle();
+    expect(app.container.querySelector(".new-messages-label")?.textContent).toBe("1 new");
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("counts no message as new that arrives while the user watches", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const state = make_feed_state(combined_feed, [make_channel_message({id: 1, topic: "lunch"})], {
+        fields: {found_oldest: false},
+    });
+    state.user_topics = make_user_topics({9: {tea: "muted"}});
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {state});
+    await settle();
+    const receive = async (id: number, topic: string): Promise<void> => {
+        app.update((draft) => {
+            draft.messages[id] = make_channel_message({id, topic});
+            draft.narrows[narrow_key(combined_feed)]!.message_ids.push(id);
+            add_unread(draft, id, {stream_id: 9, topic});
+        });
+        await settle();
+    };
+    const label = (): Element | null => app.container.querySelector(".new-messages-label");
+
+    // While older messages load.
+    app.update((draft) => {
+        draft.narrows[narrow_key(combined_feed)]!.loading = true;
+    });
+    await receive(2, "lunch");
+    expect(label()).toBeNull();
+    app.update((draft) => {
+        draft.narrows[narrow_key(combined_feed)]!.loading = false;
+        draft.unread_message_ids = {};
+    });
+
+    // After the user only missed a message that the feed hides.
+    await receive(3, "tea");
+    app.update((draft) => {
+        const narrow_messages = draft.narrows[narrow_key(combined_feed)]!;
+        narrow_messages.caught_up_from_id = 2;
+        narrow_messages.caught_up_to_id = 3;
+    });
+    await receive(4, "lunch");
+    expect(label()).toBeNull();
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
 it("joins the bar of unread messages where a long conversation is cut, but not at its end", async () => {
     const ids = [4, 5, 6, 7, 8, 9, 10];
     const app = render_with_app(() => <MessageFeed narrow={lunch} />, {
