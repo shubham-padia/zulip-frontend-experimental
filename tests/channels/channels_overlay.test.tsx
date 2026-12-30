@@ -16,6 +16,12 @@ import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_media_queries} from "../fixtures/media_query.ts";
+import {
+    can_change_rule,
+    choose_holder,
+    permission_rule,
+    rule_text,
+} from "../fixtures/permission_rule.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -772,22 +778,19 @@ describe("ChannelsOverlay", () => {
             choose_access(container, "private");
             const history = (): HTMLInputElement =>
                 container.querySelector<HTMLInputElement>("input[type='checkbox']")!;
-            const topics = container.querySelector<HTMLSelectElement>(
-                'select[aria-label="Who can start new topics"]',
-            )!;
+            const topics = (): HTMLElement =>
+                permission_rule(container, "Who can start new topics");
             expect(history().disabled).toBe(false);
             history().click();
             flush();
-            expect(topics.disabled).toBe(true);
+            expect(can_change_rule(topics())).toBe(false);
             // A public channel's history is never protected.
             choose_access(container, "public");
-            expect(topics.disabled).toBe(false);
+            expect(can_change_rule(topics())).toBe(true);
             choose_access(container, "private");
             expect(history().checked).toBe(true);
 
-            topics.value = "";
-            topics.dispatchEvent(new Event("change", {bubbles: true}));
-            flush();
+            choose_holder(topics(), "Nobody");
             expect(history().disabled).toBe(true);
         });
 
@@ -961,20 +964,17 @@ describe("ChannelsOverlay", () => {
                 ".create-channel-advanced-toggle",
             )!;
             expect(toggle.getAttribute("aria-expanded")).toBe("false");
-            expect(container.querySelector(".channel-permission-field")).toBeNull();
+            expect(container.querySelector(".permission-rule")).toBeNull();
             toggle.click();
             flush();
-            const permissions = [...container.querySelectorAll(".channel-permission-name")].map(
-                (name) => name.textContent,
-            );
-            expect(permissions).toEqual(["Post messages", "Manage the channel"]);
-            const posting = container.querySelector<HTMLSelectElement>(
-                'select[aria-label="Who can post to this channel"]',
-            )!;
-            expect(posting.value).toBe("role:everyone");
-            posting.value = "";
-            posting.dispatchEvent(new Event("change", {bubbles: true}));
-            flush();
+            const posting = permission_rule(container, "Who can post to this channel");
+            expect(
+                [...container.querySelectorAll(".permission-rule")].map((rule) => rule_text(rule)),
+            ).toEqual([
+                "Everyone including guests can post to this channel. / 0 people",
+                "Iago can administer this channel. / 1 person / Also organization administrators",
+            ]);
+            choose_holder(posting, "Nobody");
 
             type(inputs(container)[0]!, "Elsinore");
             submit(container);

@@ -12,7 +12,6 @@ import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
-import {stub_media_queries} from "../fixtures/media_query.ts";
 import {
     finder_field,
     finder_names,
@@ -21,6 +20,13 @@ import {
     press_in_finder,
     type_in_finder,
 } from "../fixtures/member_finder.ts";
+import {
+    can_change_rule,
+    choose_holder,
+    permission_rule,
+    rule_names,
+    rule_text,
+} from "../fixtures/permission_rule.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -180,12 +186,6 @@ function choose_in_select(select: HTMLSelectElement, value: string): void {
 }
 
 // Where there is no room for the table of permissions.
-function role_menu(container: HTMLElement, label: string): HTMLSelectElement {
-    return pane(container).querySelector<HTMLSelectElement>(
-        `select[aria-label="${CSS.escape(label)}"]`,
-    )!;
-}
-
 function settings_dialog(): HTMLDialogElement {
     return document.querySelector<HTMLDialogElement>("dialog.settings-dialog")!;
 }
@@ -1039,14 +1039,15 @@ describe("ChannelSettingsPane", () => {
         state.channels[9] = {...state.channels[9]!, invite_only: true};
         const {container} = await render_pane("#channels/9/Denmark/permissions", state);
         const history = checkbox_with_label(pane(container), "Subscribers can view messages");
-        const topics = role_menu(container, "Who can start new topics");
-        expect([history.disabled, topics.disabled]).toEqual([false, false]);
+        const topics = permission_rule(pane(container), "Who can start new topics");
+        expect([history.disabled, can_change_rule(topics)]).toEqual([false, true]);
         history.click();
         flush();
-        expect(topics.disabled).toBe(true);
+        expect(can_change_rule(topics)).toBe(false);
+        expect(topics.dataset["tooltip"]).toMatch(/^This setting can be changed only/);
         history.click();
         flush();
-        choose_in_select(topics, "role:administrators");
+        choose_holder(topics, "Administrators");
         expect(history.disabled).toBe(true);
     });
 
@@ -1101,10 +1102,10 @@ describe("ChannelSettingsPane", () => {
         expect(default_channel.closest<HTMLElement>("[data-tooltip]")!.dataset["tooltip"]).toBe(
             "Private channels cannot be default channels for new users.",
         );
-        const posting = role_menu(container, "Who can post to this channel");
-        expect(posting.value).toBe("role:everyone");
-        choose_in_select(posting, "");
-        expect(posting.selectedOptions[0]!.textContent).toBe("Nobody");
+        const posting = permission_rule(pane(container), "Who can post to this channel");
+        expect(rule_names(posting)).toEqual(["Everyone including guests"]);
+        choose_holder(posting, "Nobody");
+        expect(rule_text(posting)).toBe("Nobody can post to this channel.");
         button_with_text(pane(container), "Save changes").click();
         await settle();
         expect(requests_of(fetch_mock)).toEqual([
@@ -1121,79 +1122,55 @@ describe("ChannelSettingsPane", () => {
         ]);
     });
 
-    it("shows who may do what as a table where there is room", async () => {
-        stub_media_queries(1400);
+    it("changes a permission, and takes the change back", async () => {
         const {container} = await render_pane("#channels/9/Denmark/permissions");
-        const columns = [...container.querySelectorAll(":scope thead th")].map(
-            (cell) => cell.textContent,
+        const rule = permission_rule(
+            pane(container),
+            "Who can unsubscribe anyone from this channel",
         );
-        expect(columns).toEqual([
-            "Guests",
-            "Members",
-            "Moderators",
-            "Admins",
-            "Owners",
-            "Groups and people",
-        ]);
-        const choice = (label: string): HTMLInputElement =>
-            container.querySelector<HTMLInputElement>(`input[aria-label="${CSS.escape(label)}"]`)!;
-        // The setting does not allow guests.
-        expect(choice("Subscribe: Everyone").disabled).toBe(true);
-        const admins = choice("Unsubscribe others: Admins and up");
-        expect(admins.checked).toBe(true);
-        const members = choice("Unsubscribe others: Members and up");
-        members.click();
-        flush();
-        expect([admins.checked, members.checked]).toEqual([false, true]);
-        expect(members.isConnected).toBe(true);
-        // The chosen role again takes the permission from all.
-        members.click();
-        flush();
-        expect(members.checked).toBe(false);
-        // So does Space, for which browsers send no click.
-        members.click();
-        flush();
-        const space = new KeyboardEvent("keyup", {key: " ", bubbles: true, cancelable: true});
-        members.dispatchEvent(space);
-        flush();
-        expect([members.checked, space.defaultPrevented]).toEqual([false, true]);
+        choose_holder(rule, "Everyone except guests");
+        choose_holder(rule, "Othello");
+        expect(rule_names(rule)).toEqual(["Everyone except guests", "Othello"]);
         button_with_text(pane(container), "Discard").click();
         flush();
-        expect(admins.checked).toBe(true);
+        expect(rule_names(rule)).toEqual(["Administrators"]);
     });
 
-    it("adds and removes people beside the roles", async () => {
-        const {container} = await render_pane("#channels/9/Denmark/permissions");
-        const holders = (): HTMLButtonElement =>
-            container.querySelector<HTMLButtonElement>('button[aria-label^="Unsubscribe others"]')!;
-        expect(holders().ariaLabel).toBe("Unsubscribe others: add groups or people");
-        holders().click();
-        flush();
-        const input = document.querySelector<HTMLInputElement>("#id_can_remove_subscribers_group")!;
-        input.focus();
-        input.value = "Oth";
-        input.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        key("Enter");
-        flush();
-        // The popover stays, to add more.
-        expect(input.isConnected).toBe(true);
-        expect(holders().textContent).toBe("Othello");
-        expect(holders().ariaLabel).toBe("Unsubscribe others: change groups and people");
-        expect(role_menu(container, "Who can unsubscribe anyone from this channel").value).toBe(
-            "role:administrators",
+    it("says who else has a permission that names nobody", async () => {
+        const state = admin_state();
+        state.channels[9] = {...state.channels[9]!, can_subscribe_group: 9};
+        state.channels[10] = make_channel({
+            stream_id: 10,
+            name: "Verona",
+            invite_only: true,
+            can_subscribe_group: 9,
+            can_administer_channel_group: 9,
+            can_remove_subscribers_group: 9,
+            can_resolve_topics_group: 9,
+        });
+        const {container} = await render_pane("#channels/9/Denmark/permissions", state);
+        const text = (label: string): string => rule_text(permission_rule(pane(container), label));
+        expect(text("Who can subscribe to this channel")).toMatch(/^Only those who are not guests/);
+        await go_to("#channels/10/Verona/permissions");
+        expect(text("Who can subscribe to this channel")).toBe(
+            "Only those who can subscribe anyone can subscribe to this channel.",
         );
-        key("Escape");
-        flush();
-        expect(input.isConnected).toBe(false);
-        expect(pane(container).textContent).toContain("Save changes");
+        expect(text("Who can unsubscribe anyone from this channel")).toBe(
+            "Only those who can administer this channel can unsubscribe anyone from this channel.",
+        );
+        expect(text("Who can resolve topics in this channel")).toBe(
+            "Only those the organization allows can resolve topics in this channel.",
+        );
+        expect(text("Who can administer this channel")).toBe(
+            "Only organization administrators can administer this channel.",
+        );
     });
 
     it("tells what one person may do", async () => {
         const {container} = await render_pane("#channels/9/Denmark/permissions");
-        const allowed = (): (string | undefined)[] =>
+        const allowed = (): (string | null | undefined)[] =>
             [...pane(container).querySelectorAll('[role="img"][aria-label="Allowed"]')].map(
-                (mark) => mark.closest(".channel-permission-name")?.textContent,
+                (mark) => mark.closest<HTMLElement>(".permission-rule")?.ariaLabel,
             );
         expect(allowed()).toEqual([]);
         choose_dropdown_option(
@@ -1202,11 +1179,11 @@ describe("ChannelSettingsPane", () => {
             )!,
             "Othello",
         );
-        expect(allowed()).toContain("Post messages");
-        expect(allowed()).not.toContain("Unsubscribe others");
+        expect(allowed()).toContain("Who can post to this channel");
+        expect(allowed()).not.toContain("Who can unsubscribe anyone from this channel");
         // By the choices that are not saved yet.
-        choose_in_select(role_menu(container, "Who can post to this channel"), "");
-        expect(allowed()).not.toContain("Post messages");
+        choose_holder(permission_rule(pane(container), "Who can post to this channel"), "Nobody");
+        expect(allowed()).not.toContain("Who can post to this channel");
         pane(container).querySelector<HTMLButtonElement>('[aria-label="Stop checking"]')!.click();
         flush();
         expect(allowed()).toEqual([]);

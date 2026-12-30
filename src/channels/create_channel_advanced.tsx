@@ -15,13 +15,12 @@ import {SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 
-import {ChannelPermissionGrid} from "./channel_permission_grid.tsx";
+import {ChannelPermissionRules} from "./channel_permission_rules.tsx";
 import {can_set_realm_limited_setting} from "./channel_permissions.ts";
 import {
     AdministratorsTip,
     MessageRetentionField,
     TopicsPolicyField,
-    everyone_can_subscribe_note,
     topics_need_history_reason,
 } from "./channel_setting_fields.tsx";
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
@@ -82,16 +81,11 @@ export function CreateChannelAdvanced(props: {
                 </button>
                 <Show when={expanded()}>
                     <Show when={has_group_settings()}>
-                        <ChannelPermissionGrid
+                        <ChannelPermissionRules
                             value={(name) => group_settings()[name]}
                             is_disabled={(name) => disabled_reason(name) !== undefined}
                             disabled_reason={disabled_reason}
-                            note={(name) =>
-                                name === "can_subscribe_group" &&
-                                props.settings.privacy() !== "private"
-                                    ? everyone_can_subscribe_note()
-                                    : undefined
-                            }
+                            is_private={props.settings.privacy() === "private"}
                             is_allowed={() => undefined}
                             on_change={(name, value) => {
                                 change({group_settings: {...group_settings(), [name]: value}});
