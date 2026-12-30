@@ -75,6 +75,18 @@
     }
 }
 
+/* Narrower still, or with large text, the menu goes below the topic. */
+@container app (width < 22em) {
+    .settings-table-row:has(> .settings-user-topic-name) {
+        padding-inline-end: 16px;
+
+        & > .settings-table-cell:has(.settings-user-topic-select) {
+            position: static;
+            flex-basis: 100%;
+        }
+    }
+}
+
 /* The bot dialogs */
 
 .settings-bot-form {
