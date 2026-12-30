@@ -27,6 +27,11 @@
     line-height: 1.4;
 }
 
+.compose-schedule-banner-note {
+    display: block;
+    color: var(--color-text-muted);
+}
+
 /* The button goes below the words, which start at the same place. */
 @container message-box (width < 34em) {
     .compose-schedule-banner-text {

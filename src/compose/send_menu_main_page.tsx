@@ -25,6 +25,8 @@ export type SendMenuSchedule = {
     // Whether the message may be scheduled. If not, it shows why.
     can_schedule: () => boolean;
     on_schedule: (choice: ScheduleChoice) => void;
+    // Says which files the scheduled message will not have.
+    without_files?: string | undefined;
     // What time the given one is for the readers of the message.
     reader_times?: (time: () => Date) => JSX.Element;
 };
@@ -87,18 +89,27 @@ export function SendMenuMainPage(props: {
                                     }}
                                 >
                                     <ClockIcon class="popover-menu-item-icon" />
-                                    {$t(
-                                        {
-                                            defaultMessage:
-                                                "Schedule for {formatted_send_later_time}",
-                                        },
-                                        {
-                                            formatted_send_later_time: format_send_at_time(
-                                                timestamp(),
-                                                schedule().twenty_four_hour_time,
-                                            ),
-                                        },
-                                    )}
+                                    <span class="compose-send-menu-text">
+                                        {$t(
+                                            {
+                                                defaultMessage:
+                                                    "Schedule for {formatted_send_later_time}",
+                                            },
+                                            {
+                                                formatted_send_later_time: format_send_at_time(
+                                                    timestamp(),
+                                                    schedule().twenty_four_hour_time,
+                                                ),
+                                            },
+                                        )}
+                                        <Show when={schedule().without_files}>
+                                            {(words) => (
+                                                <span class="compose-send-menu-minor">
+                                                    {words()}
+                                                </span>
+                                            )}
+                                        </Show>
+                                    </span>
                                 </SendMenuItem>
                             )}
                         </Show>

@@ -52,6 +52,8 @@ export function create_compose_scheduling(options: {
     // Where the message goes, or undefined after showing what is wrong.
     validated_recipient: (wildcard_acknowledged: boolean) => MessageRecipient | undefined;
     get_content: () => string;
+    // Says which files the message will not have.
+    without_files: () => string | undefined;
     clear_error: () => void;
     clear_sent: () => void;
 }): ComposeScheduling {
@@ -244,6 +246,7 @@ export function create_compose_scheduling(options: {
                 {(shown) => (
                     <ScheduleBanner
                         banner={shown()}
+                        without_files={options.without_files()}
                         on_schedule={(timestamp) => {
                             void schedule({timestamp, below_minimum: false});
                         }}
