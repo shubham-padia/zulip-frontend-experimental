@@ -129,7 +129,9 @@ describe("OrganizationBotsSection", () => {
             rows.map((element) => element.querySelector(".settings-user-pill-name")!.textContent),
         ).toEqual(["Commit Bot", "Hook Bot", "Notification Bot"]);
         const {email} = rendered.state.users[31]!;
-        expect(row(container, "Hook Bot").querySelector(".person-email")!.textContent).toBe(email);
+        expect(row(container, "Hook Bot").querySelector(".rich-row-detail")!.textContent).toBe(
+            email,
+        );
         expect(row(container, "Notification Bot").textContent).toContain("No owner");
         expect(row(container, "Hook Bot").textContent).toContain("King Hamlet");
         expect(row(container, "Hook Bot").textContent).toContain("Incoming webhook");

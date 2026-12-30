@@ -8,75 +8,32 @@
 }
 
 /* In a list of bots, the label after each name says nothing. */
-.settings-bots-table .person-cell .person-label {
+.settings-bots-table .person-label {
     display: none;
 }
 
-/* The table fits the content column without scrolling sideways: the
-   owner takes a share, and the name what the others leave. */
-@container app (width >= 38.4em) {
-    .settings-bots-table
-        :is(.settings-table-header-cell, .settings-table-cell):not(
-            :first-child,
-            :last-child
-        ) {
-        padding-inline: 8px;
-    }
+.settings-bots-table .settings-user-pill-avatar {
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    border-radius: var(--border-radius-avatar-small);
 }
 
-.settings-bots-table .person-cell {
-    width: 40%;
-}
-
-.settings-bots-table .settings-bots-owner-column {
-    width: 26%;
-}
-
-.settings-bots-table
-    .settings-table-cell:is(
-        .settings-bots-role-column,
-        .settings-bots-owner-column,
-        .settings-bots-type-column
-    ) {
-    color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13);
-}
-
-@container app (width < 38.4em) {
-    /* The second line has the role and the owner. */
-    .settings-bots-table .person-email,
-    .settings-bots-table .settings-bots-type-column {
-        display: none;
-    }
-}
-
-.settings-bot-row-inactive .settings-user-pill-avatar {
+.settings-bot-row-inactive .rich-row-picture {
     opacity: 0.5;
 }
 
-/* An open row and its details are one card, with room for its edges.
-   Collapsed borders would have no round corners. */
-.settings-bots-table .settings-table-wrapper {
-    padding-inline: 8px;
-    padding-block-end: 8px;
-}
-
-.settings-bots-table .settings-table > tbody::before {
-    content: "";
-    display: block;
-    height: 6px;
-}
-
 .settings-bots-table .settings-table {
+    /* Collapsed borders would lie over the open row's edges. */
     border-collapse: separate;
     border-spacing: 0;
     isolation: isolate;
 }
 
-/* The card's top and bottom, each one box, as cells with a background
-   and a border of their own would show seams between them. The top is
-   as wide as the row, though the first cell draws it: in a row itself
-   it would count as a cell. */
+/* An open row and its details are one card, which the row and the cell
+   below it each draw a half of, as cells with a background and a border
+   of their own would show seams between them. The top is as wide as the
+   row, though the first cell draws it: in a row itself it would count
+   as a cell. */
 .settings-bot-row-open,
 .settings-bot-details-cell {
     position: relative;
@@ -88,35 +45,26 @@
     background: none;
 }
 
-.settings-bot-row.settings-bot-row-open > .person-cell {
-    /* The row holds the box that it draws. */
-    position: static;
-
-    /* The line above other rows. */
-    &::before {
-        content: none;
-    }
-}
-
-.settings-bot-row-open > .person-cell::after,
+.settings-bot-row-open > .rich-row-cell::after,
 .settings-bot-details-cell::after {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 0 6px;
     z-index: -1;
     border: solid var(--color-border-open-row);
     background-color: var(--color-background-open-row);
 }
 
-.settings-bot-row-open > .person-cell::after {
+.settings-bot-row-open > .rich-row-cell::after {
     /* Below the other half, so that no gap can show. */
-    inset-block-end: -2px;
+    inset-block: 4px -2px;
     border-width: 1px 1px 0;
     border-start-start-radius: 12px;
     border-start-end-radius: 12px;
 }
 
 .settings-bot-details-cell::after {
+    inset-block-end: 6px;
     border-width: 0 1px 1px;
     border-end-start-radius: 12px;
     border-end-end-radius: 12px;
@@ -124,10 +72,6 @@
 
 .settings-bot-row {
     cursor: pointer;
-}
-
-.settings-bot-details-row {
-    scroll-margin-block-end: 8px;
 }
 
 .settings-bot-row-chevron {
@@ -141,29 +85,33 @@
     rotate: calc(90deg * var(--inline-direction));
 }
 
-.settings-bot-row-open > .person-cell .settings-user-pill-name {
+.settings-bot-row-open > .rich-row-cell .settings-user-pill-name {
     font-weight: 600;
 }
 
 @container app (width >= 38.4em) {
-    .settings-bots-table .settings-table-actions-header {
-        width: calc(28px + var(--scaled-px) * 16);
+    /* A long name of an owner is cut short. */
+    .rich-rows .settings-table-row > .settings-bots-owner-column {
+        min-width: calc(var(--scaled-px) * 130);
+        max-width: calc(var(--scaled-px) * 150);
     }
 
-    .settings-bot-row > .settings-table-cell:last-child {
-        text-align: end;
-    }
-
-    .settings-bot-row.settings-bot-row-open > .settings-table-cell {
-        border-top-color: transparent;
+    .settings-table-row.settings-bot-row > .settings-table-cell:last-child {
+        padding-inline-end: 16px;
     }
 
     .settings-bot-details-cell {
-        padding: 8px 16px 16px calc(26px + var(--scaled-px) * 32);
+        padding-block: 4px 22px;
+        padding-inline: calc(26px + var(--scaled-px) * 36) 22px;
     }
 }
 
 @container app (width < 38.4em) {
+    /* The second line has the role and the owner. */
+    .settings-bot-row .rich-row-detail {
+        display: none;
+    }
+
     /* A long owner is cut off, not moved to a third line. */
     .settings-bots-table .settings-bot-row > .settings-bots-owner-column {
         display: flex;
@@ -175,12 +123,18 @@
         padding-inline-end: calc(24px + var(--scaled-px) * 16);
     }
 
+    .rich-rows
+        .settings-bot-row
+        > .settings-table-actions-cell.settings-table-cell:nth-child(n) {
+        inset-inline-end: 16px;
+    }
+
     .settings-bot-details-row,
     .settings-bot-details-cell {
         display: block;
     }
 
     .settings-bot-details-cell {
-        padding: 8px 12px 14px;
+        padding: 4px 18px 20px;
     }
 }

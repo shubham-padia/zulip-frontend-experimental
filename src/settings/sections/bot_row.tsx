@@ -11,6 +11,7 @@ import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {role_name} from "../../user_roles.ts";
 import {SettingsUserPill, UserPillContent} from "../controls/settings_user_pill.tsx";
+import {RichRowCell, RichRowPicture} from "../rich_rows.tsx";
 
 import {BotDetails} from "./bot_details.tsx";
 import {bot_owner, bot_type_label} from "./bots_data.ts";
@@ -57,24 +58,31 @@ export function BotRow(props: {
                     }
                 }}
             >
-                <td class="settings-table-cell person-cell">
-                    <button
-                        type="button"
-                        class="card-button settings-user-pill"
-                        aria-expanded={props.is_open ? "true" : "false"}
-                        aria-controls={props.is_open ? details_id : undefined}
-                        onClick={props.on_toggle}
-                    >
-                        <UserPillContent user_id={props.bot.user_id} mark_current_user={false} />
-                    </button>
-                    <div dir="ltr" class="person-email">
-                        {props.bot.email}
-                    </div>
-                </td>
-                <td class="settings-table-cell settings-bots-role-column">
-                    {role_name(props.bot.role)}
-                </td>
-                <td class="settings-table-cell settings-table-cell-truncate settings-bots-owner-column">
+                <RichRowCell
+                    sign={<RichRowPicture user_id={props.bot.user_id} />}
+                    name={
+                        <button
+                            type="button"
+                            class="card-button settings-user-pill"
+                            aria-expanded={props.is_open ? "true" : "false"}
+                            aria-controls={props.is_open ? details_id : undefined}
+                            onClick={props.on_toggle}
+                        >
+                            <UserPillContent
+                                user_id={props.bot.user_id}
+                                mark_current_user={false}
+                                has_picture={false}
+                            />
+                        </button>
+                    }
+                    detail={
+                        <span dir="ltr" class="user-email">
+                            {props.bot.email}
+                        </span>
+                    }
+                />
+                <td class="settings-table-cell">{role_name(props.bot.role)}</td>
+                <td class="settings-table-cell settings-bots-owner-column">
                     <Show
                         when={bot_owner(state, props.bot)}
                         fallback={$t({defaultMessage: "No owner"})}
@@ -84,7 +92,7 @@ export function BotRow(props: {
                         )}
                     </Show>
                 </td>
-                <td class="settings-table-cell settings-bots-type-column settings-table-cell-wide-only">
+                <td class="settings-table-cell settings-table-cell-wide-only">
                     {bot_type_label(props.bot.bot_type)}
                 </td>
                 <td class="settings-table-cell settings-table-actions-cell">

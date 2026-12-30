@@ -9,6 +9,7 @@ import {json_response, stub_fetch_routes, success_response} from "../../fixtures
 import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
+import {choose_sort} from "../../fixtures/rich_rows.ts";
 import {choose_dropdown_option} from "../../fixtures/settings_dropdown.ts";
 import {
     capture_link_clicks,
@@ -167,7 +168,7 @@ function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: numbe
 }
 
 function bot_names(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(":scope .person-cell .settings-user-pill-name")].map(
+    return [...container.querySelectorAll(":scope .rich-row-cell .settings-user-pill-name")].map(
         (name) => name.textContent,
     );
 }
@@ -185,9 +186,9 @@ describe("PersonalBotsSection", () => {
         expect(container.querySelector("table")!.getAttribute("aria-label")).toBe("All bots");
         expect(bot_names(container)).toEqual(["Alpha hook", "Hamlet's bot", "Zed bot"]);
 
-        click(container.querySelectorAll<HTMLButtonElement>(":scope th button")[3]!);
+        choose_sort(container, "Owner");
         expect(cell_texts(container, 3)).toEqual(["Iago", "Iago", "King Hamlet"]);
-        click(container.querySelectorAll<HTMLButtonElement>(":scope th button")[4]!);
+        choose_sort(container, "Bot type");
         expect(cell_texts(container, 4)).toEqual([
             "Generic bot",
             "Incoming webhook",

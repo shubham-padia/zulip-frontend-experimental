@@ -6,7 +6,6 @@
 // from the user list, live from realm_user events. The tab is in the
 // hash, as "#settings/bots/all-bots".
 
-import "./people_table.css";
 import "./personal_lists.css";
 import "./bots.css";
 
@@ -23,6 +22,7 @@ import {LazyRows} from "../../views/lazy_rows.tsx";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsSortButton} from "../controls/settings_sort_button.tsx";
 import {error_message} from "../save_status.tsx";
 import {
     FailureBanner,
@@ -137,6 +137,30 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
         tab() === "your-bots"
             ? $t({defaultMessage: "Your bots"})
             : $t({defaultMessage: "All bots"});
+    const columns = createMemo(() => [
+        {
+            label: $t({defaultMessage: "Name"}),
+            sort: sort.column("full_name"),
+            other_sorts: [
+                {
+                    label: $t({defaultMessage: "Email"}),
+                    sort: sort.column("email"),
+                },
+            ],
+        },
+        {label: $t({defaultMessage: "Role"}), sort: sort.column("role")},
+        {
+            label: $t({defaultMessage: "Owner"}),
+            sort: sort.column("owner"),
+        },
+        {
+            label: $t({defaultMessage: "Bot type"}),
+            sort: sort.column("bot_type"),
+        },
+        {
+            label: $t({defaultMessage: "Details"}),
+        },
+    ]);
     const empty_message = (): string => {
         if (filter().trim() !== "" || !active()) {
             return tab() === "all-bots"
@@ -211,6 +235,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                         set_active(value === "active");
                     }}
                 />
+                <SettingsSortButton columns={columns()} />
                 <Show when={bot_types().length > 0}>
                     <SettingsAddButton
                         text={$t({defaultMessage: "Add a new bot"})}
@@ -224,38 +249,8 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
             <div class="settings-bots-table">
                 <SettingsTable
                     label={title()}
-                    columns={[
-                        {
-                            label: $t({defaultMessage: "Name"}),
-                            sort: sort.column("full_name"),
-                            other_sorts: [
-                                {
-                                    label: $t({defaultMessage: "Email"}),
-                                    sort: sort.column("email"),
-                                },
-                            ],
-                            class: "person-cell",
-                        },
-                        {label: $t({defaultMessage: "Role"}), sort: sort.column("role")},
-                        {
-                            label: $t({defaultMessage: "Owner"}),
-                            sort: sort.column("owner"),
-                            class: "settings-bots-owner-column",
-                        },
-                        {
-                            label: $t({defaultMessage: "Bot type"}),
-                            sort: sort.column("bot_type"),
-                            class: "settings-bots-type-column",
-                        },
-                        {
-                            label: (
-                                <span class="visually-hidden">
-                                    {$t({defaultMessage: "Details"})}
-                                </span>
-                            ),
-                            class: "settings-table-actions-header",
-                        },
-                    ]}
+                    columns={columns()}
+                    rich_rows
                     filter={filter()}
                     has_rows={shown_bots().length > 0}
                     empty_message={empty_message()}
