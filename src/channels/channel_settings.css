@@ -169,19 +169,6 @@
     font-size: calc(var(--scaled-px) * 14);
 }
 
-/* What can be typed in the field above it. */
-.settings-card
-    > .channel-settings-add-subscribers
-    + .channel-settings-hint.channel-settings-hint {
-    padding-block: 0 12px;
-    margin-block-start: -4px;
-    font-size: calc(var(--scaled-px) * 13);
-
-    &::before {
-        display: none;
-    }
-}
-
 .channel-settings-dialog-input {
     box-sizing: border-box;
     width: 100%;
@@ -212,17 +199,6 @@
 
 .channel-settings-content .settings-banner p {
     margin: 0;
-}
-
-.channel-settings-add-subscribers {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-
-    & .settings-pill-field {
-        flex: 1;
-        min-width: 0;
-    }
 }
 
 .channel-email-dialog {

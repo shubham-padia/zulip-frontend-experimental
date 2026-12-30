@@ -418,6 +418,7 @@ export function SettingsFilterInput(props: {
     value: string;
     on_input: (value: string) => void;
     on_enter?: () => void;
+    on_paste_lines?: (value: string) => void;
     placeholder?: string;
     // For screen readers, if the placeholder does not say enough.
     label?: string;
@@ -435,6 +436,7 @@ export function SettingsFilterInput(props: {
             label={props.label ?? placeholder()}
             on_input={props.on_input}
             on_enter={props.on_enter}
+            on_paste_lines={props.on_paste_lines}
         />
     );
 }
