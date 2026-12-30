@@ -213,7 +213,8 @@ test("deactivates a bot and reactivates it", async ({page}) => {
     await details.getByRole("button", {name: "Deactivate"}).click();
     await expect(dialog).toContainText(`Deactivate ${name}?`);
     await dialog.getByRole("button", {name: "Deactivate"}).click();
-    await expect(dialog).toBeHidden();
+    // Zulip's server can take over 5 seconds for this.
+    await expect(dialog).toBeHidden({timeout: 15_000});
     await expect(details.getByRole("button", {name: "Reactivate"})).toBeVisible();
 
     await details.getByRole("button", {name: "Reactivate"}).click();
