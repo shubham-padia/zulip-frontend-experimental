@@ -47,6 +47,12 @@
     min-width: calc(var(--base-font-size-px) * 8);
 }
 
+/* Its words stay beside the arrow in browsers where the select is as wide
+   as its longest option. */
+.settings-list-header-controls > .settings-select {
+    text-align: end;
+}
+
 @container app (width < 23em) {
     .settings-list-header-controls {
         flex-wrap: wrap;

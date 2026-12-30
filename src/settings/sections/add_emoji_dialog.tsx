@@ -148,6 +148,8 @@ function NewEmojiRow(props: {
                         type="text"
                         dir="ltr"
                         class="new-emoji-name-input"
+                        // For browsers without field-sizing.
+                        size={Math.max(1, props.emoji.name.length)}
                         value={props.emoji.name}
                         aria-label={$t(
                             {defaultMessage: "Emoji name for {file_name}"},

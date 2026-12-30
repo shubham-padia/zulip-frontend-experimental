@@ -459,6 +459,12 @@
             justify-self: end;
             margin-inline: 0 -9px;
         }
+
+        /* Where the select is as wide as its longest option, the picked
+           words stay beside the arrow. */
+        & > .settings-field .settings-select {
+            text-align: end;
+        }
     }
 
     /* Wide controls go below the name. */
