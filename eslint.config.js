@@ -143,6 +143,14 @@ export default defineConfig(
             "no-plusplus": "error",
             "no-proto": "error",
             "no-restricted-globals": ["error", ...confusingBrowserGlobals],
+            "no-restricted-properties": [
+                "error",
+                {
+                    object: "URL",
+                    property: "parse",
+                    message: "Our oldest supported browsers have only URL.canParse.",
+                },
+            ],
             "no-return-assign": "error",
             "no-script-url": "error",
             "no-self-compare": "error",

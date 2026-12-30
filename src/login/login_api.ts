@@ -79,8 +79,8 @@ export class DeactivatedRealmError extends Error {
 }
 
 function web_url(url: string, base: string): URL | undefined {
-    const parsed = URL.parse(url, base);
-    return parsed !== null && ["http:", "https:"].includes(parsed.protocol) ? parsed : undefined;
+    const parsed = URL.canParse(url, base) ? new URL(url, base) : undefined;
+    return ["http:", "https:"].includes(parsed?.protocol ?? "") ? parsed : undefined;
 }
 
 export async function fetch_login_options(): Promise<LoginOptions> {
