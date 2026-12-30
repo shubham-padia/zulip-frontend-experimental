@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 
-import {expect, test} from "./fixtures.ts";
+import {expect, test, unique_name} from "./fixtures.ts";
 import {get_emailed_link} from "./zulip_api.ts";
 
 // The Zulip server renders these pages itself, and this client gives
@@ -12,7 +12,7 @@ async function expect_own_look(page: Page): Promise<void> {
 test("signing up by email", async ({page}) => {
     // Many pages, and an email in between.
     test.slow();
-    const email = `new-${Date.now()}@zulip.com`;
+    const email = `${unique_name("new")}@zulip.com`;
     await page.goto("/register/");
     await expect_own_look(page);
     await page.getByRole("textbox", {name: "Email"}).fill(email);
@@ -31,7 +31,11 @@ test("signing up by email", async ({page}) => {
         expect(link).toBeDefined();
     }).toPass({intervals: [3000]});
     await page.goto(link!);
-    await page.getByRole("textbox", {name: "Name"}).fill("New Person");
+    // The page moves the focus there once it has loaded, also out of
+    // another field that is being filled.
+    const name_field = page.getByRole("textbox", {name: "Name"});
+    await expect(name_field).toBeFocused();
+    await name_field.fill("New Person");
     await expect_own_look(page);
     await page.getByRole("textbox", {name: "Password"}).fill("correct horse battery staple 7");
     // The bar shows how strong the password is.
