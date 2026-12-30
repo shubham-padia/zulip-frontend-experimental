@@ -32,3 +32,25 @@
 .default-channel-choice-select.settings-dropdown {
     flex: 1 1 auto;
 }
+
+.default-channel-tile {
+    --channel-tile-size: calc(var(--scaled-px) * 36);
+}
+
+/* Cut short after its first line. */
+.default-channel-description {
+    display: -webkit-box;
+    overflow: hidden;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+
+    & p {
+        margin: 0;
+    }
+}
