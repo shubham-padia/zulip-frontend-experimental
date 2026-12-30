@@ -114,8 +114,10 @@ function GroupRow(props: {
                 "members",
                 joins ? {add: me, delete: []} : {add: [], delete: me},
             );
-            // As the web app, joining a group opens it.
-            if (joins && !props.is_active && overlay_shows_both_panes(state.settings_data)) {
+            // As the web app, joining a group opens it. The button then
+            // goes, and the focus with it.
+            if (joins && overlay_shows_both_panes(state.settings_data)) {
+                link?.focus({preventScroll: true});
                 window.location.hash = group_edit_url(props.group, remembered_tab());
             }
         } catch (error) {
@@ -166,7 +168,8 @@ function GroupRow(props: {
                     </span>
                 </span>
             </a>
-            <Show when={!props.group.is_system_group}>
+            {/* The open group has the button beside its name. */}
+            <Show when={!props.group.is_system_group && !props.is_active}>
                 <Button
                     variant={is_member() ? "quiet" : "secondary"}
                     size="small"

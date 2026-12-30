@@ -226,7 +226,9 @@ describe("GroupsOverlay", () => {
         const {container, actions, update} = await render_overlay("#groups/all", {
             state: admin_state(),
         });
-        const join = row(container, 24).querySelector<HTMLButtonElement>(".groups-overlay-join")!;
+        const join_button = (): HTMLButtonElement | null =>
+            row(container, 24).querySelector<HTMLButtonElement>(".groups-overlay-join");
+        const join = join_button()!;
         expect(join.disabled).toBe(false);
         expect(join.textContent).toBe("Join group");
         join.click();
@@ -237,10 +239,14 @@ describe("GroupsOverlay", () => {
         update((draft) => {
             draft.user_groups[24]!.members.push(11);
         });
-        expect(join.textContent).toBe("Leave group");
-        // Joining a group opens it.
+        // Joining a group opens it, with the button beside its name.
         expect(window.location.hash).toBe("#groups/24/hamletcharacters/general");
-        expect(join.dataset["tooltip"]).toBe("Leave group hamletcharacters");
+        await next_task();
+        expect(join_button()).toBeNull();
+        expect(document.activeElement).toBe(row(container, 24).querySelector("a"));
+        await go_to("#groups/all");
+        expect(join_button()!.textContent).toBe("Leave group");
+        expect(join_button()!.dataset["tooltip"]).toBe("Leave group hamletcharacters");
     });
 
     it("shows a group's settings and members", async () => {
