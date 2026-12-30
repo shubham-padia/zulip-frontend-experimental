@@ -206,6 +206,12 @@
     }
 }
 
+/* The field for a poll's question or a list's title is on the first
+   line, where they would cover it. */
+.message-row:has(.widget-title-input) .message-controls {
+    visibility: hidden;
+}
+
 /* In a narrow feed they lie over the edited notice, which must show
    while it has the focus. */
 @media (width < 849px) {
