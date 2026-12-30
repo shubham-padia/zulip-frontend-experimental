@@ -12,6 +12,7 @@ import {use_message_actions} from "../message_actions/message_actions.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {PopoverButton} from "../popovers/popover_button.tsx";
+import {VisibilityPolicyIcon} from "../popovers/topic_visibility_picker.tsx";
 import {RESOLVED_TOPIC_PREFIX, is_resolved} from "../resolved_topic.ts";
 import {highlighted_topic_parts} from "../search/search_highlight.ts";
 import {use_app} from "../state/app_context.ts";
@@ -19,9 +20,11 @@ import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo, ChannelMessage, Message} from "../state/types.ts";
+import {get_topic_visibility_policy} from "../state/user_topics.ts";
 import {ResolvedTopicCheck, TopicLabel} from "../topic_label.tsx";
 import {get_final_topic_display_name} from "../topics.ts";
 import {same_stream_and_topic} from "../util.ts";
+import {visibility_policy_label} from "../views/view_menu.tsx";
 
 import {ConversationPeople} from "./conversation_people.tsx";
 import {DirectMessageHeader} from "./direct_message_header.tsx";
@@ -96,6 +99,20 @@ function ChannelMenuTile(props: {channel: ChannelInfo}): JSX.Element {
     );
 }
 
+function FollowedMark(): JSX.Element {
+    const label = (): string => visibility_policy_label("followed");
+    return (
+        <span
+            class="recipient-header-followed"
+            role="img"
+            aria-label={label()}
+            data-tooltip={label()}
+        >
+            <VisibilityPolicyIcon policy="followed" class="app-icon" />
+        </span>
+    );
+}
+
 function ChannelHeader(
     props: Omit<HeaderProps, "message"> & {message: ChannelMessage},
 ): JSX.Element {
@@ -147,6 +164,48 @@ function ChannelHeader(
             in_conversation ? selected.id : props.message.id,
         );
     }
+    // A conversation's title shows its topic's policy at the end. As in
+    // the web app, the policy counts only in subscribed channels.
+    const is_followed = createMemo(
+        () =>
+            props.is_title !== true &&
+            state.channels[props.message.stream_id] !== undefined &&
+            get_topic_visibility_policy(state, props.message.stream_id, props.message.topic) ===
+                "followed",
+    );
+    const topic_link = (): JSX.Element => (
+        <a
+            dir="auto"
+            class={[
+                "recipient-header-topic text-selectable-link",
+                {"recipient-header-topic-empty": props.message.topic === ""},
+            ]}
+            href={topic_url()}
+            draggable="false"
+            onClick={open_topic_here}
+            data-tooltip={
+                props.narrow.kind === "topic"
+                    ? undefined
+                    : $t(
+                          {
+                              defaultMessage: "Go to #{display_recipient} > {topic_display_name}",
+                          },
+                          {
+                              display_recipient: channel_name(),
+                              topic_display_name: topic_name(),
+                          },
+                      )
+            }
+            data-tooltip-hotkey="S"
+        >
+            <Show
+                when={props.message.topic !== "" && props.match_topic}
+                fallback={<TopicLabel topic={props.message.topic} />}
+            >
+                {(match_topic) => <HighlightedTopic match_topic={match_topic()} />}
+            </Show>
+        </a>
+    );
     let header: HTMLDivElement | undefined;
     // The topic's form gives the focus back to the button that opened
     // it, which is drawn again.
@@ -227,38 +286,12 @@ function ChannelHeader(
                 keyed
                 fallback={
                     <>
-                        <a
-                            dir="auto"
-                            class={[
-                                "recipient-header-topic text-selectable-link",
-                                {"recipient-header-topic-empty": props.message.topic === ""},
-                            ]}
-                            href={topic_url()}
-                            draggable="false"
-                            onClick={open_topic_here}
-                            data-tooltip={
-                                props.narrow.kind === "topic"
-                                    ? undefined
-                                    : $t(
-                                          {
-                                              defaultMessage:
-                                                  "Go to #{display_recipient} > {topic_display_name}",
-                                          },
-                                          {
-                                              display_recipient: channel_name(),
-                                              topic_display_name: topic_name(),
-                                          },
-                                      )
-                            }
-                            data-tooltip-hotkey="S"
-                        >
-                            <Show
-                                when={props.message.topic !== "" && props.match_topic}
-                                fallback={<TopicLabel topic={props.message.topic} />}
-                            >
-                                {(match_topic) => <HighlightedTopic match_topic={match_topic()} />}
-                            </Show>
-                        </a>
+                        <Show when={is_followed()} fallback={topic_link()}>
+                            <span class="recipient-header-topic-place">
+                                {topic_link()}
+                                <FollowedMark />
+                            </span>
+                        </Show>
                         <TopicControls
                             message={props.message}
                             topic_url={topic_url()}
