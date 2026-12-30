@@ -6,10 +6,10 @@
 import "./org_lists.css";
 import "./playground_settings.css";
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {TrashIcon} from "../../icons.tsx";
+import {CodeIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {Playground} from "../api/playgrounds.ts";
@@ -18,6 +18,8 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsSortButton} from "../controls/settings_sort_button.tsx";
+import {RichRowCell, RichRowSign} from "../rich_rows.tsx";
 import {SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
@@ -51,6 +53,22 @@ export function PlaygroundSettings(): JSX.Element {
             },
         );
     });
+
+    const columns = createMemo(() => [
+        {
+            label: $t({defaultMessage: "Name"}),
+            sort: sort.column("name"),
+            // Below the name.
+            other_sorts: [
+                {
+                    label: $t({defaultMessage: "URL template"}),
+                    sort: sort.column("url_template"),
+                },
+            ],
+        },
+        {label: $t({defaultMessage: "Language"}), sort: sort.column("pygments_language")},
+        ...(is_admin() ? [{label: $t({defaultMessage: "Actions"})}] : []),
+    ]);
 
     return (
         <div class="playground-settings">
@@ -105,28 +123,12 @@ export function PlaygroundSettings(): JSX.Element {
                     on_input={set_filter}
                     label={$t({defaultMessage: "Filter code playgrounds"})}
                 />
+                <SettingsSortButton columns={columns()} />
             </SettingsListHeader>
             <SettingsTable
                 label={$t({defaultMessage: "Code playgrounds"})}
-                columns={[
-                    {
-                        label: $t({defaultMessage: "Language"}),
-                        sort: sort.column("pygments_language"),
-                    },
-                    {label: $t({defaultMessage: "Name"}), sort: sort.column("name")},
-                    {
-                        label: $t({defaultMessage: "URL template"}),
-                        sort: sort.column("url_template"),
-                    },
-                    ...(is_admin()
-                        ? [
-                              {
-                                  label: $t({defaultMessage: "Actions"}),
-                                  class: "settings-table-actions-column",
-                              },
-                          ]
-                        : []),
-                ]}
+                columns={columns()}
+                rich_rows
                 has_rows={rows().length > 0}
                 empty_message={
                     playgrounds().length > 0
@@ -135,29 +137,43 @@ export function PlaygroundSettings(): JSX.Element {
                 }
             >
                 <For each={rows()} keyed={(playground) => playground.id}>
-                    {(playground) => (
-                        <tr class="settings-table-row" data-playground-id={playground().id}>
-                            <td class="settings-table-cell">{playground().pygments_language}</td>
-                            <td class="settings-table-cell">{playground().name}</td>
-                            <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
-                                <span class="org-list-monospace">{playground().url_template}</span>
-                            </td>
-                            <Show when={is_admin()}>
-                                <td class="settings-table-cell settings-table-actions-cell">
-                                    <div class="settings-table-actions">
-                                        <SettingsIconButton
-                                            label={$t({defaultMessage: "Delete"})}
-                                            icon={TrashIcon}
-                                            intent="danger"
-                                            on_click={() => {
-                                                set_deleting(playground());
-                                            }}
-                                        />
-                                    </div>
+                    {(playground) => {
+                        const name_id = createUniqueId();
+                        return (
+                            <tr class="settings-table-row" data-playground-id={playground().id}>
+                                <RichRowCell
+                                    sign={<RichRowSign icon={CodeIcon} />}
+                                    name_id={name_id}
+                                    name={<span dir="auto">{playground().name}</span>}
+                                    detail={
+                                        <span class="org-list-monospace">
+                                            {playground().url_template}
+                                        </span>
+                                    }
+                                />
+                                <td class="settings-table-cell">
+                                    <span dir="ltr" class="rich-row-code">
+                                        {playground().pygments_language}
+                                    </span>
                                 </td>
-                            </Show>
-                        </tr>
-                    )}
+                                <Show when={is_admin()}>
+                                    <td class="settings-table-cell settings-table-actions-cell">
+                                        <div class="settings-table-actions">
+                                            <SettingsIconButton
+                                                label={$t({defaultMessage: "Delete"})}
+                                                subject_id={name_id}
+                                                icon={TrashIcon}
+                                                intent="danger"
+                                                on_click={() => {
+                                                    set_deleting(playground());
+                                                }}
+                                            />
+                                        </div>
+                                    </td>
+                                </Show>
+                            </tr>
+                        );
+                    }}
                 </For>
             </SettingsTable>
             <Show when={deleting()}>
