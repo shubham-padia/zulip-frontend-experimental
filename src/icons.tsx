@@ -1099,6 +1099,24 @@ export function CalendarIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function SunIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-sun">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </Icon>
+    );
+}
+
+export function SunriseIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-sunrise">
+            <path d="M12 2v8m-7.07.93 1.41 1.41M2 18h2m16 0h2m-2.93-7.07-1.41 1.41M22 22H2M8 6l4-4 4 4" />
+            <path d="M16 18a4 4 0 0 0-8 0" />
+        </Icon>
+    );
+}
+
 export function CalendarClockIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-calendar-clock">

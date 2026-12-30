@@ -40,7 +40,7 @@ test("schedules, edits and deletes a scheduled message", async ({page, me}) => {
     await field.fill("See you tomorrow.");
     await page.locator(".compose-send-options").click();
     await page.getByRole("menuitem", {name: "Schedule message"}).click();
-    await page.getByRole("menuitem", {name: /^Tomorrow at 9:00/}).click();
+    await page.getByRole("menuitem", {name: /^Tomorrow morning/}).click();
 
     const banner = page.locator(".compose-schedule-banner");
     await expect(banner).toContainText("Your message has been scheduled for");

@@ -28,7 +28,7 @@ test("schedules a reminder about a message, lists it and deletes it", async ({
     const note = page.getByRole("textbox", {name: "Note"});
     await expect(note).toBeFocused();
     await note.fill("Check the changelog");
-    await page.getByRole("menuitem", {name: /^Tomorrow at 9:00/}).click();
+    await page.getByRole("menuitem", {name: /^Tomorrow morning/}).click();
 
     await expect(page.locator(".message-notice")).toContainText(
         "Your reminder has been scheduled for",
@@ -70,7 +70,7 @@ test("schedules a reminder at a custom time", async ({page, me, othello}) => {
     await row.hover();
     await row.getByRole("button", {name: "Message actions"}).click();
     await page.getByRole("menuitem", {name: "Remind me about this"}).click();
-    await page.getByRole("menuitem", {name: "Custom time"}).click();
+    await page.getByRole("menuitem", {name: "Another day or time"}).click();
     const today = page.getByRole("button", {pressed: true}).and(page.locator("[data-day]"));
     await expect(today).toBeFocused();
     await page.getByRole("button", {name: "Next month"}).click();

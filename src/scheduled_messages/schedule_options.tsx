@@ -1,7 +1,6 @@
 // Choosing when to send a message or a reminder, as zulip/zulip's
 // schedule_message_popover.hbs and compose_send_menu_popover.ts
-// (Apache-2.0): today's, tomorrow's and Monday's preset times, and a
-// custom time.
+// (Apache-2.0): a few preset times, and a custom time.
 
 import "./schedule_options.css";
 
@@ -13,9 +12,18 @@ import {SendMenuItem} from "../compose/send_menu_item.tsx";
 import {DateTimePicker} from "../controls/date_time_picker.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {ChevronLeftIcon} from "../icons.tsx";
+import type {IconComponent} from "../icons.tsx";
+import {
+    CalendarIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    ClockIcon,
+    SunIcon,
+    SunriseIcon,
+} from "../icons.tsx";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 
+import type {SendLaterOption} from "./scheduled_messages_data.ts";
 import {
     MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
     get_filtered_send_opts,
@@ -23,6 +31,14 @@ import {
 
 // As the web app's SCHEDULING_MODAL_UPDATE_INTERVAL_IN_MILLISECONDS.
 const UPDATE_INTERVAL_MS = 60 * 1000;
+
+const option_icons: Record<SendLaterOption["key"], IconComponent> = {
+    today_nine_am: SunriseIcon,
+    today_four_pm: SunIcon,
+    tomorrow_nine_am: SunriseIcon,
+    tomorrow_four_pm: SunIcon,
+    monday_nine_am: CalendarIcon,
+};
 
 // A time chosen to schedule a message at, in seconds since the
 // epoch. below_minimum says the user picked a time sooner than the
@@ -79,7 +95,7 @@ export function SendLaterPages(props: {
                         icon={ChevronLeftIcon}
                         onClick={go_back}
                     />
-                    {$t({defaultMessage: "Custom time"})}
+                    {$t({defaultMessage: "Another day or time"})}
                 </div>
             </Show>
             {props.children}
@@ -89,29 +105,22 @@ export function SendLaterPages(props: {
                     <div role="menu" aria-label={props.heading}>
                         <For
                             each={get_filtered_send_opts(now(), props.twenty_four_hour_time)}
-                            keyed={(group) => group[0]?.key}
+                            keyed={(option) => option.key}
                         >
-                            {(group) => (
-                                <>
-                                    <PopoverMenuSeparator />
-                                    <For each={group()} keyed={(option) => option.key}>
-                                        {(option) => (
-                                            <SendMenuItem
-                                                send_later_option={option().key}
-                                                on_choose={() => {
-                                                    props.on_choose({
-                                                        timestamp: option().timestamp,
-                                                        below_minimum: false,
-                                                    });
-                                                }}
-                                            >
-                                                <span class="popover-menu-item-label">
-                                                    {option().text}
-                                                </span>
-                                            </SendMenuItem>
-                                        )}
-                                    </For>
-                                </>
+                            {(option) => (
+                                <SendMenuItem
+                                    send_later_option={option().key}
+                                    on_choose={() => {
+                                        props.on_choose({
+                                            timestamp: option().timestamp,
+                                            below_minimum: false,
+                                        });
+                                    }}
+                                >
+                                    {option_icons[option().key]({class: "popover-menu-item-icon"})}
+                                    <span class="popover-menu-item-label">{option().name}</span>
+                                    <span class="send-later-when">{option().when}</span>
+                                </SendMenuItem>
                             )}
                         </For>
                         <PopoverMenuSeparator />
@@ -126,9 +135,11 @@ export function SendLaterPages(props: {
                                 set_is_custom(true);
                             }}
                         >
+                            <ClockIcon class="popover-menu-item-icon" />
                             <span class="popover-menu-item-label">
-                                {$t({defaultMessage: "Custom time"})}
+                                {$t({defaultMessage: "Another day or time"})}
                             </span>
+                            <ChevronRightIcon class="popover-menu-item-icon send-later-arrow" />
                         </SendMenuItem>
                     </div>
                 }

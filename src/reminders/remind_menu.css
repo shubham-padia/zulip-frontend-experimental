@@ -1,21 +1,8 @@
 /* The message actions menu's reminder page. */
 
-.remind-menu {
-    width: calc(var(--scaled-px) * 240);
-
-    /* The picker for a custom time is wider. */
-    &:has(.date-time-picker) {
-        width: calc(var(--scaled-px) * 296);
-    }
-
-    .popover-sheet & {
-        width: auto;
-    }
-}
-
 .remind-menu-note {
     width: calc(100% - 8px);
-    margin: 6px 4px 2px;
+    margin: 6px 4px 8px;
 }
 
 /* It grows with its text, up to a third of the window. */
@@ -29,5 +16,6 @@
 /* On a sheet, the field is as wide as the cards below it. */
 .popover-sheet .remind-menu-note {
     width: 100%;
+    margin-block-end: 12px;
     margin-inline: 0;
 }

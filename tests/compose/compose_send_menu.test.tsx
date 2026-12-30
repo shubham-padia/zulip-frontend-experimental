@@ -264,13 +264,13 @@ describe("EnterSendsMenu's schedule items", () => {
         const {button, menu_items, choices} = mount_with_schedule();
         click(button);
         click(menu_items()[0]!);
-        expect(document.querySelector(".send-later-heading")?.textContent).toBe("Schedule message");
+        expect(document.querySelector(".send-later-heading")?.textContent).toBe("Send later");
         expect(labels(menu_items())).toEqual([
-            "Today at 9:00 AM",
-            "Today at 4:00 PM",
-            "Tomorrow at 9:00 AM",
-            "Tomorrow at 4:00 PM",
-            "Custom time",
+            "This morningToday, 9:00 AM",
+            "This afternoonToday, 4:00 PM",
+            "Tomorrow morningWednesday, 9:00 AM",
+            "Monday morningDecember 7, 9:00 AM",
+            "Another day or time",
         ]);
         await Promise.resolve();
         expect(document.activeElement).toBe(menu_items()[0]);
@@ -289,14 +289,14 @@ describe("EnterSendsMenu's schedule items", () => {
         click(menu_items()[0]!);
         await Promise.resolve();
         const [first_item] = menu_items();
-        expect(first_item!.textContent).toBe("Today at 9:00 AM");
+        expect(first_item!.textContent).toBe("This morningToday, 9:00 AM");
         vi.advanceTimersByTime(60 * 1000);
         expect(document.activeElement).toBe(first_item);
         // The server wants five minutes.
         vi.advanceTimersByTime(60 * 1000);
         flush();
         await Promise.resolve();
-        expect(labels(menu_items())[0]).toBe("Today at 4:00 PM");
+        expect(labels(menu_items())[0]).toBe("This afternoonToday, 4:00 PM");
         expect(document.activeElement).toBe(menu_items()[0]);
     });
 
