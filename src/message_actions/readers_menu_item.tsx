@@ -108,6 +108,16 @@ function Readers(props: {
             : props.users,
     );
     let list: HTMLDivElement | undefined;
+    let filter_input: HTMLInputElement | undefined;
+    onSettled(() => {
+        // After the popover has moved the focus into itself, where the
+        // names may come later.
+        queueMicrotask(() => {
+            if (list?.closest(".readers-popover")?.contains(document.activeElement) === true) {
+                (filter_input ?? list.querySelector<HTMLElement>(":scope .reader"))?.focus();
+            }
+        });
+    });
     return (
         <>
             <Show when={is_long()}>
@@ -124,6 +134,9 @@ function Readers(props: {
                         value={filter()}
                         placeholder={$t({defaultMessage: "Filter users"})}
                         label={$t({defaultMessage: "Filter users"})}
+                        input_ref={(element) => {
+                            filter_input = element;
+                        }}
                         on_input={set_filter}
                     />
                 </div>
