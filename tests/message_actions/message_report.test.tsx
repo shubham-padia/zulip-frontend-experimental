@@ -70,10 +70,13 @@ function write_details(text: string): void {
     flush();
 }
 
+// The message's toolbar also asks for the server's emoji.
 function sent_reports(fetch_mock: ReturnType<typeof stub_fetch_routes>): unknown[] {
-    return fetch_mock.mock.calls.map(([, init]) =>
-        Object.fromEntries(init?.body instanceof URLSearchParams ? init.body : []),
-    );
+    return fetch_mock.mock.calls
+        .filter(([url]) => url === report_url)
+        .map(([, init]) =>
+            Object.fromEntries(init?.body instanceof URLSearchParams ? init.body : []),
+        );
 }
 
 describe("can_report_messages", () => {
@@ -124,7 +127,7 @@ describe("reporting a message from its menu", () => {
         await choose("Harassment");
         expect(chosen_reasons()).toEqual(["harassment"]);
         expect(status()).toBe("Choose “Harassment” again to send the report.");
-        expect(fetch_mock).not.toHaveBeenCalled();
+        expect(sent_reports(fetch_mock)).toEqual([]);
         await choose("Harassment");
         expect(sent_reports(fetch_mock)).toEqual([{report_type: "harassment", description: ""}]);
         expect(status()).toBe("Reported as “Harassment”");
@@ -145,7 +148,7 @@ describe("reporting a message from its menu", () => {
         const reason = menu_item("Spam");
         expect(reason.dispatchEvent(key(true))).toBe(false);
         expect(reason.dispatchEvent(key(false))).toBe(true);
-        expect(fetch_mock).not.toHaveBeenCalled();
+        expect(sent_reports(fetch_mock)).toEqual([]);
         expect(chosen_reasons()).toEqual(["spam"]);
         app.dispose();
     });
@@ -163,7 +166,7 @@ describe("reporting a message from its menu", () => {
         expect(chosen_reasons()).toEqual(["spam"]);
         answer.resolve(success_response({}));
         await settle();
-        expect(fetch_mock).toHaveBeenCalledOnce();
+        expect(sent_reports(fetch_mock)).toHaveLength(1);
         app.dispose();
     });
 
@@ -183,7 +186,7 @@ describe("reporting a message from its menu", () => {
         details()!.blur();
         await choose("Other reason");
         expect(document.activeElement).toBe(details());
-        expect(fetch_mock).not.toHaveBeenCalled();
+        expect(sent_reports(fetch_mock)).toEqual([]);
         write_details("  Rude  ");
         const held_key = new KeyboardEvent("keydown", {
             key: "Enter",
@@ -254,7 +257,7 @@ describe("reporting a message from its menu", () => {
         answer.resolve(success_response({}));
         await settle();
         expect(hotkey_feedback(app.state).current()?.text).toBe("Reported as “Spam”");
-        expect(fetch_mock).toHaveBeenCalledOnce();
+        expect(sent_reports(fetch_mock)).toHaveLength(1);
         app.dispose();
     });
 
