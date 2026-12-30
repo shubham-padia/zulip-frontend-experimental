@@ -1,4 +1,6 @@
 .profile-fields-section {
+    --settings-table-head-height: 140px;
+
     display: flex;
     flex-direction: column;
 }
@@ -42,21 +44,46 @@
     vertical-align: middle;
 }
 
-@container app (width < 38.4em) {
-    .settings-table-row
-        > :is(.profile-fields-type-column, .profile-fields-check-column) {
-        margin-inline-end: 10px;
-    }
-}
-
-/* Only phones, which have no header row here, say what a checkbox is
-   for beside it. */
 .profile-fields-check-label {
     display: none;
+}
 
-    @container app (width < 38.4em) {
-        display: inline;
-        padding-inline-start: 6px;
+/* On a phone, which has no header row here, the checkboxes stand beside
+   the type, and each says what it is for. */
+@container app (width < 38.4em) {
+    .profile-fields-section {
+        --settings-table-head-height: 100px;
+    }
+
+    .settings-table-row.profile-fields-row {
+        column-gap: 14px;
+        padding-block: 8px;
+    }
+
+    /* It wraps between its words, rather than leave no room for the
+       checkboxes. */
+    .settings-table-row.profile-fields-row
+        > .profile-fields-type-column:nth-child(n) {
+        flex: 1 1 0;
+        min-width: min-content;
+    }
+
+    /* High enough for a finger, over the row's padding and what is above
+       that can't be pressed. */
+    .settings-table-row.profile-fields-row
+        > .profile-fields-check-column:nth-child(n):not(:empty) {
+        display: flex;
+        flex: none;
+        align-items: center;
+        min-height: 44px;
+        margin-block: -8px;
+    }
+
+    .profile-fields-check-label {
+        display: block;
+        flex: 1;
+        padding-inline-start: 8px;
+        line-height: 44px;
     }
 }
 

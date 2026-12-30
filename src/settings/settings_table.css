@@ -6,7 +6,10 @@
 .settings-table-wrapper {
     max-height: max(
         var(--scaled-px) * 260,
-        calc(min(var(--scaled-px) * 792, 100vh - 40px) - 200px)
+        calc(
+            min(var(--scaled-px) * 792, 100vh - 40px) -
+                var(--settings-table-head-height, 200px)
+        )
     );
     overflow: auto;
     border-radius: 10px;
