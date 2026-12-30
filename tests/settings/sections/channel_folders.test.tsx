@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {close_popover, open_popover} from "../../../src/popovers/popover_state.ts";
 import {ChannelFoldersSection} from "../../../src/settings/sections/channel_folders.tsx";
 import type {ChannelFolder} from "../../../src/state/types.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
@@ -30,6 +31,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    close_popover();
     rendered?.dispose();
     rendered = undefined;
     vi.unstubAllGlobals();
@@ -114,8 +116,14 @@ function channel_names(container: HTMLElement): string[] {
     );
 }
 
-function drag(target: Element, type: "dragstart" | "dragover" | "drop" | "dragend"): Event {
-    const event = new Event(type, {bubbles: true, cancelable: true});
+function drag(
+    target: Element,
+    type: "dragstart" | "dragover" | "dragleave" | "drop" | "dragend",
+    point: {clientX?: number; clientY?: number} = {},
+): Event {
+    const event = Object.assign(new MouseEvent(type, {bubbles: true, cancelable: true, ...point}), {
+        dataTransfer: null,
+    });
     target.dispatchEvent(event);
     flush();
     return event;
@@ -141,6 +149,13 @@ describe("ChannelFoldersSection", () => {
             draft.channel_folders[1]!.is_archived = true;
         });
         expect(channel_names(container)).toEqual(["announce"]);
+    });
+
+    it("opens a channel's card from its name", () => {
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
+        rendered.container.querySelector<HTMLButtonElement>(".folder-channel-name")!.click();
+        flush();
+        expect(open_popover()).toMatchObject({kind: "channel_card", channel_id: 12});
     });
 
     it("offers the first folder", () => {
@@ -228,11 +243,12 @@ describe("ChannelFoldersSection", () => {
         type_into(name, " ");
         expect(button_with_text(container, "Save changes").disabled).toBe(true);
         type_into(name, " News ");
+        type_into(container.querySelector(":scope .channel-folder-details textarea")!, "Headlines");
         button_with_text(container, "Save changes").click();
         await settle();
         const params = params_of(routes.mock.calls[0]?.[1]);
         expect(params.get("name")).toBe("News");
-        expect(params.get("description")).toBe("About Information");
+        expect(params.get("description")).toBe("Headlines");
     });
 
     it("moves channels in and out of a folder", async () => {
@@ -311,12 +327,46 @@ describe("ChannelFoldersSection", () => {
         expect(drag(own_folder, "dragover").defaultPrevented).toBe(false);
         expect(drag(other_folder, "dragover").defaultPrevented).toBe(true);
         expect(other_folder.classList).toContain("channel-folder-row-target");
+        drag(other_folder, "dragleave");
+        expect(other_folder.classList).not.toContain("channel-folder-row-target");
+        drag(other_folder, "dragover");
         drag(other_folder, "drop");
         drag(channel, "dragend");
         await settle();
         expect(params_of(routes.mock.calls[0]?.[1]).get("folder_id")).toBe("1");
         expect(routes.mock.calls).toHaveLength(1);
         expect(container.querySelector(".channel-folder-row-target")).toBeNull();
+    });
+
+    it("adds a channel that is in no folder to an empty one", async () => {
+        const routes = stub_fetch_routes({"/json/streams/13": () => success_response({})});
+        const state = folder_state();
+        state.unsubscribed_channels = {};
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state});
+        const {container} = rendered;
+        expect(container.querySelector(".folder-channels-title")!.textContent).toBe("No channels");
+        expect(container.textContent).toContain("Not in a folder yet");
+        button_with_text(container, "Add").click();
+        await settle();
+        expect(params_of(routes.mock.calls[0]?.[1]).get("folder_id")).toBe("2");
+        rendered.update((draft) => {
+            draft.channels[13]!.folder_id = 2;
+        });
+        expect(channel_names(container)).toEqual(["social"]);
+        expect(container.textContent).not.toContain("Not in a folder yet");
+    });
+
+    it("says when every channel is in the folder", () => {
+        const state = folder_state();
+        state.channels = {};
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state});
+        rendered.container
+            .querySelector<HTMLButtonElement>(":scope .folder-channels-add button")!
+            .click();
+        flush();
+        expect(document.querySelector(".settings-dropdown-empty")?.textContent).toBe(
+            "No channels to add",
+        );
     });
 
     it("filters the channels of a large folder", () => {
@@ -391,6 +441,36 @@ describe("ChannelFoldersSection", () => {
         expect(JSON.parse(params_of(routes.mock.calls[0]?.[1]).get("order")!)).toEqual([
             1, 2, 4, 3,
         ]);
+    });
+
+    it.each([
+        {name: "a list", flex_direction: "column", past_middle: {clientY: 1}},
+        {name: "a strip on a phone", flex_direction: "row", past_middle: {clientX: 1}},
+    ])("reorders folders dragged in $name", async ({flex_direction, past_middle}) => {
+        const routes = stub_fetch_routes({
+            "/json/channel_folders": () => success_response({}),
+        });
+        rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state()});
+        const {container} = rendered;
+        const information = container.querySelector("[data-channel-folder-id='2']")!;
+        const engineering = container.querySelector("[data-channel-folder-id='1']")!;
+        container.querySelector<HTMLElement>(".channel-folder-list")!.style.flexDirection =
+            flex_direction;
+        // Without a layout, every row's middle is at 0.
+        drag(information, "dragstart");
+        drag(engineering, "dragover", past_middle);
+        expect(folder_names(container)).toEqual(["Engineering", "Information"]);
+        expect(container.querySelector(".channel-folder-row-target")).toBeNull();
+        drag(engineering, "drop");
+        drag(information, "dragend");
+        await settle();
+        expect(routes.mock.calls.map(([url]) => request_url(url))).toEqual([
+            "/json/channel_folders",
+        ]);
+        expect(JSON.parse(params_of(routes.mock.calls[0]?.[1]).get("order")!)).toEqual([
+            1, 2, 4, 3,
+        ]);
+        expect(folder_names(container)).toEqual(["Engineering", "Information"]);
     });
 
     it("does not reorder on a server from before folder order", () => {
