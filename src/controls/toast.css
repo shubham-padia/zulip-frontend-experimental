@@ -7,9 +7,7 @@
         position: fixed;
         /* A popover, without the browser's box. */
         inset: auto;
-        /* Over an open box that fills the window, they stay in the lower
-           part. */
-        bottom: min(var(--height-below-toasts, 0px) + 8px, 60dvh);
+        bottom: calc(var(--height-below-toasts, 0px) + 8px);
         /* Also with nothing in it, as screen readers must know it. */
         display: grid;
         width: auto;

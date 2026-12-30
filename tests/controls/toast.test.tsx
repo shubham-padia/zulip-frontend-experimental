@@ -140,8 +140,9 @@ it("stays above the message box, or else at the end of the view", () => {
     ];
     box_at(column, new DOMRect(200, 40, 600, window.innerHeight - 50));
     box_at(box, new DOMRect(200, window.innerHeight - 160, 600, 150));
+    const frames: FrameRequestCallback[] = [];
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
-        run(0);
+        frames.push(run);
         return 1;
     });
     const page = document.documentElement;
@@ -161,9 +162,19 @@ it("stays above the message box, or else at the end of the view", () => {
     // jsdom has no layout, so the height is 0.
     expect(page.style.getPropertyValue("--height-of-toasts")).toBe("0px");
 
+    // Over the title, and in the window, where the box leaves no room.
+    vi.spyOn(stack, "offsetHeight", "get").mockReturnValue(52);
+    box_at(box, new DOMRect(200, 20, 600, window.innerHeight - 30));
+    window.dispatchEvent(new Event("resize"));
+    frames.pop()!(0);
+    expect(stack.style.getPropertyValue("--height-below-toasts")).toBe(
+        `${window.innerHeight - 60}px`,
+    );
+
     // In a view without a box.
     box.remove();
     window.dispatchEvent(new Event("hashchange"));
+    frames.pop()!(0);
     expect(stack.style.getPropertyValue("--height-below-toasts")).toBe("10px");
 
     dispose();

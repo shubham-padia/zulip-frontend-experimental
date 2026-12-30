@@ -1,5 +1,7 @@
 // Where toasts go: just above the message box, open or closed, and
-// centered on it. In a view without one, at the end of the view. Over a
+// centered on it. Above a box that leaves no room, they stay in the
+// window, over the title rather than over what the user writes. In a
+// view without a box, they are at the end of the view. Over a
 // dialog or the settings, just above its row of buttons, or else at its
 // end.
 
@@ -7,7 +9,7 @@ import {open_dialog} from "../focus_trap.ts";
 
 // The space between the toasts and the buttons, as toast.css has above
 // the message box, and the end of a dialog without buttons.
-const ABOVE_BUTTONS_PX = 8;
+const GAP_PX = 8;
 const ABOVE_END_PX = 16;
 
 // The rows of buttons at the end of the dialogs, the overlays' forms,
@@ -37,7 +39,7 @@ function bottom_in_window(element: Element, rect: DOMRect): number {
         // One can be scrolled out of view.
         .filter((row) => is_visible(row) && row.top < rect.bottom);
     const last = rows.at(-1);
-    return last === undefined ? rect.bottom - ABOVE_END_PX : last.top - ABOVE_BUTTONS_PX;
+    return last === undefined ? rect.bottom - ABOVE_END_PX : last.top - GAP_PX;
 }
 
 function visible_rect(selector: string): DOMRect | undefined {
@@ -71,7 +73,8 @@ export function follow_message_box(stack: HTMLElement): () => void {
         if (across !== undefined) {
             center_on(across);
         }
-        const bottom = box?.top ?? column?.bottom;
+        const top_of_box = box && Math.max(box.top, stack.offsetHeight + GAP_PX);
+        const bottom = top_of_box ?? column?.bottom;
         if (bottom !== undefined) {
             stack.style.setProperty("--height-below-toasts", `${window.innerHeight - bottom}px`);
         }
