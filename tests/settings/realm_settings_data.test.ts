@@ -99,6 +99,12 @@ describe("group setting values", () => {
         expect(
             normalize_group_setting_value({direct_members: [], direct_subgroups: []}, state),
         ).toBe(9);
+        expect(
+            normalize_group_setting_value(
+                {direct_members: [10, 8], direct_subgroups: [24, 12]},
+                state,
+            ),
+        ).toEqual({direct_members: [8, 10], direct_subgroups: [12, 24]});
     });
 
     it("counts a group's active members, with its subgroups", () => {

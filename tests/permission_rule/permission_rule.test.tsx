@@ -201,6 +201,30 @@ it("takes a pasted list of names", () => {
     expect(chooser_field(rule).value).toBe("Nobody at all");
 });
 
+it("takes a pasted id, and leaves other text to the field", () => {
+    const {rule, value} = render_rule(9);
+    open_chooser(rule);
+    paste_text(chooser_field(rule), "11,");
+    expect(value()).toEqual({direct_members: [11], direct_subgroups: []});
+    // Those who have the permission already, and one name to look for.
+    for (const text of ["Iago, Nobody at all", "Cordelia"]) {
+        const event = new Event("paste", {bubbles: true, cancelable: true});
+        Object.assign(event, {clipboardData: {getData: () => text}});
+        chooser_field(rule).dispatchEvent(event);
+        flush();
+        expect(event.defaultPrevented).toBe(false);
+    }
+    expect(value()).toEqual({direct_members: [11], direct_subgroups: []});
+});
+
+it("names roles from the lowest to the highest, then groups, then people", () => {
+    const {rule} = render_rule({
+        direct_members: [11],
+        direct_subgroups: [10, HAMLET_CHARACTERS, MODERATORS],
+    });
+    expect(rule_names(rule)).toEqual(["Moderators", "Owners", "hamletcharacters", "Iago"]);
+});
+
 it("tells apart people of the same name by their email", () => {
     const state = dev_state(IAGO);
     state.users[101] = make_user({user_id: 101, full_name: "Sam", delivery_email: "a@zulip.com"});
@@ -219,6 +243,11 @@ it("opens from each name and from the button that adds, and gives the focus back
         ...rule.querySelectorAll<HTMLButtonElement>(":scope .permission-rule-text button"),
     ];
     expect(add!.ariaLabel).toBe("Add roles, groups or users");
+    add!.click();
+    await settle();
+    expect([iago!.ariaExpanded, add!.ariaExpanded]).toEqual(["false", "true"]);
+    press_in_chooser(rule, "Escape");
+    await settle();
     iago!.click();
     await settle();
     expect(iago!.ariaExpanded).toBe("true");
