@@ -27,6 +27,20 @@
         }
     }
 
+    /* The dots show on the row under the pointer, or with the focus.
+       A finger points at nothing, so where one can tap they always
+       show. */
+    @media (hover: hover) and (not (any-pointer: coarse)) {
+        [data-movable-row]:not(
+                :hover,
+                :focus-within,
+                [data-movable-row="dragged"]
+            )
+            .row-move-handle {
+            opacity: 0;
+        }
+    }
+
     .row-move-icon {
         width: calc(var(--scaled-px) * 14);
         height: calc(var(--scaled-px) * 14);

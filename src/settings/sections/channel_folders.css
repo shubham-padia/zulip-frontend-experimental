@@ -44,29 +44,16 @@
         background-color: var(--color-background-quiet-hover);
     }
 
-    /* The handle takes the place of the count. */
     .row-move-handle {
         position: absolute;
-        inset-inline-end: 6px;
-        opacity: 0;
+        inset-inline-start: 4px;
+        margin: 0;
     }
+}
 
-    &:hover,
-    &:has(.row-move-handle:focus-visible) {
-        .row-move-handle {
-            opacity: 1;
-        }
-    }
-
-    @media (hover: hover) {
-        &:hover:has(.row-move-handle) .channel-folder-count {
-            visibility: hidden;
-        }
-    }
-
-    &:has(.row-move-handle:focus-visible) .channel-folder-count {
-        visibility: hidden;
-    }
+/* Every name starts after the dots, also of the row to add one. */
+.channel-folder-list-column:has(.row-move-handle) {
+    --channel-folder-name-start: calc(var(--scaled-px) * 20 + 8px);
 }
 
 .channel-folder-row-current {
@@ -88,7 +75,8 @@
     min-width: 0;
     min-height: calc(var(--scaled-px) * 36);
     box-sizing: border-box;
-    padding: 4px 10px;
+    padding-block: 4px;
+    padding-inline: var(--channel-folder-name-start, 10px) 10px;
     font: inherit;
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4286;
@@ -186,7 +174,10 @@
         grid-template-rows: auto 1fr;
     }
 
-    .channel-folder-list-column {
+    .channel-folder-list-column,
+    .channel-folder-list-column:has(.row-move-handle) {
+        --channel-folder-name-start: 10px;
+
         display: flex;
         gap: 6px;
         align-items: center;
