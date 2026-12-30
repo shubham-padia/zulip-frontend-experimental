@@ -27,7 +27,7 @@
 .report-menu-reason[aria-checked="true"],
 .report-menu-reason[aria-checked="true"]:is(:hover, :focus-visible) {
     color: var(--color-accent-text);
-    background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    background-color: var(--color-background-pale-blue);
 
     .popover-menu-item-icon {
         color: inherit;
@@ -127,17 +127,8 @@
     overflow-wrap: anywhere;
 }
 
-/* On a sheet, all of it is in line with the cards, and the chosen
-   reason's color lies on its card. */
+/* On a sheet, all of it is in line with the cards. */
 .popover-sheet {
-    .report-menu-reason[aria-checked="true"] {
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent) 12%,
-            var(--color-background-dialog)
-        );
-    }
-
     .report-menu-send {
         margin-block: -6px;
         padding: 6px 14px;
