@@ -36,6 +36,26 @@
     border-start-end-radius: var(--border-radius-message-feed-card);
 
     .message-feed-cards & {
+        --color-background-recipient-bar: light-dark(
+            color-mix(
+                in oklab,
+                var(--color-recipient-bar) 13%,
+                var(--color-background-sheet)
+            ),
+            color-mix(
+                in oklab,
+                var(--color-recipient-bar) 20%,
+                var(--color-background-sheet)
+            )
+        );
+        --color-recipient-bar: var(
+            --color-recipient-channel,
+            var(--color-recipient-channel-fallback)
+        );
+        --color-behind-recipient-controls: var(
+            --color-background-recipient-bar
+        );
+
         /* The date's text ends where the messages' times do. */
         --recipient-header-icon-inline-start: 0px;
         --recipient-header-icon-margin-inline: 0 7px;
@@ -45,6 +65,18 @@
         font-size: var(--font-size-message);
         border: 1px solid var(--color-border-message-feed-card);
         border-block-end: 0;
+
+        /* A pale bar in the channel's color, as Zulip's, inside the
+           card. The header itself stays the card's color, to hide the
+           messages that scroll under it. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 4px 4px 3px;
+            z-index: -1;
+            background-color: var(--color-background-recipient-bar);
+            border-radius: calc(var(--border-radius-message-feed-card) - 5px);
+        }
     }
 
     /* The names of the channel and the topic show whole when they fit.
@@ -80,6 +112,8 @@
     }
 
     &.recipient-header-dm {
+        --color-recipient-bar: var(--color-recipient-dm);
+
         gap: 0;
 
         /* Takes the icon out to the pictures; the icon's own margins
@@ -152,6 +186,14 @@
 
     flex: none;
     margin-inline: var(--recipient-header-icon-margin-inline);
+
+    /* On the bar, which has the color, the icon needs no tile. */
+    .message-feed-cards .recipient-header &.channel-sign {
+        --color-icon-behind: var(--color-background-recipient-bar);
+
+        padding: 1px;
+        background: none;
+    }
 }
 
 .recipient-header-channel-label {
@@ -244,7 +286,11 @@
         --recipient-header-controls-fade: linear-gradient(
             calc(90deg * var(--inline-direction)),
             transparent,
-            var(--color-background-recipient-header) 24px
+            var(
+                    --color-behind-recipient-controls,
+                    var(--color-background-recipient-header)
+                )
+                24px
         );
 
         padding-inline-start: 28px;
