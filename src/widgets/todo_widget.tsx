@@ -150,7 +150,7 @@ export function TodoWidget(props: {
                 <div class="widget-footer">
                     <StartAddingButton label={$t({defaultMessage: "Add task"})} adding={adding} />
                     <Show when={props.todo_list.tasks.length > 0}>
-                        <span class="todo-open-count">
+                        <span dir="auto" class="todo-open-count">
                             {$t(
                                 {
                                     defaultMessage:

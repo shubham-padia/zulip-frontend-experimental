@@ -37,7 +37,11 @@ export function ScheduledMessagesIndicator(props: {narrow: Narrow}): JSX.Element
                             {
                                 scheduled_message_count: count(),
                                 "z-link": (parts) => (
-                                    <a class="text-link text-link-strong" href="#scheduled">
+                                    <a
+                                        dir="auto"
+                                        class="text-link text-link-strong"
+                                        href="#scheduled"
+                                    >
                                         {parts}
                                     </a>
                                 ),

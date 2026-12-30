@@ -18,11 +18,13 @@ export function CardListHint(props: {
 }): JSX.Element {
     return (
         <p class="card-list-hint">
-            {is_touch_screen()
-                ? props.touch_text
-                : $t_jsx(props.text, {
-                      "z-shortcut": () => <KeyboardKey>Enter</KeyboardKey>,
-                  })}
+            <bdi>
+                {is_touch_screen()
+                    ? props.touch_text
+                    : $t_jsx(props.text, {
+                          "z-shortcut": () => <KeyboardKey>Enter</KeyboardKey>,
+                      })}
+            </bdi>
             {props.children}
         </p>
     );

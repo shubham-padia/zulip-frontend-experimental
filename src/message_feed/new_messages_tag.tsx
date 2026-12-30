@@ -16,7 +16,7 @@ export function NewMessagesTag(props: {count: number}): JSX.Element {
 
 export function NewMessagesLabel(props: {count: number}): JSX.Element {
     return (
-        <span class="new-messages-label">
+        <span dir="auto" class="new-messages-label">
             {$t(
                 {defaultMessage: "{count, plural, one {# new} other {# new}}"},
                 {count: props.count},
