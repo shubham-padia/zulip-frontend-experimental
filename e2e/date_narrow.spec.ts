@@ -71,7 +71,7 @@ test("the search bar suggests dates", async ({page}) => {
     await search.fill("date:yes");
     const options = page.getByRole("listbox", {name: "Search suggestions"}).getByRole("option");
     // As in the web app, the pill names a default date.
-    await expect(options.first()).toHaveText(`date:yesterdayMessages sent around ${long_day}`);
+    await expect(options.first()).toHaveText(`Messages sent around ${long_day}date:yesterday`);
     await options.first().click();
     await expect(page).toHaveURL(new RegExp(`#narrow/date/${day}$`));
     await expect(page.locator(".search-box-pills .search-pill")).toHaveText("date:yesterday");

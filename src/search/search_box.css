@@ -234,58 +234,6 @@
     border-radius: 50%;
 }
 
-/* As the web app's narrow search bar: a description too long for
-   the row goes under the pills. */
-.search-suggestion {
-    display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 6px;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-}
-
-/* The menu is as wide as the search box, so a pill in it is cut only
-   where the row ends. */
-.search-suggestion-pill {
-    flex-shrink: 1;
-    max-width: 100%;
-    padding-inline-end: 9px;
-}
-
-.search-suggestion-text {
-    flex: none;
-    /* As .search-pill. */
-    direction: ltr;
-    font-weight: 600;
-}
-
-.search-suggestion-description {
-    overflow: hidden;
-    min-width: 0;
-    text-overflow: ellipsis;
-    color: var(--color-text-muted);
-}
-
-/* A channel in a description, as decorated_channel_name shows it
-   inline with text: its icon, uncolored, and its name. */
-.search-suggestion-channel {
-    white-space: nowrap;
-}
-
-.search-suggestion-channel-icon {
-    width: 0.9em;
-    height: 0.9em;
-    margin-inline-end: 1px;
-    vertical-align: -0.1em;
-}
-
-.search-suggestion-empty-topic {
-    font-style: italic;
-}
-
 /* The server's highlights of what a search matched, in a message or
    a topic. */
 .message-feed .highlight {

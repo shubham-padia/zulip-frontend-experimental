@@ -4,8 +4,7 @@
 // narrows to it, with its terms as pills; Enter narrows to the pills
 // and the text; Backspace or the left arrow at the start of the field
 // focuses the last pill, where Backspace removes it and the arrows
-// move between the pills. Unlike the web app's list under the search
-// bar, it groups what it suggests, and closes once it narrows.
+// move between the pills. It closes once it narrows.
 
 import "./search_window.css";
 
@@ -31,9 +30,8 @@ import type {SearchContents} from "./search_contents.ts";
 import {SearchFilterChips} from "./search_filter_chips.tsx";
 import {create_search_options} from "./search_options.ts";
 import {SearchPills} from "./search_pills.tsx";
-import {SearchResultRow} from "./search_result_row.tsx";
-import type {SearchGroupKind, SearchOption} from "./search_results.ts";
-import {SearchResults} from "./search_results_list.tsx";
+import {SearchSuggestionItem} from "./search_suggestion_item.tsx";
+import {SearchSuggestions} from "./search_suggestion_list.tsx";
 
 export function SearchWindow(props: {
     // The current view, to search in it.
@@ -143,28 +141,11 @@ export function SearchWindow(props: {
         narrow_to(all_terms);
     }
 
-    function show_more(kind: SearchGroupKind): void {
-        const index = base_navigation.active_index();
-        suggested.expand(kind);
-        // On the first of those it adds, once they are there.
-        queueMicrotask(() => {
-            base_navigation.set_active_index(index);
-        });
-    }
-
-    function pick(option: SearchOption, keep_open = false): void {
-        if (option.kind === "show_more") {
-            show_more(option.group_kind);
-        } else {
-            select(option.search_string, keep_open);
-        }
-    }
-
-    function select(search_string: string, asked_to_keep_open: boolean): void {
+    function pick(search_string: string, asked_to_keep_open = false): void {
         const contents = contents_from_suggestions(
             parse_search_string(search_string),
             to_term,
-            suggested.typed().ends_in_topic_operator,
+            suggested.is_typing_topic(),
         );
         // Someone who searches in the current view, or chose a filter,
         // goes on to say what to search for.
@@ -383,29 +364,29 @@ export function SearchWindow(props: {
                     on_toggle={toggle_filter}
                     on_add_operator={add_operator}
                 />
-                <SearchResults
+                <SearchSuggestions
                     id={list_id}
-                    groups={suggested.groups()}
+                    options={options()}
                     navigation={navigation}
                     on_pick={pick}
-                    render_result={(search_string) => (
-                        <SearchResultRow
+                    render_option={(search_string) => (
+                        <SearchSuggestionItem
                             search_string={search_string()}
-                            typed={suggested.typed()}
+                            pills={pills()}
+                            is_typing_topic={suggested.is_typing_topic()}
                             query={suggested.query()}
                             context={context}
-                            topic_timestamp={suggested.topic_timestamp}
                         />
                     )}
                 />
-                <SearchWindowKeys can_search_text={suggested.is_plain_text()} />
+                <SearchWindowKeys />
             </form>
         </OverlayModal>
     );
 }
 
 // The keys of the list, for those who have a keyboard.
-function SearchWindowKeys(props: {can_search_text: boolean}): JSX.Element {
+function SearchWindowKeys(): JSX.Element {
     return (
         <p class="search-window-keys" aria-hidden="true">
             <span>
@@ -414,11 +395,6 @@ function SearchWindowKeys(props: {can_search_text: boolean}): JSX.Element {
             <span>
                 <kbd>Enter</kbd> {$t({defaultMessage: "to open"})}
             </span>
-            <Show when={props.can_search_text}>
-                <span>
-                    <kbd>Shift</kbd> <kbd>Enter</kbd> {$t({defaultMessage: "to search messages"})}
-                </span>
-            </Show>
         </p>
     );
 }

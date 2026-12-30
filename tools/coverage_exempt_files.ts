@@ -163,7 +163,6 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/search/search_filter_chips.tsx",
     "src/search/search_pill.tsx",
     "src/search/search_pills.tsx",
-    "src/search/search_result_row.tsx",
     "src/search/search_suggestion_item.tsx",
     "src/search/search_window.tsx",
     "src/settings/controls/avatar_picker.tsx",

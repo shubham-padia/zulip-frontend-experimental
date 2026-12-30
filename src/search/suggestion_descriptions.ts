@@ -2,11 +2,16 @@
 // zulip/zulip's web/src/filter.ts describes them (Apache-2.0).
 
 import {$t, intl} from "../i18n.ts";
-import type {NarrowCanonicalTerm, NarrowTermContext} from "../narrow_terms.ts";
+import type {
+    NarrowCanonicalTerm,
+    NarrowTermContext,
+    SearchTermSuggestion,
+} from "../narrow_terms.ts";
 import {
     convert_suggestion_to_term,
     parse_date_operand,
     parse_search_string,
+    same_terms,
     unparse_search_terms,
 } from "../narrow_terms.ts";
 import {phrase_match} from "../util.ts";
@@ -139,99 +144,76 @@ function phrase(phrases: Phrases | undefined, negated: boolean): string | undefi
     return phrases?.[negated ? 1 : 0]();
 }
 
-// What matters, for how a suggestion shows, of the text it completes.
-export type TypedText = {
-    has_operator: boolean;
-    // Whether the user is still typing the topic: operator, such as
-    // "to" or "-topi", as the web app's is_typing_topic_operator.
-    ends_in_topic_operator: boolean;
-};
-
-export function read_typed_text(text: string): TypedText {
+// Whether the user is still typing the topic: operator, such as "to"
+// or "-topi", as the web app's is_typing_topic_operator.
+export function is_typing_topic_operator(text: string): boolean {
     const last = parse_search_string(text).at(-1);
-    return {
-        has_operator: text.includes(":"),
-        ends_in_topic_operator:
-            last?.operator === "search" && phrase_match(last.operand.replace(/^-/, ""), "topic"),
-    };
+    return last?.operator === "search" && phrase_match(last.operand.replace(/^-/, ""), "topic");
 }
 
-// What a suggestion of one term says it searches for. A channel and
-// a topic are shown by name, as the rest of the app shows them.
+// What a filter of a suggestion says it searches for. Channels, topics
+// and people are shown by name, as the rest of the app shows them.
 export type SuggestionDescription =
     | {kind: "text"; text: string}
+    | {kind: "search"; query: string}
     | {kind: "channel"; channel_id: number; negated: boolean}
-    | {kind: "topic"; topic: string; negated: boolean};
+    // The channel is known for a topic in it.
+    | {kind: "topic"; topic: string; channel_id: number | undefined; negated: boolean}
+    | {
+          kind: "people";
+          operator: "dm" | "dm-including" | "sender" | "mentions";
+          user_ids: readonly number[];
+          negated: boolean;
+      };
 
 function text_description(text: string | undefined): SuggestionDescription | undefined {
     return text === undefined ? undefined : {kind: "text", text};
 }
 
-// What a one-term suggestion searches for, as the web app's
-// search_description_as_html, such as "Starred messages". The web
-// app leaves it out for a suggestion of several pills, and for a
-// person, who shows by name and avatar.
-export function describe_suggestion(
-    search_string: string,
+// As the web app's search_description_as_html, such as "Starred
+// messages".
+function describe_term(
+    term: NarrowCanonicalTerm,
     context: NarrowTermContext,
-    typed: TypedText,
     // Guests and spectators see only some of the public channels.
     sees_all_public_channels: boolean,
 ): SuggestionDescription | undefined {
-    const terms = parse_search_string(search_string);
-    const [only] = terms;
-    if (terms.length !== 1 || only === undefined) {
-        return undefined;
-    }
-    if (only.operator === "search") {
-        return {
-            kind: "text",
-            text: $t({defaultMessage: "Search for {query}"}, {query: only.operand}),
-        };
-    }
-    // An operator to fill in, such as "sender:". Once it is typed out,
-    // "topic:" is the general chat.
-    if (
-        only.operand === "" &&
-        only.operator !== "" &&
-        !(only.operator === "topic" && typed.has_operator)
-    ) {
-        return text_description(phrase(operator_descriptions[only.operator], only.negated));
-    }
-    const term = convert_suggestion_to_term(only, context);
-    if (term === undefined) {
-        return undefined;
-    }
+    const {negated} = term;
     switch (term.operator) {
         case "channel":
-            return {kind: "channel", channel_id: term.operand, negated: term.negated};
+            return {kind: "channel", channel_id: term.operand, negated};
         case "topic":
-            return {kind: "topic", topic: term.operand, negated: term.negated};
+            return {kind: "topic", topic: term.operand, channel_id: undefined, negated};
         case "is":
-            return text_description(phrase(is_descriptions[term.operand], term.negated));
+            return text_description(phrase(is_descriptions[term.operand], negated));
         case "has":
-            return text_description(phrase(has_descriptions[term.operand], term.negated));
+            return text_description(phrase(has_descriptions[term.operand], negated));
         case "channels":
             return text_description(
                 phrase(
                     term.operand === "public" && !sees_all_public_channels
                         ? visible_public_channels
                         : channels_descriptions[term.operand],
-                    term.negated,
+                    negated,
                 ),
             );
+        case "dm":
+        case "dm-including":
+            return {kind: "people", operator: term.operator, user_ids: term.operand, negated};
+        case "mentions":
+            return {kind: "people", operator: "mentions", user_ids: [term.operand], negated};
         case "sender":
             if (term.operand !== context.current_user_id) {
-                return undefined;
+                return {kind: "people", operator: "sender", user_ids: [term.operand], negated};
             }
             return text_description(
-                term.negated
+                negated
                     ? $t({defaultMessage: "Exclude messages you sent"})
                     : $t({defaultMessage: "Messages you sent"}),
             );
         case "in":
             return text_description(
-                term.negated
+                negated
                     ? $t(
                           {defaultMessage: "Exclude messages in {location}"},
                           {location: term.operand},
@@ -259,67 +241,103 @@ export function describe_suggestion(
                       ),
                   );
         }
-        case "with":
-            return text_description(unknown_operator());
         case "id":
             return text_description(
                 $t({defaultMessage: "Message ID {message_id}"}, {message_id: term.operand}),
             );
     }
-    return undefined;
+    // Left is "with", which Zulip means only for links to topics.
+    return text_description(unknown_operator());
 }
 
-// The parts of a suggestion: a pill for each valid term, a free text
-// search, and the text of the others, such as an operator still to
-// fill in.
-export type SuggestionPart =
-    | {kind: "pill"; term: NarrowCanonicalTerm}
-    // A channel and its topic, shown as one, "#channel > topic".
-    | {kind: "channel_topic"; channel_id: number; topic: string; negated: boolean}
-    | {kind: "search"; query: string}
-    | {kind: "text"; text: string};
+// A filter of a suggestion, as the user would type it. The term is
+// undefined for an operator still to fill in, such as "sender:".
+export type SuggestedFilter = SearchTermSuggestion & {term: NarrowCanonicalTerm | undefined};
 
-export function suggestion_parts(
-    search_string: string,
+export type SuggestionPart = {
+    description: SuggestionDescription;
+    // What the description is of, or the topic of a topic in a channel.
+    filter: SuggestedFilter;
+};
+
+export type ReadSuggestion = {
+    parts: SuggestionPart[];
+    // All filters, or none where there are words to search for, which
+    // no filter names.
+    filters: SuggestedFilter[];
+};
+
+function to_filter(
+    suggestion: SearchTermSuggestion,
     context: NarrowTermContext,
-    typed: TypedText,
-): SuggestionPart[] {
-    const suggestions = parse_search_string(search_string);
-    const parts: SuggestionPart[] = [];
-    for (const [index, suggestion] of suggestions.entries()) {
-        if (suggestion.operator === "search") {
-            parts.push({kind: "search", query: suggestion.operand});
-            continue;
-        }
-        const term = convert_suggestion_to_term(suggestion, context);
-        // An empty topic is the general chat, but not while it is the
-        // operator that is suggested.
-        const is_topic_operator =
+    // The user is still typing "topic:"; else it is the general chat.
+    is_topic_operator: boolean,
+): SuggestedFilter {
+    const term = is_topic_operator ? undefined : convert_suggestion_to_term(suggestion, context);
+    return {...suggestion, term};
+}
+
+function describe_filter(
+    filter: SuggestedFilter,
+    context: NarrowTermContext,
+    sees_all_public_channels: boolean,
+): SuggestionDescription {
+    const description =
+        filter.term !== undefined
+            ? describe_term(filter.term, context, sees_all_public_channels)
+            : filter.operand === ""
+              ? text_description(phrase(operator_descriptions[filter.operator], filter.negated))
+              : undefined;
+    return description ?? {kind: "text", text: unparse_search_terms([filter])};
+}
+
+function positive_channel_id(term: NarrowCanonicalTerm | undefined): number | undefined {
+    return term?.operator === "channel" && !term.negated ? term.operand : undefined;
+}
+
+// What a suggestion adds to the pills in the field, which it repeats.
+export function read_suggestion(options: {
+    search_string: string;
+    pills: readonly NarrowCanonicalTerm[];
+    context: NarrowTermContext;
+    is_typing_topic: boolean;
+    sees_all_public_channels: boolean;
+}): ReadSuggestion {
+    const {pills, context} = options;
+    const suggestions = parse_search_string(options.search_string);
+    const all = suggestions.map((suggestion, index) =>
+        to_filter(
+            suggestion,
+            context,
             suggestion.operator === "topic" &&
-            suggestion.operand === "" &&
-            index === suggestions.length - 1 &&
-            typed.ends_in_topic_operator;
-        if (term === undefined || is_topic_operator) {
-            parts.push({kind: "text", text: unparse_search_terms([suggestion])});
+                suggestion.operand === "" &&
+                index === suggestions.length - 1 &&
+                options.is_typing_topic,
+        ),
+    );
+    const added = all.filter(
+        ({term}) => term === undefined || pills.every((pill) => !same_terms([pill], [term])),
+    );
+    const filters = added.length > 0 ? added : all;
+    const parts: SuggestionPart[] = [];
+    let channel_id = pills.map((pill) => positive_channel_id(pill)).find((id) => id !== undefined);
+    for (const filter of filters) {
+        if (filter.operator === "search") {
+            parts.push({description: {kind: "search", query: filter.operand}, filter});
             continue;
         }
-        const previous = parts.at(-1);
-        if (
-            term.operator === "topic" &&
-            previous?.kind === "pill" &&
-            previous.term.operator === "channel" &&
-            !previous.term.negated &&
-            context.channel_name(previous.term.operand) !== undefined
-        ) {
-            parts[parts.length - 1] = {
-                kind: "channel_topic",
-                channel_id: previous.term.operand,
-                topic: term.operand,
-                negated: term.negated,
-            };
+        const description = describe_filter(filter, context, options.sees_all_public_channels);
+        if (description.kind === "topic" && !description.negated && channel_id !== undefined) {
+            // The topic names its channel too.
+            if (positive_channel_id(parts.at(-1)?.filter.term) === channel_id) {
+                parts.pop();
+            }
+            parts.push({description: {...description, channel_id}, filter});
             continue;
         }
-        parts.push({kind: "pill", term});
+        channel_id = positive_channel_id(filter.term) ?? channel_id;
+        parts.push({description, filter});
     }
-    return parts;
+    const has_words = filters.some((filter) => filter.operator === "search");
+    return {parts, filters: has_words ? [] : filters};
 }

@@ -11,12 +11,10 @@ import {$t} from "../i18n.ts";
 import {CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel} from "../state/channel_info.ts";
-import {get_final_topic_display_name} from "../topics.ts";
 import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
-import {term_operand_label} from "./term_labels.ts";
+import {display_names, term_operand_label, term_user_ids} from "./term_labels.ts";
 
 // The term without one of the people of a group direct message pill,
 // as the web app's on_pill_exit removes one person from such a pill.
@@ -85,18 +83,7 @@ function UserPillContent(props: {
 // A term as a pill, without the button to remove it.
 export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Element {
     const {state} = use_app();
-    const user_ids = (): readonly number[] | undefined => {
-        const {term} = props;
-        switch (term.operator) {
-            case "dm":
-            case "dm-including":
-                return term.operand;
-            case "sender":
-            case "mentions":
-                return [term.operand];
-        }
-        return undefined;
-    };
+    const user_ids = (): readonly number[] | undefined => term_user_ids(props.term);
     return (
         <>
             <span class="search-pill-operator">
@@ -114,12 +101,7 @@ export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Eleme
                             },
                         ]}
                     >
-                        {term_operand_label(props.term, {
-                            channel: (id) =>
-                                find_channel(state, id)?.name ??
-                                $t({defaultMessage: "Unknown channel"}),
-                            empty_topic: get_final_topic_display_name("", state.realm),
-                        })}
+                        {term_operand_label(props.term, display_names(state))}
                     </span>
                 }
             >

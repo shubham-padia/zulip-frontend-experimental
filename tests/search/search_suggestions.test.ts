@@ -336,6 +336,8 @@ describe("get_search_suggestions", () => {
             "is:dm is:unread",
             "is:dm is:muted",
         ]);
+        const sender: NarrowCanonicalTerm = {operator: "sender", operand: 2, negated: false};
+        expect(suggest("sent", {pill_terms: [sender]})).toEqual(["sender:2 sent"]);
     });
 
     it("suggests direct messages in a conversation", () => {
@@ -470,18 +472,25 @@ describe("get_search_suggestions", () => {
         expect(suggest("", {narrow: {kind: "filter", terms: []}})).toEqual(suggest(""));
     });
 
-    it("stops at the limit", () => {
-        const limited = get_search_suggestions({
+    it("stops at as many as the web app", () => {
+        const many_channels = make_app_state({
+            channels: Object.fromEntries(
+                Array.from({length: 60}, (_value, index) => [
+                    index + 1,
+                    make_channel({stream_id: index + 1, name: `lab ${index}`}),
+                ]),
+            ),
+        });
+        const suggestions = get_search_suggestions({
             pill_terms: [],
             text: "",
             narrow: undefined,
-            state,
-            context,
-            get_recency: () => build_recency(state),
+            state: many_channels,
+            context: make_narrow_url_context(many_channels),
+            get_recency: () => build_recency(many_channels),
             load_channel_topics,
-            limit: 2,
         });
-        expect(limited).toEqual(suggest("").slice(0, 2));
+        expect(suggestions).toHaveLength(50);
     });
 
     it("matches channel and topic names with spaces", () => {
