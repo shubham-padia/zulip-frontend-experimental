@@ -42,6 +42,23 @@ function SortButton(props: {
     );
 }
 
+// Says that there are no rows, or none that match the filter.
+export function SettingsTableEmpty(props: {children: JSX.Element}): JSX.Element {
+    const page = useContext(SectionPageContext);
+    return (
+        <div class="settings-table-empty">
+            <Show when={page}>
+                {(current) => (
+                    <EmptyStateIcon
+                        icon={<SettingsIcon name={current().icon} class="app-icon" />}
+                    />
+                )}
+            </Show>
+            <p class="settings-empty-state">{props.children}</p>
+        </div>
+    );
+}
+
 export function SettingsTable(props: {
     label: string;
     columns: readonly SettingsTableColumn[];
@@ -55,7 +72,6 @@ export function SettingsTable(props: {
     is_loading?: boolean;
     children: JSX.Element;
 }): JSX.Element {
-    const page = useContext(SectionPageContext);
     let wrapper: HTMLDivElement | undefined;
     const scroll_to_start = (): void => {
         if (wrapper !== undefined) {
@@ -123,20 +139,9 @@ export function SettingsTable(props: {
                 when={props.is_loading === true}
                 fallback={
                     <Show when={!props.has_rows}>
-                        <div class="settings-table-empty">
-                            <Show when={page}>
-                                {(current) => (
-                                    <EmptyStateIcon
-                                        icon={
-                                            <SettingsIcon name={current().icon} class="app-icon" />
-                                        }
-                                    />
-                                )}
-                            </Show>
-                            <p class="settings-empty-state">
-                                {props.empty_message ?? $t({defaultMessage: "None."})}
-                            </p>
-                        </div>
+                        <SettingsTableEmpty>
+                            {props.empty_message ?? $t({defaultMessage: "None."})}
+                        </SettingsTableEmpty>
                     </Show>
                 }
             >
