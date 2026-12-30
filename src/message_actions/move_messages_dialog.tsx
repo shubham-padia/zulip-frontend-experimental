@@ -288,13 +288,13 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
 
     // As the web app, a message whose place the view on screen
     // cannot tell is placed by the server.
-    if (message !== undefined && initial_placement === undefined) {
+    if (message_id !== undefined && initial_placement === undefined) {
         void (async () => {
             try {
                 const {is_oldest, is_newest} = await actions.get_topic_placement(
                     from.stream_id,
                     from.topic,
-                    message.id,
+                    message_id,
                 );
                 set_placement(is_oldest ? "first" : is_newest ? "last" : "intermediate");
             } catch {

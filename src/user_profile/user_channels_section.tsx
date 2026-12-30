@@ -4,7 +4,7 @@
 // current user may use.
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createEffect, createMemo} from "solid-js";
+import {For, Match, Show, Switch, createEffect, createMemo, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
@@ -47,7 +47,8 @@ export function UserChannelsSection(props: {user: User; on_close: () => void}): 
             if (user_id !== undefined) {
                 void (async () => {
                     try {
-                        await actions.load_user_subscriptions(user_id);
+                        // The request takes the state as it is when it starts.
+                        await untrack(async () => actions.load_user_subscriptions(user_id));
                     } catch {
                         // The list shows the failure from the store.
                     }

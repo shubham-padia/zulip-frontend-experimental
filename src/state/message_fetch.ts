@@ -1,6 +1,8 @@
 // Loads the messages of narrows, as the web app's message_fetch.ts
 // (Apache-2.0).
 
+import {untrack} from "solid-js";
+
 import {ApiError} from "../api/client.ts";
 import type {GetMessagesResponse} from "../api/messages.ts";
 import {get_messages, get_messages_matching_narrow} from "../api/messages.ts";
@@ -866,7 +868,11 @@ export function create_message_fetch(
         async get_topic_placement(channel_id, topic, message_id) {
             const response = await get_messages({
                 account,
-                narrow: narrow_terms({kind: "topic", channel_id, topic}, state.current_user_id),
+                narrow: narrow_terms(
+                    {kind: "topic", channel_id, topic},
+                    // A dialog asks as it opens, once.
+                    untrack(() => state.current_user_id),
+                ),
                 anchor: message_id,
                 num_before: 1,
                 num_after: 1,

@@ -2,6 +2,8 @@
 // app's message_fetch.ts, echo.ts, message_flags.ts and
 // reactions.ts (Apache-2.0).
 
+import {untrack} from "solid-js";
+
 import {create_invite_link, send_invites} from "../api/invites.ts";
 import {
     get_message_location,
@@ -222,16 +224,20 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async render_message(content, {channel_id, populate_url_embed_data = false} = {}) {
-            const language =
-                channel_id === undefined
-                    ? undefined
-                    : get_channel_info(state, channel_id)?.default_code_block_language;
+            // Callers start this from an effect; what it reads is not a
+            // dependency of theirs.
+            const {language, can_embed_urls} = untrack(() => ({
+                language:
+                    channel_id === undefined
+                        ? undefined
+                        : get_channel_info(state, channel_id)?.default_code_block_language,
+                can_embed_urls: state.realm.zulip_feature_level >= 513,
+            }));
             return render_message(
                 account,
                 content,
                 {
-                    ...(populate_url_embed_data &&
-                        state.realm.zulip_feature_level >= 513 && {populate_url_embed_data}),
+                    ...(populate_url_embed_data && can_embed_urls && {populate_url_embed_data}),
                     // The server falls back to the organization's
                     // default.
                     ...(language !== undefined &&

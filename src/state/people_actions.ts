@@ -2,6 +2,8 @@
 // web/src/user_profile.ts, peer_data.ts and settings_users.ts
 // (Apache-2.0) do it.
 
+import {untrack} from "solid-js";
+
 import type {Account} from "../api/client.ts";
 import {fetch_presences, fetch_user_presence} from "../api/presence.ts";
 import type {ServerPresence} from "../api/register.ts";
@@ -75,15 +77,17 @@ export function create_people_actions(context: {
 
     return {
         async load_user_subscriptions(user_id) {
-            const existing = state.user_subscriptions[user_id];
-            if (existing !== undefined && existing.status !== "failed") {
+            // Callers start this from an effect; what it reads is not a
+            // dependency of theirs.
+            const status = untrack(() => state.user_subscriptions[user_id]?.status);
+            if (status !== undefined && status !== "failed") {
                 return;
             }
             update((draft) => {
                 draft.user_subscriptions[user_id] = {status: "loading", subscribed: {}};
             });
             try {
-                const channel_ids = await fetch_channel_ids(user_id);
+                const channel_ids = await untrack(async () => fetch_channel_ids(user_id));
                 update((draft) => {
                     // Gone if a new register replaced the state.
                     const subscriptions = draft.user_subscriptions[user_id];

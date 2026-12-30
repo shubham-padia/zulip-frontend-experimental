@@ -1,6 +1,8 @@
 // Fetches channels' topic lists, as the web app's
 // stream_topic_history_util.ts (Apache-2.0).
 
+import {untrack} from "solid-js";
+
 import {get_channel_topics} from "../api/messages.ts";
 
 import type {ActionContext} from "./action_types.ts";
@@ -19,6 +21,11 @@ export type TopicFetch = Pick<
 
 export function create_topic_fetch(context: ActionContext): TopicFetch {
     const {account, state, update, signal} = context;
+
+    // Callers start requests from an effect; what is known already is
+    // not a dependency of theirs.
+    const is_fetched = (channel_id: number): boolean =>
+        untrack(() => state.fetched_topics[channel_id] !== undefined);
 
     // The requests in flight for channels' topic lists.
     const topic_requests = new Map<number, Promise<void>>();
@@ -57,7 +64,7 @@ export function create_topic_fetch(context: ActionContext): TopicFetch {
                 async request() {
                     await fetch_channel_topics(channel_id);
                 },
-                is_wanted: () => state.fetched_topics[channel_id] === undefined,
+                is_wanted: () => !is_fetched(channel_id),
                 signal,
             });
             topic_retries.delete(channel_id);
@@ -65,13 +72,13 @@ export function create_topic_fetch(context: ActionContext): TopicFetch {
     }
 
     function load_channel_topics(channel_id: number): void {
-        if (state.fetched_topics[channel_id] === undefined && !topic_requests.has(channel_id)) {
+        if (!is_fetched(channel_id) && !topic_requests.has(channel_id)) {
             void refresh_topics_in_background(channel_id);
         }
     }
 
     async function fetch_channel_topics(channel_id: number): Promise<void> {
-        if (state.fetched_topics[channel_id] === undefined) {
+        if (!is_fetched(channel_id)) {
             await (topic_requests.get(channel_id) ?? refresh_topics(channel_id));
         }
     }

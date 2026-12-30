@@ -76,12 +76,12 @@ export function create_channel_actions(
     async function load_channel_subscribers(channel_id: number): Promise<void> {
         // Callers start this from an effect; the check is not a
         // dependency of theirs.
-        const existing = untrack(() => state.channel_subscribers[channel_id]);
-        if (existing?.status === "loaded") {
+        const status = untrack(() => state.channel_subscribers[channel_id]?.status);
+        if (status === "loaded") {
             return;
         }
         // None is of use if a new register replaced the state.
-        const loading = existing === undefined ? undefined : subscriber_loads.get(channel_id);
+        const loading = status === undefined ? undefined : subscriber_loads.get(channel_id);
         const load = loading ?? fetch_channel_subscribers(channel_id);
         subscriber_loads.set(channel_id, load);
         try {

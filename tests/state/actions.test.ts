@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import {createStore, flush} from "solid-js";
+import {createEffect, createRoot, createStore, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {ServerEvent, UpdateMessageEvent} from "../../src/api/server_events.ts";
@@ -2025,6 +2025,71 @@ describe("send_message", () => {
         expect(state.messages[40.01]).toBeUndefined();
         expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3]);
     });
+});
+
+// Solid would report a read that looks as if the effect depended on it.
+it("sends requests when called from an effect", async () => {
+    const topics = [{name: "lunch", max_id: 4}];
+    const messages = {
+        messages: [],
+        found_newest: true,
+        found_oldest: true,
+        found_anchor: false,
+        history_limited: false,
+    };
+    const fetch_mock = stub_fetch_sequence([
+        success({topics}),
+        success({subscribed_channel_ids: [9]}),
+        success({topics}),
+        success({rendered: "<p>hi</p>"}),
+        success(messages),
+    ]);
+    const [state, set_state] = createStore(
+        make_app_state({
+            channels: {9: make_channel({stream_id: 9, name: "design"})},
+            channel_subscribers: {9: {status: "loaded", subscribed: {8: true}}},
+        }),
+    );
+    const actions = create_actions({
+        account,
+        state,
+        update: set_state,
+        signal: new AbortController().signal,
+        queue_id: () => "q1",
+        restart_events: vi.fn(),
+        max_message_id: () => 40,
+        on_log_out: vi.fn(),
+        on_log_in: vi.fn(),
+    });
+    let loads: Promise<unknown> | undefined;
+    const dispose = createRoot((dispose_root) => {
+        createEffect(
+            () => 8,
+            (user_id) => {
+                actions.load_channel_topics(9);
+                loads = Promise.all([
+                    actions.load_channel_subscribers(9),
+                    actions.load_user_subscriptions(user_id),
+                    actions.fetch_channel_topics(10),
+                    actions.render_message("hi", {channel_id: 9}),
+                    actions.get_topic_placement(9, "lunch", 4),
+                ]);
+            },
+        );
+        return dispose_root;
+    });
+    flush();
+    await loads;
+    flush();
+    expect(state.user_subscriptions[8]).toEqual({status: "loaded", subscribed: {9: true}});
+    expect(requests_of(fetch_mock).map(({path}) => path)).toEqual([
+        "/users/me/9/topics",
+        "/users/8/channels",
+        "/users/me/10/topics",
+        "/messages/render",
+        "/messages",
+    ]);
+    dispose();
 });
 
 describe("load_channel_subscribers", () => {

@@ -359,6 +359,22 @@ describe("Profile buttons", () => {
 });
 
 describe("Channels", () => {
+    it("asks for a person's channels without following what the request reads", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const seen: unknown[] = [];
+        await render_profile("#user/8", {
+            actions: {
+                async load_user_subscriptions(user_id) {
+                    seen.push(rendered!.state.user_subscriptions[user_id]);
+                    await Promise.resolve();
+                },
+            },
+        });
+        expect(seen).toEqual([undefined]);
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
     it("fetches another user's channels and keeps them live", async () => {
         const app = await render_profile("#user/8");
         expect(app.actions.calls).toContainEqual(["load_user_subscriptions", 8]);
