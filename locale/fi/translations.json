@@ -2043,7 +2043,6 @@
     "Your bots": "Bottisi",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Tietokoneesi aikavyöhyke on eri kuin Zulip-profiilin. Päivitetäänkö aikavyöhykkeeksi {browser_time_zone}?",
     "Your groups": "Ryhmäsi",
-    "Your message has been scheduled for {deliver_at}.": "Viestis on ajastettu ajalle {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Viestis lähetettiin kanavalle jonka olet hiljentänyt.",
     "Your message was sent to a topic you have muted.": "Viestisi lähetettiin aiheeseen jonka olet hiljentänyt.",
     "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.": "Organisaatiosi menettää pääsyn tälle kanavalle eikä kukaan voi tilata sitä vastaisuudessa.",

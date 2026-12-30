@@ -1984,7 +1984,6 @@
     "Your bots": "Dina bots",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Din dators tidszon skiljer sig från din Zulip-profil. Uppdatera din tidszon till {browser_time_zone}?",
     "Your groups": "Dina grupper",
-    "Your message has been scheduled for {deliver_at}.": "Ditt meddelande har schemalagts för {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Ditt meddelande skickades till en kanal som du har tystat.",
     "Your message was sent to a topic you have muted.": "Ditt meddelande skickades till ett ämne som du har tystat.",
     "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.": "Din organisation förlorar åtkomsten till innehållet i den här kanalen, och ingen kommer att kunna prenumerera på den framöver.",

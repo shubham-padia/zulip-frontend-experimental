@@ -1889,7 +1889,6 @@
     "Your bots": "您的机器人",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "您的计算机时区与您的 Zulip 配置文件不同。将您的时区更新为 {browser_time_zone}？",
     "Your groups": "您的群组",
-    "Your message has been scheduled for {deliver_at}.": "您的消息已安排在 {deliver_at} 发送。",
     "Your message was sent to a channel you have muted.": "您的信息已发送到您已静音的频道。",
     "Your message was sent to a topic you have muted.": "您的消息已发送至您已静音的话题。",
     "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.": "您的组织将无法访问此频道中的内容，并且未来任何人都无法订阅此频道。",

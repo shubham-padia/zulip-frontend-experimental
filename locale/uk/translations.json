@@ -1893,7 +1893,6 @@
     "Your bots": "Ваші боти",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Часовий пояс вашого комп’ютера відрізняється від часового поясу вашого профілю Zulip. Оновіть свій часовий пояс на {browser_time_zone}?",
     "Your groups": "Ваші групи",
-    "Your message has been scheduled for {deliver_at}.": "Ваше повідомлення заплановано на {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Ваше повідомлення було надіслано на канал, який ви вимкнули.",
     "Your message was sent to a topic you have muted.": "Ваше повідомлення було надіслано до теми, яку ви ігнорували.",
     "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.": "Ваша організація втратить доступ до контенту в цьому каналі, і ніхто не зможе підписатися на нього в майбутньому.",

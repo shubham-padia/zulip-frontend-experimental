@@ -2048,7 +2048,6 @@
     "Your bots": "Tvoji botovi",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Vremenska zona tvog računala razlikuje se od one u tvom Zulip profilu. Ažurirati vremensku zonu na {browser_time_zone}?",
     "Your groups": "Tvoje grupe",
-    "Your message has been scheduled for {deliver_at}.": "Tvoja poruka zakazana je za {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Tvoja poruka poslana je u kanal koji si utišao.",
     "Your message was sent to a topic you have muted.": "Tvoja poruka poslana je u temu koju si utišao.",
     "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.": "Tvoja organizacija izgubit će pristup sadržaju ovog kanala i nitko se više neće moći pretplatiti na njega.",

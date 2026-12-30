@@ -1705,7 +1705,6 @@
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "<link></link> இல் உள்ள உங்கள் சூலிப் கணக்கு செயலிழக்கப்பட்டது, மேலும் நீங்கள் இனி உள்நுழைய முடியாது.",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "உங்கள் கணினியின் நேர மண்டலம் உங்கள் சூலிப் சுயவிவரத்திலிருந்து வேறுபடுகிறது. உங்கள் நேர மண்டலத்தை {browser_time_zone} க்கு புதுப்பிக்கவா?",
     "Your groups": "உங்கள் குழுக்கள்",
-    "Your message has been scheduled for {deliver_at}.": "உங்கள் செய்தி {deliver_at} க்கு திட்டமிடப்பட்டுள்ளது.",
     "Your message was sent to a channel you have muted.": "உங்கள் செய்தி நீங்கள் முடக்கிய ஒரு சேனலுக்கு அனுப்பப்பட்டது.",
     "Your message was sent to a topic you have muted.": "நீங்கள் முடக்கிய தலைப்புக்கு உங்கள் செய்தி அனுப்பப்பட்டது.",
     "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.": "இந்த சேனலில் உங்கள் அமைப்பு அணுகல் உள்ளடக்கத்தை இழக்கும், மேலும் எதிர்காலத்தில் யாரும் அதை குழுசேர முடியாது.",

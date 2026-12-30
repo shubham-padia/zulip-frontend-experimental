@@ -7,7 +7,7 @@ import type {ComposeStartOptions} from "../compose/compose_state.ts";
 import {calendar_days_between, time_format_options} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
-import type {AppState, ScheduledMessage} from "../state/types.ts";
+import type {AppState, MessageRecipient, ScheduledMessage} from "../state/types.ts";
 import {array_compare, lower_same} from "../util.ts";
 
 // The server sends a scheduled message no sooner than this.
@@ -187,6 +187,16 @@ export function scheduled_message_narrow(scheduled_message: ScheduledMessage): N
 // How the compose box opens to a scheduled message, as the web app's
 // open_scheduled_message_in_compose, which leaves out the people the
 // user cannot access.
+export function scheduled_message_recipient(scheduled_message: ScheduledMessage): MessageRecipient {
+    return scheduled_message.type === "stream"
+        ? {
+              kind: "channel",
+              channel_id: scheduled_message.stream_id,
+              topic: scheduled_message.topic,
+          }
+        : {kind: "dm", user_ids: scheduled_message.user_ids};
+}
+
 export function scheduled_message_compose_options(
     scheduled_message: ScheduledMessage,
     state: Pick<AppState, "users">,

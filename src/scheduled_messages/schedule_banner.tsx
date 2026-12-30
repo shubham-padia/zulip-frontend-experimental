@@ -1,13 +1,11 @@
 // The compose box's banners about scheduling, as zulip/zulip's
-// success_message_scheduled_banner.hbs and
 // scheduled_messages_ui.show_message_unscheduled_banner
 // (Apache-2.0).
 
 import "./schedule_banner.css";
-import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createEffect} from "solid-js";
+import {Match, Switch} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
@@ -15,50 +13,20 @@ import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 
-import {
-    MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
-    format_send_at_time,
-} from "./scheduled_messages_data.ts";
+import {format_send_at_time} from "./scheduled_messages_data.ts";
 
 export type ScheduleBannerState =
-    // The message was scheduled; Undo takes it back to the box.
-    | {
-          kind: "scheduled";
-          scheduled_message_id: number;
-          timestamp: number;
-          // Whether the user picked a time sooner than the server
-          // allows, so that it was moved later.
-          below_minimum: boolean;
-      }
     // The message is back in the box, no longer scheduled.
-    | {kind: "unscheduled"; timestamp: number}
-    | {kind: "error"; message: string};
+    {kind: "unscheduled"; timestamp: number} | {kind: "error"; message: string};
 
 export function ScheduleBanner(props: {
     banner: ScheduleBannerState;
-    on_undo: (scheduled_message_id: number) => void;
     on_schedule: (timestamp: number) => void;
     on_dismiss: () => void;
 }): JSX.Element {
     const {state} = use_app();
     const deliver_at = (timestamp: number): string =>
         format_send_at_time(timestamp, state.user_settings.twenty_four_hour_time);
-
-    // As the web app, the success banner goes once its message is
-    // deleted, such as from the scheduled messages view.
-    createEffect(
-        () => {
-            const banner = props.banner;
-            return banner.kind === "scheduled"
-                ? state.scheduled_messages[banner.scheduled_message_id] !== undefined
-                : undefined;
-        },
-        (exists, existed) => {
-            if (exists === false && existed === true) {
-                props.on_dismiss();
-            }
-        },
-    );
 
     return (
         <div
@@ -69,45 +37,6 @@ export function ScheduleBanner(props: {
             role={props.banner.kind === "error" ? "alert" : "status"}
         >
             <Switch>
-                <Match when={props.banner.kind === "scheduled" ? props.banner : undefined}>
-                    {(banner) => (
-                        <>
-                            <p class="compose-schedule-banner-text">
-                                <Show when={banner().below_minimum}>
-                                    {$t(
-                                        {
-                                            defaultMessage:
-                                                "Messages must be scheduled at least {minimum_scheduled_message_delay_minutes} minutes in the future.",
-                                        },
-                                        {
-                                            minimum_scheduled_message_delay_minutes:
-                                                MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS / 60,
-                                        },
-                                    )}{" "}
-                                </Show>
-                                {$t(
-                                    {
-                                        defaultMessage:
-                                            "Your message has been scheduled for {deliver_at}.",
-                                    },
-                                    {deliver_at: deliver_at(banner().timestamp)},
-                                )}{" "}
-                                <a class="text-link text-link-strong" href="#scheduled">
-                                    {$t({defaultMessage: "View scheduled messages"})}
-                                </a>
-                            </p>
-                            <Button
-                                variant="quiet"
-                                size="small"
-                                onClick={() => {
-                                    props.on_undo(banner().scheduled_message_id);
-                                }}
-                            >
-                                {$t({defaultMessage: "Undo"})}
-                            </Button>
-                        </>
-                    )}
-                </Match>
                 <Match when={props.banner.kind === "unscheduled" ? props.banner : undefined}>
                     {(banner) => (
                         <>

@@ -2048,7 +2048,6 @@
     "Your bots": "Tus bots",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "La zona horaria de tu ordenador no coincide con la de tu perfil de Zulip. ¿Quieres actualizar tu zona horaria a {browser_time_zone}?",
     "Your groups": "Tus grupos",
-    "Your message has been scheduled for {deliver_at}.": "Tu mensaje fue agendado para el {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Tu mensaje se envió a un canal silenciado.",
     "Your message was sent to a topic you have muted.": "Tu mensaje se envió a un tema silenciado.",
     "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.": "Tu organización dejará de tener acceso al contenido de este canal y nadie podrá suscribirse a él en el futuro.",

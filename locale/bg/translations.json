@@ -1020,7 +1020,6 @@
     "You're done!": "Готови сте!",
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "Вашият Zulip акаунт в <link></link> е деактивиран и вече няма да можете да влизате в него.",
     "Your groups": "Вашите групи",
-    "Your message has been scheduled for {deliver_at}.": "Вашето съобщение е насрочено за {deliver_at}.",
     "Your message was sent to a topic you have muted.": "Вашето съобщение беше изпратено в тема, която сте заглушили.",
     "Your password": "Вашата парола",
     "Your question": "Вашия въпрос",

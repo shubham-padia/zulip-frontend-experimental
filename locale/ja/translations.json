@@ -1787,7 +1787,6 @@
     "Your bots": "ボット",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "あなたのコンピューターのタイムゾーンは、あなたのZulipのプロフィールと異なります。タイムゾーンを {browser_time_zone} に更新しますか？",
     "Your groups": "あなたのグループ",
-    "Your message has been scheduled for {deliver_at}.": "あなたのメッセージ送信が {deliver_at} で予約されました。",
     "Your message was sent to a channel you have muted.": "あなたのメッセージはミュート済みのチャンネルに送信されました。",
     "Your message was sent to a topic you have muted.": "あなたのメッセージはミュート済みのトピックに送信されました。",
     "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.": "組織はこのチャンネル内のコンテンツにアクセスできなくなり、今後誰もこのチャンネルを購読（参加）することができなくなります。",

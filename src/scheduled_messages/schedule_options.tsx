@@ -61,9 +61,28 @@ export function initial_custom_time(now: Date): Date {
     return new Date(now.getTime() + 60 * 60 * 1000);
 }
 
+export function MinimumDelayNote(): JSX.Element {
+    return (
+        <p class="send-later-minimum">
+            {$t(
+                {
+                    defaultMessage:
+                        "Messages must be scheduled at least {minimum_scheduled_message_delay_minutes} minutes in the future.",
+                },
+                {
+                    minimum_scheduled_message_delay_minutes:
+                        MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS / 60,
+                },
+            )}
+        </p>
+    );
+}
+
 // The preset times, then a page for a custom time in the same place.
 export function SendLaterPages(props: {
     heading: string;
+    // Where the calendar starts, if not an hour from now.
+    initial?: Date;
     twenty_four_hour_time: boolean;
     // What the button for a custom time says, such as "Send tomorrow,
     // 9:00 AM".
@@ -149,7 +168,7 @@ export function SendLaterPages(props: {
                 }
             >
                 <DateTimePicker
-                    initial={initial_custom_time(now())}
+                    initial={props.initial ?? initial_custom_time(now())}
                     after={now()}
                     twenty_four_hour_time={props.twenty_four_hour_time}
                     submit_label={$t({defaultMessage: "Schedule"})}
@@ -168,18 +187,7 @@ export function SendLaterPages(props: {
                     details={(time) => (
                         <>
                             <Show when={custom_time_choice(time(), now()).below_minimum}>
-                                <p class="send-later-minimum">
-                                    {$t(
-                                        {
-                                            defaultMessage:
-                                                "Messages must be scheduled at least {minimum_scheduled_message_delay_minutes} minutes in the future.",
-                                        },
-                                        {
-                                            minimum_scheduled_message_delay_minutes:
-                                                MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS / 60,
-                                        },
-                                    )}
-                                </p>
+                                <MinimumDelayNote />
                             </Show>
                             {props.reader_times?.(time)}
                         </>

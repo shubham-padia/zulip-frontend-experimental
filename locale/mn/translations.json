@@ -925,7 +925,6 @@
     "You will not receive notifications about new messages.": "Та шинэ мессежийн талаар мэдэгдэл хүлээн авахгүй.",
     "You're not subscribed to this channel. You will not be notified if other users reply to your message.": "Та уг групп -т элсээгүй байгаа тул бусад хэрэглэгч таны зурваст хариу бичсэн тохиодолд мэдэгдэл очихгүй байх болно.",
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "Таны Оффис чат бүртгэл <link></link> идэвхгүй болсон тул та цаашид нэвтрэх боломжгүй болно.",
-    "Your message has been scheduled for {deliver_at}.": "Таны мессежийг {deliver_at}-д илгээсэн.",
     "Your message was sent to a channel you have muted.": "Таны дууг хаасан чат өрөөрүү таны мессежийг илгээсэн.",
     "Your message was sent to a topic you have muted.": "Таны дууг хаасан санааруу таны мессежийг илгээсэн.",
     "Your password": "Таны нууц үг",
