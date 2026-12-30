@@ -135,6 +135,15 @@ it("counts the drafts to the compose box's recipient", () => {
         ),
     ).toBe(1);
     expect(compose_draft_count(drafts, closed, allows_empty_topic)).toBe(0);
+    // A message is not counted while it is being sent.
+    const sending = draft({kind: "dm", user_ids: [8], is_sending_saving: true});
+    expect(
+        compose_draft_count(
+            {...drafts, sending},
+            {open: true, recipient: {kind: "dm", user_ids: [8]}},
+            allows_empty_topic,
+        ),
+    ).toBe(2);
 });
 
 it("restores to the draft's conversation where it has one", () => {
