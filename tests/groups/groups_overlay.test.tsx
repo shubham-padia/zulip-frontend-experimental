@@ -261,7 +261,7 @@ describe("GroupsOverlay", () => {
         expect(container.querySelector(".group-settings-description")?.textContent).toBe(
             "Characters of Hamlet",
         );
-        expect(container.querySelector(".group-settings-details")?.textContent).toMatch(
+        expect(container.querySelector(".channel-settings-creation")?.textContent).toMatch(
             /^Created by King Hamlet on .*\. Group ID: 24\.$/,
         );
         expect(rule_text(permission_rule(container, "Who can administer this group"))).toBe(
@@ -637,7 +637,7 @@ describe("GroupsOverlay", () => {
 
     it("tells a role's ID, and whether the user has it", async () => {
         const {container} = await render_overlay("#groups/11/role.3Aadministrators/general");
-        expect(container.querySelector(".group-settings-details")?.textContent).toBe(
+        expect(container.querySelector(".channel-settings-creation")?.textContent).toBe(
             "Group ID: 11.",
         );
         await go_to("#groups/11/role.3Aadministrators/members");

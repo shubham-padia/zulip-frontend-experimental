@@ -71,7 +71,7 @@ export function GroupGeneralTab(props: {group: UserGroup}): JSX.Element {
                     />
                 </SettingsSubsection>
             </Show>
-            <p class="channel-settings-creation group-settings-details">
+            <p class="channel-settings-creation">
                 <Show when={!props.group.is_system_group && props.group.date_created}>
                     {(date_created) => (
                         <>
