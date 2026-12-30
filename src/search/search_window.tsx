@@ -1,4 +1,5 @@
-// The window of the search, with the behavior of zulip/zulip's
+// The search bar while the user searches with it: larger, over the page,
+// with its suggestions under it. It has the behavior of zulip/zulip's
 // web/src/search.ts and search_pill.ts (Apache-2.0): it suggests the
 // current view, operators, channels, topics and people; picking one
 // narrows to it, with its terms as pills; Enter narrows to the pills
@@ -9,15 +10,15 @@
 import "./search_window.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
+import {createEffect, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
 
-import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon, SearchIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import type {NarrowCanonicalTerm, SearchTermSuggestion} from "../narrow_terms.ts";
-import {convert_suggestion_to_term, parse_search_string, same_terms} from "../narrow_terms.ts";
+import {convert_suggestion_to_term, parse_search_string} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
@@ -27,7 +28,6 @@ import {create_typeahead_navigation, typeahead_option_id} from "../typeahead/typ
 
 import {contents_from_suggestions} from "./search_contents.ts";
 import type {SearchContents} from "./search_contents.ts";
-import {SearchFilterChips} from "./search_filter_chips.tsx";
 import {create_search_options} from "./search_options.ts";
 import {SearchPills} from "./search_pills.tsx";
 import {SearchSuggestionItem} from "./search_suggestion_item.tsx";
@@ -48,10 +48,16 @@ export function SearchWindow(props: {
     const [pills, set_pills] = createSignal<NarrowCanonicalTerm[]>(initial.pills);
     const [text, set_text] = createSignal(initial.text);
     const [shaking, set_shaking] = createSignal(false);
-    // An operator that a filter button added, to fill in.
-    const [chosen_operator, set_chosen_operator] = createSignal<string>();
     let input: HTMLInputElement | undefined;
+    let contents_element: HTMLDivElement | undefined;
     let pill_list: HTMLDivElement | undefined;
+
+    // The text follows the pills, which may take more lines than fit.
+    createEffect(pills, () => {
+        if (contents_element !== undefined) {
+            contents_element.scrollTop = contents_element.scrollHeight;
+        }
+    });
 
     function set_contents(contents: SearchContents): void {
         set_pills(contents.pills);
@@ -147,14 +153,12 @@ export function SearchWindow(props: {
             to_term,
             suggested.is_typing_topic(),
         );
-        // Someone who searches in the current view, or chose a filter,
-        // goes on to say what to search for.
+        // Someone who searches in the current view goes on to say what
+        // to search for.
         const keep_open =
             asked_to_keep_open ||
-            chosen_operator() !== undefined ||
             (suggested.is_empty() && suggested.current_view().has(search_string));
         set_contents(contents);
-        set_chosen_operator(undefined);
         input?.focus();
         if (contents.has_invalid) {
             set_shaking(true);
@@ -179,19 +183,6 @@ export function SearchWindow(props: {
 
     function change_pill(index: number, term: NarrowCanonicalTerm): void {
         set_pills(pills().map((pill, pill_index) => (pill_index === index ? term : pill)));
-        input?.focus();
-    }
-
-    function toggle_filter(term: NarrowCanonicalTerm): void {
-        const without = pills().filter((pill) => !same_terms([pill], [term]));
-        set_pills(without.length < pills().length ? without : [...pills(), term]);
-        input?.focus();
-    }
-
-    function add_operator(operator: string): void {
-        const before = text().trim();
-        set_contents({pills: pills(), text: before === "" ? operator : `${before} ${operator}`});
-        set_chosen_operator(operator);
         input?.focus();
     }
 
@@ -263,7 +254,16 @@ export function SearchWindow(props: {
             on_close={() => {
                 props.on_close("cancelled");
             }}
-            on_open={() => {
+            on_open={(dialog) => {
+                // Over the search bar, wherever the banners above it
+                // leave it.
+                const bar = document.querySelector(".app-navbar");
+                if (bar !== null) {
+                    dialog.style.setProperty(
+                        "--search-window-bar-top",
+                        `${bar.getBoundingClientRect().top}px`,
+                    );
+                }
                 input?.focus();
                 input?.setSelectionRange(input.value.length, input.value.length);
             }}
@@ -281,13 +281,19 @@ export function SearchWindow(props: {
                 <div
                     class="search-window-field"
                     onClick={(event) => {
-                        if (event.target === event.currentTarget) {
+                        // Beside the text, or on the icon.
+                        if (event.target.closest("input, button, .search-pill") === null) {
                             input?.focus();
                         }
                     }}
                 >
                     <SearchIcon class="search-window-icon" />
-                    <div class="search-box-pills">
+                    <div
+                        ref={(element) => {
+                            contents_element = element;
+                        }}
+                        class="search-window-contents"
+                    >
                         {/* The list holds only the pills, since a list may
                             hold only list items, not the input. */}
                         <SearchPills
@@ -329,41 +335,19 @@ export function SearchWindow(props: {
                             }
                             onInput={(event) => {
                                 set_text(event.currentTarget.value);
-                                if (event.currentTarget.value.trim() === "") {
-                                    set_chosen_operator(undefined);
-                                }
                             }}
                             onKeyDown={on_keydown}
                         />
                     </div>
-                    <Show
-                        when={pills().length > 0 && text().trim() === ""}
-                        fallback={
-                            <button
-                                type="button"
-                                class="search-window-close"
-                                onClick={() => {
-                                    props.on_close("cancelled");
-                                }}
-                            >
-                                {/* Both are its name, so that saying what
-                                    it shows presses it. */}
-                                <span class="visually-hidden">{$t({defaultMessage: "Close"})}</span>{" "}
-                                <kbd>Esc</kbd>
-                                <CloseIcon class="search-window-close-icon" />
-                            </button>
-                        }
-                    >
-                        <Button variant="primary" size="small" onClick={search}>
-                            {$t({defaultMessage: "Search"})}
-                        </Button>
-                    </Show>
+                    <IconButton
+                        class="search-window-close"
+                        label={$t({defaultMessage: "Close"})}
+                        icon={CloseIcon}
+                        onClick={() => {
+                            props.on_close("cancelled");
+                        }}
+                    />
                 </div>
-                <SearchFilterChips
-                    pills={pills()}
-                    on_toggle={toggle_filter}
-                    on_add_operator={add_operator}
-                />
                 <SearchSuggestions
                     id={list_id}
                     options={options()}
@@ -379,22 +363,7 @@ export function SearchWindow(props: {
                         />
                     )}
                 />
-                <SearchWindowKeys />
             </form>
         </OverlayModal>
-    );
-}
-
-// The keys of the list, for those who have a keyboard.
-function SearchWindowKeys(): JSX.Element {
-    return (
-        <p class="search-window-keys" aria-hidden="true">
-            <span>
-                <kbd>↑</kbd> <kbd>↓</kbd> {$t({defaultMessage: "to move"})}
-            </span>
-            <span>
-                <kbd>Enter</kbd> {$t({defaultMessage: "to open"})}
-            </span>
-        </p>
     );
 }

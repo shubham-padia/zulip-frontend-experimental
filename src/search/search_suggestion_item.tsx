@@ -16,6 +16,7 @@ import {ResolvedTopicCheck} from "../topic_label.tsx";
 import {get_final_topic_display_name} from "../topics.ts";
 import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 
+import {date_pill_name} from "./date_suggestions.ts";
 import {FilterSign} from "./filter_sign.tsx";
 import {split_matches} from "./split_matches.ts";
 import type {SuggestionDescription, SuggestionPart} from "./suggestion_descriptions.ts";
@@ -239,6 +240,11 @@ export function SearchSuggestionItem(props: {
     );
     // The last filter is what the user is looking for now.
     const main_part = (): SuggestionPart | undefined => suggestion().parts.at(-1);
+    // Such as "today", where the words say only the date.
+    const has_named_date = (): boolean =>
+        suggestion().filters.some(
+            ({term}) => term?.operator === "date" && date_pill_name(term.operand) !== undefined,
+        );
     return (
         <>
             <Show when={main_part()}>
@@ -269,7 +275,13 @@ export function SearchSuggestionItem(props: {
                 }
             >
                 {/* What the row says, in the words of the search. */}
-                <span class="search-suggestion-filter" aria-hidden="true">
+                <span
+                    class={[
+                        "search-suggestion-filter",
+                        {"search-suggestion-filter-says-more": has_named_date()},
+                    ]}
+                    aria-hidden="true"
+                >
                     {/* Reads as it is typed in every language. */}
                     <bdi dir="ltr">{filters_text(suggestion().filters, display_names(state))}</bdi>
                 </span>

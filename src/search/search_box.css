@@ -106,11 +106,6 @@
     scrollbar-width: none;
 }
 
-/* The pills lay out as children of .search-box-pills. */
-.search-box-pill-list {
-    display: contents;
-}
-
 .search-box-shortcut {
     flex: none;
     padding: 3px 5px;

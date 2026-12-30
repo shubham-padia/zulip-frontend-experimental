@@ -160,7 +160,6 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/scheduled_messages/scheduled_messages_view.tsx",
     "src/scheduled_messages/send_later.tsx",
     "src/search/search_box_buttons.tsx",
-    "src/search/search_filter_chips.tsx",
     "src/search/search_pill.tsx",
     "src/search/search_pills.tsx",
     "src/search/search_suggestion_item.tsx",

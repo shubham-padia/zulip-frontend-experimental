@@ -1,19 +1,25 @@
-/* The window of the search: over a dimmed app, near its top, as tall
-   as what it suggests. */
+/* The search bar while the user searches: it grows in place, over the
+   page, by the list of suggestions. */
 
 .search-window {
+    --search-window-top: calc(
+        var(--search-window-bar-top, 0px) + env(safe-area-inset-top) +
+            max(3px, (var(--header-height) - var(--scaled-px) * 42) / 2)
+    );
+
     box-sizing: border-box;
-    width: min(var(--scaled-px) * 640, calc(100vw - 32px));
+    width: min(var(--scaled-px) * 680, calc(100vw - 32px));
     max-width: none;
-    max-height: calc(100dvh - 96px);
-    margin-block: 72px auto;
+    /* Down to the message box at most. */
+    max-height: calc(100dvh - var(--search-window-top) - 84px);
+    margin-block: var(--search-window-top) auto;
     padding: 0;
     overflow: hidden;
     color: var(--color-text-default);
-    background-color: var(--color-background-dialog);
-    border: 0;
-    border-radius: var(--border-radius-dialog);
-    box-shadow: var(--box-shadow-popover-menu);
+    background-color: var(--color-background-popover-menu);
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: 12px;
+    box-shadow: var(--box-shadow-search-window);
 
     &[open] {
         display: flex;
@@ -25,15 +31,15 @@
         }
     }
 
+    /* As under a menu, the page stays as it is. */
     &::backdrop {
-        background-color: var(--color-background-dialog-scrim);
+        background: none;
     }
 }
 
 @keyframes search-window-enter {
     from {
         opacity: 0;
-        transform: translateY(-6px);
     }
 }
 
@@ -45,32 +51,76 @@
     margin: 0;
 }
 
+/* The icon and the text line up with those of the rows. */
 .search-window-field {
+    --search-window-field-height: calc(var(--scaled-px) * 41);
+    --search-window-close-size: calc(var(--scaled-px) * 28);
+
     display: flex;
     flex: none;
-    align-items: center;
-    gap: 14px;
-    height: calc(var(--scaled-px) * 56);
-    padding-inline: 20px;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: var(--search-window-field-height);
+    padding-inline: 16px 6px;
+    border-bottom: 1px solid var(--color-line);
     cursor: text;
+
+    &:has(+ .search-suggestions:empty) {
+        border-bottom-color: transparent;
+    }
 }
 
+/* Beside the first line. */
 .search-window-icon {
     flex: none;
-    width: calc(var(--scaled-px) * 20);
-    height: calc(var(--scaled-px) * 20);
+    box-sizing: border-box;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
+    margin-block-start: calc(
+        (var(--search-window-field-height) - var(--scaled-px) * 22) / 2
+    );
+    padding: calc(var(--scaled-px) * 3);
     color: var(--color-text-muted);
 }
 
+.search-window-field .search-window-close {
+    width: var(--search-window-close-size);
+    height: var(--search-window-close-size);
+    margin-block-start: calc(
+        (var(--search-window-field-height) - var(--search-window-close-size)) /
+            2
+    );
+}
+
+/* The pills and the text, on as many lines as they need. */
+.search-window-contents {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: var(--search-window-field-height);
+    max-height: 40dvh;
+    padding-block: 5px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+/* The pills lay out beside the text. */
+.search-box-pill-list {
+    display: contents;
+}
+
 .search-window-input {
-    flex: 1 0 calc(var(--scaled-px) * 120);
-    min-width: calc(var(--scaled-px) * 120);
-    height: 100%;
+    flex: 1 0 calc(var(--scaled-px) * 100);
+    min-width: calc(var(--scaled-px) * 100);
+    height: calc(var(--scaled-px) * 26);
     margin: 0;
     padding: 0;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 17);
-    letter-spacing: -0.014em;
+    font-size: calc(var(--scaled-px) * 15);
     color: var(--color-text-default);
     background: none;
     border: 0;
@@ -80,67 +130,6 @@
         color: var(--color-text-muted);
         opacity: 1;
     }
-}
-
-.search-window kbd {
-    display: inline-block;
-    padding-inline: 6px;
-    font-family: inherit;
-    font-size: calc(var(--scaled-px) * 12);
-    line-height: calc(20 / 12);
-    color: var(--color-text-muted);
-    background-color: var(--color-background-quiet-hover);
-    border-radius: 5px;
-}
-
-.search-window-close {
-    flex: none;
-    padding: 6px 0;
-    font: inherit;
-    line-height: 1;
-    background: none;
-    border: 0;
-    border-radius: 5px;
-    cursor: pointer;
-
-    &:hover kbd {
-        color: var(--color-text-default);
-    }
-
-    &:active kbd {
-        background-color: var(--color-background-quiet-pressed);
-    }
-
-    @media (hover: none) {
-        padding: 12px;
-        margin-inline-end: -8px;
-
-        & kbd {
-            display: none;
-        }
-    }
-}
-
-/* Touch screens have no Esc key. */
-.search-window-close-icon {
-    display: none;
-    width: calc(var(--scaled-px) * 18);
-    height: calc(var(--scaled-px) * 18);
-    color: var(--color-text-muted);
-
-    @media (hover: none) {
-        display: block;
-    }
-}
-
-.search-filter-chips {
-    display: flex;
-    flex: none;
-    gap: 6px;
-    padding: 0 20px 12px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    border-bottom: 1px solid var(--color-line-strong);
 }
 
 .search-suggestions {
@@ -178,7 +167,6 @@
 }
 
 .search-suggestion {
-    /* The filters at the end of the row get shorter first. */
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -203,21 +191,19 @@
 }
 
 .search-suggestion-filter {
-    flex: 0 1000 auto;
+    /* Only what the words leave free. */
+    flex: 1 1 0;
     min-width: 0;
-    margin-inline-start: auto;
     padding-inline-start: 12px;
     overflow: hidden;
-    /* A filter reads as it is typed in every language. */
-    direction: ltr;
     font-family: var(--font-family-mono);
     font-size: calc(var(--scaled-px) * 12);
+    text-align: end;
     text-overflow: ellipsis;
     color: var(--color-text-muted);
 }
 
-/* The key that picks the highlighted row, where there is nothing else
-   to say. */
+/* The key that picks the highlighted row. */
 .search-suggestion-enter {
     margin-inline-start: auto;
     padding-inline-start: 12px;
@@ -225,22 +211,6 @@
     .search-suggestion-row:not([aria-selected="true"]) & {
         display: none;
     }
-
-    @media (hover: none) {
-        display: none;
-    }
-}
-
-.search-window-keys {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    gap: 4px 18px;
-    margin: 0;
-    padding: 9px 20px;
-    font-size: calc(var(--scaled-px) * 12);
-    color: var(--color-text-muted);
-    border-top: 1px solid var(--color-line-strong);
 
     @media (hover: none) {
         display: none;
@@ -269,11 +239,114 @@
     }
 }
 
-/* As a sheet over most of a phone's screen. */
+/* Room for a finger. */
+@media (hover: none) {
+    .search-window-field {
+        --search-window-field-height: max(44px, var(--scaled-px) * 44);
+        --search-window-close-size: 44px;
+
+        padding-inline-end: 0;
+    }
+
+    .search-suggestion-row {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
+/* A phone on its side has no height to spare. */
+@media (height < 500px) {
+    .search-window {
+        max-height: calc(100dvh - var(--search-window-top) - 8px);
+    }
+}
+
+/* On a phone, the field stands in the bar at the top, and the list
+   fills the page. */
 @container app (width < 40em) {
     .search-window {
-        width: calc(100vw - 16px);
-        max-height: calc(100dvh - 16px - env(safe-area-inset-top));
-        margin-block: calc(env(safe-area-inset-top) + 8px) auto;
+        width: 100vw;
+        height: 100dvh;
+        max-height: none;
+        margin: 0;
+        padding-block-start: env(safe-area-inset-top);
+        background: var(--background-image-frame);
+        border: 0;
+        border-radius: 0;
+    }
+
+    .search-window-content {
+        gap: 8px;
+        padding-block-start: 6px;
+    }
+
+    .search-window-field {
+        --search-window-field-height: max(44px, var(--scaled-px) * 44);
+        --search-window-close-size: 44px;
+
+        margin-inline: 8px;
+        padding-inline: 10px 0;
+        background-color: var(--color-background-popover-menu);
+        border: 0;
+        border-radius: 12px;
+    }
+
+    /* About four lines of pills, which leaves room for the list above
+       the keyboard. */
+    .search-window-contents {
+        max-height: calc(var(--scaled-px) * 156);
+    }
+
+    .search-window-input {
+        height: calc(var(--scaled-px) * 32);
+        /* A smaller size makes a phone zoom in. */
+        font-size: max(16px, var(--scaled-px) * 16);
+    }
+
+    .search-suggestions {
+        flex: 1;
+        padding: 8px 8px calc(env(safe-area-inset-bottom) + 24px);
+        background-color: var(--color-background-popover-menu);
+        border-radius: 16px 16px 0 0;
+
+        &:empty {
+            display: block;
+        }
+    }
+
+    .search-suggestion-row {
+        gap: 12px;
+        min-height: max(46px, var(--scaled-px) * 46);
+        padding-block: 6px;
+        font-size: calc(var(--scaled-px) * 16);
+        white-space: normal;
+    }
+
+    .search-suggestion {
+        overflow-wrap: anywhere;
+    }
+
+    .search-suggestion-filter {
+        display: none;
+        flex: none;
+    }
+
+    /* On a line of its own, under the words. */
+    .search-suggestion-row:has(.search-suggestion-filter-says-more) {
+        --search-suggestion-text-start: calc(var(--scaled-px) * 22 + 12px);
+
+        flex-wrap: wrap;
+        row-gap: 0;
+
+        .search-suggestion {
+            flex: 1 1 calc(100% - var(--search-suggestion-text-start));
+        }
+    }
+
+    .search-suggestion-filter-says-more {
+        display: block;
+        flex-basis: 100%;
+        box-sizing: border-box;
+        padding-inline-start: var(--search-suggestion-text-start);
+        text-align: start;
     }
 }

@@ -370,6 +370,10 @@
     );
     --box-shadow-popover-menu: 0 12px 32px -8px
         light-dark(hsl(222deg 47% 11% / 26%), hsl(0deg 0% 0% / 60%));
+    /* The open search bar, which lies on the frame as well as on the
+       sheet. */
+    --box-shadow-search-window: 0 18px 44px -10px
+        light-dark(hsl(226deg 68% 14% / 42%), hsl(0deg 0% 0% / 75%));
     --color-background-chip: light-dark(
         hsl(0deg 0% 0% / 5%),
         hsl(220deg 60% 85% / 10%)
