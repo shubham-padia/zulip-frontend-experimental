@@ -42,11 +42,18 @@ import {
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
-import {forward_place_key, forward_place_name, get_forward_places} from "./forward_places.ts";
+import {
+    add_new_places,
+    forward_place_key,
+    forward_place_name,
+    get_forward_places,
+} from "./forward_places.ts";
 import type {MessageActions} from "./message_actions.ts";
 
 // A finger that moves less may still be a tap.
 const PULL_SLOP_PX = 8;
+// Beside the feed's edges, on a wide screen.
+const FEED_INSET_PX = 16;
 
 function ForwardedMessage(props: {forwarded: QuoteOptions}): JSX.Element {
     const {state} = use_app();
@@ -157,8 +164,9 @@ function follow_keyboard_height(sheet: HTMLElement): () => void {
 
 export function ForwardSheet(props: {
     forwarded: QuoteOptions;
-    // What it opens beside, if the phone is turned and so has room.
-    anchor: HTMLElement;
+    // The feed, in whose corner it opens if the phone is turned and so
+    // has room.
+    feed: HTMLElement;
     message_actions: MessageActions;
 }): JSX.Element {
     const {state, actions} = use_app();
@@ -173,13 +181,13 @@ export function ForwardSheet(props: {
     const searched_state = with_plain_users(state);
     const recent_conversations = create_recent_conversations(state);
     const recency = create_recency_snapshot(state);
-    // They stay as they are when messages arrive, as a tap sends to the
-    // one under the finger.
-    const places = createMemo(() => {
+    // They stay where they are while messages, history and topics
+    // arrive, as a tap sends to the one under the finger.
+    const listed = createMemo<{query: string; places: MessageRecipient[]}>((before) => {
         const typed = query();
         has_history();
         Object.keys(state.fetched_topics);
-        return untrack(() =>
+        const found = untrack(() =>
             get_forward_places({
                 state: searched_state,
                 conversations: recent_conversations(),
@@ -189,9 +197,19 @@ export function ForwardSheet(props: {
                 load_channel_topics: actions.load_channel_topics,
             }),
         );
+        return {
+            query: typed,
+            places:
+                before?.query === typed
+                    ? add_new_places(before.places, found, state.current_user_id)
+                    : found,
+        };
     });
     // And the message box, last.
-    const options = createMemo((): (MessageRecipient | undefined)[] => [...places(), undefined]);
+    const options = createMemo((): (MessageRecipient | undefined)[] => [
+        ...listed().places,
+        undefined,
+    ]);
 
     // Enter only sends to a place that the user moved to with the arrow
     // keys, as it would be a slip after typing.
@@ -263,7 +281,9 @@ export function ForwardSheet(props: {
     return (
         <Portal>
             <Popover
-                anchor={props.anchor}
+                // A point, as presses on an element that is the anchor do not
+                // close it.
+                anchor={{element: props.feed, x: FEED_INSET_PX, y: FEED_INSET_PX}}
                 placement="bottom-start"
                 label={$t({defaultMessage: "Forward message"})}
                 role="dialog"

@@ -331,7 +331,7 @@ export function MessagePopovers(props: {
                         {(root) => (
                             <ForwardSheet
                                 forwarded={forwarded}
-                                anchor={root()}
+                                feed={root()}
                                 message_actions={props.message_actions}
                             />
                         )}

@@ -24,6 +24,9 @@ import {query_matches_string_in_any_order} from "../typeahead/typeahead.ts";
 
 // More are a search away.
 const MAX_PLACES = 50;
+// Each channel's topics are a request, so only once what the user typed
+// says well enough which channel they mean.
+const MAX_CHANNELS_TO_LOAD = 3;
 
 // As the keys of RecentConversation.
 function dm_key(user_ids: readonly number[], current_user_id: number): string {
@@ -43,6 +46,20 @@ export function forward_place_name(place: MessageRecipient, state: AppState): st
               style: "long",
               type: "unit",
           });
+}
+
+// The places found now, after those that are shown already, which stay
+// where they are.
+export function add_new_places(
+    shown: readonly MessageRecipient[],
+    found: readonly MessageRecipient[],
+    current_user_id: number,
+): MessageRecipient[] {
+    const shown_keys = new Set(shown.map((place) => forward_place_key(place, current_user_id)));
+    return [
+        ...shown,
+        ...found.filter((place) => !shown_keys.has(forward_place_key(place, current_user_id))),
+    ];
 }
 
 function may_send_to(place: MessageRecipient, state: AppState): boolean {
@@ -146,12 +163,16 @@ export function get_forward_places(options: {
             add({kind: "dm", user_ids: others});
         }
     }
-    // Last, as more of them come once a channel's topics load, which
-    // must not move what the user is about to tap.
-    for (const channel of subscribed_channels(state)) {
-        if (query_matches_string_in_any_order(query, channel.name, " ")) {
+    const channels = subscribed_channels(state);
+    const named = channels.filter((channel) =>
+        query_matches_string_in_any_order(query, channel.name, " "),
+    );
+    if (named.length <= MAX_CHANNELS_TO_LOAD) {
+        for (const channel of named) {
             options.load_channel_topics(channel.stream_id);
         }
+    }
+    for (const channel of channels) {
         for (const topic of get_recent_topic_names(state, get_recency, channel.stream_id)) {
             const names = `${channel.name} ${get_final_topic_display_name(topic, state.realm)}`;
             if (query_matches_string_in_any_order(query, names, " ")) {

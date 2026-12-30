@@ -229,6 +229,9 @@ describe("forwarding a message on a phone", () => {
         let deliver_late: (() => void) | undefined;
         const rendered = await open({
             async send_message(_to, _content, sent) {
+                app!.update((draft) => {
+                    draft.messages[6.01] = make_channel_message({id: 6.01});
+                });
                 deliver_late = sent!.on_delivered_late;
                 sent!.on_failed!(6.01);
                 await Promise.reject(
@@ -258,6 +261,34 @@ describe("forwarding a message on a phone", () => {
         deliver_late!();
         flush();
         expect(feedback.current()).toBeUndefined();
+    });
+
+    it("sends anew what the user dismissed, and says while it sends", async () => {
+        const {promise, resolve} = Promise.withResolvers<undefined>();
+        const send_message = vi.fn<AppActions["send_message"]>(async (_to, _content, sent) => {
+            sent!.on_failed!(6.01);
+            await promise;
+            throw new Error("offline");
+        });
+        const rendered = await open({send_message});
+        const feedback = hotkey_feedback(rendered.state);
+        vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
+        options()[0]!.click();
+        await vi.advanceTimersByTimeAsync(600);
+        flush();
+        expect(feedback.current()).toMatchObject({text: "Sending…", in_progress: true});
+        resolve(undefined);
+        await vi.advanceTimersByTimeAsync(10);
+        vi.useRealTimers();
+        await settle();
+        expect(feedback.all()).toHaveLength(1);
+        expect(feedback.current()!.title).toBe("Message not sent");
+        // The failed message is not in the app any more.
+        feedback.current()!.action!.run();
+        await settle();
+        expect(send_message).toHaveBeenCalledTimes(2);
+        expect(rendered.actions.calls.map(([name]) => name)).not.toContain("resend_message");
+        feedback.hide(feedback.current());
     });
 
     it("opens the message box for more than one tap", async () => {
@@ -375,6 +406,25 @@ describe("forwarding a message on a phone", () => {
             },
         });
         expect(option_texts()).toHaveLength(3);
+    });
+
+    it("adds what loads later below what it shows", async () => {
+        const {promise, resolve} = Promise.withResolvers<undefined>();
+        const rendered = await open({
+            async load_recent_view_history() {
+                await promise;
+            },
+        });
+        const before = option_texts().slice(0, -1);
+        rendered.update((draft) => {
+            draft.messages[20] = make_channel_message({id: 20, topic: "news"});
+        });
+        resolve(undefined);
+        await settle();
+        expect(option_texts()).toEqual([...before, "news | # Denmark", last_option]);
+        // The newest first again, once the user types.
+        await type("n");
+        expect(option_texts()[0]).not.toBe(before[0]);
     });
 
     it("closes with Escape, and stays when messages arrive", async () => {

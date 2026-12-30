@@ -19,6 +19,31 @@ import {can_undo_sending_to, forward_place_name} from "./forward_places.ts";
 // Long enough to notice a wrong tap.
 const TOAST_DURATION_MS = 10_000;
 
+// Until then, the answer is as good as at once.
+const SENDING_DELAY_MS = 500;
+
+// Says that it is sending while a slow task runs, so that the user does
+// not tap again.
+async function with_sending_toast<Result>(
+    state: AppState,
+    task: () => Promise<Result>,
+): Promise<Result> {
+    const feedback = hotkey_feedback(state);
+    const sending: HotkeyFeedback = {
+        text: $t({defaultMessage: "Sending…"}),
+        in_progress: true,
+    };
+    const timer = setTimeout(() => {
+        feedback.show(sending);
+    }, SENDING_DELAY_MS);
+    try {
+        return await task();
+    } finally {
+        clearTimeout(timer);
+        feedback.hide(sending);
+    }
+}
+
 function show_sent(
     message_id: number,
     to: MessageRecipient,
@@ -71,7 +96,11 @@ function show_sent(
 
 export async function forward_to(
     to: MessageRecipient,
-    options: QuoteOptions & {actions: AppActions},
+    options: QuoteOptions & {
+        actions: AppActions;
+        // It sends at once, and does not open the message box.
+        on_sending: () => void;
+    },
 ): Promise<void> {
     const {state, actions} = options;
     // Where a wrong tap could not be taken back, the user sends it from
@@ -80,7 +109,10 @@ export async function forward_to(
         await forward_messages(options, to);
         return;
     }
-    const content = content_to_send(await get_forward_content(options));
+    options.on_sending();
+    const content = content_to_send(
+        await with_sending_toast(state, async () => get_forward_content(options)),
+    );
     if (message_length_status(content, state.realm.max_message_length).level === "over") {
         await forward_messages(options, to);
         return;
@@ -88,7 +120,7 @@ export async function forward_to(
 
     const feedback = hotkey_feedback(state);
     let failure: HotkeyFeedback | undefined;
-    let resend: (() => Promise<void>) | undefined;
+    let failed_local_id: number | undefined;
 
     function hide_failure(): void {
         if (failure !== undefined) {
@@ -99,7 +131,7 @@ export async function forward_to(
 
     async function attempt(request: () => Promise<void>): Promise<void> {
         try {
-            await request();
+            await with_sending_toast(state, request);
         } catch (error) {
             failure = {
                 kind: "failed",
@@ -111,9 +143,7 @@ export async function forward_to(
                     label: $t({defaultMessage: "Try again"}),
                     run() {
                         hide_failure();
-                        if (resend !== undefined) {
-                            void attempt(resend);
-                        }
+                        void attempt(send_again);
                     },
                 },
             };
@@ -121,15 +151,25 @@ export async function forward_to(
         }
     }
 
-    await attempt(async () =>
-        actions.send_message(to, content, {
+    async function send(): Promise<void> {
+        await actions.send_message(to, content, {
             on_sent({message_id}) {
                 show_sent(message_id, to, state, actions);
             },
             on_failed(local_id) {
-                resend = async () => actions.resend_message(local_id);
+                failed_local_id = local_id;
             },
             on_delivered_late: hide_failure,
-        }),
-    );
+        });
+    }
+
+    async function send_again(): Promise<void> {
+        // The user may have dismissed the failed message in its
+        // conversation.
+        await (failed_local_id === undefined || state.messages[failed_local_id] === undefined
+            ? send()
+            : actions.resend_message(failed_local_id));
+    }
+
+    await attempt(send);
 }
