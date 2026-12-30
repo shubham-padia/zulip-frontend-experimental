@@ -4,20 +4,36 @@
     table-layout: fixed;
 }
 
+/* The names get the room that short dates and sizes do not need. */
+@container app (width >= 38.4em) {
+    .settings-table:has(.uploaded-files-name-column)
+        > :is(thead, tbody)
+        > tr
+        > :is(.settings-table-header-cell, .settings-table-cell) {
+        &:not(:first-child, .delete-file-cell) {
+            padding-inline-start: 8px;
+        }
+
+        &:not(:last-child) {
+            padding-inline-end: 8px;
+        }
+    }
+}
+
 .uploaded-files-name-column {
-    width: 32%;
+    width: 36%;
 }
 
 .uploaded-files-date-column {
-    width: calc(var(--scaled-px) * 84 + 24px);
+    width: calc(var(--scaled-px) * 84 + 16px);
 }
 
 .uploaded-files-size-column {
-    width: calc(var(--scaled-px) * 58 + 24px);
+    width: calc(var(--scaled-px) * 58 + 16px);
 }
 
 .uploaded-files-actions-column {
-    width: calc(var(--scaled-px) * 62 + 28px);
+    width: calc(var(--scaled-px) * 62 + 24px);
 }
 
 .settings-table-header-cell.uploaded-files-size-column,
