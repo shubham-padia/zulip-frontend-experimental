@@ -10,6 +10,7 @@ import {Show} from "solid-js";
 import {$t} from "../i18n.ts";
 import {CloseIcon, SearchIcon} from "../icons.tsx";
 import {text_after_paste} from "../pills/pill_text.ts";
+import {is_escape_press} from "../popovers/menu_keys.ts";
 
 import {IconButton} from "./icon_button.tsx";
 
@@ -42,7 +43,18 @@ export function FilterField(props: {
 }): JSX.Element {
     let input: HTMLInputElement | undefined;
     return (
-        <div class={["filter-field", props.class]}>
+        <div
+            class={["filter-field", props.class]}
+            // A press beside the text, on the icon or a button, leaves
+            // the keys with the field. Losing the focus would also close
+            // the list that the field is in.
+            onMouseDown={(event) => {
+                if (event.target !== input) {
+                    event.preventDefault();
+                    input?.focus();
+                }
+            }}
+        >
             <SearchIcon class="filter-field-icon" />
             <input
                 ref={(element) => {
@@ -80,7 +92,7 @@ export function FilterField(props: {
                 }}
                 onKeyDown={(event) => {
                     if (
-                        event.key === "Escape" &&
+                        is_escape_press(event) &&
                         !event.isComposing &&
                         props.value !== "" &&
                         props.keeps_text_on_escape !== true
@@ -107,11 +119,6 @@ export function FilterField(props: {
                     label={$t({defaultMessage: "Clear filter"})}
                     icon={CloseIcon}
                     size="small"
-                    // In Safari, a click would take the focus from the
-                    // field, which closes the list that it is in.
-                    onMouseDown={(event) => {
-                        event.preventDefault();
-                    }}
                     // Its Enter chooses nothing from the list.
                     onKeyDown={(event) => {
                         if (event.key === "Enter") {

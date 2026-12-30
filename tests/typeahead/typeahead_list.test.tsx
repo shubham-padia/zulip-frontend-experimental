@@ -138,6 +138,7 @@ it("moves the highlight with wrapping, and resets it when the items change", () 
     expect(nav.handle_key(key({key: "Enter", ctrlKey: true}))).toBeUndefined();
     expect(nav.handle_key(key({key: "Enter", isComposing: true}))).toBeUndefined();
     expect(nav.handle_key(key({key: "Escape"}))).toBe("close");
+    expect(nav.handle_key(key({key: "[", ctrlKey: true}))).toBe("close");
     expect(nav.handle_key(key({key: "x"}))).toBeUndefined();
 
     nav.set_active_index(1);

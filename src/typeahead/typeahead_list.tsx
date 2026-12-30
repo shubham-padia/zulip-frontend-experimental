@@ -16,6 +16,8 @@ import "./typeahead_list.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
 
+import {is_escape_press} from "../popovers/menu_keys.ts";
+
 import {MatchedQuery} from "./matched_text.tsx";
 
 export type TypeaheadNavigation = {
@@ -71,10 +73,8 @@ export function create_typeahead_navigation(
                         : "select";
                 case "Tab":
                     return event.shiftKey ? undefined : "select";
-                case "Escape":
-                    return "close";
             }
-            return undefined;
+            return is_escape_press(event) ? "close" : undefined;
         },
     };
 }

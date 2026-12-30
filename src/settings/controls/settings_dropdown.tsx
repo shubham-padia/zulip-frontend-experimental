@@ -20,6 +20,7 @@ import {FilterField} from "../../controls/filter_field.tsx";
 import {$t} from "../../i18n.ts";
 import type {IconComponent} from "../../icons.tsx";
 import {ChannelIcon, PlusIcon} from "../../icons.tsx";
+import {is_escape_press} from "../../popovers/menu_keys.ts";
 import {is_sheet_mode} from "../../popovers/popover_sheet.ts";
 import type {ChannelInfo} from "../../state/types.ts";
 import {MatchedQuery, MatchedText} from "../../typeahead/matched_text.tsx";
@@ -378,11 +379,11 @@ export function SettingsDropdown<T extends number | string>(props: {
             case "Enter":
                 choose(filtered()[active()]);
                 break;
-            case "Escape":
-                close(true);
-                break;
             default:
-                return;
+                if (!is_escape_press(event)) {
+                    return;
+                }
+                close(true);
         }
         // The keys are the list's: Esc must not also close the
         // settings overlay, nor Enter submit a form around it.

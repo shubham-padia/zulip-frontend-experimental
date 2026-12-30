@@ -19,6 +19,7 @@ import {$t} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
 import {place_beside_button} from "../popovers/beside_button.ts";
 import {follow_size} from "../popovers/follow_size.ts";
+import {is_escape_press} from "../popovers/menu_keys.ts";
 import {on_leave_view_while} from "../routing/on_leave_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
@@ -166,7 +167,7 @@ export function ChannelPicker(props: {
             // the compose form, and Escape must not close compose.
             if (event.key === "Enter") {
                 event.preventDefault();
-            } else if (event.key === "Escape") {
+            } else if (is_escape_press(event)) {
                 event.preventDefault();
                 close(true);
             }

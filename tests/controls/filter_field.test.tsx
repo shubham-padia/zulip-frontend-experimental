@@ -44,11 +44,35 @@ it("clears its text with Esc, and leaves a second one to what it is in", () => {
     expect(press_esc()).toBe(false);
     expect(text()).toBe("");
     expect(press_esc()).toBe(true);
+    // Zulip's other name for Esc.
+    set_text("design");
+    flush();
+    expect(press_esc({key: "[", ctrlKey: true})).toBe(false);
+    expect(text()).toBe("");
     set_text("design");
     set_keeps_text(true);
     flush();
     expect(press_esc()).toBe(true);
     expect(text()).toBe("design");
+    dispose();
+});
+
+it("keeps the focus in its text after a press beside it", () => {
+    const dispose = render(
+        () => <FilterField value="a" label="Filter" placeholder="Filter" on_input={vi.fn()} />,
+        document.body,
+    );
+    flush();
+    const input = document.querySelector("input")!;
+    const press = (element: Element): boolean =>
+        element.dispatchEvent(new MouseEvent("mousedown", {bubbles: true, cancelable: true}));
+    // The browser puts the caret where the text was pressed.
+    expect(press(input)).toBe(true);
+    for (const selector of [".filter-field", ".filter-field-icon", "button"]) {
+        input.blur();
+        expect(press(document.querySelector(selector)!)).toBe(false);
+        expect(document.activeElement).toBe(input);
+    }
     dispose();
 });
 
