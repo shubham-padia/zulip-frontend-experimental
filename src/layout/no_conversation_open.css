@@ -20,3 +20,8 @@
     font-weight: 600;
     color: var(--color-text-default);
 }
+
+/* The list may be empty or filtered to nothing, with none to click. */
+.main-panes:not(:has(.inbox-row)) .no-conversation-open-text {
+    display: none;
+}

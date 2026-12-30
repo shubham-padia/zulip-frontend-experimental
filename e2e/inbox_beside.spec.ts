@@ -63,10 +63,15 @@ test("Inbox opens conversations beside its list", async ({page, me, othello}) =>
     await page.locator(".left-sidebar a[href$='#inbox']").click();
     await expect(conversation).toContainText("No conversation open");
     await expect(rows).toHaveCount(2);
+    const hint = conversation.getByText("Click one to read it here.");
+    await expect(hint).toBeVisible();
     await page.goto("/#recent");
     await expect(page.getByRole("table", {name: "Recent conversations"})).toBeVisible();
     await page.goto("/#inbox");
     await expect(list.locator(".empty-state-title")).toHaveText(
         "No conversations match your filters.",
     );
+    // There is none to click.
+    await expect(conversation).toContainText("No conversation open");
+    await expect(hint).toBeHidden();
 });
