@@ -95,13 +95,13 @@ test("keeps the pickers inside a short window", async ({page, me}) => {
     await open_topic(page, me, topic);
     await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
 
-    await page.getByRole("button", {name: "Add emoji"}).click();
+    await page.getByRole("button", {name: "Add emoji", exact: true}).click();
     const emoji_picker = page.getByRole("dialog", {name: "Emoji picker"});
     await expect(emoji_picker.getByRole("button", {name: "grinning", exact: true})).toBeVisible();
     await expect(emoji_picker).toBeInViewport({ratio: 1});
     // It follows its button when the window changes size.
     await page.setViewportSize({width: 1000, height: 600});
-    const button = page.getByRole("button", {name: "Add emoji"});
+    const button = page.getByRole("button", {name: "Add emoji", exact: true});
     await expect
         .poll(async () => {
             const [picker_box, button_box] = [

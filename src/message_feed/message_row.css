@@ -15,15 +15,21 @@
        paragraphs of a message. */
     --message-row-padding-top: var(--markdown-interelement-space-px);
     --message-row-padding-bottom: var(--markdown-interelement-space-px);
-    /* The controls float on the row's top edge, off its text. */
-    --message-controls-raised-top: calc(var(--scaled-px) * -15);
+    /* The toolbar floats on the row's top edge, off its text. It is
+       6px higher than its buttons. */
+    --message-control-size: calc(var(--scaled-px) * 32);
+    --message-controls-raised-top: calc(
+        var(--scaled-px) * 11 - var(--message-control-size)
+    );
     padding-block: var(--message-row-padding-top)
         var(--message-row-padding-bottom);
     padding-inline: var(--message-row-padding-inline);
 
     &.message-row-includes-sender {
         --message-row-padding-top: 8px;
-        --message-controls-raised-top: calc(var(--scaled-px) * -18);
+        --message-controls-raised-top: calc(
+            var(--scaled-px) * 15 - var(--message-control-size)
+        );
 
         grid-template-areas:
             "left sender time"
@@ -61,9 +67,26 @@
         padding-bottom: 9px;
     }
 
+    @media (hover: none) {
+        --message-control-size: max(40px, var(--scaled-px) * 40);
+    }
+
     @media (hover: hover) {
         &:hover {
             background-color: var(--color-background-message-hover);
+        }
+    }
+
+    /* Room for the star, which is in the sender's line otherwise. */
+    &:not(.message-row-includes-sender):has(.message-control-starred) {
+        --message-star-room: calc(var(--message-control-size) * 2 + 2px);
+
+        /* The controls end before the column of the times there. */
+        @media (width >= 768px) {
+            --message-star-room: calc(
+                var(--message-control-size) * 2 + 2px + var(--scaled-px) * 54 +
+                    var(--message-row-column-gap)
+            );
         }
     }
 
@@ -290,11 +313,7 @@
     color: var(--color-text-message-default);
     overflow-wrap: anywhere;
 
-    /* Room for the star, which is in the sender's line otherwise. */
-    .message-row:not(.message-row-includes-sender):has(.message-control-starred)
-        > & {
-        padding-inline-end: calc(var(--scaled-px) * 34);
-    }
+    padding-inline-end: var(--message-star-room, 0);
 }
 
 /* Code, tables and images may be wider. */

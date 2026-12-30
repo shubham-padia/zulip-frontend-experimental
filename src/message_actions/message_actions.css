@@ -1,20 +1,27 @@
-/* Message actions in the Frosted look: a floating pill of controls
-   at the top right of a message, the actions menu, editing in place,
+/* Message actions in the Frosted look: a toolbar that floats at the
+   top right of a message, the actions menu, editing in place,
    the move dialog and notices. */
 
 .message-controls {
-    position: absolute;
     /* On the message's first line, for its star, and before the time. */
-    top: calc(var(--message-row-padding-top) - 3px);
+    --message-controls-resting-top: calc(
+        var(--message-row-padding-top) +
+            (var(--message-line-height-px) - var(--message-control-size)) / 2 -
+            3px
+    );
+
+    position: absolute;
+    top: var(--message-controls-resting-top);
     grid-column: 2 / 3;
     inset-inline-end: 0;
     /* Over the message above and the content of its own, and under the
        stuck header. */
     z-index: 1;
     display: flex;
-    /* Room for the border that shows with the buttons. A transparent
-       one would be drawn in high contrast themes. */
-    padding: 1px;
+    align-items: center;
+    /* With room for the border that shows with the buttons. A
+       transparent one would be drawn in high contrast themes. */
+    padding: 3px;
     border: 0 solid var(--color-line);
     border-radius: 9px;
     pointer-events: none;
@@ -25,11 +32,10 @@
             .message-row-touch-controls
         )
         & {
-        padding: 0;
+        padding: 2px;
         background-color: var(--color-background-message-controls);
         border-width: 1px;
         box-shadow: var(--box-shadow-message-controls);
-        overflow: clip;
         pointer-events: auto;
         top: var(--message-controls-raised-top);
     }
@@ -43,11 +49,10 @@
         .message-feed:not(.message-feed-selects-with-keys)
             .message-row:hover
             & {
-            padding: 0;
+            padding: 2px;
             background-color: var(--color-background-message-controls);
             border-width: 1px;
             box-shadow: var(--box-shadow-message-controls);
-            overflow: clip;
             pointer-events: auto;
             top: var(--message-controls-raised-top);
         }
@@ -58,13 +63,14 @@
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    width: calc(var(--scaled-px) * 36);
-    height: calc(var(--scaled-px) * 30);
+    width: var(--message-control-size);
+    height: var(--message-control-size);
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
     background: none;
     border: 0;
+    border-radius: 7px;
     cursor: pointer;
     opacity: 0;
     transform: translateX(calc(4px * var(--inline-direction)));
@@ -74,29 +80,24 @@
         background-color 150ms,
         color 150ms;
 
-    /* The lines of the strip, which show with it. */
-    + .message-control {
-        border-inline-start: 1px solid var(--color-line);
-    }
-
     &:hover,
     &[aria-expanded="true"] {
-        color: var(--color-accent-text);
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    /* An emoji the user has reacted with. */
+    &.message-control-emoji[aria-pressed="true"] {
         background-color: var(--color-background-quiet-selected);
     }
 
     &:active {
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent) 22%,
-            transparent
-        );
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:focus-visible {
         outline: var(--focus-ring-outline);
         outline-offset: -2px;
-        border-radius: 8px;
     }
 
     .message-row:is(
@@ -119,9 +120,10 @@
         }
     }
 
-    /* A starred message shows its star at all times. */
+    /* A starred message shows its star at all times, above its place in
+       the text's line once the toolbar rises. */
     &.message-control-starred {
-        border-color: transparent;
+        position: relative;
         color: var(--color-star);
         opacity: 1;
         transform: none;
@@ -130,13 +132,47 @@
         & path {
             fill: var(--color-star);
         }
+
+        /* A click where the star was before the pointer came still
+           reaches it. */
+        @media (hover: hover) {
+            &::after {
+                content: "";
+                position: absolute;
+                top: 100%;
+                inset-inline: 0;
+                height: calc(
+                    var(--message-controls-resting-top) -
+                        var(--message-controls-raised-top)
+                );
+            }
+        }
+    }
+}
+
+.message-control-emoji {
+    font-size: calc(var(--scaled-px) * 15);
+
+    /* A line between the emoji and the other buttons. */
+    + .message-control:not(.message-control-emoji) {
+        position: relative;
+        margin-inline-start: 9px;
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block: 7px;
+            inset-inline-start: -5px;
+            width: 1px;
+            background-color: var(--color-line-strong);
+        }
     }
 }
 
 .message-control-icon {
     stroke-width: var(--button-icon-stroke-width);
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
+    width: calc(var(--scaled-px) * 17);
+    height: calc(var(--scaled-px) * 17);
 }
 
 .message-control-star-pop {
@@ -175,20 +211,16 @@
 
 /* As in Zulip, only the menu and the star stay where the feed is
    narrow, on a phone or beside the left sidebar on a tablet. The menu
-   has the rest. Keep in sync with hides_first_control in
+   has the rest. Keep in sync with has_short_toolbar in
    message_controls.tsx. */
 @media (width < 576px) or ((width >= 768px) and (width < 849px)) {
-    .message-control:nth-last-child(3) {
+    .message-control:not(.message-control-star, .message-control-menu) {
         display: none;
-    }
-
-    .message-control:nth-last-child(2) {
-        border-inline-start: 0;
     }
 }
 
 /* The add reaction button follows a message's reactions, in the
-   pills' size, and shows with the pill of controls, or always on a
+   pills' size, and shows with the toolbar, or always on a
    touch screen. The row keeps room for it, so that it never wraps to
    a line of its own, which would be blank while it is hidden. */
 .message-reactions-row {

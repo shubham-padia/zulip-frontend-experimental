@@ -428,7 +428,7 @@ test("inserts an emoji from the emoji picker", async ({page, me}) => {
     await open_new_topic(page, me, unique_topic("emoji"));
     const textarea = page.getByRole("textbox", {name: "Message"});
     await textarea.fill("Look");
-    await page.getByRole("button", {name: "Add emoji"}).click();
+    await page.getByRole("button", {name: "Add emoji", exact: true}).click();
     const picker = page.getByRole("dialog", {name: "Emoji picker"});
     const filter = picker.getByRole("textbox", {name: "Filter emoji"});
     await expect(filter).toBeFocused();

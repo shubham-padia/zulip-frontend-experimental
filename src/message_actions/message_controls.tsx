@@ -1,19 +1,27 @@
-// The controls on a message, as Zulip's message_controls.hbs: for
-// the user's own messages, edit, or move where only that is allowed;
-// for others' messages, add a reaction; then the message actions
-// menu and the star. In the Frosted look, they float in a pill at
-// the top right of the message, which shows on hover, on focus and
-// on the selected message. Each control has a Frosted tooltip with
-// its keyboard shortcut, as the web app's tooltip_templates.hbs.
+// The controls on a message, as Zulip's message_controls.hbs, in a
+// toolbar that floats at the top right of the message on hover, on focus
+// and on the selected message: the emoji the user uses the most, another
+// reaction, then edit, or move where only that is allowed, for the
+// user's own messages, and quote for others; the star, and the message
+// actions menu. Each control has a tooltip with its keyboard shortcut,
+// as the web app's tooltip_templates.hbs.
 
 import "./message_actions.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal} from "solid-js";
 
+import {paste_context} from "../compose/compose_paste.ts";
 import {$t} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
-import {EditLineIcon, MoreVerticalIcon, MoveIcon, SmilePlusIcon, StarIcon} from "../icons.tsx";
+import {
+    EditLineIcon,
+    MoreHorizontalIcon,
+    MoveIcon,
+    QuoteMessageIcon,
+    SmilePlusIcon,
+    StarIcon,
+} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {
     can_move_message,
@@ -21,47 +29,55 @@ import {
     is_in_archived_channel,
     seconds_to_next_limit,
 } from "../state/message_permissions.ts";
-import type {Message} from "../state/types.ts";
+import type {AppState, Message} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
+import {get_quote_menu_selection, selected_quote_target} from "./quote_selection.ts";
+import {ToolbarReactions} from "./toolbar_reactions.tsx";
 
-// What the first control of the pill does, as Zulip's: the user's
-// own messages offer editing instead of a reaction. Messages in
-// archived channels offer neither.
-export function first_control(
+// Messages in archived channels take no new reactions.
+export function can_add_reaction(state: AppState, message: Message): boolean {
+    return !is_in_archived_channel(state, message);
+}
+
+// What the toolbar offers to do with the text, as Zulip's first
+// control: the user's own messages offer editing. Others can be quoted,
+// except by a spectator, who can't write.
+export function text_control(
+    state: AppState,
     message: Message,
-    state: Parameters<typeof is_content_editable>[0],
-): "edit" | "move" | "react" | undefined {
-    if (is_in_archived_channel(state, message)) {
-        return undefined;
+): "edit" | "move" | "quote" | undefined {
+    if (message.sender_id === state.current_user_id && !is_in_archived_channel(state, message)) {
+        if (is_content_editable(state, message)) {
+            return "edit";
+        }
+        if (can_move_message(state, message)) {
+            return "move";
+        }
     }
-    if (message.sender_id !== state.current_user_id) {
-        return "react";
-    }
-    if (is_content_editable(state, message)) {
-        return "edit";
-    }
-    return can_move_message(state, message) ? "move" : undefined;
+    // Nothing while an edit is being saved, so that a second click on
+    // the edit button does not quote.
+    return state.is_spectator || message.pending_edit !== undefined ? undefined : "quote";
 }
 
 // Timers stand still while the computer sleeps, so a long wait is
 // checked on the way.
 const LONGEST_WAIT_MS = 60_000;
 
-// What the first control does, also once a time limit has passed, as
-// Zulip's change_edit_content_button.
-function create_first_control(message: () => Message): () => ReturnType<typeof first_control> {
+// The same, also once a time limit has passed, as Zulip's
+// change_edit_content_button.
+function create_text_control(message: () => Message): () => ReturnType<typeof text_control> {
     const {state} = use_app();
     const [checked, set_checked] = createSignal({}, {equals: false});
-    const first = createMemo(() => {
+    const control = createMemo(() => {
         checked();
-        return first_control(message(), state);
+        return text_control(state, message());
     });
     createEffect(
         () => {
             checked();
             const seconds =
-                first() === "edit" || first() === "move"
+                control() === "edit" || control() === "move"
                     ? seconds_to_next_limit(state, message())
                     : undefined;
             return seconds === undefined
@@ -80,12 +96,12 @@ function create_first_control(message: () => Message): () => ReturnType<typeof f
             };
         },
     );
-    return first;
+    return control;
 }
 
-// Whether the feed is too narrow for the first control, which its
-// style sheet hides then.
-export function hides_first_control(): boolean {
+// Whether the feed is too narrow for the whole toolbar. The style sheet
+// leaves the star and the menu then.
+export function has_short_toolbar(): boolean {
     return (
         typeof window.matchMedia === "function" &&
         window.matchMedia("(width < 576px) or ((width >= 768px) and (width < 849px))").matches
@@ -95,7 +111,7 @@ export function hides_first_control(): boolean {
 // One control. Its label for screen readers names the key too; its
 // tooltip shows the keys apart.
 function MessageControl(props: {
-    kind: "react" | "edit" | "move" | "menu";
+    kind: "react" | "edit" | "move" | "quote" | "menu";
     label: string;
     tooltip: string;
     // For the tooltip, separated by spaces.
@@ -128,8 +144,13 @@ function MessageControl(props: {
 export function MessageControls(props: {
     message: Message;
     message_actions: MessageActions;
+    // Whether the pointer, the focus or the selection has been on the
+    // message. Before, its emoji are not drawn, as most messages of a
+    // feed never show their toolbar.
+    was_used: boolean;
 }): JSX.Element {
-    const first = create_first_control(() => props.message);
+    const {state} = use_app();
+    const control = create_text_control(() => props.message);
     const starred = (): boolean => props.message.is_starred;
 
     // The star pops when the message becomes starred while shown.
@@ -149,7 +170,21 @@ export function MessageControls(props: {
             role="group"
             aria-label={$t({defaultMessage: "Message actions"})}
         >
-            <Show when={first() === "react"}>
+            <Show
+                when={
+                    props.was_used &&
+                    !state.is_spectator &&
+                    // Their names would not fit.
+                    state.user_settings.emojiset !== "text" &&
+                    can_add_reaction(state, props.message)
+                }
+            >
+                <ToolbarReactions
+                    message_id={props.message.id}
+                    message_actions={props.message_actions}
+                />
+            </Show>
+            <Show when={can_add_reaction(state, props.message)}>
                 <MessageControl
                     kind="react"
                     label={$t({defaultMessage: "Add emoji reaction (:)"})}
@@ -163,7 +198,7 @@ export function MessageControls(props: {
                     }}
                 />
             </Show>
-            <Show when={first() === "edit"}>
+            <Show when={control() === "edit"}>
                 <MessageControl
                     kind="edit"
                     label={$t({defaultMessage: "Edit message (e)"})}
@@ -176,7 +211,7 @@ export function MessageControls(props: {
                     }}
                 />
             </Show>
-            <Show when={first() === "move"}>
+            <Show when={control() === "move"}>
                 <MessageControl
                     kind="move"
                     label={$t({defaultMessage: "Move message (m)"})}
@@ -188,18 +223,23 @@ export function MessageControls(props: {
                     }}
                 />
             </Show>
-            <MessageControl
-                kind="menu"
-                label={$t({defaultMessage: "Message actions"})}
-                tooltip={$t({defaultMessage: "Message actions"})}
-                hotkey="I"
-                icon={MoreVerticalIcon}
-                popup="menu"
-                is_open={menu_open()}
-                on_click={(button) => {
-                    props.message_actions.toggle_menu(props.message.id, button);
-                }}
-            />
+            <Show when={control() === "quote"}>
+                <MessageControl
+                    kind="quote"
+                    label={$t({defaultMessage: "Quote message (>)"})}
+                    tooltip={$t({defaultMessage: "Quote message"})}
+                    hotkey=">"
+                    icon={QuoteMessageIcon}
+                    on_click={() => {
+                        // As in the menu, or the part of it that is
+                        // selected.
+                        const selected = selected_quote_target(paste_context(state));
+                        props.message_actions.quote(
+                            get_quote_menu_selection(props.message.id, selected).target,
+                        );
+                    }}
+                />
+            </Show>
             <button
                 type="button"
                 class={[
@@ -234,6 +274,18 @@ export function MessageControls(props: {
                     }
                 />
             </button>
+            <MessageControl
+                kind="menu"
+                label={$t({defaultMessage: "Message actions"})}
+                tooltip={$t({defaultMessage: "Message actions"})}
+                hotkey="I"
+                icon={MoreHorizontalIcon}
+                popup="menu"
+                is_open={menu_open()}
+                on_click={(button) => {
+                    props.message_actions.toggle_menu(props.message.id, button);
+                }}
+            />
         </div>
     );
 }
