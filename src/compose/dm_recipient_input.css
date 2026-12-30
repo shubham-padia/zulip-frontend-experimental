@@ -5,8 +5,6 @@
     position: relative;
     display: flex;
     flex: 1 1 0;
-    flex-wrap: wrap;
-    align-items: center;
     gap: 5px;
     box-sizing: border-box;
     min-width: 0;
@@ -33,6 +31,16 @@
     }
 }
 
+/* Wraps beside the button, which stays at the end of the first line. */
+.dm-recipient-lines {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
 .dm-recipient-input {
     flex: 1 1 calc(var(--scaled-px) * 90);
     min-width: calc(var(--scaled-px) * 90);
@@ -51,22 +59,35 @@
 }
 
 /* After the recipients, the field takes a line of its own only once
-   something is typed, so that on a phone a recipient, the field and
-   the button share one line. */
+   something is typed, so that on a phone it shares one with a
+   recipient. */
 .dm-recipient-input-spare {
-    flex-basis: calc(var(--scaled-px) * 10);
-    min-width: calc(var(--scaled-px) * 10);
-    /* Its padding is part of the width. */
+    /* Just the cursor: a tap beside it goes to the field, too. */
+    flex-basis: 3px;
+    min-width: 3px;
+    padding: 0 1px;
     box-sizing: border-box;
 }
 
+/* With the padding, as tall as the other fields of its row. */
+.dm-recipient-field .pill {
+    --pill-height: calc(var(--scaled-px) * 28);
+}
+
 .dm-recipient-field .pill:last-child {
-    /* Leaves room for the field, the button and their gaps, unless
-       too little of the name would be left. */
-    max-width: max(
-        100% - var(--scaled-px) * 34 - 10px,
-        min(100%, var(--scaled-px) * 150)
-    );
+    /* Leaves room for the field and its gap. */
+    max-width: calc(100% - 8px);
+}
+
+/* With large text on a narrow phone, a name needs the picture's room. */
+@container message-box (width < 17em) {
+    .dm-recipient-field .pill {
+        padding-inline-start: 8px;
+    }
+
+    .dm-recipient-field :is(.pill-image, .pill-deactivated-icon) {
+        display: none;
+    }
 }
 
 /* The message box below also says who is a guest. */
@@ -76,7 +97,7 @@
     }
 }
 
-/* Zulip's "Add recipient" button, at the field's right end. */
+/* Zulip's "Add recipient" button, centered on the first line. */
 .dm-recipient-add-button {
-    margin-inline-start: auto;
+    margin-block: calc(var(--scaled-px) * 2);
 }
