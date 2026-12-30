@@ -18,6 +18,24 @@ export const draft_saved_notice_ms = 3000;
 // The gap between the count and the notice.
 const gap_px = 8;
 
+// Half the notice's height, and a little space.
+const edge_px = 18;
+
+// The middle of the row, or where the list that it is scrolled out of
+// ends.
+function notice_top(anchor: Element): number {
+    const rect = anchor.getBoundingClientRect();
+    const top = rect.top + rect.height / 2;
+    const scroller = anchor.closest(".left-sidebar-scroll");
+    if (scroller === null) {
+        return top;
+    }
+    const visible = scroller.getBoundingClientRect();
+    // The headings that stay at the top cover what is below them.
+    const covered_px = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
+    return Math.max(visible.top + covered_px + edge_px, Math.min(top, visible.bottom - edge_px));
+}
+
 // The left sidebar's number of drafts, or its Drafts row while there
 // is no number yet, or the row that shows it with the less used views.
 // Undefined while the sidebar is hidden, or past the edge of the screen,
@@ -57,7 +75,7 @@ export function DraftSavedNotice(): JSX.Element {
                     return;
                 }
                 const rect = anchor.getBoundingClientRect();
-                const top = rect.top + rect.height / 2;
+                const top = notice_top(anchor);
                 set_position(
                     is_page_rtl()
                         ? {edge: "right", distance: window.innerWidth - rect.left + gap_px, top}

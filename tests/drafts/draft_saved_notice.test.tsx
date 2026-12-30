@@ -83,6 +83,26 @@ it("points at the row of the less used views while it hides the drafts", () => {
     expect(notice?.style.top).toBe("215px");
 });
 
+it("stays beside the list while the row is scrolled out of it", () => {
+    const count_rect = new DOMRect(200, 100, 20, 16);
+    const rendered = mount(count_rect);
+    const list = rendered.container.querySelector<HTMLElement>(":scope .left-sidebar ul")!;
+    list.className = "left-sidebar-scroll";
+    list.style.scrollPaddingTop = "30px";
+    list.getBoundingClientRect = () => new DOMRect(0, 71, 240, 600);
+    const notice_top = (): string | undefined =>
+        rendered.container.querySelector<HTMLElement>(":scope .draft-saved-notice")?.style.top;
+    for (const [y, top] of [
+        [-300, "119px"],
+        [200, "208px"],
+        [900, "653px"],
+    ] as const) {
+        count_rect.y = y;
+        save_draft(rendered);
+        expect(notice_top()).toBe(top);
+    }
+});
+
 it("says nothing while the left sidebar is hidden", () => {
     const rendered = mount(new DOMRect(0, 0, 0, 0));
     save_draft(rendered);
