@@ -137,6 +137,39 @@
         font-size: calc(var(--scaled-px) * 13);
     }
 
+    /* With the field for the time in place of the words. */
+    .date-time-picker-foot-with-time {
+        padding-inline-start: 0;
+        border-top: 0;
+
+        .date-time-picker-time {
+            flex: none;
+            gap: 2px;
+            padding-inline-start: 0;
+        }
+
+        .date-time-picker-time-input {
+            width: calc(var(--scaled-px) * 80);
+            padding-inline: 4px;
+        }
+
+        /* What it says changes with each choice, so it keeps its place. */
+        .date-time-picker-submit {
+            flex: 1;
+            min-width: 0;
+            min-height: calc(var(--scaled-px) * 34);
+
+            @media (hover: none) {
+                min-height: max(44px, var(--scaled-px) * 44);
+            }
+
+            padding: 4px 8px;
+            line-height: 1.25;
+            white-space: normal;
+            text-wrap: balance;
+        }
+    }
+
     .date-time-picker-error {
         color: var(--color-danger);
     }

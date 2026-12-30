@@ -32,9 +32,9 @@ export function type_time(text: string): void {
 }
 
 export function picker_foot(): string {
-    return document.querySelector(".date-time-picker-foot [role=status]")!.textContent;
+    return document.querySelector(".date-time-picker [role=status]")!.textContent;
 }
 
 export function picker_submit(): HTMLButtonElement {
-    return document.querySelector<HTMLButtonElement>(".date-time-picker-foot button")!;
+    return document.querySelector<HTMLButtonElement>(".date-time-picker-submit")!;
 }

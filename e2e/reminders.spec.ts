@@ -76,7 +76,7 @@ test("schedules a reminder at a custom time", async ({page, me, othello}) => {
     await page.getByRole("button", {name: "Next month"}).click();
     await page.getByRole("button", {name: / 15, /}).click();
     await page.getByRole("textbox", {name: "Time", exact: true}).fill("10:30 am");
-    await page.getByRole("button", {name: "Schedule", exact: true}).click();
+    await page.getByRole("button", {name: /^Remind me .+ 15, .*10:30/}).click();
     const now = new Date();
     await expect
         .poll(async () =>
