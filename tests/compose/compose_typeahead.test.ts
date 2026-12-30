@@ -443,6 +443,29 @@ describe("get_candidates", () => {
                 .map((item) => label(item));
             expect(with_email).toEqual(["Mia", "Mia", "Zoe"]);
         });
+
+        it("divides emoji into the exact name, often used ones and others", () => {
+            const emoji_data = build_emoji_data(
+                {
+                    code_to_names: {
+                        "1f44d": ["thumbs_up"],
+                        "1f44e": ["thumbs_down"],
+                        "1f914": ["thumbs"],
+                    },
+                },
+                {},
+            );
+            const context = make_context({
+                emoji_data,
+                frequently_used_emojis: [{emoji_type: "unicode_emoji", emoji_code: "1f44d"}],
+            });
+            expect(sections(":thumbs", context)).toEqual([
+                "exact: thumbs",
+                "frequently_used: thumbs_up",
+                "other: thumbs_down",
+            ]);
+            expect(sections(":thumbs up", context)).toEqual(["exact: thumbs_up"]);
+        });
     });
 
     it("suggests slash commands at the start", () => {

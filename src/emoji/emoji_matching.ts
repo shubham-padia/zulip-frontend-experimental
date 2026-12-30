@@ -49,6 +49,23 @@ export function get_emoji_matcher(raw_query: string): (suggestion: EmojiSuggesti
         query_matches_string_in_order(query, suggestion.emoji_name, "_", should_remove_diacritics);
 }
 
+// Whether an emoji is one that the user uses often, under a name with a
+// word that starts with the query.
+export function make_frequently_used_matcher(
+    raw_query: string,
+    frequently_used: readonly EmojiItem[],
+): (suggestion: EmojiSuggestion) => boolean {
+    const query = raw_query.replaceAll(" ", "_").toLowerCase();
+    const popular_codes = new Set(frequently_used.map((item) => item.emoji_code));
+    return ({emoji, emoji_name}) =>
+        !emoji.is_realm_emoji &&
+        popular_codes.has(emoji.emoji_code) &&
+        emoji_name
+            .toLowerCase()
+            .split("_")
+            .some((piece) => piece.startsWith(query));
+}
+
 // Exact name matches first, then emoji the user uses often whose name
 // has a word starting with the query, then the rest by how well they
 // match, custom emoji first in each group. Each emoji appears once,
@@ -59,14 +76,7 @@ export function sort_emojis<T extends EmojiSuggestion>(
     frequently_used: readonly EmojiItem[],
 ): T[] {
     const query = raw_query.replaceAll(" ", "_").toLowerCase();
-    const popular_codes = new Set(frequently_used.map((item) => item.emoji_code));
-    const is_popular = (obj: T): boolean =>
-        !obj.emoji.is_realm_emoji &&
-        popular_codes.has(obj.emoji.emoji_code) &&
-        obj.emoji_name
-            .toLowerCase()
-            .split("_")
-            .some((piece) => piece.startsWith(query));
+    const is_popular = make_frequently_used_matcher(raw_query, frequently_used);
     const realm_emoji_names = new Set(
         objs.filter((obj) => obj.emoji.is_realm_emoji).map((obj) => obj.emoji_name),
     );
