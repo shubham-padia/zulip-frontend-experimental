@@ -141,7 +141,7 @@ it("adds poll options, but not duplicates", () => {
     const app = render_widget(8, poll);
     receive(app, 11, {type: "new_option", idx: 3, option: "Soup"});
     expect(app.container.querySelector(".poll-new-option")).toBeNull();
-    app.container.querySelector<HTMLButtonElement>(".poll-start-adding")!.click();
+    app.container.querySelector<HTMLButtonElement>(".widget-start-adding")!.click();
     flush();
     const input = app.container.querySelector<HTMLInputElement>(".poll-new-option")!;
     expect(document.activeElement).toBe(input);
@@ -172,7 +172,7 @@ it("adds poll options, but not duplicates", () => {
     type_into(input, "Curry");
     press(input, "Escape");
     expect(app.container.querySelector(".poll-new-option")).toBeNull();
-    expect(document.activeElement).toBe(app.container.querySelector(".poll-start-adding"));
+    expect(document.activeElement).toBe(app.container.querySelector(".widget-start-adding"));
     expect(sent_events(app)).toHaveLength(2);
     app.dispose();
 });
@@ -327,7 +327,7 @@ it("says when a vote could not be sent", async () => {
 it("keeps what the user typed when it could not be sent", async () => {
     const poll_app = render_offline(11, poll);
     const find = (selector: string): HTMLInputElement => document.querySelector(selector)!;
-    find(".poll-start-adding").click();
+    find(".widget-start-adding").click();
     flush();
     type_into(find(".poll-new-option"), "Soup of the day");
     press(find(".poll-new-option"), "Enter");
@@ -456,7 +456,7 @@ it("asks a spectator to log in before voting or answering", () => {
 
 it("keeps what the user typed while the message is out of sight", () => {
     for (const [data, open, fields] of [
-        [poll, ".poll-start-adding", [".poll-new-option"]],
+        [poll, ".widget-start-adding", [".poll-new-option"]],
         [poll, ".widget-edit-title", [".widget-title-input"]],
         [todo, undefined, [".todo-new-task", ".todo-new-desc"]],
     ] as const) {
