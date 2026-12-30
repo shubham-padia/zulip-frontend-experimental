@@ -1520,10 +1520,11 @@ function NarrowFeed(props: {
             first: message_ids()[0],
             last: message_ids().at(-1),
             can_load: can_load_older(),
+            oldest_loaded: is_oldest_loaded(),
             target: anchor_target(),
             date: anchor_date(),
         }),
-        ({count, first, last, can_load, target, date}, previous) => {
+        ({count, first, last, can_load, oldest_loaded, target, date}, previous) => {
             block_count = count;
             if (count === 0) {
                 scrolled_to_start = false;
@@ -1579,7 +1580,11 @@ function NarrowFeed(props: {
             }
             // A feed shorter than its viewport cannot be scrolled up
             // to load more. Try once for each oldest message, so a load
-            // that brings nothing does not repeat forever.
+            // that brings nothing does not repeat forever. Older ones may
+            // still come once the oldest was loaded, such as by a move.
+            if (oldest_loaded) {
+                auto_loaded_before = undefined;
+            }
             if (can_load && !positioning && first !== auto_loaded_before) {
                 auto_loaded_before = first;
                 void load_older_near_top(true);
