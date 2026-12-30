@@ -391,6 +391,6 @@ describe("LinkifierSettings", () => {
         handles[0]!.dispatchEvent(new Event("dragend", {bubbles: true}));
         await settle();
         expect(routes.mock.calls).toHaveLength(2);
-        expect(container.querySelector(".settings-table-row-dragged")).toBeNull();
+        expect(container.querySelector("[data-movable-row=dragged]")).toBeNull();
     });
 });

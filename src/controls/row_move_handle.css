@@ -27,8 +27,32 @@
         }
     }
 
+    /* The dots show on the row under the pointer, or with the focus.
+       A finger points at nothing, so there they always show. */
+    @media (hover: hover) {
+        [data-movable-row]:not(
+                :hover,
+                :focus-within,
+                [data-movable-row="dragged"]
+            )
+            .row-move-handle {
+            opacity: 0;
+        }
+    }
+
     .row-move-icon {
         width: calc(var(--scaled-px) * 14);
         height: calc(var(--scaled-px) * 14);
     }
+}
+
+/* The row that is taken lifts off the list, whatever it looks like
+   there. */
+[data-movable-row="dragged"][data-movable-row] {
+    position: relative;
+    z-index: 2;
+    background-color: var(--color-background-popover-menu);
+    border-radius: 10px;
+    box-shadow: var(--box-shadow-lifted-row);
+    translate: calc(5px * var(--inline-direction)) 1px;
 }

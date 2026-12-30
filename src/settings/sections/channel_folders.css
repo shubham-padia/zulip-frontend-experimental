@@ -44,28 +44,14 @@
         background-color: var(--color-background-quiet-hover);
     }
 
-    /* The handle takes the place of the count. */
     .row-move-handle {
         position: absolute;
-        inset-inline-end: 6px;
-        opacity: 0;
+        inset-inline-start: 4px;
+        margin: 0;
     }
 
-    &:hover,
-    &:has(.row-move-handle:focus-visible) {
-        .row-move-handle {
-            opacity: 1;
-        }
-    }
-
-    @media (hover: hover) {
-        &:hover:has(.row-move-handle) .channel-folder-count {
-            visibility: hidden;
-        }
-    }
-
-    &:has(.row-move-handle:focus-visible) .channel-folder-count {
-        visibility: hidden;
+    &:has(.row-move-handle) {
+        --channel-folder-name-start: calc(var(--scaled-px) * 20 + 8px);
     }
 }
 
@@ -74,10 +60,6 @@
     background-color: var(--color-background-segmented-control-selected);
     box-shadow: var(--box-shadow-segmented-control-selected);
     font-weight: 600;
-}
-
-.channel-folder-row-dragged {
-    opacity: 0.5;
 }
 
 .channel-folder-row-target {
@@ -93,7 +75,8 @@
     min-width: 0;
     min-height: calc(var(--scaled-px) * 36);
     box-sizing: border-box;
-    padding: 4px 10px;
+    padding-block: 4px;
+    padding-inline: var(--channel-folder-name-start, 10px) 10px;
     font: inherit;
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4286;

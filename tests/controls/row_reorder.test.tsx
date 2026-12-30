@@ -140,12 +140,17 @@ describe("create_row_reorder", () => {
                 Object.assign(new Event("dragstart", {bubbles: true}), {dataTransfer: null}),
             );
         flush();
+        expect(
+            [...container.querySelectorAll("[data-movable-row='dragged']")].map((item) => item.id),
+        ).toEqual(["row-1"]);
         const [before, after] = direction === "rtl" ? [190, 110] : [110, 190];
         drag_over(before);
         expect(order()).toEqual(["row-1", "row-2", "row-3"]);
         drag_over(after);
         expect(order()).toEqual(["row-2", "row-1", "row-3"]);
         row(2).dispatchEvent(new Event("drop", {bubbles: true, cancelable: true}));
+        flush();
+        expect(container.querySelector("[data-movable-row='dragged']")).toBeNull();
         expect(on_reorder).toHaveBeenCalledExactlyOnceWith([2, 1, 3]);
     });
 });

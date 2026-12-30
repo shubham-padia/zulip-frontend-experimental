@@ -226,13 +226,7 @@ export function LinkifierSettings(): JSX.Element {
                 <For each={rows()} keyed={(linkifier) => linkifier.id}>
                     {(linkifier) => (
                         <tr
-                            class={[
-                                "settings-table-row",
-                                {
-                                    "settings-table-row-dragged":
-                                        reorder.dragged() === linkifier().id,
-                                },
-                            ]}
+                            class="settings-table-row"
                             data-linkifier-id={linkifier().id}
                             {...(can_drag() ? reorder.row_props(linkifier().id) : {})}
                         >

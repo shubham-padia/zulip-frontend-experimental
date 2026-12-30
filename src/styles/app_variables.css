@@ -366,6 +366,11 @@
     );
     --box-shadow-popover-menu: 0 12px 32px -8px
         light-dark(hsl(222deg 47% 11% / 26%), hsl(0deg 0% 0% / 60%));
+    /* A row of a list while it is dragged. */
+    --box-shadow-lifted-row:
+        0 0 0 1px var(--color-line-menu),
+        0 8px 22px -6px
+            light-dark(hsl(222deg 47% 11% / 28%), hsl(0deg 0% 0% / 60%));
     --color-background-chip: light-dark(
         hsl(0deg 0% 0% / 5%),
         hsl(220deg 60% 85% / 10%)
