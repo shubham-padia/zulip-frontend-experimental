@@ -21,7 +21,7 @@ test("shows dots in place of the edited notice while another user edits", async 
     await edit_message(othello, message_id, "Draft 2.");
     await expect(row.locator(".message-body")).toHaveText("Draft 2.");
     const notice = row.locator(".message-sender .message-edited-notice");
-    await expect(notice).toHaveText("(edited)");
+    await expect(notice).toHaveText("Edited");
     const dots = row.getByRole("img", {name: "This message is being edited."});
     await expect(dots).toHaveCount(0);
 
@@ -56,6 +56,6 @@ test("shows dots in place of the edited notice while another user edits", async 
     // Closing the field stops the dots at once.
     await field.press("Escape");
     await expect(dots).toHaveCount(0);
-    await expect(notice).toHaveText("(edited)");
+    await expect(notice).toHaveText("Edited");
     await othello_context.close();
 });

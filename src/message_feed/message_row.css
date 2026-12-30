@@ -204,7 +204,7 @@
 }
 
 .message-edited-notice {
-    font-size: calc(var(--scaled-px) * 11);
+    font-size: calc(var(--scaled-px) * 12);
     color: var(--color-text-muted);
     user-select: none;
     white-space: nowrap;

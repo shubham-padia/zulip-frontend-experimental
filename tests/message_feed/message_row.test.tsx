@@ -197,7 +197,7 @@ it("marks edited messages, beside the sender or in the left column", () => {
         with_sender.container
             .querySelector(".message-sender")!
             .querySelector(".message-edited-notice")!.textContent,
-    ).toBe("(edited)");
+    ).toBe("Edited");
     with_sender.dispose();
 
     const without_sender = render_row(edited, false);
@@ -214,7 +214,7 @@ it("marks moved messages, and opens the history where allowed", () => {
     const notice = moved.container
         .querySelector(".message-sender")!
         .querySelector(".message-edited-notice")!;
-    expect(notice.textContent).toBe("(moved)");
+    expect(notice.textContent).toBe("Moved");
     expect(notice.tagName).toBe("BUTTON");
     moved.update((draft) => {
         draft.realm.realm_message_edit_history_visibility_policy = "none";
@@ -365,7 +365,7 @@ it("shows a /me message as a status after the sender's name", () => {
     const app = render_row(message);
     const row = app.container.querySelector(".message-row")!;
     expect(row.classList.contains("message-row-status")).toBe(true);
-    expect(row.querySelector(".message-sender")!.textContent).toBe("King Hamletwaves(edited)");
+    expect(row.querySelector(".message-sender")!.textContent).toBe("King HamletwavesEdited");
     expect(row.querySelector(":scope > .message-time")!.textContent).toBe(
         format_message_time(message.timestamp, false),
     );
