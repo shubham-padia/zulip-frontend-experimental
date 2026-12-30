@@ -14,7 +14,7 @@ test("shows who is typing in a topic, live", async ({page, me, othello, small_ch
     await expect(line).toHaveText("");
 
     await set_typing_status(othello, {stream_id, topic}, "start");
-    await expect(line).toHaveText(`${othello.full_name} is typing…`);
+    await expect(line).toHaveText(`${othello.full_name} is typing`);
     await expect(line).toBeVisible();
     // Another topic's typing does not show here.
     await set_typing_status(othello, {stream_id, topic: `${topic} other`}, "start");
@@ -27,7 +27,7 @@ test("shows who is typing in a direct message conversation", async ({page, me, o
     const line = page.locator(".message-feed .typing-notifications");
     await expect(line).toBeAttached();
     await set_typing_status(othello, {user_ids: [me.user_id]}, "start");
-    await expect(line).toHaveText(`${othello.full_name} is typing…`);
+    await expect(line).toHaveText(`${othello.full_name} is typing`);
     await set_typing_status(othello, {user_ids: [me.user_id]}, "stop");
     await expect(line).toHaveText("");
 });

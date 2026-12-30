@@ -1,16 +1,20 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, onSettled} from "solid-js";
 
-import {$t} from "../i18n.ts";
+import {$t, intl} from "../i18n.ts";
+import {create_media_query} from "../layout/media_query.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {first_names} from "../pills/first_names.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_users_typing_for_narrow} from "../state/typing.ts";
 import "./typing_notifications.css";
 
-// What the typing line says for these typists' names, as
-// zulip-flutter's typing indicator: one or two names, else
-// "Several people". Empty for nobody.
-export function typing_notification_text(names: readonly string[]): string {
+// A phone has no room for several names.
+const PHONE_QUERY = "(width < 768px)";
+// As in Zulip, more people than this are not all named.
+const MAX_NAMES = 3;
+
+function typing_message(names: readonly string[], is_phone: boolean): string {
     const [first, second] = names;
     if (first === undefined) {
         return "";
@@ -18,17 +22,46 @@ export function typing_notification_text(names: readonly string[]): string {
     if (second === undefined) {
         return $t({defaultMessage: "{full_name} is typing…"}, {full_name: first});
     }
+    const [first_name, second_name] = first_names(names);
     if (names.length === 2) {
         return $t(
             {defaultMessage: "{full_name} and {other_full_name} are typing…"},
-            {full_name: first, other_full_name: second},
+            is_phone
+                ? {full_name: first_name, other_full_name: second_name}
+                : {full_name: first, other_full_name: second},
         );
     }
-    return $t({defaultMessage: "Several people are typing…"});
+    if (is_phone) {
+        return $t(
+            {
+                defaultMessage:
+                    "{count, plural, one {# person is typing…} other {# people are typing…}}",
+            },
+            {count: names.length},
+        );
+    }
+    if (names.length <= MAX_NAMES) {
+        return $t(
+            {defaultMessage: "{names} are typing…"},
+            {names: intl.formatList(first_names(names))},
+        );
+    }
+    return $t(
+        {
+            defaultMessage:
+                "{name}, {other_name} and {count, plural, one {# other} other {# others}} are typing…",
+        },
+        {name: first_name, other_name: second_name, count: names.length - 2},
+    );
 }
 
-// Who is typing in the narrow, below its messages, as Frosted's
-// typing line. The region stays in the page, so that screen readers
+// What the typing line says for these typists' names. Empty for nobody.
+export function typing_notification_text(names: readonly string[], is_phone: boolean): string {
+    // The moving dots stand for the ones at the end of Zulip's texts.
+    return typing_message(names, is_phone).replace(/[\s.…]+$/u, "");
+}
+
+// Who is typing in the narrow, below its messages. The region stays in the page, so that screen readers
 // announce its changes.
 export function TypingNotifications(props: {
     narrow: Narrow;
@@ -42,11 +75,13 @@ export function TypingNotifications(props: {
             ? undefined
             : props.observe_size(line),
     );
+    const is_phone = create_media_query(() => PHONE_QUERY);
     const text = createMemo(() =>
         typing_notification_text(
             get_users_typing_for_narrow(state, props.narrow).map(
                 (user_id) => state.users[user_id]?.full_name ?? "",
             ),
+            is_phone(),
         ),
     );
     return (
@@ -58,9 +93,11 @@ export function TypingNotifications(props: {
             aria-live="polite"
         >
             <Show when={text() !== ""}>
-                <span class="typing-notifications-dot" aria-hidden="true" />
-                <span class="typing-notifications-dot" aria-hidden="true" />
-                <span class="typing-notifications-dot" aria-hidden="true" />
+                <span class="typing-notifications-dots" aria-hidden="true">
+                    <span class="typing-notifications-dot" />
+                    <span class="typing-notifications-dot" />
+                    <span class="typing-notifications-dot" />
+                </span>
                 <span class="typing-notifications-text">{text()}</span>
             </Show>
         </div>
