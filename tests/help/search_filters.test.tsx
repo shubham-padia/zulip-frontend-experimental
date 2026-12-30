@@ -1,7 +1,6 @@
 import {afterEach, describe, expect, it} from "vitest";
 
-import {SearchFiltersHelp} from "../../src/help/search_filters.tsx";
-import {make_app_state} from "../fixtures/app_state.ts";
+import {SearchFiltersHelp, filter_sections} from "../../src/help/search_filters.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -23,7 +22,7 @@ function filters(app: RenderedApp): Map<string, string> {
 
 describe("SearchFiltersHelp", () => {
     it("lists each filter and what it does", () => {
-        const app = render_with_app(() => <SearchFiltersHelp />);
+        const app = render_with_app(() => <SearchFiltersHelp sections={filter_sections(false)} />);
         rendered = app;
         const effects = filters(app);
         expect(effects.get("keyword")).toBe("Search for keyword in the topic or message content.");
@@ -49,9 +48,7 @@ describe("SearchFiltersHelp", () => {
     });
 
     it("tells a guest they search only the public channels they can view", () => {
-        const state = make_app_state();
-        state.users[state.current_user_id]!.is_guest = true;
-        const app = render_with_app(() => <SearchFiltersHelp />, {state});
+        const app = render_with_app(() => <SearchFiltersHelp sections={filter_sections(true)} />);
         rendered = app;
         expect(filters(app).get("channels:public")).toBe(
             "Search all public channels that you can view.",

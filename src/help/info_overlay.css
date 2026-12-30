@@ -60,10 +60,15 @@
     }
 
     .line-tab {
-        /* On one line with the button. */
+        /* On one line with the field and the button. */
         align-content: center;
         min-height: calc(var(--scaled-px) * 52);
     }
+}
+
+.info-overlay-find {
+    flex: 0 0 calc(var(--scaled-px) * 190);
+    margin-inline-start: auto;
 }
 
 .info-overlay-body {
@@ -76,6 +81,46 @@
 
     &:focus-visible {
         outline-offset: -2px;
+    }
+}
+
+/* A link to the help center at the end of a tab. */
+.info-overlay-docs-link {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: calc(var(--scaled-px) * 14);
+    color: var(--color-markdown-link);
+}
+
+/* The field has a row of its own under the tabs. */
+@container app (width < 56em) {
+    .info-overlay-header {
+        flex-wrap: wrap;
+        gap: 0 4px;
+
+        .line-tabs {
+            flex: 1;
+        }
+    }
+
+    .info-overlay-find {
+        flex: 0 0 calc(100% - 18px);
+        order: 1;
+        max-width: none;
+        margin-block: 8px;
+        margin-inline-start: 0;
+    }
+}
+
+@media (hover: none) {
+    .info-overlay-header .info-overlay-close {
+        width: 44px;
+        height: 44px;
+    }
+
+    .info-overlay-docs-link {
+        margin-top: 2px;
+        padding-block: 12px;
     }
 }
 
@@ -93,23 +138,29 @@
     }
 
     .info-overlay-header {
-        gap: 4px;
         padding-inline: 20px 6px;
-
-        .line-tabs {
-            flex: 1;
-        }
 
         .line-tab {
             flex: 1 1 auto;
         }
     }
+
+    .info-overlay-find {
+        flex-basis: calc(100% - 14px);
+    }
+
+    .info-overlay-body {
+        padding-inline: 20px;
+    }
 }
 
-/* A link to the help center at the end of a tab. */
-.info-overlay-docs-link {
-    display: inline-block;
-    margin-top: 14px;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-markdown-link);
+/* Room for the number after a tab's name. */
+@container app (width < 22em) {
+    .info-overlay-header .line-tabs {
+        gap: 8px;
+    }
+
+    .info-overlay-header .line-tab {
+        font-size: calc(var(--scaled-px) * 13);
+    }
 }

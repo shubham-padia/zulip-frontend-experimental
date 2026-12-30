@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {MessageFormattingHelp} from "../../src/help/message_formatting.tsx";
+import {formatting_sections} from "../../src/help/message_formatting_rows.ts";
 import {load_tex_renderer} from "../../src/markdown/tex_renderer.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -17,7 +18,7 @@ afterEach(() => {
 });
 
 function render_help(): RenderedApp {
-    rendered = render_with_app(() => <MessageFormattingHelp />);
+    rendered = render_with_app(() => <MessageFormattingHelp sections={formatting_sections()} />);
     return rendered;
 }
 
@@ -136,9 +137,12 @@ describe("MessageFormattingHelp", () => {
     });
 
     it("has a name for a spectator's status", () => {
-        rendered = render_with_app(() => <MessageFormattingHelp />, {
-            state: make_app_state({current_user_id: -1}),
-        });
+        rendered = render_with_app(
+            () => <MessageFormattingHelp sections={formatting_sections()} />,
+            {
+                state: make_app_state({current_user_id: -1}),
+            },
+        );
         expect(output(rendered, "/me is busy working").textContent).toBe(
             "Joe Smith is busy working",
         );
