@@ -3,7 +3,7 @@
 
 import {flush} from "solid-js";
 
-import {send_message} from "../api/messages.ts";
+import {get_raw_message_contents_after, send_message} from "../api/messages.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
 import {
     create_scheduled_message,
@@ -14,16 +14,23 @@ import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {get_topic_links} from "../markdown/linkifiers.ts";
 import type {LocalEcho} from "../markdown/local_echo.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
+import type {Narrow} from "../narrow_url.ts";
 import {sorted_ids} from "../util.ts";
 
 import type {ActionContext, DataActions} from "./action_types.ts";
 import {add_local_echo, remove_local_echo} from "./local_echoes.ts";
 import {add_to_narrows} from "./messages.ts";
+import {narrow_terms} from "./narrow_filter.ts";
 import type {AppActions, AppState, Message, MessageRecipient, SentMessage} from "./types.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
 
 // As the web app's wait for the event of a sent message.
 const SENT_EVENT_TIMEOUT_MS = 5000;
+
+// The message to look for is among the user's first ones after it was
+// sent.
+const SENT_MESSAGES_TO_CHECK = 100;
+const SENT_CHECK_TIMEOUT_MS = 5000;
 
 type PendingSend = {
     transmit: () => Promise<SentMessage>;
@@ -104,6 +111,7 @@ export function create_message_send(
 ): Pick<
     AppActions,
     | "send_message"
+    | "was_message_sent"
     | "add_failed_message"
     | "dismiss_failed_message"
     | "schedule_message"
@@ -230,6 +238,7 @@ export function create_message_send(
 
         async send_message(to, content, options) {
             const local_id = next_local_id();
+            options?.on_start?.(Math.floor(local_id));
             const rendered = render(content);
             const make_echo = (id: number, is_local_echo: boolean): Message =>
                 make_sent_message({
@@ -273,6 +282,21 @@ export function create_message_send(
             pending_sends.set(local_id, pending);
             await transmit(local_id, pending);
             pending_sends.delete(local_id);
+        },
+
+        async was_message_sent(to, content, after_message_id) {
+            const narrow: Narrow = to.kind === "channel" ? {...to, kind: "topic"} : to;
+            const contents = await get_raw_message_contents_after({
+                account,
+                narrow: [
+                    ...narrow_terms(narrow, state.current_user_id),
+                    {operator: "sender", operand: state.current_user_id, negated: false},
+                ],
+                message_id: after_message_id,
+                count: SENT_MESSAGES_TO_CHECK,
+                signal: AbortSignal.any([signal, AbortSignal.timeout(SENT_CHECK_TIMEOUT_MS)]),
+            });
+            return contents.includes(content);
         },
 
         add_failed_message(to, content, draft_id) {

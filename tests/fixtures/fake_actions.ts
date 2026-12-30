@@ -61,6 +61,10 @@ export function make_fake_actions(): AppActions & {
             return 17;
         },
         delete_reminder: record("delete_reminder"),
+        async was_message_sent() {
+            await Promise.resolve();
+            return false;
+        },
         add_failed_message(to: unknown, content: string, draft_id: string) {
             calls.push(["add_failed_message", to, content, draft_id]);
         },

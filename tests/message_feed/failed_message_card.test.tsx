@@ -96,6 +96,16 @@ it("saves what the user makes of the message in its draft", () => {
     dispose();
 });
 
+it("says when the message may have been sent", () => {
+    const {container, drafts, draft_id, dispose} = render_card();
+    drafts.edit(draft_id, {...drafts.get(draft_id)!, is_maybe_sent: true});
+    flush();
+    expect(container.querySelector(".failed-message-text")!.textContent).toBe(
+        "This may have been sent. Check before you send it again.",
+    );
+    dispose();
+});
+
 it("follows its draft in another tab", () => {
     const {field, drafts, draft_id, dispose} = render_card();
     drafts.edit(draft_id, {...drafts.get(draft_id)!, content: "From there"});

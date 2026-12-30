@@ -702,6 +702,9 @@ export type MarkAllAsReadScope = "muted_topics" | "topics_not_followed" | "all_m
 
 export type SendMessageOptions = {
     draft_id?: string;
+    // Runs before the message is sent. The server gives it an id above
+    // this one.
+    on_start?: (newest_message_id: number) => void;
     // The send failed. Runs before the state shows it.
     on_failed?: () => void;
     // The event of a message whose send failed shows that the server has
@@ -777,6 +780,14 @@ export type AppActions = {
         content: string,
         options?: SendMessageOptions,
     ) => Promise<void>;
+    // Whether the conversation has a message of the user with this content
+    // after the given one. For a message that was sent without hearing
+    // back.
+    was_message_sent: (
+        to: MessageRecipient,
+        content: string,
+        after_message_id: number,
+    ) => Promise<boolean>;
     // Shows a message that failed to send, such as before a reload or in
     // another tab, as send_message leaves one.
     add_failed_message: (to: MessageRecipient, content: string, draft_id: string) => void;

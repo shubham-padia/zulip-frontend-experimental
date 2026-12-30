@@ -35,6 +35,8 @@ const tabs: (() => void)[] = [];
 // A tab of the app, with the real drafts and actions, and a server that
 // gives the answers in turn.
 function open_tab(...answers: Answer[]): {
+    // What the server has of the user's messages since, or "offline".
+    on_server: string[];
     app: {state: AppState; actions: ReturnType<typeof create_actions>};
     drafts: ReturnType<typeof compose_drafts>;
     sent: string[];
@@ -55,9 +57,20 @@ function open_tab(...answers: Answer[]): {
         on_log_in: vi.fn(),
     });
     const sent: string[] = [];
+    const on_server: string[] = [];
     vi.stubGlobal(
         "fetch",
-        vi.fn(async (_url: string, {body}: {body: URLSearchParams | string}) => {
+        vi.fn(async (_url: string, {method, body}: {method: string; body: string}) => {
+            if (method === "GET") {
+                if (on_server[0] === "offline") {
+                    throw new TypeError("Failed to fetch");
+                }
+                return Response.json({
+                    result: "success",
+                    msg: "",
+                    messages: on_server.map((content) => ({content})),
+                });
+            }
             sent.push(new URLSearchParams(body).get("content") ?? "");
             const answer = await answers.shift();
             if (answer === undefined || answer === "fail") {
@@ -78,6 +91,7 @@ function open_tab(...answers: Answer[]): {
         app,
         drafts: compose_drafts(state),
         sent,
+        on_server,
         note_delivered: actions.note_delivered,
         shown() {
             flush();
@@ -289,6 +303,66 @@ it("keeps a message where it was sent, whatever the topic field had", async () =
     flush();
     expect(drafts.get(draft_id)).toMatchObject({topic: "lunch"});
     expect(app.state.local_echo_ids).toEqual([40.01]);
+});
+
+it("does not show a message that arrived though its tab closed", async () => {
+    const drafts = compose_drafts(make_app_state());
+    const sending = {...failed, is_sending_saving: true, failed_to_send: false, sent_after_id: 40};
+    const arrived = drafts.add(sending);
+    const lost = drafts.add({...sending, content: "Bye"});
+    vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
+    const {shown, on_server} = open_tab();
+    on_server.push("Hi");
+    await vi.advanceTimersByTimeAsync(1100);
+    vi.useRealTimers();
+    await vi.waitFor(() => {
+        expect(shown()).toEqual([["<p>Bye</p>", lost]]);
+    });
+    expect(drafts.get(arrived)).toBeUndefined();
+    expect(drafts.get(lost)?.is_maybe_sent).toBe(true);
+});
+
+it("does not claim to know what the server has while it can't ask", async () => {
+    const drafts = compose_drafts(make_app_state());
+    const draft_id = drafts.add({
+        ...failed,
+        is_sending_saving: true,
+        failed_to_send: false,
+        sent_after_id: 40,
+    });
+    vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
+    const {app, shown, on_server} = open_tab("fail");
+    on_server.push("offline");
+    await vi.advanceTimersByTimeAsync(1100);
+    vi.useRealTimers();
+    await vi.waitFor(() => {
+        expect(shown()).toEqual([["<p>Hi</p>", draft_id]]);
+    });
+    // Failing again says nothing about the first try.
+    await send_failed_draft(app, draft_id);
+    expect(drafts.get(draft_id)).toMatchObject({is_maybe_sent: true, sent_after_id: 40});
+});
+
+it("keeps what the user writes in another tab while the app checks", async () => {
+    const drafts = compose_drafts(make_app_state());
+    const sending = {...failed, is_sending_saving: true, failed_to_send: false, sent_after_id: 40};
+    const draft_id = drafts.add(sending);
+    vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
+    const {on_server} = open_tab();
+    on_server.push("Hi");
+    const answer = Promise.withResolvers<undefined>();
+    const fetch_now = fetch;
+    vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) => {
+        await answer.promise;
+        return fetch_now(...args);
+    });
+    await vi.advanceTimersByTimeAsync(1100);
+    vi.useRealTimers();
+    drafts.edit(draft_id, {...sending, content: "Hi, and more"});
+    answer.resolve(undefined);
+    await vi.waitFor(() => {
+        expect(drafts.get(draft_id)).toMatchObject({content: "Hi, and more", failed_to_send: true});
+    });
 });
 
 it("moves a failed message with its topic", () => {

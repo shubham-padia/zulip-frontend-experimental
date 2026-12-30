@@ -27,6 +27,11 @@ export type Draft = DraftRecipient & {
     // Its message could not be sent, so its conversation shows it, to
     // edit and send again there, in every tab. See failed_messages.ts.
     failed_to_send?: boolean;
+    // The newest message from before it was sent. If the page closes, its
+    // message would come after that one.
+    sent_after_id?: number;
+    // A tab closed while it sent its message, and may have sent it.
+    is_maybe_sent?: boolean;
     // It is being scheduled, rather than sent.
     is_scheduling?: boolean;
     // The draft's id on the server, once it is synced there.
@@ -83,6 +88,8 @@ const stored_draft_schema = z.intersection(
         updated_at: z.number(),
         is_sending_saving: z.boolean(),
         failed_to_send: z.optional(z.boolean()),
+        sent_after_id: z.optional(z.number()),
+        is_maybe_sent: z.optional(z.boolean()),
         is_scheduling: z.optional(z.boolean()),
         server_id: z.optional(z.number()),
     }),
@@ -126,6 +133,8 @@ function parse_drafts(text: string): Map<string, Draft> {
             updated_at: draft.updated_at,
             is_sending_saving: draft.is_sending_saving,
             ...(draft.failed_to_send === true && {failed_to_send: true}),
+            ...(draft.sent_after_id !== undefined && {sent_after_id: draft.sent_after_id}),
+            ...(draft.is_maybe_sent === true && {is_maybe_sent: true}),
             ...(draft.is_scheduling === true && {is_scheduling: true}),
             ...(draft.server_id !== undefined && {server_id: draft.server_id}),
         };
