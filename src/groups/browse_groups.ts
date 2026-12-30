@@ -1,6 +1,8 @@
 // The data the user groups overlay shows, as zulip/zulip's web/src/
 // user_groups.ts and user_group_edit.ts (Apache-2.0) compute it.
 
+import type {GroupPill} from "../settings/group_pills.ts";
+import {channel_ids_of_pills} from "../settings/group_pills.ts";
 import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {
     format_group_list,
@@ -91,6 +93,14 @@ export type MemberSelection = {
     // Channels whose subscribers become members.
     channel_ids?: number[];
 };
+
+export function selection_of_pills(pills: readonly GroupPill[]): Required<MemberSelection> {
+    return {
+        user_ids: pills.flatMap((pill) => (pill.type === "user" ? pill.user_id : [])),
+        group_ids: pills.flatMap((pill) => (pill.type === "user_group" ? pill.group_id : [])),
+        channel_ids: channel_ids_of_pills(pills),
+    };
+}
 
 // Who a new group is to have.
 export type ChosenMembers = {
