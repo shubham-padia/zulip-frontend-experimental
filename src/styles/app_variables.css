@@ -746,6 +746,12 @@
         hsl(208deg 100% 66% / 17%)
     );
 
+    /* Behind the signs of what the + menu adds to a message. */
+    --color-background-compose-tile: light-dark(
+        hsl(219deg 100% 95%),
+        hsl(223deg 35% 32%)
+    );
+
     /* A field at rest, and with the focus. */
     --color-background-field: light-dark(
         hsl(220deg 25% 95%),

@@ -138,9 +138,10 @@ describe("sorted_saved_snippets", () => {
 describe("create_saved_snippets_tool", () => {
     it("lists the snippets by title and inserts the chosen one", async () => {
         const {inserted} = mount();
-        expect(add_menu_item("compose-saved-snippets-item")?.textContent).toBe(
-            "Add saved snippetCtrl'",
-        );
+        const tile = add_menu_item("compose-saved-snippets-item")!;
+        expect(tile.textContent).toBe("Snippet");
+        expect(tile.dataset["tooltip"]).toBe("Add saved snippet");
+        expect(tile.dataset["tooltipHotkey"]).toBe("Ctrl '");
         use_tool("compose-saved-snippets-item");
         expect(titles()).toEqual(["agenda", "Welcome"]);
         expect(document.querySelector(".saved-snippet-item-content")?.textContent).toBe(

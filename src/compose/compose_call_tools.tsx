@@ -194,7 +194,8 @@ export function create_call_tools(options: {
     return [
         {
             class: "compose-video-call-item",
-            label: () => $t({defaultMessage: "Add video call"}),
+            label: {defaultMessage: "Add video call"},
+            word: {defaultMessage: "Video"},
             icon: VideoCallIcon,
             is_offered: () => show_video_call_button(state),
             use() {
@@ -218,7 +219,8 @@ export function create_call_tools(options: {
         },
         {
             class: "compose-voice-call-item",
-            label: () => $t({defaultMessage: "Add voice call"}),
+            label: {defaultMessage: "Add voice call"},
+            word: {defaultMessage: "Voice"},
             icon: VoiceCallIcon,
             is_offered: () => show_voice_call_button(state),
             use() {

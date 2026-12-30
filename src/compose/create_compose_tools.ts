@@ -24,7 +24,8 @@ function create_widget_tools(options: {
     return [
         {
             class: "compose-add-poll-item",
-            label: () => $t({defaultMessage: "Add poll"}),
+            label: {defaultMessage: "Add poll"},
+            word: {defaultMessage: "Poll"},
             note: () => $t({defaultMessage: "A poll must be an entire message."}),
             icon: PollIcon,
             is_disabled,
@@ -34,7 +35,8 @@ function create_widget_tools(options: {
         },
         {
             class: "compose-add-todo-item",
-            label: () => $t({defaultMessage: "Add to-do list"}),
+            label: {defaultMessage: "Add to-do list"},
+            word: {defaultMessage: "To-do"},
             note: () => $t({defaultMessage: "A to-do list must be an entire message."}),
             icon: TodoListIcon,
             is_disabled,
@@ -61,13 +63,13 @@ export function create_compose_tools(options: ComposeToolsOptions): ComposeTool[
     const {content, recipient, focus, on_error, on_widget} = options;
     const {insert_inline, insert_block} = options.tools;
     return [
-        ...(on_widget === undefined ? [] : create_widget_tools({content, on_widget})),
+        create_gif_tool({insert_block, focus}),
         create_time_tool({
             twenty_four_hour_time: () => state.user_settings.twenty_four_hour_time,
             insert_inline,
         }),
+        ...(on_widget === undefined ? [] : create_widget_tools({content, on_widget})),
         create_saved_snippets_tool({content, insert_inline, focus}),
         ...create_call_tools({recipient, insert_block, on_error}),
-        create_gif_tool({insert_block, focus}),
     ];
 }

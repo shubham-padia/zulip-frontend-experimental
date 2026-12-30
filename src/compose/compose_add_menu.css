@@ -1,4 +1,105 @@
-/* As narrow as its items allow, next to a small button. */
 .compose-add-menu {
-    min-width: calc(var(--scaled-px) * 190);
+    max-width: calc(100vw - 16px);
+    padding: 10px;
+}
+
+.compose-tiles {
+    display: grid;
+    /* TILES_IN_A_ROW in compose_add_menu.tsx. */
+    grid-template-columns: repeat(4, minmax(0, calc(var(--scaled-px) * 74)));
+    gap: 4px;
+}
+
+.compose-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+    padding: 9px 0 7px;
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    border-radius: 9px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 12.5);
+    line-height: 1.28;
+    cursor: pointer;
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: 0;
+    }
+
+    &[aria-disabled="true"] {
+        background: none;
+        cursor: default;
+    }
+}
+
+.compose-tile-sign {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(var(--scaled-px) * 46);
+    height: calc(var(--scaled-px) * 46);
+    color: var(--color-accent-text);
+    background-color: var(--color-background-compose-tile);
+    border-radius: calc(var(--scaled-px) * 13);
+
+    @media (forced-colors: active) {
+        border: 1px solid ButtonBorder;
+    }
+}
+
+.compose-tile-icon {
+    width: calc(var(--scaled-px) * 21);
+    height: calc(var(--scaled-px) * 21);
+}
+
+/* Longer names, in languages without a word for it, take more lines. */
+.compose-tile-word {
+    max-width: 100%;
+    text-align: center;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+}
+
+.compose-tile[aria-disabled="true"] > * {
+    opacity: 0.5;
+
+    @media (forced-colors: active) {
+        color: GrayText;
+        border-color: GrayText;
+        opacity: 1;
+    }
+}
+
+.compose-tiles-note {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    text-align: center;
+
+    &:not(:empty) {
+        padding: 8px 8px 4px;
+    }
+}
+
+/* On a phone, all of them on one card, like the rows of other menus. */
+.popover-sheet .compose-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 8px;
+    background-color: var(--color-background-dialog);
+    border-radius: 12px;
 }

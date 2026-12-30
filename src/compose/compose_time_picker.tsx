@@ -101,7 +101,8 @@ export function create_time_tool(options: {
     };
     return {
         class: "compose-time-item",
-        label: () => $t({defaultMessage: "Add global time"}),
+        label: {defaultMessage: "Add global time"},
+        word: {defaultMessage: "Time"},
         icon: ClockIcon,
         note: () =>
             $t({
