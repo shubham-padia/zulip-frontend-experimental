@@ -8,6 +8,8 @@
 }
 
 .message-reaction {
+    --message-reaction-padding-inline: 9px;
+
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -15,7 +17,7 @@
     max-width: 100%;
     height: calc(var(--scaled-px) * 28);
     margin: 6px 0 0;
-    padding: 0 9px;
+    padding: 0 var(--message-reaction-padding-inline);
     font: inherit;
     font-size: calc(var(--scaled-px) * 14);
     font-weight: 500;
@@ -34,7 +36,6 @@
     }
 
     &:hover:not(:disabled) {
-        background-color: var(--color-message-reaction-background-hover);
         border-color: var(--color-message-reaction-border-hover);
     }
 
@@ -45,13 +46,17 @@
     &.message-reaction-reacted {
         color: var(--color-message-reaction-text-reacted);
         background-color: var(--color-message-reaction-background-reacted);
-        border-color: var(--color-message-reaction-border-reacted);
+        font-weight: 600;
+        /* A shadow, as browsers draw a border of 1.5px as one of 1px. */
+        box-shadow: inset 0 0 0 1.5px
+            var(--color-message-reaction-border-reacted);
+        border: 0;
+        padding-inline: calc(var(--message-reaction-padding-inline) + 1px);
 
         &:hover:not(:disabled) {
             background-color: var(
                 --color-message-reaction-background-reacted-hover
             );
-            border-color: var(--color-message-reaction-border-reacted);
         }
     }
 
@@ -66,18 +71,27 @@
 
 /* Easy to tap, with some of the room around them. */
 @media (hover: none) {
+    .message-reaction {
+        --message-reaction-padding-inline: 11px;
+    }
+
     .message-reaction.message-reaction,
     .message-add-reaction.message-add-reaction {
         position: relative;
-        height: calc(var(--scaled-px) * 30);
-        margin-block-start: 7px;
-        padding-inline: 10px;
+        height: calc(var(--scaled-px) * 34);
 
         &::after {
             content: "";
             position: absolute;
-            inset: -8px -3px;
+            /* At least 44px high, from inside the border. */
+            inset: -6px -3px;
         }
+    }
+
+    .message-add-reaction.message-add-reaction {
+        padding-inline: 11px;
+        /* Nothing can point at the message to show it. */
+        opacity: 1;
     }
 }
 
