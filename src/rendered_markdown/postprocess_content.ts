@@ -228,6 +228,10 @@ function process_audio(content: DocumentFragment): void {
         if (source === null) {
             continue;
         }
+        // Shown below the player, but no text of the message's.
+        if (audio.title !== "") {
+            wrapper.dataset["name"] = audio.title;
+        }
         const download = document.createElement("a");
         download.className = "media-audio-download";
         download.setAttribute("href", source);
