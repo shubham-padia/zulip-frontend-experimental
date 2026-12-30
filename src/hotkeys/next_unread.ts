@@ -104,6 +104,8 @@ export function next_topic(
 
 type TopicsToVisit = {
     visits_channel: (channel: Channel) => boolean;
+    // Whether it goes to a topic of a channel that it visits.
+    visits_topic: (channel_id: number, topic: string) => boolean;
     get_topics: (channel_id: number) => string[];
 };
 
@@ -124,7 +126,26 @@ function topics_to_visit(
     const recent_topics = (channel_id: number): string[] =>
         (state.topics[channel_id] ?? []).map((summary) => summary.topic);
 
+    function visits_topic(channel_id: number, topic: string): boolean {
+        if (options.only_followed_topics) {
+            return is_followed(channel_id, topic);
+        }
+        // n inside a muted topic goes on to the topics of its channel
+        // that are not muted, so that n works in muted channels.
+        if (
+            narrow?.kind === "topic" &&
+            narrow.channel_id === channel_id &&
+            !is_unmuted_or_followed(channel_id, narrow.topic)
+        ) {
+            return !is_muted(channel_id, topic);
+        }
+        return state.channels[channel_id]?.is_muted === true
+            ? is_unmuted_or_followed(channel_id, topic)
+            : !is_muted(channel_id, topic);
+    }
+
     return {
+        visits_topic,
         // Leaving out muted channels, unless the user is in one or it
         // has a topic they unmuted.
         visits_channel(channel) {
@@ -141,24 +162,7 @@ function topics_to_visit(
             );
         },
         get_topics(channel_id) {
-            const topics = recent_topics(channel_id);
-            if (options.only_followed_topics) {
-                return topics.filter((topic) => is_followed(channel_id, topic));
-            }
-            // n inside a muted topic goes on to the topics of its
-            // channel that are not muted, so that n works in muted
-            // channels.
-            if (
-                narrow?.kind === "topic" &&
-                narrow.channel_id === channel_id &&
-                !is_unmuted_or_followed(channel_id, narrow.topic)
-            ) {
-                return topics.filter((topic) => !is_muted(channel_id, topic));
-            }
-            if (state.channels[channel_id]?.is_muted === true) {
-                return topics.filter((topic) => is_unmuted_or_followed(channel_id, topic));
-            }
-            return topics.filter((topic) => !is_muted(channel_id, topic));
+            return recent_topics(channel_id).filter((topic) => visits_topic(channel_id, topic));
         },
     };
 }
@@ -247,7 +251,7 @@ export function has_next_unread_topic(
 ): boolean {
     const {channel_id: current_channel_id, topic: current_topic} = narrow_place(narrow);
     const current_key = current_topic === undefined ? undefined : name_key(current_topic);
-    const {visits_channel, get_topics} = topics_to_visit(state, narrow, {
+    const {visits_topic} = topics_to_visit(state, narrow, {
         only_followed_topics: false,
     });
     // Few channels have unread messages, and few of their topics, so
@@ -257,15 +261,19 @@ export function has_next_unread_topic(
         if (channel === undefined) {
             return false;
         }
+        const {stream_id: channel_id} = channel;
         const unread_keys = new Set(
             Object.keys(counts).filter(
-                (key) => channel.stream_id !== current_channel_id || key !== current_key,
+                (key) =>
+                    (channel_id !== current_channel_id || key !== current_key) &&
+                    visits_topic(channel_id, key),
             ),
         );
+        // A channel can have thousands of topics. The newest come first,
+        // and are the most likely to have unread messages.
         return (
             unread_keys.size > 0 &&
-            visits_channel(channel) &&
-            get_topics(channel.stream_id).some((topic) => unread_keys.has(name_key(topic)))
+            state.topics[channel_id]?.some(({topic}) => unread_keys.has(name_key(topic))) === true
         );
     });
 }
