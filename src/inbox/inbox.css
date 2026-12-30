@@ -66,9 +66,9 @@
     }
 }
 
-/* The Inbox's head: which topics count, as plain text with an arrow, and
-   a filter that takes the rest of the width. It takes the place of the
-   title, which only screen readers get. */
+/* The Inbox's head: which topics count, as plain text with an arrow, a
+   filter that takes the rest of the width, and marking all as read. It
+   takes the place of the title, which only screen readers get. */
 .inbox-view .inbox-head {
     --inbox-head-button-padding: 10px;
 
@@ -128,6 +128,67 @@
     .topics-filter-button-chevron {
         flex: none;
     }
+}
+
+.inbox-mark-read-button {
+    --inbox-mark-read-icon-size: calc(var(--scaled-px) * 16);
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    box-sizing: border-box;
+    gap: 7px;
+    height: var(--view-tool-height);
+    padding: 0 var(--inbox-head-button-padding);
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-field);
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+
+    &:hover:not([aria-disabled="true"]) {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active:not([aria-disabled="true"]) {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &[aria-disabled="true"] {
+        color: var(--color-text-faint);
+        cursor: default;
+    }
+
+    /* Only its icon, with the text cut off after it. */
+    @container message-sheet (width < 30em) {
+        --inbox-mark-read-padding: calc(
+            (var(--view-tool-height) - var(--inbox-mark-read-icon-size)) / 2
+        );
+
+        gap: var(--inbox-mark-read-padding);
+        width: var(--view-tool-height);
+        padding-inline: var(--inbox-mark-read-padding) 0;
+    }
+}
+
+.inbox-mark-read-icon {
+    flex: none;
+    width: var(--inbox-mark-read-icon-size);
+    height: var(--inbox-mark-read-icon-size);
 }
 
 /* On a phone, what is typed gets the whole row. */
