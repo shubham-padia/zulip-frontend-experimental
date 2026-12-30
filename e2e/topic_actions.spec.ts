@@ -162,7 +162,7 @@ test("a long channel name shows whole beside a short topic, and shares its room 
 test.describe("on a phone", () => {
     test.use({viewport: {width: 375, height: 760}});
 
-    test("the move dialog gives the topic its own row", async ({page, me, othello}) => {
+    test("the move dialog fills the screen under the channels", async ({page, me, othello}) => {
         const topic = unique_topic("move phone");
         await send_channel_message(othello, {channel: CHANNEL, topic}, "Where does this go?");
         await open_topic(page, me, topic);
@@ -173,16 +173,20 @@ test.describe("on a phone", () => {
             .getByRole("menuitem", {name: "Move topic"})
             .click();
         const dialog = page.locator(".message-move-dialog");
-        const channel = dialog.locator(".channel-picker-button");
+        const channels = dialog.getByRole("listbox", {name: "New channel"});
         const topic_field = dialog.getByRole("combobox", {name: "Topic"});
         await expect(topic_field).toHaveValue(topic);
-        const [channel_box, topic_box] = await Promise.all([
-            channel.boundingBox(),
+        // Once it has opened.
+        await expect
+            .poll(async () => dialog.boundingBox())
+            .toEqual({x: 0, y: 52, width: 375, height: 708});
+        const [list_box, topic_box] = await Promise.all([
+            channels.boundingBox(),
             topic_field.boundingBox(),
         ]);
-        expect(topic_box!.y).toBeGreaterThanOrEqual(channel_box!.y + channel_box!.height);
-        // The topic field takes the dialog's width, less its padding.
-        expect(topic_box!.width).toBeGreaterThan(375 - 100);
+        // The channels take the room that the rest leaves.
+        expect(list_box!.height).toBeGreaterThan(300);
+        expect(topic_box!.y).toBeGreaterThanOrEqual(list_box!.y + list_box!.height);
         await dialog.getByRole("button", {name: "Cancel"}).click();
         await expect(dialog).toBeHidden();
     });

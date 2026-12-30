@@ -29,12 +29,18 @@ test("moves a topic to another channel from its menu", async ({page, me, othello
     await page.getByRole("menu", {name: topic}).getByRole("menuitem", {name: "Move topic"}).click();
 
     const dialog = page.locator(".message-move-dialog");
-    await expect(dialog.locator(".dialog-title")).toHaveText(`Move #${CHANNEL} › ${topic}`);
-    await dialog.getByRole("button", {name: `Channel: ${CHANNEL}`}).click();
-    const picker = page.getByRole("dialog", {name: "Select a channel"});
-    await picker.getByRole("combobox", {name: "Filter channels"}).fill(other);
-    await picker.getByRole("option", {name: other, exact: true}).click();
-    await expect(dialog.getByRole("button", {name: `Channel: ${other}`})).toBeVisible();
+    await expect(dialog.locator(".dialog-title")).toHaveText(`Move “${topic}”`);
+    // The channels are there at once, with the topic's own chosen.
+    const channels = dialog.getByRole("listbox", {name: "New channel"});
+    await expect(channels.locator("[aria-selected=true]")).toContainText(CHANNEL);
+    await expect(channels.locator("[aria-selected=true]")).toBeInViewport({ratio: 1});
+    const filter = dialog.getByRole("combobox", {name: "Filter channels"});
+    await filter.fill(other);
+    await filter.press("Enter");
+    await expect(filter).toHaveValue("");
+    await expect(channels.locator("[aria-selected=true]")).toContainText(other);
+    await expect(channels.locator("[aria-selected=true]")).toBeInViewport({ratio: 1});
+    await expect(dialog.locator(".topic-input")).toBeFocused();
     // As the web app, a notice goes to the new topic only.
     await expect(
         dialog.getByRole("checkbox", {name: "Send automated notice to new topic"}),
@@ -88,9 +94,7 @@ test("splits a topic from a message, and follows the moved messages", async ({
     await page.keyboard.press("m");
 
     const dialog = page.locator(".message-move-dialog");
-    await expect(dialog.locator(".dialog-title")).toHaveText(
-        `Move messages from #${CHANNEL} › ${topic}`,
-    );
+    await expect(dialog.locator(".dialog-title")).toHaveText(`Move messages from “${topic}”`);
     // A message in the middle of its topic moves with those after it.
     const select = dialog.getByRole("combobox", {name: "Which messages should be moved?"});
     await expect(select).toHaveValue("change_later");

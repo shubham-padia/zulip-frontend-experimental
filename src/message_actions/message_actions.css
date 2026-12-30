@@ -264,40 +264,75 @@
 /* Editing in place. */
 /* The move dialog. */
 .message-move-dialog {
-    /* An amber note, as the web app's warning banners. */
-    --color-text-move-warning: light-dark(
-        hsl(32deg 85% 30%),
-        hsl(42deg 95% 72%)
-    );
-    --color-background-move-warning: light-dark(
-        hsl(42deg 95% 55% / 16%),
-        hsl(42deg 95% 55% / 14%)
-    );
-    --dialog-width: calc(var(--base-font-size-px) * 34.6667);
+    --dialog-width: calc(var(--scaled-px) * 460);
 }
 
-.message-move-field {
+.message-move-dialog .dialog-body:has(.channel-choice-list) {
+    display: flex;
+    flex-direction: column;
+}
+
+.message-move-fields {
+    flex: none;
+
+    .channel-choice-list + & {
+        margin-inline: -20px;
+        padding: 14px 20px 0;
+        border-top: 1px solid var(--color-line);
+    }
+}
+
+.message-move-fixed-channel {
+    margin-bottom: 14px;
+}
+
+.message-move-channel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: calc(var(--scaled-px) * 36);
+}
+
+.message-move-channel-reason {
+    margin: 4px 0 0;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-text-muted);
+}
+
+.message-move-topic {
+    display: flex;
+    /* For the focus ring, when it scrolls into view. */
+    scroll-margin-block: 6px;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+
+    & > .field-label {
+        --topic-height: calc(var(--scaled-px) * 36);
+
+        flex: none;
+        margin: 0;
+        line-height: var(--topic-height);
+
+        @media (hover: none) {
+            --topic-height: max(44px, var(--scaled-px) * 44);
+        }
+    }
+}
+
+.message-move-topic-field {
+    flex: 1;
+}
+
+.message-move-topic-input {
     display: flex;
     min-width: 0;
-    margin-bottom: 12px;
 
-    /* As wide as the fields below it, with its arrow at the end. */
-    & > .channel-picker-button {
-        flex: 1;
-        max-width: none;
-    }
-
-    .channel-picker-chevron {
-        margin-inline-start: auto;
-    }
-
-    & > .topic-input-field {
-        flex: 1 1 auto;
-        min-width: 0;
+    .topic-input {
+        height: calc(var(--scaled-px) * 36);
     }
 
     @media (hover: none) {
-        & > .channel-picker-button,
         .topic-input {
             height: max(44px, var(--scaled-px) * 44);
         }
@@ -317,74 +352,118 @@
     margin-inline: calc(var(--scaled-px) * -33) 5px;
 }
 
-.message-move-warning {
-    margin: 0 0 12px;
-    padding: 8px 10px;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-move-warning);
-    background-color: var(--color-background-move-warning);
-    border-radius: var(--border-radius-button);
-}
-
+/* As a field's note, for the channels above it. */
 .message-move-unsubscribed {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    align-items: center;
+    gap: 8px;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    padding: 9px 11px;
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: calc(var(--scaled-px) * 18);
+    background-color: var(--color-background-field-note);
+    border-radius: var(--border-radius-button);
+    box-shadow: inset 0 0 0 1.5px var(--color-field-note);
+}
 
-    > span {
-        flex: 1 1 14em;
-        overflow-wrap: anywhere;
-    }
+.message-move-unsubscribed-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .message-move-subscribe {
+    flex: none;
+    align-self: center;
+    max-width: 45%;
     padding: 4px 10px;
     font: inherit;
     font-weight: 600;
-    color: inherit;
+    color: var(--color-field-note-text);
     background: none;
-    border: 1px solid currentcolor;
+    border: 1px solid var(--color-field-note);
     border-radius: var(--border-radius-button);
     cursor: pointer;
+
+    @media (hover: none) {
+        min-height: calc(var(--scaled-px) * 36);
+    }
 }
 
+/* Its words start where the label below does. */
 .message-move-select {
-    margin-bottom: 8px;
+    display: block;
+    max-width: calc(100% + 9px);
+    margin-block: -4px 8px;
+    margin-inline-start: -9px;
 }
 
+/* The count wraps before the buttons do. */
+.message-move-dialog .dialog-footer {
+    flex-wrap: nowrap;
+
+    @media (width < 576px) {
+        flex-wrap: wrap;
+    }
+}
+
+/* At the other end from the buttons. */
 .message-move-count {
-    margin: 0 0 8px;
+    flex: 1 1 0;
+
+    @media (width < 576px) {
+        flex: 1 0 100%;
+    }
+
+    min-width: 0;
+    margin: 0;
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.35;
     color: var(--color-text-muted);
 }
 
-.message-move-error {
-    margin: 0 0 8px;
+.message-move-notices {
+    margin-top: 8px;
     font-size: calc(var(--scaled-px) * 13);
-    color: var(--color-danger);
 }
 
 .message-move-checkbox {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 8px;
+    min-height: calc(var(--scaled-px) * 28);
     cursor: pointer;
 
-    /* Apart from what is moved, which the fields above are about. */
-    :not(.message-move-checkbox) + & {
-        margin-top: 16px;
-    }
-
-    /* A finger needs more room than a pointer. */
     @media (hover: none) {
-        box-sizing: border-box;
-        min-height: 44px;
-        margin-bottom: 0;
-        padding-block: 6px;
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
+}
 
-        :not(.message-move-checkbox) + & {
-            margin-top: 6px;
+/* With its list, the dialog is a sheet on a phone, under a strip of
+   what is behind it. */
+@media (width < 576px) {
+    .message-move-dialog:has(.channel-choice-list) {
+        width: 100%;
+        height: calc(100dvh - 52px);
+        max-height: none;
+        margin-bottom: 0;
+        border-radius: 20px 20px 0 0;
+
+        .dialog-form,
+        .dialog-body {
+            flex: 1;
+        }
+
+        .channel-choice-list {
+            flex: 1 1 0;
+        }
+
+        .dialog-footer {
+            padding-bottom: max(18px, env(safe-area-inset-bottom));
+        }
+
+        .dialog-footer > .action-button {
+            flex: 1;
         }
     }
 }
