@@ -31,6 +31,8 @@ const token_regex = /\u{2060}\u{A0}+([^\u{A0}\n]+)(\u{A0}+)\u{2060}/gu;
 export const MAX_LABEL_WIDTH = 24;
 export const MAX_EDITED_LABEL_WIDTH = 18;
 const LABEL_END_WIDTH = 9;
+// A label always has its end, and the sign for what is cut.
+const MIN_LABEL_WIDTH = LABEL_END_WIDTH + 1;
 
 // Letters and numbers of scripts that break lines only at spaces.
 const unbroken_letters =
@@ -79,6 +81,12 @@ function shorten(name: string, max_width: number): string {
     const end = fitting(letters.toReversed(), LABEL_END_WIDTH).toReversed();
     const start = fitting(letters, max_width - LABEL_END_WIDTH - 1);
     return `${start.join("").trimEnd()}…${end.join("").trimStart()}`;
+}
+
+// How many letters of a label fit on a line, whose width is in em.
+export function label_width_for_line(line_width: number): number {
+    const letters = (line_width - (ICON_PADDING + BUTTON_PADDING) * SPACE_WIDTH) / LETTER_WIDTH;
+    return Math.max(MIN_LABEL_WIDTH, letters);
 }
 
 // What a chip calls its file, which no other file in the text is called.

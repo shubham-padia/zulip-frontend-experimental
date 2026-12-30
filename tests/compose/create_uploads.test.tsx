@@ -163,21 +163,44 @@ describe("files in a message", () => {
         expect(chip_texts(app.container)).toEqual(["a.txt0%"]);
     });
 
-    it("does not say how much is uploaded where a line has no room for it", () => {
-        const width = vi.spyOn(Element.prototype, "clientWidth", "get");
+    it("fits the chips in the lines of the field, also once a phone is turned", () => {
+        const width = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(700);
         vi.spyOn(globalThis, "getComputedStyle").mockReturnValue(
-            Object.assign(document.createElement("div").style, {
-                paddingInline: "10px",
-                fontSize: "16px",
-            }),
+            Object.assign(document.createElement("div").style, {paddingInline: "10px"}),
         );
-        width.mockReturnValue(1000);
+        const screen_width = vi.spyOn(window.screen, "width", "get").mockReturnValue(1000);
+        const long_name = "a name that fits it.txt";
         mount();
         add_files(text_file("a.txt"));
         expect(chip_texts(app.container)).toEqual(["a.txt0%"]);
         width.mockReturnValue(120);
         add_files(text_file("b.txt"));
+        // There is no room to say how much is uploaded.
         expect(chip_texts(app.container)).toEqual(["a.txt", "b.txt"]);
+
+        type("");
+        width.mockReturnValue(700);
+        add_files(text_file(long_name));
+        expect(chip_texts(app.container)).toEqual([`${long_name}0%`]);
+        type("");
+        screen_width.mockReturnValue(280);
+        add_files(text_file(long_name));
+        expect(chip_texts(app.container)).toEqual(["a name t…ts it.txt"]);
+    });
+
+    it("fits the chips of a draft in a box that is still to open", () => {
+        vi.spyOn(window.screen, "width", "get").mockReturnValue(280);
+        mount((state) => {
+            compose_drafts(state).add({
+                kind: "channel",
+                channel_id: 9,
+                topic: "files",
+                content: "[a name that fits it.txt](/user_uploads/2/ab/it.txt)",
+                updated_at: Date.now(),
+                is_sending_saving: false,
+            });
+        });
+        expect(chip_texts(app.container)).toEqual(["a name t…ts it.txt"]);
     });
 
     it("shows the files of a draft, and saves them in it", async () => {

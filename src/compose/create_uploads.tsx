@@ -9,6 +9,7 @@ import {Show, createEffect, createMemo, createSignal, flush, onSettled} from "so
 
 import {$t} from "../i18n.ts";
 import {AttachmentIcon} from "../icons.tsx";
+import {design_font_size_px, user_font_size_px} from "../layout/information_density.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {insert_block} from "./compose_format.ts";
@@ -40,6 +41,7 @@ import {
     file_label,
     file_token,
     find_file_tokens,
+    label_width_for_line,
     replace_file_tokens,
     text_padding,
     without_broken_tokens,
@@ -78,15 +80,22 @@ function new_message_id(): string {
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}:`;
 }
 
-// How wide the lines of the field are, in em.
-function line_width(textarea: HTMLTextAreaElement | undefined): number {
-    // A hidden field has no width.
+// What a phone held upright has beside the lines of the field.
+const NEW_MESSAGE_SIDES_PX = 54;
+const EDITED_MESSAGE_SIDES_PX = 140;
+
+// How wide the lines of the field are, in px, also once a phone that lies
+// on its side is turned: a file keeps its label for as long as it is in
+// the text.
+function line_width_px(textarea: HTMLTextAreaElement | undefined, sides_px: number): number {
+    const upright_width =
+        Math.min(window.innerWidth, window.screen.width, window.screen.height) - sides_px;
+    // A hidden field has no width, nor has one that is still to open.
     if (textarea === undefined || textarea.clientWidth === 0) {
-        return Infinity;
+        return upright_width;
     }
-    const style = getComputedStyle(textarea);
-    const padding = Number.parseFloat(style.paddingInline) * 2;
-    return (textarea.clientWidth - padding) / Number.parseFloat(style.fontSize);
+    const padding = Number.parseFloat(getComputedStyle(textarea).paddingInline) * 2;
+    return Math.min(textarea.clientWidth - padding, upright_width);
 }
 
 // What the field shows, for the chips drawn over it.
@@ -170,10 +179,17 @@ export function create_uploads(options: {
         set_snapshot({text: field, files: new Map(files)});
     }
 
+    // In em.
+    const field_line_width = (): number =>
+        line_width_px(
+            options.get_textarea(),
+            options.is_new_message ? NEW_MESSAGE_SIDES_PX : EDITED_MESSAGE_SIDES_PX,
+        ) / design_font_size_px(user_font_size_px(state.settings_data));
+
     // The file in the text, with room for what its chip says.
     function token_for(file: MessageFile): string {
         return file_token(file.label, {
-            line_width: line_width(options.get_textarea()),
+            line_width: field_line_width(),
             extra_padding: chip_text_padding(file.status),
             has_narrow_spaces: !options.is_new_message,
         });
@@ -182,7 +198,10 @@ export function create_uploads(options: {
     function add_file(filename: string, rest: Partial<MessageFile>): MessageFile {
         const label = file_label(
             filename,
-            options.is_new_message ? MAX_LABEL_WIDTH : MAX_EDITED_LABEL_WIDTH,
+            Math.min(
+                options.is_new_message ? MAX_LABEL_WIDTH : MAX_EDITED_LABEL_WIDTH,
+                label_width_for_line(field_line_width()),
+            ),
             (taken) => files.has(taken),
         );
         const added: MessageFile = {

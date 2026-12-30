@@ -145,7 +145,11 @@ export default defineConfig({
         },
     },
     test: {
-        setupFiles: ["tests/support/solid_diagnostics.ts", "tests/support/page_crypto.ts"],
+        setupFiles: [
+            "tests/support/solid_diagnostics.ts",
+            "tests/support/page_crypto.ts",
+            "tests/support/page_screen.ts",
+        ],
         // Each test file starts afresh, in a context of its own in a
         // process that goes on to the next file, which takes less
         // than half the time of a process for each file.
