@@ -106,6 +106,9 @@ export type Uploads = {
     // Reactive: the files whose chips are in the text, in its order.
     files: () => MessageFile[];
     is_uploading: () => boolean;
+    // Whether the field's input event is about what a chip says, rather
+    // than an edit of the user.
+    is_updating_chips: () => boolean;
     // Of all files that are uploading, from 0 to 1.
     progress: () => number;
     upload_files: (files: File[]) => void;
@@ -153,6 +156,7 @@ export function create_uploads(options: {
     let field = "";
     // While the browser takes back an edit, or takes that back.
     let history_command: "undo" | "redo" | undefined;
+    let is_updating_chips = false;
     const [snapshot, set_snapshot] = createSignal<FieldSnapshot>({text: "", files});
     const [errors, set_errors] = createSignal<{id: number; message: string}[]>([]);
     let error_count = 0;
@@ -219,7 +223,9 @@ export function create_uploads(options: {
         });
         // The user goes on writing elsewhere in the text, with undo.
         const {scrollTop} = textarea;
+        is_updating_chips = true;
         apply_selection(textarea, result, {focus: document.activeElement === textarea});
+        is_updating_chips = false;
         textarea.scrollTop = scrollTop;
         if (textarea.disabled) {
             options.set_content(read_field(textarea.value));
@@ -427,6 +433,7 @@ export function create_uploads(options: {
         snapshot,
         files: files_in_text,
         is_uploading: () => uploading().length > 0,
+        is_updating_chips: () => is_updating_chips,
         progress() {
             // An empty file counts, too.
             const total = uploading().reduce((sum, {size}) => sum + size + 1, 0);

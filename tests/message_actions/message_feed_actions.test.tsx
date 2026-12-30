@@ -6,6 +6,7 @@ import {compose_controller} from "../../src/compose/compose_state.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {install_keyboard_used} from "../../src/keyboard_used.ts";
 import {LONG_PRESS_MS} from "../../src/long_press.ts";
+import {message_edits} from "../../src/message_actions/message_edits.ts";
 import {
     close_edit_history,
     edit_history_message_id,
@@ -838,6 +839,32 @@ describe("long paste while editing", () => {
         expect(textarea.value).toBe(`Raw content of 2${text}`);
         expect(row(app, 2).querySelector(".compose-banner")).toBeNull();
         app.dispose();
+    });
+
+    it("shows text that waits for an answer before it saves", async () => {
+        const app = await render_feed();
+        const textarea = await edit(app);
+        const text = "y".repeat(6000);
+        paste(textarea, text);
+        await settle();
+        row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.click();
+        await settle();
+        expect(textarea.value).toBe(`Raw content of 2${text}`);
+        expect(app.actions.calls.some(([name]) => name === "edit_message")).toBe(false);
+        app.dispose();
+    });
+
+    it("keeps text that waits for an answer when the editor goes away", async () => {
+        const app = await render_feed();
+        const textarea = await edit(app);
+        const text = "y".repeat(6000);
+        paste(textarea, text);
+        await settle();
+        app.dispose();
+        expect(message_edits(app.state).typed(2)).toEqual({
+            original: "Raw content of 2",
+            content: `Raw content of 2\n\n${text}`,
+        });
     });
 
     it("offers nothing for a read-only source", async () => {

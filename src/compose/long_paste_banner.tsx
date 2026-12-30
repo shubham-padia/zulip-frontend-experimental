@@ -37,6 +37,13 @@ export type LongPasteBanner = {
     // For the textarea's events. on_paste may take over the paste.
     on_paste: (event: ClipboardEvent, textarea: HTMLTextAreaElement) => void;
     on_input: () => void;
+    // Pastes text that still waits for the user's answer, so that it is
+    // not lost. Returns whether there was any.
+    paste_waiting_text: () => boolean;
+    // The same for a message that is saved for later, as kept or as the
+    // field has it: returns it with that text at its end. The question
+    // ends where the message leaves the field.
+    with_waiting_text: (kept: string | undefined, is_leaving: boolean) => string | undefined;
 };
 
 // The paste button of the banner nearest the textarea.
@@ -95,6 +102,7 @@ export function LongPasteActions(props: {
 
 export function create_long_paste_banner(options: {
     get_textarea: () => HTMLTextAreaElement | undefined;
+    content: () => string;
     upload_file: (file: File) => void;
     paste_context: () => PasteConverterContext;
 }): LongPasteBanner {
@@ -110,7 +118,7 @@ export function create_long_paste_banner(options: {
     function convert_to_file(paste: LongPaste): void {
         close();
         const textarea = options.get_textarea();
-        if (textarea !== undefined) {
+        if (textarea !== undefined && !paste.show_paste_button) {
             // As Zulip, this undoes the paste only while the message is
             // as the paste left it; any further input closes the banner.
             apply_selection(textarea, paste.before);
@@ -124,6 +132,20 @@ export function create_long_paste_banner(options: {
         if (textarea !== undefined) {
             do_paste_text(textarea, paste.pasted_html, paste.pasted_text, options.paste_context());
         }
+    }
+
+    // Text that is not in the message yet.
+    function waiting(): LongPaste | undefined {
+        const paste = untrack(current);
+        return paste?.show_paste_button === true ? paste : undefined;
+    }
+
+    function paste_waiting_text(): boolean {
+        const paste = waiting();
+        if (paste !== undefined) {
+            paste_text(paste);
+        }
+        return paste !== undefined;
     }
 
     function text(paste: LongPaste): string {
@@ -178,6 +200,7 @@ export function create_long_paste_banner(options: {
             if (paste_options === undefined) {
                 return;
             }
+            paste_waiting_text();
             set_current({
                 ...paste_options,
                 pasted_text,
@@ -196,9 +219,23 @@ export function create_long_paste_banner(options: {
             }, 0);
         },
         on_input() {
-            if (input_armed && untrack(current) !== undefined) {
+            // The user can write on, or add files, before answering what to
+            // do with text that is not in the message yet.
+            if (input_armed && waiting() === undefined) {
                 close();
             }
+        },
+        paste_waiting_text,
+        with_waiting_text(kept, is_leaving) {
+            const paste = waiting();
+            if (paste === undefined) {
+                return kept;
+            }
+            if (is_leaving) {
+                close();
+            }
+            const content = kept ?? untrack(options.content);
+            return content === "" ? paste.pasted_text : `${content}\n\n${paste.pasted_text}`;
         },
     };
 }

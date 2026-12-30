@@ -205,17 +205,19 @@ export function MessageEditForm(props: {
             }
         },
     });
-    // As in the compose box, uploads end with the form.
+    // As in the compose box, uploads end with the form, and pasted text
+    // that the user was still asked about goes into the message.
     onSettled(() => () => {
-        const kept = uploads.finish();
-        const typed_last = edits.typed(props.message_id);
-        if (kept !== undefined && typed_last !== undefined) {
-            edits.keep_typed(props.message_id, {...typed_last, content: kept});
+        const kept = long_paste.with_waiting_text(uploads.finish(), true);
+        // The user may have cancelled the edit.
+        if (kept !== undefined && edits.is_open(props.message_id)) {
+            edits.keep_typed(props.message_id, {original: original(), content: kept});
         }
     });
     // As Zulip, a long paste can become a file here too.
     const long_paste = create_long_paste_banner({
         get_textarea: () => textarea,
+        content,
         upload_file(file) {
             uploads.upload_files([file]);
         },
@@ -308,10 +310,11 @@ export function MessageEditForm(props: {
     }
 
     async function save(): Promise<void> {
-        const text = content();
-        if (!can_save()) {
+        // The user sees the message with that text before it is saved.
+        if (!can_save() || long_paste.paste_waiting_text()) {
             return;
         }
+        const text = content();
         if (text === original()) {
             cancel();
             return;
@@ -447,7 +450,9 @@ export function MessageEditForm(props: {
                             typeahead.on_input();
                         }
                         edit_typing.on_input();
-                        long_paste.on_input();
+                        if (!uploads.is_updating_chips()) {
+                            long_paste.on_input();
+                        }
                     }}
                     onFocus={() => {
                         if (!read_only()) {
