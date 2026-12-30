@@ -59,7 +59,8 @@ export type ComposeDrafts = {
     edit: (draft_id: string, draft: Draft) => boolean;
     delete: (draft_ids: string[]) => void;
     // The number of drafts, for the left sidebar, as Zulip's
-    // drafts.set_count. Reactive, as watch_all.
+    // drafts.set_count, but without the messages that are being sent.
+    // Reactive, as watch_all.
     count: Accessor<number>;
     // Puts back deleted drafts under their old ids, as new drafts
     // for the server.
@@ -256,7 +257,7 @@ function create_compose_drafts(
     return {
         count() {
             version();
-            return current().size;
+            return [...current()].filter(([, draft]) => !draft.is_sending_saving).length;
         },
         get_all: () => Object.fromEntries(current()),
         watch_all() {

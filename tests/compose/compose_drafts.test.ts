@@ -54,6 +54,10 @@ it("adds, edits and deletes drafts", () => {
     expect(Object.keys(drafts.get_all())).toEqual([other_id]);
     flush();
     expect(drafts.count()).toBe(1);
+    // A message that is on its way is no draft to the user.
+    drafts.edit(other_id, {...lunch, is_sending_saving: true});
+    flush();
+    expect(drafts.count()).toBe(0);
 });
 
 it("keeps drafts in localStorage for the next session of the same user", () => {
