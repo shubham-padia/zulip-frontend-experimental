@@ -1,6 +1,6 @@
-// Links to uploaded files that stand on a line of their own show as
-// chips, side by side, with an icon for the file's kind. The text and
-// its line breaks stay, so that copying gives the same.
+// Links to uploaded files on a line without other text show as chips,
+// side by side, with an icon for the file's kind. The text and its line
+// breaks stay, so that copying gives the same.
 
 import type {FileKind} from "../file_kind.ts";
 import {file_kind} from "../file_kind.ts";
@@ -27,7 +27,7 @@ const icon_of_kind: Partial<Record<FileKind, () => SVGSVGElement>> = {
 
 // What comes before or after the link, but for spaces, which do not
 // show there.
-function neighbor(link: Element, side: "previousSibling" | "nextSibling"): Node | null {
+function neighbor(link: Node, side: "previousSibling" | "nextSibling"): Node | null {
     let node = link[side];
     while (node?.nodeType === Node.TEXT_NODE && node.textContent?.trim() === "") {
         node = node[side];
@@ -39,11 +39,19 @@ function is_line_end(node: Node | null): boolean {
     return node === null || node.nodeName === "BR";
 }
 
-// Whether a link is all that its line has.
-export function is_on_own_line(link: Element): boolean {
-    return (
-        is_line_end(neighbor(link, "previousSibling")) && is_line_end(neighbor(link, "nextSibling"))
-    );
+// Whether a link is all that its line has, but for those that may stand
+// beside it.
+export function is_on_own_line(
+    link: Element,
+    may_stand_beside: (node: Node) => boolean = () => false,
+): boolean {
+    return (["previousSibling", "nextSibling"] as const).every((side) => {
+        let node = neighbor(link, side);
+        while (node !== null && may_stand_beside(node)) {
+            node = neighbor(node, side);
+        }
+        return is_line_end(node);
+    });
 }
 
 function make_chip(link: HTMLElement, icon: () => SVGSVGElement): void {
@@ -78,9 +86,17 @@ export function process_file_links(
     upload_path: (href: string) => string | undefined,
 ): void {
     const chips: HTMLElement[] = [];
+    const path_of = (node: Node): string | undefined =>
+        node instanceof HTMLAnchorElement
+            ? upload_path(node.getAttribute("href") ?? "")
+            : undefined;
     for (const link of content.querySelectorAll<HTMLElement>("a[href]")) {
-        const path = upload_path(link.getAttribute("href") ?? "");
-        if (path === undefined || link.parentElement?.tagName !== "P" || !is_on_own_line(link)) {
+        const path = path_of(link);
+        if (
+            path === undefined ||
+            link.parentElement?.tagName !== "P" ||
+            !is_on_own_line(link, (node) => path_of(node) !== undefined)
+        ) {
             continue;
         }
         const icon = icon_of_kind[file_kind(path)];
