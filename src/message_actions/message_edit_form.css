@@ -12,14 +12,20 @@
     position: relative;
 }
 
+/* The layer over the text of the field has the same place for it. */
+.message-edit-textarea,
+.message-edit-field > .message-layer {
+    padding: 6px;
+}
+
 .message-edit-textarea {
     display: block;
     box-sizing: border-box;
     width: 100%;
     min-height: calc(var(--scaled-px) * 64);
     max-height: 50vh;
-    padding: 6px;
     font: inherit;
+    line-height: var(--message-field-line-height);
     color: var(--color-text-default);
     background: none;
     border: 0;
@@ -118,7 +124,7 @@
     }
 }
 
-.message-edit-form .compose-uploads {
+.message-edit-form .message-problems {
     margin: 0 0 6px;
 }
 

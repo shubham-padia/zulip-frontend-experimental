@@ -9,10 +9,11 @@
 import "./message_edit_form.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, flush, onCleanup, onSettled, untrack} from "solid-js";
+import {Show, createMemo, createSignal, flush, onCleanup, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
+import type {MessageLengthStatus} from "../compose/compose_limit.ts";
 import {message_length_status} from "../compose/compose_limit.ts";
 import {paste_context} from "../compose/compose_paste.ts";
 import type {MessageEditor} from "../compose/compose_state.ts";
@@ -30,7 +31,10 @@ import {
     handle_message_field_key,
     handle_message_field_paste,
 } from "../compose/message_field_events.ts";
+import {MessageLayer} from "../compose/message_layer.tsx";
 import {create_message_preview} from "../compose/message_preview.tsx";
+import {MessageProblems} from "../compose/message_problems.tsx";
+import {save_words} from "../compose/send_words.ts";
 import {create_textarea_tools} from "../compose/textarea_tools.ts";
 import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
@@ -151,7 +155,9 @@ export function MessageEditForm(props: {
 
     const typeahead = create_compose_typeahead({
         get_textarea: () => textarea,
-        set_content,
+        set_content(text) {
+            set_content(uploads.read_field(text));
+        },
         get_context() {
             const current = message();
             if (current === undefined) {
@@ -189,6 +195,9 @@ export function MessageEditForm(props: {
 
     const uploads = create_uploads({
         get_textarea: () => textarea,
+        content,
+        set_content,
+        is_new_message: false,
         before_upload() {
             if (preview.is_shown()) {
                 preview.hide();
@@ -197,7 +206,13 @@ export function MessageEditForm(props: {
         },
     });
     // As in the compose box, uploads end with the form.
-    onCleanup(uploads.cancel_requests);
+    onSettled(() => () => {
+        const kept = uploads.finish();
+        const typed_last = edits.typed(props.message_id);
+        if (kept !== undefined && typed_last !== undefined) {
+            edits.keep_typed(props.message_id, {...typed_last, content: kept});
+        }
+    });
     // As Zulip, a long paste can become a file here too.
     const long_paste = create_long_paste_banner({
         get_textarea: () => textarea,
@@ -258,6 +273,11 @@ export function MessageEditForm(props: {
         message_actions.return_focus(button);
     }
 
+    const length_status = createMemo((): MessageLengthStatus =>
+        message_length_status(content(), state.realm.max_message_length),
+    );
+    const [picked_file, set_picked_file] = createSignal<string | undefined>(undefined);
+
     // An empty message can be saved, to delete its content.
     const can_save = (): boolean =>
         !read_only() &&
@@ -265,16 +285,15 @@ export function MessageEditForm(props: {
         !time_limit.time_is_up() &&
         original() !== undefined &&
         !uploads.is_uploading() &&
-        message_length_status(content(), state.realm.max_message_length).level !== "over";
+        length_status().level !== "over";
 
     // As Zulip's get_disabled_save_tooltip.
     const save_blocker = (): string | undefined => {
         if (time_limit.time_is_up()) {
             return $t({defaultMessage: "You can no longer save changes to this message."});
         }
-        const {max_message_length} = state.realm;
-        return message_length_status(content(), max_message_length).level === "over"
-            ? get_message_too_long_for_compose_error(max_message_length)
+        return length_status().level === "over"
+            ? get_message_too_long_for_compose_error(state.realm.max_message_length)
             : undefined;
     };
 
@@ -398,7 +417,6 @@ export function MessageEditForm(props: {
         >
             {long_paste.view()}
             {warnings.view()}
-            {uploads.view()}
             <div class={["message-edit-field", {"message-edit-field-preview": preview.is_shown()}]}>
                 {preview.view()}
                 {typeahead.view()}
@@ -409,7 +427,7 @@ export function MessageEditForm(props: {
                     class="message-edit-textarea"
                     dir={text_direction(content())}
                     hidden={preview.is_shown()}
-                    value={content()}
+                    value={uploads.field_text(content())}
                     readonly={read_only() || original() === undefined}
                     disabled={saving()}
                     aria-label={
@@ -420,7 +438,7 @@ export function MessageEditForm(props: {
                     aria-busy={original() === undefined && error() === undefined ? "true" : "false"}
                     placeholder={original() === undefined ? $t({defaultMessage: "Loading…"}) : ""}
                     onInput={(event) => {
-                        set_content(event.currentTarget.value);
+                        set_content(uploads.read_field(event.currentTarget.value));
                         field_height.fit(event.currentTarget);
                         if (!read_only()) {
                             typeahead.on_input();
@@ -441,6 +459,17 @@ export function MessageEditForm(props: {
                     }}
                     onKeyDown={on_textarea_keydown}
                 />
+                <MessageLayer
+                    uploads={uploads}
+                    get_textarea={() => textarea}
+                    hidden={preview.is_shown()}
+                    max_message_length={state.realm.max_message_length}
+                    is_over_limit={!read_only() && length_status().level === "over"}
+                    picked={picked_file()}
+                    on_pick={(label) => {
+                        set_picked_file((current) => (current === label ? undefined : label));
+                    }}
+                />
                 <Show when={read_only()}>
                     <IconButton
                         class="message-edit-copy"
@@ -453,6 +482,13 @@ export function MessageEditForm(props: {
                     />
                 </Show>
             </div>
+            <MessageProblems
+                uploads={uploads}
+                characters_over={
+                    read_only() ? 0 : Math.max(0, -length_status().remaining_characters)
+                }
+                picked={picked_file()}
+            />
             <Show when={error()}>
                 {(text) => (
                     <p class="message-edit-error" role="alert">
@@ -485,6 +521,7 @@ export function MessageEditForm(props: {
                         content={content()}
                         saving={saving()}
                         can_save={can_save()}
+                        save_words={save_words(uploads)}
                         save_blocker={save_blocker()}
                         time_limit={time_limit}
                         on_cancel={cancel}

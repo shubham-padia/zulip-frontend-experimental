@@ -1,282 +1,569 @@
-// File uploads into the message of the compose box or of the edit form,
-// as zulip/zulip's web/src/upload.ts (Apache-2.0): each file gets a
-// placeholder in the message while it uploads, which becomes a Markdown
-// link to the file.
+// The files in a message being written or edited, following zulip/zulip's
+// web/src/upload.ts (Apache-2.0). Each is a chip in the text, from when it
+// is added: the field has a token for it (file_tokens.ts), and the message
+// a placeholder while the file uploads and then a Markdown link to it. A
+// file that did not upload stays a chip, but is not in the message.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal, flush, untrack} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, flush, onSettled} from "solid-js";
 
-import {error_text} from "../api/error_text.ts";
-import {Button} from "../controls/button.tsx";
-import {IconButton} from "../controls/icon_button.tsx";
-import {ProgressRing} from "../controls/progress_ring.tsx";
-import {$t, intl} from "../i18n.ts";
-import {AttachmentIcon, CloseIcon} from "../icons.tsx";
+import {$t} from "../i18n.ts";
+import {AttachmentIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 
-import {insert_block, insert_inline} from "./compose_format.ts";
-import {apply_selection, replace_in_textarea, textarea_selection} from "./compose_textarea.ts";
+import {insert_block} from "./compose_format.ts";
 import {
-    contains_folder,
-    folder_upload_error,
-    replace_text,
-    upload_error,
+    apply_selection,
+    changed_range,
+    exec_command,
+    replace_in_textarea,
+    textarea_selection,
+} from "./compose_textarea.ts";
+import type {UploadKind, UploadProblem} from "./compose_upload.ts";
+import {
+    dropped_files,
+    failed_upload_problem,
+    folder_problem,
+    format_progress,
+    replace_upload_links,
+    upload_kind,
     upload_markdown,
     upload_placeholder,
+    upload_problem,
 } from "./compose_upload.ts";
+import type {FileToken} from "./file_tokens.ts";
+import {
+    MAX_EDITED_LABEL_WIDTH,
+    MAX_LABEL_WIDTH,
+    breaks_token,
+    expand_file_tokens,
+    file_label,
+    file_token,
+    find_file_tokens,
+    replace_file_tokens,
+    text_padding,
+    without_broken_tokens,
+    without_file,
+} from "./file_tokens.ts";
 
-// A file uploading into the message.
-type Upload = {
-    id: number;
+export type UploadStatus =
+    // Not uploading, as its chip is not in the text. It starts once the
+    // chip is there, also when the user undoes removing it.
+    | {kind: "stopped"}
+    // Progress goes from 0 to 1. Without a connection, it waits.
+    | {kind: "uploading"; progress: number; is_waiting: boolean}
+    | {kind: "failed"; problem: UploadProblem}
+    | {kind: "done"; markdown: string};
+
+export type MessageFile = {
+    // What its chip calls it, unique in the message.
+    label: string;
     filename: string;
-    // From 0 to 1.
-    progress: number;
-    placeholder: string;
-    controller: AbortController;
-    // Whether the file is in the message, while its check stays
-    // for a moment.
-    done: boolean;
+    kind: UploadKind;
+    // Undefined for a folder, and for a link that was in the text.
+    file: File | undefined;
+    status: UploadStatus;
+    controller: AbortController | undefined;
 };
 
-// As the full progress bar of Zulip's upload.ts, a finished upload
-// stays for a moment, so that the user sees it finish.
-const UPLOAD_DONE_DELAY_MS = 1100;
+const history_commands = new Map<string, "undo" | "redo">([
+    ["historyUndo", "undo"],
+    ["historyRedo", "redo"],
+]);
+
+// The field's text on the clipboard, after the id of its message.
+const CLIPBOARD_TYPE = "application/x-zulip-message-text";
+
+function new_message_id(): string {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}:`;
+}
+
+// How wide the lines of the field are, in em.
+function line_width(textarea: HTMLTextAreaElement | undefined): number {
+    // A hidden field has no width.
+    if (textarea === undefined || textarea.clientWidth === 0) {
+        return Infinity;
+    }
+    const style = getComputedStyle(textarea);
+    const padding = Number.parseFloat(style.paddingInline) * 2;
+    return (textarea.clientWidth - padding) / Number.parseFloat(style.fontSize);
+}
+
+// What the field shows, for the chips drawn over it.
+type FieldSnapshot = {text: string; files: ReadonlyMap<string, MessageFile>};
 
 export type Uploads = {
+    // The text for the field, whose message content this is.
+    field_text: (content: string) => string;
+    // The message's content, for the text that the field now has.
+    read_field: (text: string) => string;
+    // What the message has for a file, "" for one that did not upload.
+    markdown_of: (label: string) => string;
+    // Text with links to files as chips.
+    with_chips: (text: string) => string;
+    // Reactive.
+    snapshot: () => FieldSnapshot;
+    // Reactive: the files whose chips are in the text, in its order.
+    files: () => MessageFile[];
     is_uploading: () => boolean;
+    // Of all files that are uploading, from 0 to 1.
+    progress: () => number;
     upload_files: (files: File[]) => void;
-    // Shows an error of its own, such as for a dropped folder.
-    add_error: (message: string) => void;
-    // Files dropped into the message. Folders are not uploaded.
+    // Files dropped into the message.
     upload_dropped: (transfer: DataTransfer) => void;
-    // Replaces text in the message, such as a placeholder, wherever the
-    // user moved it, without moving the focus.
+    try_again: (label: string) => void;
+    // Puts other files in the place of one that did not upload.
+    replace_file: (label: string, files: File[]) => void;
+    remove: (token: FileToken) => void;
+    // Errors that are not about a file, such as of starting a call.
+    errors: () => {id: number; message: string}[];
+    add_error: (message: string) => void;
+    dismiss_error: (id: number) => void;
+    // Replaces text in the message, such as a quote's placeholder,
+    // wherever the user moved it, without moving the focus.
     replace: (text: string, replacement: string) => boolean;
-    // As Zulip's compose_upload_cancel, when the box closes.
-    abort: () => void;
-    // The same for a form that is going away, which shows no uploads
-    // any more.
-    cancel_requests: () => void;
-    // A message without the placeholders of the current uploads.
-    without_placeholders: (message_content: string) => string;
-    // The uploads with their progress, and the errors.
-    view: () => JSX.Element;
+    // Copies a part of the field's text, as Markdown for elsewhere, and
+    // returns what to paste when it comes back to the same message.
+    copy: (text: string, clipboard: Pick<DataTransfer, "setData">) => void;
+    pasted_text: (clipboard: Pick<DataTransfer, "getData">) => string | undefined;
+    // The content without what is still uploading, or undefined where
+    // nothing is.
+    finished_content: () => string | undefined;
+    // Stops the uploads as the message leaves the field, as Zulip's
+    // compose_upload_cancel. Returns finished_content.
+    finish: () => string | undefined;
 };
 
 export function create_uploads(options: {
     get_textarea: () => HTMLTextAreaElement | undefined;
-    // Called before an upload inserts its placeholder, so that the
-    // textarea shows, as Zulip ends preview mode for an upload.
+    content: () => string;
+    // For changes while the field is disabled, which has no events then.
+    set_content: (content: string) => void;
+    // Called before a file goes into the text, so that the textarea
+    // shows, as Zulip ends preview mode for an upload.
     before_upload: () => void;
+    // Whether it is a new message rather than one that is edited, which has
+    // the font of messages, and whose links stay Markdown, as in Zulip.
+    is_new_message: boolean;
 }): Uploads {
     const {state, actions} = use_app();
-    const [uploads, set_uploads] = createSignal<Upload[]>([]);
+    // Plain data, so that the code reads its own writes at once; the
+    // signal tells the UI.
+    let files = new Map<string, MessageFile>();
+    let field = "";
+    // While the browser takes back an edit, or takes that back.
+    let history_command: "undo" | "redo" | undefined;
+    const [snapshot, set_snapshot] = createSignal<FieldSnapshot>({text: "", files});
     const [errors, set_errors] = createSignal<{id: number; message: string}[]>([]);
-    let upload_count = 0;
+    let error_count = 0;
+    // Tells this message's files from others with the same names.
+    let message_id = new_message_id();
 
-    function add_error(message: string): void {
-        upload_count += 1;
-        const error_id = upload_count;
-        set_errors((current) => [...current, {id: error_id, message}]);
+    function publish(): void {
+        set_snapshot({text: field, files: new Map(files)});
     }
 
-    function replace(text: string, replacement: string): boolean {
-        const textarea = options.get_textarea();
-        if (textarea === undefined || !replace_in_textarea(textarea, text, replacement)) {
-            return false;
-        }
-        // A quote can be taller than the box. Someone writing at the
-        // end goes on seeing it, once the box has grown.
-        if (
-            textarea.selectionStart === textarea.value.length &&
-            document.activeElement === textarea
-        ) {
-            flush();
-            textarea.scrollTop = textarea.scrollHeight;
-        }
-        return true;
+    // The file in the text, with room for what its chip says.
+    function token_for(file: MessageFile): string {
+        return file_token(file.label, {
+            line_width: line_width(options.get_textarea()),
+            extra_padding: chip_text_padding(file.status),
+            has_narrow_spaces: !options.is_new_message,
+        });
     }
 
-    function change_upload(id: number, change: Partial<Upload>): void {
-        set_uploads((current) =>
-            current.map((upload) => (upload.id === id ? {...upload, ...change} : upload)),
+    function add_file(filename: string, rest: Partial<MessageFile>): MessageFile {
+        const label = file_label(
+            filename,
+            options.is_new_message ? MAX_LABEL_WIDTH : MAX_EDITED_LABEL_WIDTH,
+            (taken) => files.has(taken),
         );
+        const added: MessageFile = {
+            label,
+            filename,
+            kind: upload_kind(filename),
+            file: undefined,
+            status: {kind: "stopped"},
+            controller: undefined,
+            ...rest,
+        };
+        files.set(label, added);
+        return added;
     }
 
-    async function upload_file(file: File): Promise<void> {
-        upload_count += 1;
-        const id = upload_count;
-        const placeholder = upload_placeholder(file.name);
+    function change_file(label: string, change: Partial<MessageFile>): void {
+        const file = files.get(label);
+        if (file !== undefined) {
+            files.set(label, {...file, ...change});
+            publish();
+        }
+    }
+
+    // Changes a file's status in the field, too, whose tokens have room for
+    // what the chips say.
+    function set_status(label: string, status: UploadStatus): void {
+        change_file(label, {status});
         const textarea = options.get_textarea();
         if (textarea !== undefined) {
-            apply_selection(textarea, insert_block(textarea_selection(textarea), placeholder, 1));
+            update_tokens(textarea);
         }
+    }
+
+    function update_tokens(textarea: HTMLTextAreaElement): void {
+        const current = textarea_selection(textarea);
+        const result = replace_file_tokens(current, (token) => {
+            const file = files.get(token.label);
+            return file === undefined
+                ? current.text.slice(token.start, token.end)
+                : token_for(file);
+        });
+        // The user goes on writing elsewhere in the text, with undo.
+        const {scrollTop} = textarea;
+        apply_selection(textarea, result, {focus: document.activeElement === textarea});
+        textarea.scrollTop = scrollTop;
+        if (textarea.disabled) {
+            options.set_content(read_field(textarea.value));
+        }
+    }
+
+    function markdown_of(label: string): string {
+        const file = files.get(label);
+        if (file === undefined) {
+            return label;
+        }
+        const {status} = file;
+        if (status.kind === "failed") {
+            return "";
+        }
+        return status.kind === "done" ? status.markdown : upload_placeholder(label);
+    }
+
+    const read = (text: string): string => expand_file_tokens(text, markdown_of);
+
+    // A file that is in the message no more keeps its name, for undo, so
+    // that a link that comes back is the same file.
+    function with_chips(text: string): string {
+        const labels = new Set(find_file_tokens(field).map(({label}) => label));
+        return replace_upload_links(text, ({markdown, filename}) => {
+            const earlier = files
+                .values()
+                .find(
+                    ({label, status}) =>
+                        status.kind === "done" &&
+                        status.markdown === markdown &&
+                        !labels.has(label),
+                );
+            const file = earlier ?? add_file(filename, {status: {kind: "done", markdown}});
+            labels.add(file.label);
+            return token_for(file);
+        });
+    }
+
+    async function start_upload(label: string, file: File): Promise<void> {
         const controller = new AbortController();
-        set_uploads((current) => [
-            ...current,
-            {id, filename: file.name, progress: 0, placeholder, controller, done: false},
-        ]);
+        const is_current = (): boolean => files.get(label)?.controller === controller;
+        change_file(label, {controller});
+        set_status(label, {kind: "uploading", progress: 0, is_waiting: !navigator.onLine});
+        let progress = 0;
         try {
             const result = await actions.upload_file(file, {
                 signal: controller.signal,
-                on_progress(progress) {
-                    change_upload(id, {progress});
+                on_progress(new_progress) {
+                    const status = files.get(label)?.status;
+                    if (is_current() && status?.kind === "uploading") {
+                        progress = new_progress;
+                        change_file(label, {status: {...status, progress}});
+                    }
                 },
             });
-            const markdown = upload_markdown(file.type, result, state.realm.zulip_feature_level);
-            // As Zulip, insert the link where the placeholder went
-            // missing.
-            const field = options.get_textarea();
-            if (!replace(placeholder, markdown) && field?.isConnected === true) {
-                apply_selection(field, insert_inline(textarea_selection(field), markdown));
+            if (is_current()) {
+                set_status(label, {
+                    kind: "done",
+                    markdown: upload_markdown(file.type, result, state.realm.zulip_feature_level),
+                });
             }
-            change_upload(id, {progress: 1, done: true});
-            await new Promise((resolve) => {
-                window.setTimeout(resolve, UPLOAD_DONE_DELAY_MS);
+        } catch (error) {
+            if (is_current() && !controller.signal.aborted) {
+                set_status(label, {
+                    kind: "failed",
+                    problem: failed_upload_problem(error, progress),
+                });
+            }
+        }
+    }
+
+    function stop(file: MessageFile): void {
+        file.controller?.abort();
+        change_file(file.label, {status: {kind: "stopped"}, controller: undefined});
+    }
+
+    // A file uploads while its chip is in the text.
+    function follow_text(): void {
+        const labels = new Set(find_file_tokens(field).map(({label}) => label));
+        for (const file of files.values()) {
+            const is_in_text = labels.has(file.label);
+            if (file.status.kind === "uploading" && !is_in_text) {
+                stop(file);
+            } else if (file.status.kind === "stopped" && is_in_text && file.file !== undefined) {
+                void start_upload(file.label, file.file);
+            }
+        }
+    }
+
+    function read_field(text: string): string {
+        const textarea = options.get_textarea();
+        const is_file = (label: string): boolean => files.has(label);
+        const repaired =
+            history_command === undefined
+                ? without_broken_tokens(field, text, {edit: changed_range(field, text), is_file})
+                : undefined;
+        if (history_command !== undefined && breaks_token(field, text, is_file)) {
+            // Between the edit that damaged a token and the one that took
+            // the rest of it, so go on to a text that the user has seen.
+            const command = history_command;
+            queueMicrotask(() => {
+                exec_command(command);
             });
-        } catch (request_error) {
-            if (!controller.signal.aborted) {
-                replace(placeholder, "");
-                add_error(
-                    error_text(request_error, $t({defaultMessage: "An unknown error occurred."})),
-                );
+        }
+        history_command = undefined;
+        field = text;
+        if (repaired !== undefined && textarea !== undefined) {
+            // Reads the field again, in the event of this edit.
+            apply_selection(textarea, repaired);
+            return read(field);
+        }
+        follow_text();
+        publish();
+        return read(field);
+    }
+
+    function field_text(content: string): string {
+        const current = options.get_textarea()?.value;
+        if (current !== undefined && read(current) === content) {
+            return current;
+        }
+        // Another message. An upload stops once the field has it.
+        files = new Map([...files].filter(([, file]) => file.status.kind === "uploading"));
+        message_id = new_message_id();
+        return options.is_new_message ? with_chips(content) : content;
+    }
+
+    createEffect(options.content, () => {
+        field = options.get_textarea()?.value ?? "";
+        follow_text();
+        publish();
+    });
+
+    onSettled(() => {
+        const on_connection_change = (): void => {
+            for (const {label, status} of files.values()) {
+                if (status.kind === "uploading") {
+                    set_status(label, {...status, is_waiting: !navigator.onLine});
+                }
             }
-        } finally {
-            set_uploads((current) => current.filter((upload) => upload.id !== id));
+        };
+        const on_beforeinput = ({target, inputType}: InputEvent): void => {
+            if (target === options.get_textarea()) {
+                history_command = history_commands.get(inputType);
+            }
+        };
+        window.addEventListener("online", on_connection_change);
+        window.addEventListener("offline", on_connection_change);
+        document.addEventListener("beforeinput", on_beforeinput);
+        return () => {
+            window.removeEventListener("online", on_connection_change);
+            window.removeEventListener("offline", on_connection_change);
+            document.removeEventListener("beforeinput", on_beforeinput);
+        };
+    });
+
+    function insert(added: MessageFile): void {
+        const textarea = options.get_textarea();
+        if (textarea !== undefined) {
+            const current = textarea_selection(textarea);
+            apply_selection(textarea, insert_block(current, token_for(added), 1));
         }
     }
 
-    function upload_files(files: File[]): void {
-        if (files.length === 0) {
+    function add_upload(file: File): MessageFile {
+        const problem = upload_problem(file, state.realm);
+        return add_file(file.name, {
+            file,
+            status: problem === undefined ? {kind: "stopped"} : {kind: "failed", problem},
+        });
+    }
+
+    function upload_files(new_files: File[]): void {
+        if (new_files.length === 0) {
             return;
         }
-        // A new attempt supersedes the errors of earlier ones.
         set_errors([]);
-        if (state.realm.max_file_upload_size_mib === 0) {
-            add_error(upload_error(files[0]!, state.realm) ?? "");
-            return;
-        }
         options.before_upload();
-        for (const file of files) {
-            const error_message = upload_error(file, state.realm);
-            if (error_message === undefined) {
-                void upload_file(file);
-            } else {
-                add_error(error_message);
-            }
+        for (const file of new_files) {
+            insert(add_upload(file));
         }
     }
 
-    function cancel_requests(): void {
-        for (const upload of untrack(uploads)) {
-            upload.controller.abort();
-        }
+    function finished_content(): string | undefined {
+        const is_uploading = (label: string): boolean =>
+            files.get(label)?.status.kind === "uploading";
+        return files.keys().some((label) => is_uploading(label))
+            ? expand_file_tokens(field, (label) => (is_uploading(label) ? "" : markdown_of(label)))
+            : undefined;
     }
+
+    const files_in_text = createMemo((): MessageFile[] => {
+        const {text, files: shown} = snapshot();
+        const labels = new Set(find_file_tokens(text).map(({label}) => label));
+        return [...labels].flatMap((label) => shown.get(label) ?? []);
+    });
+    const uploading = createMemo(() =>
+        files_in_text().flatMap(({file, status}) =>
+            status.kind === "uploading" ? {size: file?.size ?? 0, progress: status.progress} : [],
+        ),
+    );
 
     return {
-        is_uploading: () => uploads().some((upload) => !upload.done),
+        field_text,
+        read_field,
+        markdown_of,
+        with_chips,
+        snapshot,
+        files: files_in_text,
+        is_uploading: () => uploading().length > 0,
+        progress() {
+            // An empty file counts, too.
+            const total = uploading().reduce((sum, {size}) => sum + size + 1, 0);
+            const uploaded = uploading().reduce(
+                (sum, {size, progress}) => sum + (size + 1) * progress,
+                0,
+            );
+            return total === 0 ? 0 : uploaded / total;
+        },
         upload_files,
-        add_error,
         upload_dropped(transfer) {
-            if (contains_folder(transfer.items)) {
-                set_errors([]);
-                add_error(folder_upload_error());
+            const {files: dropped, folders} = dropped_files(transfer);
+            upload_files(dropped);
+            if (folders.length > 0) {
+                options.before_upload();
+            }
+            for (const name of folders) {
+                insert(
+                    add_file(name, {
+                        kind: "folder",
+                        status: {kind: "failed", problem: folder_problem()},
+                    }),
+                );
+            }
+        },
+        try_again(label) {
+            const file = files.get(label)?.file;
+            if (file !== undefined) {
+                void start_upload(label, file);
+                options.get_textarea()?.focus();
+            }
+        },
+        replace_file(label, new_files) {
+            const textarea = options.get_textarea();
+            if (textarea === undefined || new_files.length === 0) {
                 return;
             }
-            upload_files([...transfer.files]);
-        },
-        replace,
-        cancel_requests,
-        abort() {
-            cancel_requests();
-            set_uploads([]);
-            set_errors([]);
-        },
-        without_placeholders(message_content) {
-            let text = message_content;
-            for (const {placeholder} of uploads()) {
-                text = replace_text({text, start: 0, end: 0}, placeholder, "")?.text ?? text;
+            // A file with the same name takes its place, also for undo.
+            const replaced = files.get(label);
+            files.delete(label);
+            const tokens = new_files.map((file) => token_for(add_upload(file))).join("\n");
+            if (replaced !== undefined && !files.has(label)) {
+                files.set(label, replaced);
             }
-            return text;
+            const current = textarea_selection(textarea);
+            apply_selection(
+                textarea,
+                replace_file_tokens(current, (token) =>
+                    token.label === label ? tokens : current.text.slice(token.start, token.end),
+                ),
+            );
         },
-        view: () => (
-            <Show when={uploads().length > 0 || errors().length > 0}>
-                <ul class="compose-uploads">
-                    <For each={uploads()}>
-                        {(upload) => (
-                            <UploadItem
-                                upload={upload}
-                                on_cancel={() => {
-                                    upload.controller.abort();
-                                    replace(upload.placeholder, "");
-                                    options.get_textarea()?.focus();
-                                }}
-                            />
-                        )}
-                    </For>
-                    <For each={errors()}>
-                        {(error) => (
-                            <UploadErrorItem
-                                message={error.message}
-                                on_dismiss={() => {
-                                    set_errors((current) =>
-                                        current.filter((other) => other.id !== error.id),
-                                    );
-                                    options.get_textarea()?.focus();
-                                }}
-                            />
-                        )}
-                    </For>
-                </ul>
-            </Show>
-        ),
+        remove(token) {
+            const textarea = options.get_textarea();
+            if (textarea !== undefined) {
+                apply_selection(textarea, without_file(textarea.value, token));
+            }
+        },
+        errors,
+        add_error(message) {
+            error_count += 1;
+            const id = error_count;
+            set_errors((current) => [...current, {id, message}]);
+        },
+        dismiss_error(id) {
+            set_errors((current) => current.filter((error) => error.id !== id));
+            options.get_textarea()?.focus();
+        },
+        replace(text, replacement) {
+            const textarea = options.get_textarea();
+            if (textarea === undefined || !replace_in_textarea(textarea, text, replacement)) {
+                return false;
+            }
+            // A quote can be taller than the box. Someone writing at the
+            // end goes on seeing it, once the box has grown.
+            if (
+                textarea.selectionStart === textarea.value.length &&
+                document.activeElement === textarea
+            ) {
+                flush();
+                textarea.scrollTop = textarea.scrollHeight;
+            }
+            return true;
+        },
+        copy(text, clipboard) {
+            // Elsewhere, a file that is not there yet is only a name.
+            const markdown = expand_file_tokens(text, (label) =>
+                files.get(label)?.status.kind === "done" ? markdown_of(label) : label,
+            );
+            clipboard.setData("text/plain", markdown);
+            clipboard.setData(CLIPBOARD_TYPE, message_id + text);
+        },
+        pasted_text(clipboard) {
+            const copied = clipboard.getData(CLIPBOARD_TYPE);
+            return copied.startsWith(message_id) ? copied.slice(message_id.length) : undefined;
+        },
+        finished_content,
+        finish() {
+            const content = finished_content();
+            for (const file of files.values()) {
+                file.controller?.abort();
+            }
+            files = new Map();
+            message_id = new_message_id();
+            set_errors([]);
+            publish();
+            return content;
+        },
     };
 }
 
-function UploadItem(props: {upload: Upload; on_cancel: () => void}): JSX.Element {
-    return (
-        <li class="compose-upload">
-            <ProgressRing
-                label={props.upload.filename}
-                progress={props.upload.progress}
-                done={props.upload.done}
-            />
-            <span class="compose-upload-text">
-                {$t({defaultMessage: "Uploading {filename}…"}, {filename: props.upload.filename})}
-            </span>
-            <Show when={!props.upload.done}>
-                <span class="compose-upload-percent" aria-hidden="true">
-                    {intl.formatNumber(props.upload.progress, {style: "percent"})}
-                </span>
-                <Button
-                    variant="secondary"
-                    size="small"
-                    onClick={() => {
-                        props.on_cancel();
-                    }}
-                >
-                    {$t({defaultMessage: "Cancel"})}
-                </Button>
-            </Show>
-        </li>
-    );
+// What the chip says behind the file's name.
+export function chip_text(status: UploadStatus | undefined): string {
+    if (status?.kind !== "uploading") {
+        return "";
+    }
+    return status.is_waiting
+        ? $t({defaultMessage: "offline, waiting"})
+        : format_progress(status.progress);
 }
 
-function UploadErrorItem(props: {message: string; on_dismiss: () => void}): JSX.Element {
-    return (
-        <li class="compose-upload compose-upload-error" role="alert">
-            <span class="compose-upload-text">{props.message}</span>
-            <IconButton
-                class="compose-upload-dismiss"
-                label={$t({defaultMessage: "Dismiss"})}
-                icon={CloseIcon}
-                size="small"
-                tone="inherit"
-                onClick={() => {
-                    props.on_dismiss();
-                }}
-            />
-        </li>
+function chip_text_padding(status: UploadStatus): number {
+    if (status.kind === "done" || status.kind === "failed") {
+        return 0;
+    }
+    // The same room all the time, as each change of the text ends what the
+    // user can undo.
+    return text_padding(
+        chip_text({
+            kind: "uploading",
+            progress: 1,
+            is_waiting: status.kind === "uploading" ? status.is_waiting : !navigator.onLine,
+        }),
     );
 }
 

@@ -274,7 +274,8 @@ test("offers to turn a long paste into a file in the message edit form", async (
 
     await banner.getByRole("button", {name: "Convert"}).click();
     await expect(banner).toBeHidden();
-    await expect(field).toHaveValue(/^Short\.\n\[PastedText\.txt\]\(\/user_uploads\/.+\)\n$/);
+    await expect(row.locator(".file-chip")).toHaveText("PastedText.txt");
+    await expect(row.locator(".file-chip .progress-ring")).toHaveCount(0);
     await row.getByRole("button", {name: "Save", exact: true}).click();
     await expect(row.locator(".message-body a")).toHaveText("PastedText.txt");
     await expect(row.locator(".message-controls")).toHaveCount(1);

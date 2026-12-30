@@ -2,7 +2,9 @@
 // (Apache-2.0): each file gets a placeholder in the message while it
 // uploads, which becomes a Markdown link to the file.
 
-import {$t} from "../i18n.ts";
+import {ApiError} from "../api/client.ts";
+import {error_text} from "../api/error_text.ts";
+import {$t, intl} from "../i18n.ts";
 import type {Realm} from "../state/realm.ts";
 
 // The image types that the server makes thumbnails for, as Zulip's
@@ -52,46 +54,119 @@ export function upload_markdown(
     return embeds ? `!${link}` : link;
 }
 
+// What can put right a file that is not uploaded.
+export type UploadFix = "try_again" | "choose_another" | "choose_files";
+
+export type UploadProblem = {reason: string; fix?: UploadFix};
+
+const BYTES_IN_MIB = 1024 * 1024;
+
 // Why the file cannot upload, if it cannot, as Zulip's upload.ts
 // checks before uploading.
-export function upload_error(
-    file: Pick<File, "name" | "size">,
+export function upload_problem(
+    file: Pick<File, "size">,
     realm: Pick<Realm, "max_file_upload_size_mib">,
-): string | undefined {
-    if (realm.max_file_upload_size_mib === 0) {
-        return $t({
-            defaultMessage: "File and image uploads have been disabled for this organization.",
-        });
+): UploadProblem | undefined {
+    const limit = realm.max_file_upload_size_mib;
+    if (limit === 0) {
+        return {reason: $t({defaultMessage: "Your organization has turned uploads off"})};
     }
-    if (file.size > realm.max_file_upload_size_mib * 1024 * 1024) {
-        return $t(
-            {
-                defaultMessage:
-                    "{file} exceeds the maximum file size for attachments ({variable} MB).",
-            },
-            {file: file.name, variable: realm.max_file_upload_size_mib},
-        );
+    const size = file.size / BYTES_IN_MIB;
+    if (size <= limit) {
+        return undefined;
     }
-    return undefined;
+    // Just over the limit, a rounded size would look like the limit.
+    const shown_size = size < limit + 1 ? Math.ceil(size * 10) / 10 : Math.round(size);
+    return {
+        reason: $t(
+            {defaultMessage: "Too large: {size} MB, limit {limit} MB"},
+            {size: intl.formatNumber(shown_size), limit: intl.formatNumber(limit)},
+        ),
+        fix: "choose_another",
+    };
 }
 
-// As Zulip's contains_folder: whether the dropped items include a
-// folder, which cannot upload.
-export function contains_folder(
-    items: Iterable<{kind: string; webkitGetAsEntry: () => {isDirectory: boolean} | null}>,
-): boolean {
-    for (const item of items) {
-        if (item.kind === "file" && item.webkitGetAsEntry()?.isDirectory === true) {
-            return true;
+export function folder_problem(): UploadProblem {
+    return {reason: $t({defaultMessage: "Folders can't be added"}), fix: "choose_files"};
+}
+
+// Why an upload that began has failed, after a part of the file, from 0
+// to 1.
+export function failed_upload_problem(error: unknown, progress: number): UploadProblem {
+    // fetch() and the upload's requests fail so without a connection.
+    if (error instanceof TypeError) {
+        return {
+            reason: $t(
+                {defaultMessage: "Connection lost at {progress}"},
+                {progress: format_progress(progress)},
+            ),
+            fix: "try_again",
+        };
+    }
+    // The server refuses what is too large for the organization's storage,
+    // as the size of the file alone was checked before.
+    if (error instanceof ApiError && error.http_status === 413 && error.code !== "BAD_RESPONSE") {
+        return {reason: $t({defaultMessage: "Your organization has no storage left"})};
+    }
+    return {
+        reason: error_text(error, $t({defaultMessage: "An unknown error occurred."})),
+        fix: "try_again",
+    };
+}
+
+// Rounded down, as only a file that is there is at 100%.
+export function format_progress(progress: number): string {
+    return intl.formatNumber(Math.floor(progress * 100) / 100, {style: "percent"});
+}
+
+// The files in what was dropped, and the names of the folders, which
+// cannot upload.
+export function dropped_files(transfer: {
+    files: Iterable<File>;
+    items: Iterable<{
+        kind: string;
+        webkitGetAsEntry: () => {isDirectory: boolean; name: string} | null;
+    }>;
+}): {files: File[]; folders: string[]} {
+    const files: File[] = [];
+    const folders: string[] = [];
+    const entries = [...transfer.items]
+        .filter((item) => item.kind === "file")
+        .map((item) => item.webkitGetAsEntry());
+    // The browser lists a folder among the files, too, in the same order.
+    for (const [index, file] of [...transfer.files].entries()) {
+        const entry = entries[index];
+        if (entry?.isDirectory === true) {
+            folders.push(entry.name);
+        } else {
+            files.push(file);
         }
     }
-    return false;
+    return {files, folders};
 }
 
-export function folder_upload_error(): string {
-    return $t({
-        defaultMessage: "Folders can't be uploaded. Instead, please upload the files you need.",
-    });
+export type UploadKind = "image" | "video" | "folder" | "file";
+
+export function upload_kind(filename: string): UploadKind {
+    if (/\.(?:avif|gif|heic|jpe?g|png|svg|tiff?|webp)$/i.test(filename)) {
+        return "image";
+    }
+    return /\.(?:m4v|mov|mp4|webm)$/i.test(filename) ? "video" : "file";
+}
+
+const upload_link_regex = /!?\[([^\n[\]]*)\]\((\/user_uploads\/[^\s()]+)\)/g;
+
+// Replaces each link to an uploaded file.
+export function replace_upload_links(
+    text: string,
+    replacement: (link: {markdown: string; filename: string}) => string,
+): string {
+    return text.replaceAll(upload_link_regex, (markdown: string, name: string, url: string) =>
+        replacement({
+            markdown,
+            filename: name === "" ? url.slice(url.lastIndexOf("/") + 1) : name,
+        }),
+    );
 }
 
 // As Zulip's compose_ui.replace_syntax: replaces the first copy of

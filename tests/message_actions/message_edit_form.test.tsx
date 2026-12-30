@@ -28,6 +28,7 @@ import {
     settle,
     setup_feed_environment,
 } from "../fixtures/message_actions_feed.tsx";
+import {chip_texts, field_with_files, problem_texts} from "../fixtures/message_files.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -329,15 +330,15 @@ describe("the edit form's compose tools", () => {
         Object.defineProperty(event, "dataTransfer", {
             value: {
                 files: [new File([""], "photos")],
-                items: [{kind: "file", webkitGetAsEntry: () => ({isDirectory: true})}],
+                items: [
+                    {kind: "file", webkitGetAsEntry: () => ({isDirectory: true, name: "photos"})},
+                ],
             },
         });
         field.dispatchEvent(event);
         flush();
         expect(event.defaultPrevented).toBe(true);
-        expect(row(app, 2).querySelector(".compose-uploads")!.textContent).toContain(
-            "Folders can't be uploaded.",
-        );
+        expect(problem_texts(row(app, 2))).toEqual(["photos:Folders can't be addedChoose files"]);
         expect(app.actions.calls).not.toContainEqual(["upload_file", "photos"]);
         app.dispose();
     });
@@ -355,20 +356,15 @@ describe("the edit form's compose tools", () => {
         field.dispatchEvent(event);
         flush();
         expect(event.defaultPrevented).toBe(true);
-        expect(row(app, 2).querySelector(".compose-upload-text")!.textContent).toBe(
-            "Uploading notes.txt…",
-        );
+        expect(chip_texts(row(app, 2))).toEqual(["notes.txt0%"]);
         // Save waits for the upload.
         expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
             true,
         );
         await settle();
         expect(app.actions.calls).toContainEqual(["upload_file", "notes.txt"]);
-        expect(field.value).toBe("See\n[notes.txt](/user_uploads/2/ab/notes.txt)\n");
-        // The bar stays full for a moment, which no longer holds up Save.
-        expect(row(app, 2).querySelector(".progress-ring")!.getAttribute("aria-valuenow")).toBe(
-            "100",
-        );
+        expect(field_with_files(row(app, 2))).toBe("See\n‹notes.txt›\n");
+        expect(chip_texts(row(app, 2))).toEqual(["notes.txt"]);
         expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
             false,
         );
@@ -429,10 +425,10 @@ describe("the edit form's compose tools", () => {
         });
         type(field, "x".repeat(200));
         const indicator = row(app, 2).querySelector<HTMLElement>(".compose-limit-indicator")!;
-        expect(indicator.textContent).toBe("800");
+        expect(indicator.textContent).toBe("800 characters left");
         expect(indicator.dataset["tooltip"]).toBe("Maximum message length: 1000 characters");
         type(field, "x".repeat(1001));
-        expect(row(app, 2).querySelector(".compose-limit-indicator")!.textContent).toBe("-1");
+        expect(problem_texts(row(app, 2))).toEqual(["1 character too many"]);
         const save = row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!;
         expect(save.disabled).toBe(true);
         expect(save.dataset["tooltip"]).toBe(

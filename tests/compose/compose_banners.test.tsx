@@ -14,6 +14,7 @@ import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {make_user_topics} from "../fixtures/example_user_topic.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";
+import {field_with_files} from "../fixtures/message_files.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -427,7 +428,7 @@ describe("long paste", () => {
         await settle();
         expect(banners(app)).toEqual(["Do you want to convert the pasted text into a file?"]);
         click_button(app, "long-paste", "Yes, convert");
-        expect(field.value).toBe("See \n[Uploading PastedText.txt…]()\n");
+        expect(field_with_files(app.container)).toBe("See \n‹PastedText.txt›\n");
         expect(app.actions.calls).toContainEqual(["upload_file", "PastedText.txt"]);
         expect(banners(app)).toEqual([]);
     });
