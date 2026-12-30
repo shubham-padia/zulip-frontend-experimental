@@ -143,6 +143,12 @@ export function DmRecipientInput(props: {
         }
     }
 
+    function focus_from_empty_part(event: MouseEvent): void {
+        if (event.target === event.currentTarget) {
+            input!.focus();
+        }
+    }
+
     return (
         <div
             class={[
@@ -153,92 +159,94 @@ export function DmRecipientInput(props: {
                 },
             ]}
             onAnimationEnd={() => props.on_shake_end?.()}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                    input!.focus();
-                }
-            }}
+            onClick={focus_from_empty_part}
         >
-            <PillList
-                ref={(element) => {
-                    pill_list = element;
-                }}
-                label={$t({defaultMessage: "Recipients"})}
-                input={() => input}
-                on_remove={(index) => {
-                    remove(props.user_ids[index]!);
-                }}
-            >
-                <For each={props.user_ids}>
-                    {(user_id, index) => (
-                        <PillItem
-                            name={user_name(user_id)}
-                            first_name={state.users[user_id] && shown_names()[index()]}
-                            image={<UserPillImage user_id={user_id} />}
-                            deactivated={state.users[user_id]?.is_active === false}
-                            on_remove={() => {
-                                remove(user_id);
-                            }}
-                        >
-                            <UserPillMarks user_id={user_id} show_status />
-                        </PillItem>
-                    )}
-                </For>
-            </PillList>
-            <TypeaheadList
-                id={list_id}
-                label={$t({defaultMessage: "People"})}
-                items={suggestions()}
-                query={query()}
-                navigation={navigation}
-                on_select={choose}
-                render_item={(item) => <PersonTypeaheadItem item={item} is_dm={true} />}
-            />
-            <input
-                ref={(element) => {
-                    input = element;
-                    props.ref?.(element);
-                }}
-                class={[
-                    "dm-recipient-input",
-                    {"dm-recipient-input-spare": props.user_ids.length > 0 && query() === ""},
-                ]}
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder={props.user_ids.length === 0 ? $t({defaultMessage: "Add users"}) : ""}
-                aria-label={$t({defaultMessage: "Add recipients"})}
-                aria-invalid={invalid() || props.error_id !== undefined ? "true" : undefined}
-                aria-describedby={props.error_id}
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded={shown() ? "true" : "false"}
-                aria-controls={list_id}
-                aria-activedescendant={
-                    shown() ? typeahead_option_id(list_id, navigation.active_index()) : undefined
-                }
-                onInput={(event) => {
-                    set_invalid(false);
-                    set_browsing(false);
-                    set_query(event.currentTarget.value);
-                }}
-                onKeyDown={on_input_keydown}
-                onPaste={(event) => {
-                    const text = text_after_paste(event);
-                    if (text === undefined) {
-                        return;
+            <div class="dm-recipient-lines" onClick={focus_from_empty_part}>
+                <PillList
+                    ref={(element) => {
+                        pill_list = element;
+                    }}
+                    label={$t({defaultMessage: "Recipients"})}
+                    input={() => input}
+                    on_remove={(index) => {
+                        remove(props.user_ids[index]!);
+                    }}
+                >
+                    <For each={props.user_ids}>
+                        {(user_id, index) => (
+                            <PillItem
+                                name={user_name(user_id)}
+                                first_name={state.users[user_id] && shown_names()[index()]}
+                                image={<UserPillImage user_id={user_id} />}
+                                deactivated={state.users[user_id]?.is_active === false}
+                                on_remove={() => {
+                                    remove(user_id);
+                                }}
+                            >
+                                <UserPillMarks user_id={user_id} show_status />
+                            </PillItem>
+                        )}
+                    </For>
+                </PillList>
+                <TypeaheadList
+                    id={list_id}
+                    label={$t({defaultMessage: "People"})}
+                    items={suggestions()}
+                    query={query()}
+                    navigation={navigation}
+                    on_select={choose}
+                    render_item={(item) => <PersonTypeaheadItem item={item} is_dm={true} />}
+                />
+                <input
+                    ref={(element) => {
+                        input = element;
+                        props.ref?.(element);
+                    }}
+                    class={[
+                        "dm-recipient-input",
+                        {"dm-recipient-input-spare": props.user_ids.length > 0 && query() === ""},
+                    ]}
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder={
+                        props.user_ids.length === 0 ? $t({defaultMessage: "Add users"}) : ""
                     }
-                    event.preventDefault();
-                    // As input_pill, pasted text that is not a pill is
-                    // left for the user to finish, without flagging it.
-                    set_invalid(false);
-                    add_from_text(text);
-                }}
-                onBlur={() => {
-                    set_browsing(false);
-                    set_query("");
-                }}
-            />
+                    aria-label={$t({defaultMessage: "Add recipients"})}
+                    aria-invalid={invalid() || props.error_id !== undefined ? "true" : undefined}
+                    aria-describedby={props.error_id}
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={shown() ? "true" : "false"}
+                    aria-controls={list_id}
+                    aria-activedescendant={
+                        shown()
+                            ? typeahead_option_id(list_id, navigation.active_index())
+                            : undefined
+                    }
+                    onInput={(event) => {
+                        set_invalid(false);
+                        set_browsing(false);
+                        set_query(event.currentTarget.value);
+                    }}
+                    onKeyDown={on_input_keydown}
+                    onPaste={(event) => {
+                        const text = text_after_paste(event);
+                        if (text === undefined) {
+                            return;
+                        }
+                        event.preventDefault();
+                        // As input_pill, pasted text that is not a pill is
+                        // left for the user to finish, without flagging it.
+                        set_invalid(false);
+                        add_from_text(text);
+                    }}
+                    onBlur={() => {
+                        set_browsing(false);
+                        set_query("");
+                    }}
+                />
+            </div>
             <IconButton
                 class="dm-recipient-add-button"
                 label={$t({defaultMessage: "Add recipient"})}

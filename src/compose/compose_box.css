@@ -312,6 +312,11 @@
         .dm-recipient-field {
             position: static;
         }
+
+        /* The icon says it, so that a person's name has more room. */
+        &:has(> .dm-recipient-field) .channel-picker-name {
+            display: none;
+        }
     }
 }
 
