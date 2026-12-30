@@ -623,8 +623,11 @@ export function create_message_actions(options: {
             if (to === undefined) {
                 void forward_messages(quote_options);
             } else {
-                restore_focus_after_key();
-                void forward_to(to, {...quote_options, actions});
+                void forward_to(to, {
+                    ...quote_options,
+                    actions,
+                    on_sending: restore_focus_after_key,
+                });
             }
         },
         stop_forwarding() {

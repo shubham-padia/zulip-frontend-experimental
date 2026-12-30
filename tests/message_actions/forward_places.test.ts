@@ -126,6 +126,21 @@ describe("get_forward_places", () => {
         expect(names(state, {query: " denmark ", loaded})).toEqual(["dinner", "old plans"]);
         expect(loaded).toEqual([9]);
     });
+
+    it("does not load the topics of channels while many match", () => {
+        const channels = Object.fromEntries(
+            [9, 20, 21, 22].map((stream_id) => [
+                stream_id,
+                make_channel({stream_id, name: `team ${stream_id}`}),
+            ]),
+        );
+        const state = make_state({channels});
+        const loaded: number[] = [];
+        names(state, {query: "team", loaded});
+        expect(loaded).toEqual([]);
+        names(state, {query: "team 2", loaded});
+        expect(loaded).toEqual([20, 21, 22]);
+    });
 });
 
 describe("a place", () => {

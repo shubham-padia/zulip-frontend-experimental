@@ -106,7 +106,10 @@
     margin-inline: 16px;
     padding-inline: 13px;
     color: var(--color-text-muted);
-    background-color: var(--color-background-filter-field);
+    background-color: light-dark(
+        var(--color-background-filter-field),
+        hsl(0deg 0% 100% / 9%)
+    );
     border-radius: 12px;
 
     &:focus-within {
