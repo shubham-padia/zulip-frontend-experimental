@@ -1,6 +1,7 @@
 import type {Page} from "@playwright/test";
 
-import {CHANNEL, expect, open_new_topic, test, unique_topic} from "./fixtures.ts";
+import {CHANNEL, expect, open_new_topic, open_topic, test, unique_topic} from "./fixtures.ts";
+import {send_channel_message} from "./zulip_api.ts";
 
 test.use({user_email: "iago@zulip.com"});
 
@@ -36,6 +37,30 @@ test("opens mentions at the cursor and picks with the keyboard", async ({page, m
     await expect(textarea).toHaveValue(
         `${before}@**${othello.full_name}** @_**${othello.full_name}** `,
     );
+});
+
+test("suggests the people of the topic first", async ({page, me, othello}) => {
+    const topic = unique_topic("typeahead sections");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "What do you think?");
+    await open_topic(page, me, topic);
+    await expect(page.getByText("What do you think?")).toBeVisible();
+    await page.keyboard.press("r");
+    const textarea = message_field(page);
+    await textarea.pressSequentially("@");
+    const listbox = page.getByRole("listbox", {name: "Suggestions"});
+    await expect(listbox.getByRole("group").first()).toHaveAccessibleName("In this topic");
+    await expect(
+        listbox.getByRole("group", {name: "In this topic"}).getByRole("option"),
+    ).toHaveText([othello.full_name]);
+
+    // Up goes to the last one, and down again to the first, with its
+    // heading.
+    await textarea.press("ArrowUp");
+    await expect(listbox.getByRole("option").last()).toBeInViewport({ratio: 1});
+    await textarea.press("ArrowDown");
+    await expect(listbox.getByText("In this topic")).toBeInViewport({ratio: 1});
+    await textarea.press("Enter");
+    await expect(textarea).toHaveValue(`@**${othello.full_name}** `);
 });
 
 test("links a channel, then one of its topics", async ({page, me}) => {

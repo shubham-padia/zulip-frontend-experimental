@@ -16,7 +16,7 @@ import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 import {MatchedText} from "./matched_text.tsx";
 import type {GroupItem, PersonItem} from "./people_ranking.ts";
-import {broadcast_description, person_secondary_text} from "./person_suggestions.ts";
+import {broadcast_description} from "./person_suggestions.ts";
 import {TypeaheadItem} from "./typeahead_list.tsx";
 
 // The user's value of the organization's first pronouns field, as
@@ -50,8 +50,8 @@ export function PersonTypeaheadItem(props: {
     // Whether the message is a direct message, for the hint of a
     // wildcard mention.
     is_dm: boolean;
-    // What was typed, where it can match a person's profile fields.
-    query?: string | undefined;
+    // Without a person's email or a group's description.
+    name_only?: boolean;
 }): JSX.Element {
     const {state} = use_app();
     return (
@@ -73,11 +73,11 @@ export function PersonTypeaheadItem(props: {
                             </>
                         }
                         pronouns={user_pronouns(user(), state)}
-                        secondary={person_secondary_text(
-                            user(),
-                            props.query,
-                            state.custom_profile_fields,
-                        )}
+                        secondary={
+                            props.name_only === true
+                                ? undefined
+                                : (user().delivery_email ?? undefined)
+                        }
                     />
                 )}
             </Match>
@@ -86,7 +86,7 @@ export function PersonTypeaheadItem(props: {
                     <TypeaheadItem
                         image={<UserGroupIcon class="typeahead-item-icon" />}
                         primary={<MatchedText text={get_display_group_name(group().name)} />}
-                        secondary={group().description}
+                        secondary={props.name_only === true ? undefined : group().description}
                     />
                 )}
             </Match>

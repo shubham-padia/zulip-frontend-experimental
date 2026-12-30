@@ -148,47 +148,39 @@ export function broadcast_description(item: BroadcastItem, is_dm: boolean): stri
     return $t({defaultMessage: "Notify all channel subscribers"});
 }
 
-// The user's value of the first profile field that matches a query,
-// of the fields that the organization uses to find people.
-function matching_profile_field_value(
+// Whether a query matches one of the profile fields that the
+// organization uses to find people.
+function query_matches_profile_field(
     query: string,
     user: User,
     fields: readonly CustomProfileField[],
-    split_char: string,
-): string | undefined {
-    for (const field of fields) {
+): boolean {
+    return fields.some((field) => {
         const value = user.profile_data[field.id]?.value;
-        if (
+        return (
             field.use_for_user_matching &&
             value !== undefined &&
-            query_matches_string_in_order(remove_diacritics(query), value, split_char, true)
-        ) {
-            return value;
-        }
-    }
-    return undefined;
+            query_matches_string_in_order(remove_diacritics(query), value, " ", true)
+        );
+    });
 }
 
-// What a suggestion shows after a person's name: the email the user
-// can see, or the profile field that the query matches, or both if it
-// matches both.
-export function person_secondary_text(
-    user: User,
-    query: string | undefined,
-    fields: readonly CustomProfileField[],
-): string | undefined {
-    const email = user.delivery_email ?? undefined;
-    if (query === undefined) {
-        return email;
-    }
-    const field_value = matching_profile_field_value(query, user, fields, "");
-    if (field_value === undefined) {
-        return email;
-    }
-    return email !== undefined &&
-        query_matches_string_in_order(remove_diacritics(query), email, "", true)
-        ? `${email}, ${field_value}`
-        : field_value;
+export function query_matches_full_name(query: string, user: User, match_prefix = false): boolean {
+    return query_matches_string_in_order_assume_canonicalized(
+        remove_diacritics(query.toLowerCase()),
+        remove_diacritics(user.full_name).toLowerCase(),
+        " ",
+        match_prefix,
+    );
+}
+
+// As the web app, a user whose email the user can see also matches by
+// it.
+export function query_matches_email(query: string, user: User): boolean {
+    return (
+        user.delivery_email !== null &&
+        query_matches_string_in_order(remove_diacritics(query), user.delivery_email, " ", true)
+    );
 }
 
 // Profile fields are for suggestions of whom to mention.
@@ -201,24 +193,10 @@ export function query_matches_person(
     if (item.type === "broadcast") {
         return query_matches_string_in_order(query, item.name, " ", true);
     }
-    if (
-        query_matches_string_in_order_assume_canonicalized(
-            remove_diacritics(query.toLowerCase()),
-            remove_diacritics(item.user.full_name).toLowerCase(),
-            " ",
-            match_prefix,
-        )
-    ) {
-        return true;
-    }
-    if (matching_profile_field_value(query, item.user, profile_fields, " ") !== undefined) {
-        return true;
-    }
-    // As the web app, a user whose email the user can see also
-    // matches by it.
     return (
-        item.user.delivery_email !== null &&
-        query_matches_string_in_order(remove_diacritics(query), item.user.delivery_email, " ", true)
+        query_matches_full_name(query, item.user, match_prefix) ||
+        query_matches_profile_field(query, item.user, profile_fields) ||
+        query_matches_email(query, item.user)
     );
 }
 
@@ -339,6 +317,9 @@ export type PersonSuggestionOptions = {
     // Whether to find people by the profile fields that the
     // organization uses for that.
     match_profile_fields?: boolean;
+    // People who are suggested wherever they match, even where MAX_ITEMS
+    // others match better. They come after those then.
+    always_suggested_user_ids?: ReadonlySet<number>;
     // Users already chosen, who are not offered again.
     exclude_user_ids?: readonly number[];
     // The chosen direct message recipients, to offer only people the
@@ -424,11 +405,26 @@ export function get_person_suggestions(
     if (filtered_persons.length < MAX_ITEMS) {
         filtered_persons = filter(Object.values(state.users).filter((user) => user.is_active));
     }
-    return sort_recipients({
+    const suggestions = sort_recipients({
         users: filtered_persons,
         query,
         context,
         groups: filtered_groups,
         state,
     });
+    const {always_suggested_user_ids} = options;
+    if (always_suggested_user_ids === undefined || suggestions.length < MAX_ITEMS) {
+        return suggestions;
+    }
+    const suggested_user_ids = new Set(
+        suggestions.map((item) => (item.type === "user" ? item.user.user_id : undefined)),
+    );
+    const left_out = filter(
+        [...always_suggested_user_ids]
+            .filter((user_id) => !suggested_user_ids.has(user_id))
+            .map((user_id) => state.users[user_id])
+            .filter((user) => user !== undefined)
+            .filter((user) => user.is_active),
+    ).filter((item) => item.type === "user");
+    return [...suggestions, ...sort_recipients({users: left_out, query, context, state})];
 }

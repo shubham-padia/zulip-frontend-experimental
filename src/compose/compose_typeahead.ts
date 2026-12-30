@@ -8,7 +8,12 @@
 import {has_content_access} from "../channels/channel_permissions.ts";
 import type {EmojiData} from "../emoji/emoji_data.ts";
 import type {EmojiItem, EmojiSuggestion} from "../emoji/emoji_matching.ts";
-import {get_emoji_collection, get_emoji_matcher, sort_emojis} from "../emoji/emoji_matching.ts";
+import {
+    get_emoji_collection,
+    get_emoji_matcher,
+    make_frequently_used_matcher,
+    sort_emojis,
+} from "../emoji/emoji_matching.ts";
 import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {get_mention_syntax} from "../people.ts";
@@ -27,11 +32,13 @@ import {
     will_produce_broken_stream_topic_link,
 } from "../topic_link_syntax.ts";
 import {get_final_topic_display_name} from "../topics.ts";
+import type {SectionedMention} from "../typeahead/mention_sections.ts";
+import {get_conversation_user_ids, section_mentions} from "../typeahead/mention_sections.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, get_recent_topic_names} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {get_person_suggestions} from "../typeahead/person_suggestions.ts";
-import {sorter} from "../typeahead/typeahead.ts";
+import {clean_query_lowercase, sorter} from "../typeahead/typeahead.ts";
 import type {SlashCommand} from "../typeahead/typeahead_helper.ts";
 import {
     get_language_matcher,
@@ -171,10 +178,14 @@ export type TopicSuggestion = {
     used_syntax_prefix: string;
 };
 
+// Emoji come as sort_emojis sorts them: the one with exactly the name
+// that was typed, those the user uses often, and the rest.
+export type EmojiSection = "exact" | "frequently_used" | "other";
+
 export type ComposeSuggestion =
     | TopicSuggestion
-    | {type: "emoji"; emoji: EmojiSuggestion}
-    | {type: "mention"; item: PersonItem | GroupItem; is_silent: boolean}
+    | {type: "emoji"; emoji: EmojiSuggestion; section: EmojiSection}
+    | (SectionedMention & {type: "mention"; is_silent: boolean})
     | {type: "slash"; command: SlashCommand}
     | {type: "stream"; channel: ChannelInfo | Channel}
     | {type: "syntax"; language: string}
@@ -397,6 +408,18 @@ function get_all_candidates(
         const matcher = get_emoji_matcher(token);
         const collection =
             context.emoji_data === undefined ? [] : get_emoji_collection(context.emoji_data);
+        const is_frequently_used = make_frequently_used_matcher(
+            token,
+            context.frequently_used_emojis,
+        );
+        const get_section = (emoji: EmojiSuggestion): EmojiSection => {
+            if (is_frequently_used(emoji)) {
+                return "frequently_used";
+            }
+            return emoji.emoji_name === token.replaceAll(" ", "_").toLowerCase()
+                ? "exact"
+                : "other";
+        };
         return {
             completing: "emoji",
             token,
@@ -404,7 +427,7 @@ function get_all_candidates(
                 collection.filter((emoji) => matcher(emoji)),
                 token,
                 context.frequently_used_emojis,
-            ).map((emoji) => ({type: "emoji", emoji})),
+            ).map((emoji) => ({type: "emoji", emoji, section: get_section(emoji)})),
         };
     }
 
@@ -418,6 +441,16 @@ function get_all_candidates(
         if (filtered === undefined) {
             return undefined;
         }
+        const target = {
+            stream_id: context.channel_id,
+            topic: context.topic,
+            dm_user_ids: context.dm_user_ids,
+            subscribers:
+                context.channel_id === undefined
+                    ? undefined
+                    : context.state.channel_subscribers[context.channel_id],
+        };
+        const conversation_user_ids = get_conversation_user_ids(target, context.recency);
         const items = get_person_suggestions(filtered, context.state, {
             want_broadcast: !is_silent,
             is_dm: context.dm_user_ids !== undefined,
@@ -426,11 +459,18 @@ function get_all_candidates(
             topic: context.topic,
             recency: context.recency,
             match_profile_fields: true,
+            always_suggested_user_ids: conversation_user_ids,
         });
+        const mentions = section_mentions(
+            items,
+            clean_query_lowercase(filtered),
+            target,
+            conversation_user_ids,
+        );
         return {
             completing: is_silent ? "silent_mention" : "mention",
             token: filtered,
-            items: items.map((item) => ({type: "mention", item, is_silent})),
+            items: mentions.map((mention) => ({type: "mention", is_silent, ...mention})),
         };
     }
 
