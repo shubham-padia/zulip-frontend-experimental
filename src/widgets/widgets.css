@@ -280,26 +280,110 @@ button.poll-vote {
     margin-block: 4px 6px;
 }
 
-.todo-task-text {
-    overflow-wrap: anywhere;
+.todo-widget {
+    max-width: calc(var(--scaled-px) * 480);
+    box-sizing: border-box;
+    margin-block-start: 5px;
+    padding: 0;
+
+    .widget-header {
+        min-height: calc(var(--scaled-px) * 43);
+        box-sizing: border-box;
+        margin-block: 0 5px;
+        padding: 6px 14px;
+        border-bottom: 1px solid var(--color-line);
+    }
+
+    .widget-title {
+        font-size: calc(var(--scaled-px) * 16);
+        line-height: calc(var(--scaled-px) * 23);
+        text-wrap: pretty;
+    }
+
+    .widget-footer {
+        padding-inline: 14px;
+        border-top: 1px solid var(--color-line);
+        /* Not part of what is copied. */
+        user-select: none;
+    }
+
+    .widget-start-adding {
+        margin-inline: -7px 0;
+        gap: 12px;
+    }
+
+    .widget-add-bar {
+        margin-block: 0;
+        padding: 0 14px 10px;
+    }
+
+    .widget-error {
+        margin: 0;
+        padding: 0 14px 10px;
+    }
+}
+
+.todo-tasks {
+    gap: 0;
+}
+
+.todo-open-count {
+    margin-inline-start: auto;
 }
 
 .todo-task-label {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
+    gap: 11px;
+    padding: 5px 14px;
     cursor: pointer;
-
-    &.todo-task-completed .todo-task-text {
-        color: var(--color-text-muted);
-        text-decoration: line-through;
-    }
 }
 
 .todo-task-checkbox {
-    align-self: center;
+    margin-block-start: calc(var(--scaled-px) * 3);
+}
+
+.todo-task-text {
+    min-width: 0;
+    /* A name's line is higher than those of its description. */
+    font-size: calc(var(--scaled-px) * 13.5);
+    line-height: calc(var(--scaled-px) * 19);
+    overflow-wrap: anywhere;
+}
+
+.todo-task-label:hover .todo-task-checkbox:not(:checked) {
+    border-color: var(--color-action);
+}
+
+.todo-task-completed .todo-task-text {
+    color: var(--color-text-faint);
 }
 
 .todo-task-name {
-    font-weight: 600;
+    font-size: calc(var(--scaled-px) * 15);
+    font-weight: 400;
+    line-height: calc(var(--scaled-px) * 22);
+}
+
+.todo-task-colon {
+    font-size: 0;
+}
+
+.todo-task-desc {
+    color: var(--color-text-faint);
+
+    /* Not a block, which would be copied on a line of its own. */
+    &::before {
+        content: "\a";
+        white-space: pre;
+    }
+}
+
+@container app (width < 40em) {
+    .todo-task-label {
+        padding-block: 11px;
+    }
+
+    .widget-start-adding {
+        height: calc(var(--scaled-px) * 44);
+    }
 }
