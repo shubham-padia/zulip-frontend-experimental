@@ -1,6 +1,5 @@
 {
     "(Optional)": "(선택할 수 있는)",
-    "(edited)": "(편집됨)",
     "(forever)": "(지속됨)",
     "(hidden)": "(숨겨진)",
     "(you)": "(귀하)",
@@ -212,6 +211,7 @@
     "Edit topic": "주제 편집",
     "Edit your last message": "최근 메시지 편집",
     "Edit your profile": "프로필 편집",
+    "Edited": "편집됨",
     "Effect": "효과",
     "Email": "이메일",
     "Email address": "이메일 주소",

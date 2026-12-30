@@ -1,0 +1,285 @@
+// @vitest-environment jsdom
+
+import {createRoot, createStore, flush} from "solid-js";
+import {afterEach, expect, it, vi} from "vitest";
+
+import type {Draft} from "../../src/compose/compose_drafts.ts";
+import {compose_drafts, drafts_storage_key} from "../../src/compose/compose_drafts.ts";
+import {compose_controller} from "../../src/compose/compose_state.ts";
+import {
+    delete_failed_draft,
+    keep_draft_sending,
+    send_failed_draft,
+    send_with_draft,
+    use_failed_messages,
+} from "../../src/compose/failed_messages.ts";
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
+import {create_actions} from "../../src/state/actions.ts";
+import type {AppState} from "../../src/state/types.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {test_account} from "../fixtures/render_with_app.tsx";
+
+const to_hamlet = {kind: "dm" as const, user_ids: [8]};
+
+const failed: Draft = {
+    ...to_hamlet,
+    content: "Hi",
+    updated_at: 1000,
+    is_sending_saving: false,
+    failed_to_send: true,
+};
+
+type Answer = "fail" | Promise<{id: number}> | {id: number};
+
+const tabs: (() => void)[] = [];
+
+// A tab of the app, with the real drafts and actions, and a server that
+// gives the answers in turn.
+function open_tab(...answers: Answer[]): {
+    app: {state: AppState; actions: ReturnType<typeof create_actions>};
+    drafts: ReturnType<typeof compose_drafts>;
+    sent: string[];
+    note_delivered: (local_id: number, message_id: number) => void;
+    // The texts and drafts of the failed messages on screen.
+    shown: () => [string, string | undefined][];
+} {
+    const [state, update] = createStore(make_app_state());
+    const actions = create_actions({
+        account: test_account,
+        state,
+        update,
+        signal: new AbortController().signal,
+        queue_id: () => "q1",
+        restart_events: vi.fn(),
+        max_message_id: () => 40,
+        on_log_out: vi.fn(),
+        on_log_in: vi.fn(),
+    });
+    const sent: string[] = [];
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, {body}: {body: URLSearchParams | string}) => {
+            sent.push(new URLSearchParams(body).get("content") ?? "");
+            const answer = await answers.shift();
+            if (answer === undefined || answer === "fail") {
+                throw new TypeError("Failed to fetch");
+            }
+            return Response.json({result: "success", msg: "", ...answer});
+        }),
+    );
+    const app = {state, actions};
+    tabs.push(
+        createRoot((dispose) => {
+            use_failed_messages(app);
+            return dispose;
+        }),
+    );
+    flush();
+    return {
+        app,
+        drafts: compose_drafts(state),
+        sent,
+        note_delivered: actions.note_delivered,
+        shown() {
+            flush();
+            return state.local_echo_ids
+                .map((id) => state.messages[id]!)
+                .filter((message) => message.failed_request === true)
+                .map((message) => [message.content, message.draft_id]);
+        },
+    };
+}
+
+// What the browser does in the user's other tabs.
+function tell_other_tabs(): void {
+    window.dispatchEvent(new StorageEvent("storage", {key: drafts_storage_key(11)}));
+    flush();
+}
+
+async function wait_a_moment(): Promise<void> {
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
+afterEach(() => {
+    document.body.replaceChildren();
+    for (const close of tabs.splice(0)) {
+        close();
+    }
+    localStorage.clear();
+    vi.unstubAllGlobals();
+});
+
+it("keeps a message as a draft until it is sent", async () => {
+    const answer = Promise.withResolvers<{id: number}>();
+    const {app, drafts, shown} = open_tab(answer.promise);
+    const on_sent = vi.fn();
+    const sending = send_with_draft(app, undefined, to_hamlet, "Hi", on_sent);
+    expect(Object.values(drafts.get_all())).toMatchObject([
+        {content: "Hi", is_sending_saving: true},
+    ]);
+    answer.resolve({id: 42});
+    await sending;
+    expect(drafts.get_all()).toEqual({});
+    expect(on_sent).toHaveBeenCalledTimes(1);
+    expect(shown()).toEqual([]);
+});
+
+it("shows a message that failed, also after a reload", async () => {
+    const {app, drafts, shown} = open_tab("fail");
+    const draft_id = drafts.add({...failed, is_sending_saving: true, failed_to_send: false});
+    await send_with_draft(app, draft_id, to_hamlet, "Hi");
+    expect(shown()).toEqual([["<p>Hi</p>", draft_id]]);
+    expect(drafts.get(draft_id)).toMatchObject({is_sending_saving: false, failed_to_send: true});
+
+    const reloaded = open_tab();
+    expect(reloaded.shown()).toEqual([["<p>Hi</p>", draft_id]]);
+});
+
+it("keeps a message that failed after its draft was deleted", async () => {
+    const {app, drafts, shown} = open_tab("fail");
+    const sending = send_with_draft(app, undefined, to_hamlet, "Hi");
+    drafts.delete(Object.keys(drafts.get_all()));
+    await sending;
+    expect(Object.values(drafts.get_all())).toMatchObject([{content: "Hi", failed_to_send: true}]);
+    expect(shown()).toHaveLength(1);
+});
+
+it("sends a failed message again with what the user made of it", async () => {
+    const {app, drafts, sent, shown} = open_tab("fail", "fail", {id: 42});
+    const draft_id = drafts.add({...failed, is_sending_saving: true, failed_to_send: false});
+    const on_sent = vi.fn();
+    await send_with_draft(app, draft_id, to_hamlet, "Hi", on_sent);
+    await send_failed_draft(app, draft_id);
+    expect(shown()).toEqual([["<p>Hi</p>", draft_id]]);
+    drafts.edit(draft_id, {...failed, content: "\n*Hello*  "});
+    await send_failed_draft(app, draft_id);
+    expect(sent).toEqual(["Hi", "Hi", "*Hello*"]);
+    expect(shown()).toEqual([]);
+    expect(drafts.get_all()).toEqual({});
+    expect(app.state.messages[42]?.content).toBe("<p><em>Hello</em></p>");
+    expect(on_sent).toHaveBeenCalledTimes(1);
+});
+
+it("sends a failed message from one tab only", async () => {
+    const drafts = compose_drafts(make_app_state());
+    const draft_id = drafts.add(failed);
+    const other = open_tab();
+    const answer = Promise.withResolvers<{id: number}>();
+    const {app, sent} = open_tab(answer.promise);
+    const sending = [
+        send_failed_draft(app, draft_id),
+        send_failed_draft(app, draft_id),
+        // The other tab has not heard of it yet.
+        send_failed_draft(other.app, draft_id),
+    ];
+    await wait_a_moment();
+    tell_other_tabs();
+    expect(other.shown()).toEqual([]);
+    answer.resolve({id: 42});
+    await Promise.all(sending);
+    expect(sent).toEqual(["Hi"]);
+    expect(drafts.get_all()).toEqual({});
+});
+
+it("counts a message as sent when its event comes late, unless the user wrote on", async () => {
+    const {app, drafts, note_delivered} = open_tab("fail", "fail");
+    const first = drafts.add({...failed, is_sending_saving: true});
+    await send_with_draft(app, first, to_hamlet, "Hi");
+    note_delivered(40.01, 42);
+    expect(drafts.get_all()).toEqual({});
+
+    const second = drafts.add({...failed, is_sending_saving: true});
+    await send_with_draft(app, second, to_hamlet, "Hi");
+    drafts.edit(second, {...failed, content: "Hi, and more"});
+    note_delivered(40.02, 43);
+    expect(drafts.get(second)).toMatchObject({content: "Hi, and more", failed_to_send: true});
+});
+
+it("shows a message that another tab left while sending it", async () => {
+    const drafts = compose_drafts(make_app_state());
+    const draft_id = drafts.add({...failed, is_sending_saving: true, failed_to_send: false});
+    const other_tab = Promise.withResolvers<undefined>();
+    keep_draft_sending(draft_id, other_tab.promise);
+    vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
+    const {shown} = open_tab();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(shown()).toEqual([]);
+    other_tab.resolve(undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shown()).toEqual([["<p>Hi</p>", draft_id]]);
+    vi.useRealTimers();
+});
+
+it("moves a failed message with its topic", () => {
+    const {app, drafts, shown} = open_tab();
+    const lunch = {...failed, kind: "channel" as const, channel_id: 9, topic: "lunch"};
+    const draft_id = drafts.add(lunch);
+    expect(shown()).toHaveLength(1);
+    drafts.edit(draft_id, {...lunch, topic: "\u{2714} lunch"});
+    expect(shown()).toHaveLength(1);
+    const [message_id] = app.state.local_echo_ids;
+    expect(app.state.messages[message_id!]).toMatchObject({topic: "\u{2714} lunch"});
+});
+
+it("tells of a message that failed out of sight, to go on with it", async () => {
+    const {app, drafts} = open_tab("fail", "fail");
+    const feedback = hotkey_feedback(app.state);
+    const draft_id = drafts.add({...failed, is_sending_saving: true});
+    await send_with_draft(app, draft_id, to_hamlet, "Hi");
+    await vi.waitFor(() => {
+        flush();
+        expect(feedback.current()?.text).toBe("Not sent. Only you can see this.");
+    });
+    feedback.current()?.action?.run();
+    flush();
+    expect(feedback.current()).toBeUndefined();
+    expect(compose_controller(app.state).snapshot()).toMatchObject({open: true, content: "Hi"});
+    expect(drafts.get(draft_id)?.failed_to_send).toBe(false);
+
+    // Its card is on screen here.
+    document.body.innerHTML = `<div class="message-feed-list"></div>`;
+    const feed = document.querySelector(".message-feed-list")!;
+    const card = document.createElement("form");
+    card.className = "failed-message-card";
+    feed.append(card);
+    const rect = new DOMRect(0, 0, 100, 100);
+    feed.getBoundingClientRect = () => rect;
+    card.getBoundingClientRect = () => rect;
+    const shown_id = drafts.add({...failed, is_sending_saving: true});
+    card.dataset["draftId"] = shown_id;
+    await send_with_draft(app, shown_id, to_hamlet, "Hi");
+    await new Promise((resolve) => {
+        setTimeout(resolve, 400);
+    });
+    expect(feedback.current()).toBeUndefined();
+});
+
+it("shows only messages of conversations that the user can see", () => {
+    const drafts = compose_drafts(make_app_state());
+    drafts.add({...failed, user_ids: []});
+    const channel = {...failed, kind: "channel" as const, topic: "lunch"};
+    drafts.add({...channel, channel_id: undefined});
+    drafts.add({...channel, channel_id: 999});
+    drafts.add({...channel, channel_id: 9, content: "Later", updated_at: 2000});
+    drafts.add({...channel, channel_id: 9, content: "Earlier"});
+    const {shown} = open_tab();
+    expect(shown().map(([content]) => content)).toEqual(["<p>Earlier</p>", "<p>Later</p>"]);
+});
+
+it("deletes a failed message, and takes it back", () => {
+    const {app, drafts, shown} = open_tab();
+    const draft_id = drafts.add(failed);
+    expect(shown()).toHaveLength(1);
+    delete_failed_draft(app.state, draft_id);
+    delete_failed_draft(app.state, draft_id);
+    expect(shown()).toEqual([]);
+    expect(drafts.get_all()).toEqual({});
+
+    const feedback = hotkey_feedback(app.state);
+    expect(feedback.current()?.text).toBe("1 draft was deleted.");
+    feedback.current()?.action?.run();
+    expect(shown()).toEqual([["<p>Hi</p>", draft_id]]);
+    expect(feedback.current()).toBeUndefined();
+});

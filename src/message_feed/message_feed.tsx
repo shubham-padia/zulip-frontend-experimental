@@ -1330,7 +1330,13 @@ function NarrowFeed(props: {
         state,
         narrow: untrack(() => props.narrow),
         current_place() {
-            const message_id = selection.current_id();
+            const selected_id = selection.current_id();
+            // A message that is not sent has another id after a reload, so
+            // the one above it keeps the place.
+            const message_id =
+                selected_id === undefined
+                    ? undefined
+                    : message_ids().findLast((id) => id <= selected_id && Number.isSafeInteger(id));
             return positioning || !scrolled_to_start || message_id === undefined
                 ? undefined
                 : {message_id, offset: message_offset(message_id)};

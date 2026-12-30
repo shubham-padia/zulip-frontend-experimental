@@ -215,6 +215,26 @@ export function create_message_fetch(
                   .map((message) => message.id);
     }
 
+    // Messages that failed to send stay where they are, also among newer
+    // messages that came since.
+    function add_failed_messages(
+        draft: AppState,
+        narrow: Narrow,
+        narrow_messages: NarrowMessages,
+    ): void {
+        for (const id of draft.local_echo_ids) {
+            const message = draft.messages[id];
+            if (
+                message?.failed_request === true &&
+                !narrow_messages.message_ids.includes(id) &&
+                in_loaded_range(narrow_messages, id) &&
+                message_matches_narrow(message, narrow, draft)
+            ) {
+                insert_sorted(narrow_messages.message_ids, id);
+            }
+        }
+    }
+
     // Replaces a narrow's ids with the newest ones, of a response.
     function store_newest(draft: AppState, narrow: Narrow, response: FetchedMessages): void {
         const ids = store_messages(draft, response);
@@ -232,6 +252,7 @@ export function create_message_fetch(
         narrow_messages.found_newest = response.found_newest;
         narrow_messages.loading = false;
         narrow_messages.failed = false;
+        add_failed_messages(draft, narrow, narrow_messages);
         store_search_matches(narrow_messages, response);
     }
 
@@ -251,7 +272,8 @@ export function create_message_fetch(
         return fetch_messages({
             narrow: narrow_terms(narrow, state.current_user_id),
             ...(typeof anchor === "number"
-                ? {anchor}
+                ? // The id of a message that failed to send is a fraction.
+                  {anchor: Math.floor(anchor)}
                 : {anchor: "date", anchor_date: anchor.toISOString()}),
             include_anchor: true,
             num_before: fetch_batch_size / 2,
@@ -602,7 +624,7 @@ export function create_message_fetch(
             try {
                 const response = await fetch_messages({
                     narrow: narrow_terms(narrow, state.current_user_id),
-                    anchor,
+                    anchor: Math.floor(anchor),
                     include_anchor: true,
                     num_before: refresh_count(before),
                     num_after: refresh_count(ids.length - before),
@@ -706,6 +728,7 @@ export function create_message_fetch(
                 store_search_matches(narrow_messages, response);
                 narrow_messages.found_oldest = response.found_oldest;
                 narrow_messages.history_limited = response.history_limited === true;
+                add_failed_messages(draft, narrow, narrow_messages);
             },
         );
     }
@@ -744,6 +767,7 @@ export function create_message_fetch(
                 }
                 store_search_matches(narrow_messages, response);
                 narrow_messages.found_newest = response.found_newest;
+                add_failed_messages(draft, narrow, narrow_messages);
             },
         );
     }

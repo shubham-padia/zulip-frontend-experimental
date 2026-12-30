@@ -61,13 +61,14 @@ function is_syncable(draft: Draft): boolean {
 }
 
 // The server's draft as a draft for the store. A draft with no
-// recipient keeps the local one's kind, which the server does not
-// keep.
+// recipient keeps the local one's kind, and one whose message could
+// not be sent stays so, which the server does not keep.
 export function from_server_draft(server_draft: ServerDraft, local?: Draft): Draft {
     const base = {
         content: server_draft.content,
         updated_at: server_draft.timestamp * 1000,
         is_sending_saving: false,
+        ...(local?.failed_to_send === true && {failed_to_send: true}),
         server_id: server_draft.id,
     };
     const [channel_id] = server_draft.to;

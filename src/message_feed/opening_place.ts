@@ -28,7 +28,7 @@ export type MessagePlace = {
 const entry_schema = z.object({
     zulip_message_place: z.object({
         narrow_key: z.string(),
-        message_id: z.number(),
+        message_id: z.int(),
         offset: z.optional(z.number()),
     }),
 });

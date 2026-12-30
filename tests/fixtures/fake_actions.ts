@@ -59,7 +59,9 @@ export function make_fake_actions(): AppActions & {
             return 17;
         },
         delete_reminder: record("delete_reminder"),
-        resend_message: record("resend_message"),
+        add_failed_message(to: unknown, content: string, draft_id: string) {
+            calls.push(["add_failed_message", to, content, draft_id]);
+        },
         dismiss_failed_message(message_id: number) {
             calls.push(["dismiss_failed_message", message_id]);
         },

@@ -16,6 +16,7 @@ import {NewMessageAnnouncer} from "../a11y/new_message_announcer.tsx";
 import {SkipLink} from "../a11y/skip_link.tsx";
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
+import {use_failed_messages} from "../compose/failed_messages.ts";
 import {deferred_component} from "../deferred_component.tsx";
 import {use_desktop_integration} from "../desktop_app/desktop_integration.ts";
 import {DraftSavedNotice} from "../drafts/draft_saved_notice.tsx";
@@ -183,6 +184,7 @@ export function AppLayout(): JSX.Element {
     use_message_notifications({narrow, api: notification_api});
     use_unread_favicon(state);
     use_desktop_integration();
+    use_failed_messages({state, actions});
     const {tab_title_prefix} = shared_unread_counts(state);
     // The last narrow shown, whose drafts the drafts view lists first.
     // A memo, rather than an effect that sets a signal, so that it

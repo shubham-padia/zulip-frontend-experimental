@@ -5,7 +5,7 @@ import {afterEach, describe, expect, it} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import type {ComposeController} from "../../src/compose/compose_state.ts";
-import {compose_controller} from "../../src/compose/compose_state.ts";
+import {compose_controller, draft_compose_options} from "../../src/compose/compose_state.ts";
 import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {MessagesMoved} from "../../src/state/message_moves.ts";
@@ -376,20 +376,38 @@ describe("sending", () => {
         const draft_id = compose.start_sending()!;
         expect(snapshot().content).toBe("");
         expect(drafts.get(draft_id)).toMatchObject({content: "Hi", is_sending_saving: true});
-        compose.sent(draft_id);
-        expect(drafts.get_all()).toEqual({});
     });
 
-    it("restores a draft whose message failed", () => {
+    it("restores a draft that could not be scheduled", () => {
         const {compose, snapshot} = setup();
         compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
         compose.set_content("Hi");
         const draft_id = compose.start_sending()!;
-        compose.send_failed(draft_id);
-        compose.send_failed("deleted");
+        compose.scheduling_failed(draft_id);
+        compose.scheduling_failed("deleted");
         compose.cancel();
         compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
         expect(snapshot().content).toBe("Hi ");
+    });
+
+    it("leaves a draft that failed to send to its conversation until it is opened", () => {
+        const {compose, drafts, snapshot} = setup();
+        const draft_id = drafts.add({
+            kind: "channel",
+            channel_id: 9,
+            topic: "lunch",
+            content: "Hi",
+            updated_at: 1000,
+            is_sending_saving: false,
+            failed_to_send: true,
+        });
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        expect(snapshot().content).toBe("");
+        expect(drafts.get(draft_id)?.failed_to_send).toBe(true);
+
+        compose.start(draft_compose_options(draft_id, drafts.get(draft_id)!), lunch);
+        expect(snapshot().content).toBe("Hi");
+        expect(drafts.get(draft_id)?.failed_to_send).toBe(false);
     });
 
     it("has nothing to send in a closed box", () => {
@@ -589,7 +607,7 @@ describe("start_new_message", () => {
 
         compose.set_content("Now");
         const sending = compose.start_sending()!;
-        compose.sent(sending);
+        drafts.delete([sending]);
         compose.cancel();
         compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
         expect(snapshot().content).toBe("");
@@ -706,21 +724,15 @@ describe("the next session", () => {
         expect(later.snapshot().open).toBe(false);
     });
 
-    it("opens the box with a message that was being sent", () => {
+    it("leaves a message that was being sent to its conversation", () => {
         const {compose} = setup();
         compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);
-        compose.set_content("Older");
-        compose.start_sending();
         compose.set_content("On its way");
         compose.start_sending();
         compose.save_for_next_session();
         const next = setup();
         next.compose.restore_from_last_session();
-        expect(next.snapshot()).toMatchObject({
-            open: true,
-            recipient: {kind: "dm", user_ids: [8]},
-        });
-        expect(["Older", "On its way"]).toContain(next.snapshot().content);
+        expect(next.snapshot().open).toBe(false);
     });
 
     it("leaves the box closed for another user, or with nothing to restore", () => {
