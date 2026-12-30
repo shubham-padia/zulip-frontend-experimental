@@ -20,7 +20,7 @@ import {reading_order_key} from "../layout/page_direction.ts";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {is_user_muted} from "../muted_users.ts";
 import {move_menu_focus} from "../popovers/menu_keys.ts";
-import {PopoverMenuItem, popover_menu_items} from "../popovers/popover.tsx";
+import {popover_menu_items} from "../popovers/popover.tsx";
 import {message_text} from "../rendered_markdown/message_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_in_archived_channel} from "../state/message_permissions.ts";
@@ -29,6 +29,7 @@ import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import type {MessageActions} from "./message_actions.ts";
 import {first_control} from "./message_controls.tsx";
+import {MessageMenuItem} from "./message_menu_item.tsx";
 import type {MenuItem} from "./message_menu_items.tsx";
 import {create_has_reacted} from "./reaction_picker.tsx";
 
@@ -239,15 +240,9 @@ export function MessageSheet(props: {
                     <div class="message-actions-sheet-card" role="group">
                         <For each={card()} keyed={(item) => item.key}>
                             {(item) => (
-                                <PopoverMenuItem
-                                    class={`message-menu-${item().key}`}
-                                    icon={item().icon}
-                                    label={item().label}
+                                <MessageMenuItem
+                                    item={item()}
                                     danger={item().key === "delete" || item().key === "report"}
-                                    keep_open={item().keep_open === true}
-                                    on_click={() => {
-                                        item().run();
-                                    }}
                                 />
                             )}
                         </For>

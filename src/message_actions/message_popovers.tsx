@@ -14,12 +14,7 @@ import {$t} from "../i18n.ts";
 import {create_media_query} from "../layout/media_query.ts";
 import {message_condense} from "../message_feed/condense.ts";
 import type {PopoverAnchor} from "../popovers/popover.tsx";
-import {
-    Popover,
-    PopoverMenuItem,
-    PopoverMenuSeparator,
-    focus_first_item,
-} from "../popovers/popover.tsx";
+import {Popover, PopoverMenuSeparator, focus_first_item} from "../popovers/popover.tsx";
 import {PopoverConfirm} from "../popovers/popover_confirm.tsx";
 import {RemindMenu} from "../reminders/remind_menu.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -27,6 +22,7 @@ import type {Message} from "../state/types.ts";
 
 import type {MenuPoint, MenuView, MessageActions} from "./message_actions.ts";
 import {hides_first_control} from "./message_controls.tsx";
+import {MessageMenuItem} from "./message_menu_item.tsx";
 import {menu_items} from "./message_menu_items.tsx";
 import {MessageSheet} from "./message_sheet.tsx";
 import {ReactionPicker} from "./reaction_picker.tsx";
@@ -84,16 +80,10 @@ function MenuContent(props: {
                             </Show>
                             <For each={group()} keyed={(item) => item.key}>
                                 {(item) => (
-                                    <PopoverMenuItem
-                                        class={`message-menu-${item().key}`}
-                                        icon={item().icon}
-                                        label={item().label}
+                                    <MessageMenuItem
+                                        item={item()}
                                         hotkey={item().hotkey}
                                         danger={item().danger === true}
-                                        keep_open={item().keep_open === true}
-                                        on_click={() => {
-                                            item().run();
-                                        }}
                                     />
                                 )}
                             </For>
