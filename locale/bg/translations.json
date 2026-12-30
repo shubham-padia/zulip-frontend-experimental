@@ -820,7 +820,6 @@
     "This Zulip server is running an old version and should be upgraded.": "Този Zulip сървър работи на стара версия и трябва да бъде обновен.",
     "This action cannot be undone.": "Това действие не може да бъде върнато.",
     "This bot has been deactivated.": "Този бот е деактивиран.",
-    "This channel does not exist or is private.": "Този канал не съществува или е ограничен.",
     "This conversation may have additional messages not shown in this view.": "В този разговор може да има допълнителни съобщения, които не са показани в тази визия.",
     "This feature is available on Zulip Cloud Plus. Upgrade to access.": "Тази функция е налична с Zulip Cloud Plus. Надградете, за да получите достъп.",
     "This file does not exist or has been deleted.": "Този файл не съществува или е бил изтрит.",

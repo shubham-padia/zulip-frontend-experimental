@@ -742,7 +742,6 @@
     "This Zulip server is running an old version and should be upgraded.": "Энэхүү Zulip сервер нь хуучин хувилбарыг ажиллуулж байгаа тул шинэчлэх шаардлагатай.",
     "This action cannot be undone.": "Энэ үйлдлийг буцаах боломжгүй.",
     "This bot has been deactivated.": "Энэ бот идэвхгүй болсон.",
-    "This channel does not exist or is private.": "Энэ групп байхгүй эсвэл хувийн тохиргоотой байна.",
     "This is not a <z-link>publicly accessible</z-link> conversation.": "Энэ нь <z-link>олон нийтэд нээлттэй</z-link> харилцан яриа биш юм.",
     "This message could not be sent at the scheduled time.": "Энэ мессежийг товлосон цагт илгээх боломжгүй байна.",
     "This user does not exist!": "Энэ хэрэглэгч байхгүй байна!",
