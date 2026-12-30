@@ -4,6 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {dynamic} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
 import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
@@ -19,7 +20,7 @@ import {content_context} from "../rendered_markdown/content_context.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel} from "../state/channel_info.ts";
+import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
@@ -175,7 +176,14 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                             </h1>
                         }
                     >
-                        <h1 class="narrow-title-name narrow-title-conversation">
+                        <h1
+                            class="narrow-title-name narrow-title-conversation"
+                            style={{
+                                "--color-recipient-channel": vivid_channel_color(
+                                    subscription_color(state, props.channel_id),
+                                ),
+                            }}
+                        >
                             <ChannelMenuButton channel={channel()} />{" "}
                             <TopicName topic={props.topic ?? ""} />
                         </h1>

@@ -114,7 +114,13 @@
         line-height: calc(var(--scaled-px) * 18);
         font-weight: 500;
         letter-spacing: 0;
-        color: var(--color-text-muted);
+        /* As in recipient_header.css, so that the name keeps its color
+           when the first message is there. */
+        color: color-mix(
+            in oklab,
+            var(--color-recipient-channel) 78%,
+            light-dark(hsl(0deg 0% 0%), hsl(0deg 0% 100%))
+        );
     }
 }
 
