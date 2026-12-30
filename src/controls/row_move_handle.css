@@ -32,3 +32,14 @@
         height: calc(var(--scaled-px) * 14);
     }
 }
+
+/* The row that is taken lifts off the list, whatever it looks like
+   there. It does not move sideways, as the list would scroll. */
+[data-movable-row="dragged"][data-movable-row] {
+    position: relative;
+    z-index: 2;
+    background-color: var(--color-background-popover-menu);
+    border-radius: 10px;
+    box-shadow: var(--box-shadow-lifted-row);
+    translate: 0 -1px;
+}

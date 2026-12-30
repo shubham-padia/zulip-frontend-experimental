@@ -1835,7 +1835,7 @@ describe("poll and to-do list buttons", () => {
         );
         flush();
         const rows = dialog()!.querySelectorAll(".compose-widget-row");
-        expect(rows[0]!.classList).toContain("compose-widget-row-dragged");
+        expect(rows[0]!.matches("[data-movable-row='dragged']")).toBe(true);
         // jsdom has no layout: every row's middle is at 0.
         rows[2]!.dispatchEvent(new MouseEvent("dragover", {bubbles: true, clientY: 1}));
         flush();

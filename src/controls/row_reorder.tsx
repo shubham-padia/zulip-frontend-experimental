@@ -43,6 +43,8 @@ type RowReorder<Id> = {
     order: () => readonly Id[];
     dragged: () => Id | undefined;
     row_props: (id: Id) => {
+        // For the row's look, in row_move_handle.css.
+        "data-movable-row": "" | "dragged";
         onDragOver: (event: DragEvent & {currentTarget: HTMLElement}) => void;
         onDrop: (event: DragEvent) => void;
     };
@@ -52,6 +54,11 @@ type RowReorder<Id> = {
     ) => Pick<JSX.HTMLAttributes<HTMLElement>, "draggable" | "onDragStart" | "onDragEnd">;
     Handle: (props: {id: Id; label: string}) => JSX.Element;
 };
+
+// The row that is dragged shows where it would land, so the browser's
+// own picture of it under the pointer would be a second one.
+const TRANSPARENT_PIXEL =
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 // Whether the pointer is in the half of the row that is next to the
 // row after it.
@@ -86,6 +93,10 @@ export function create_row_reorder<Id extends number | string>(options: {
     const dragged = (): Id | undefined => options.ids().find((id) => id === dragged_id());
     const order = (): readonly Id[] => new_order() ?? options.ids();
 
+    // A picture has to be loaded before the drag starts.
+    const no_picture = new Image();
+    no_picture.src = TRANSPARENT_PIXEL;
+
     const keep_focus = create_moved_handle_focus(order);
 
     async function save(moved: Id[]): Promise<void> {
@@ -99,14 +110,10 @@ export function create_row_reorder<Id extends number | string>(options: {
         draggable: "true",
         onDragStart(event) {
             set_dragged(() => id);
-            const row = event.currentTarget.closest("tr, li");
             if (event.dataTransfer !== null) {
                 event.dataTransfer.effectAllowed = "move";
                 event.dataTransfer.setData("text/plain", String(id));
-                // A row that is dragged itself is its own picture.
-                if (row !== null && row !== event.currentTarget) {
-                    event.dataTransfer.setDragImage(row, 16, 16);
-                }
+                event.dataTransfer.setDragImage(no_picture, 0, 0);
             }
         },
         onDragEnd() {
@@ -124,6 +131,7 @@ export function create_row_reorder<Id extends number | string>(options: {
         drag_props,
         row_props(id) {
             return {
+                "data-movable-row": dragged() === id ? "dragged" : "",
                 onDragOver(event) {
                     const moving = dragged();
                     if (moving === undefined) {

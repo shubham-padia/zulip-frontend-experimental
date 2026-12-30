@@ -227,10 +227,11 @@ export function ChannelFoldersSection(): JSX.Element {
     ): Pick<
         JSX.HTMLAttributes<HTMLElement>,
         "draggable" | "onDragStart" | "onDragEnd" | "onDragOver" | "onDragLeave" | "onDrop"
-    > {
+    > & {"data-movable-row": string} {
         const row_props = reorder.row_props(folder_id);
         return {
             ...(can_reorder() && reorder.drag_props(folder_id)),
+            "data-movable-row": row_props["data-movable-row"],
             onDragOver(event) {
                 if (dragged_channel() === undefined) {
                     row_props.onDragOver(event);
@@ -310,8 +311,6 @@ export function ChannelFoldersSection(): JSX.Element {
                                                     {
                                                         "channel-folder-row-current":
                                                             row().id === folder().id,
-                                                        "channel-folder-row-dragged":
-                                                            reorder.dragged() === row().id,
                                                         "channel-folder-row-target":
                                                             target_id() === row().id,
                                                     },
