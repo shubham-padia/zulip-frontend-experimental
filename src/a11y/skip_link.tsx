@@ -8,9 +8,9 @@ import type {JSX} from "@solidjs/web";
 
 import {$t} from "../i18n.ts";
 
-// The target takes focus only from here, so that a click in it leaves
+// The element takes focus only from here, so that a click in it leaves
 // the focus alone.
-function focus_once(element: HTMLElement): void {
+export function focus_once(element: HTMLElement): void {
     element.tabIndex = -1;
     element.addEventListener(
         "blur",

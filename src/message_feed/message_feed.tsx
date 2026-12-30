@@ -16,6 +16,7 @@ import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
 import {create_selection_announcer} from "../a11y/selection_announcer.ts";
+import {focus_once} from "../a11y/skip_link.tsx";
 import {error_text} from "../api/error_text.ts";
 import {create_today} from "../clock.ts";
 import {create_compose_fade} from "../compose/compose_fade.ts";
@@ -1951,7 +1952,16 @@ function NarrowFeed(props: {
                                             unread_count={unread_count_in_view(state, props.narrow)}
                                             on_mark_as_read={view_reading.mark}
                                             on_dismiss={() => {
+                                                note_strip_focus();
                                                 set_banner_dismissed(true);
+                                                flush();
+                                                const messages = root?.querySelector<HTMLElement>(
+                                                    ":scope .message-feed-list",
+                                                );
+                                                if (strip_had_focus && messages) {
+                                                    focus_once(messages);
+                                                }
+                                                strip_had_focus = false;
                                             }}
                                         />
                                     )}
