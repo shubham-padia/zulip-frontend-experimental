@@ -126,6 +126,54 @@ it("moves the highlight with wrapping, and resets it when the items change", () 
     app.dispose();
 });
 
+it("shows items under headings, and moves through all of them", () => {
+    let navigation: TypeaheadNavigation | undefined;
+    const [items, set_items] = createSignal(["a1", "a2", "b1"]);
+    const app = render_with_app(() => {
+        navigation = create_typeahead_navigation(items);
+        return (
+            <TypeaheadList
+                id="list"
+                label="Letters"
+                items={items()}
+                navigation={navigation}
+                on_select={() => undefined}
+                render_item={(item) => <span>{item}</span>}
+                heading={(item) => (item.startsWith("x") ? undefined : item[0]!.toUpperCase())}
+            />
+        );
+    });
+    const groups = (): (string | null)[][] =>
+        [...app.container.querySelector('[role="listbox"]')!.children].map((group) => [
+            group.getAttribute("role"),
+            group.querySelector(`#${group.getAttribute("aria-labelledby") ?? "none"}`)
+                ?.textContent ?? null,
+            ...[...group.querySelectorAll('[role="option"]')].map((option) => option.textContent),
+        ]);
+    expect(groups()).toEqual([
+        ["group", "A", "a1", "a2"],
+        ["group", "B", "b1"],
+    ]);
+    // A click on a heading leaves the focus in the field.
+    const press = new MouseEvent("mousedown", {bubbles: true, cancelable: true});
+    app.container.querySelector(".typeahead-heading")!.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+    navigation!.handle_key(key({key: "ArrowUp"}));
+    flush();
+    expect(app.container.querySelector(".current-option")!.textContent).toBe("b1");
+
+    set_items(["b1", "x1", "x2"]);
+    flush();
+    expect(groups()).toEqual([
+        ["group", "B", "b1"],
+        ["none", null, "x1", "x2"],
+    ]);
+    expect(
+        [...app.container.querySelectorAll('[role="option"]')].map((option) => option.id),
+    ).toEqual(["list-option-0", "list-option-1", "list-option-2"]);
+    app.dispose();
+});
+
 it("shows people, groups and wildcards", () => {
     const user = make_user({user_id: 5, full_name: "Polonius"});
     const items: (PersonItem | GroupItem)[] = [
