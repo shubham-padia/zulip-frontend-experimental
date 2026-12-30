@@ -71,8 +71,10 @@ function type_into(input: HTMLInputElement, value: string): void {
     flush();
 }
 
-function press(input: Element, key: string): void {
-    input.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
+function press(input: Element, key: string, options: {isComposing?: boolean} = {}): void {
+    input.dispatchEvent(
+        new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...options}),
+    );
     flush();
 }
 
@@ -168,8 +170,11 @@ it("adds poll options, but not duplicates", () => {
     press(input, "Enter");
     expect(sent_events(app)).toContainEqual({type: "new_option", idx: 5, option: "Stew"});
 
-    // Escape closes the field, without the option in it.
+    // Escape closes the field, without the option in it, but not
+    // while it is for an input method.
     type_into(input, "Curry");
+    press(input, "Escape", {isComposing: true});
+    expect(input.value).toBe("Curry");
     press(input, "Escape");
     expect(app.container.querySelector(".poll-new-option")).toBeNull();
     expect(document.activeElement).toBe(app.container.querySelector(".widget-start-adding"));

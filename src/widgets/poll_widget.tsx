@@ -168,7 +168,7 @@ export function PollWidget(props: {
                             if (event.key === "Enter" && !event.isComposing) {
                                 event.preventDefault();
                                 void add_option();
-                            } else if (event.key === "Escape") {
+                            } else if (event.key === "Escape" && !event.isComposing) {
                                 adding.stop();
                             }
                         }}

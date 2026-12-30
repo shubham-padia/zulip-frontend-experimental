@@ -115,7 +115,7 @@ export function EditableWidgetTitle(props: {
                         if (event.key === "Enter" && !event.isComposing) {
                             event.preventDefault();
                             void save();
-                        } else if (event.key === "Escape") {
+                        } else if (event.key === "Escape" && !event.isComposing) {
                             stop();
                         }
                     }}
