@@ -18,6 +18,7 @@ import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t} from "../i18n.ts";
 import {is_keyboard_used} from "../keyboard_used.ts";
+import {is_touch_screen} from "../layout/media_query.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
 import type {RevealedMessages} from "../message_feed/muted_messages.tsx";
@@ -271,6 +272,12 @@ export function create_message_actions(options: {
         })();
     }
 
+    // Whether focus on one of a message's controls would only keep them
+    // in view, as after a tap.
+    function is_after_tap(): boolean {
+        return (is_sheet_mode() || is_touch_screen()) && !is_keyboard_used();
+    }
+
     // Where the focus goes back to when a dialog of a message closes,
     // as Zulip's modals return it to what had it before they opened.
     // The message's menu goes away as the dialog opens, so a dialog
@@ -300,20 +307,15 @@ export function create_message_actions(options: {
     function restore_focus(): void {
         const target = focus_after_dialog;
         focus_after_dialog = undefined;
+        if (is_after_tap()) {
+            return;
+        }
         // After the dialog has gone, with the focus that it had.
         queueMicrotask(() => {
             if (target?.isConnected === true) {
                 target.focus();
             }
         });
-    }
-
-    // On a phone, the button of the message's menu would come into view
-    // after a tap.
-    function restore_focus_after_key(): void {
-        if (is_keyboard_used()) {
-            restore_focus();
-        }
     }
 
     function message_of(message_id: number): Message | undefined {
@@ -431,7 +433,7 @@ export function create_message_actions(options: {
             opened_from = opener;
         },
         return_focus(control) {
-            if (opened_from === "control" && control?.isConnected === true) {
+            if (opened_from === "control" && control?.isConnected === true && !is_after_tap()) {
                 control.focus();
             }
         },
@@ -631,13 +633,13 @@ export function create_message_actions(options: {
                 void forward_to(to, {
                     ...quote_options,
                     actions,
-                    on_sending: restore_focus_after_key,
+                    on_sending: restore_focus,
                 });
             }
         },
         stop_forwarding() {
             set_forwarding(undefined);
-            restore_focus_after_key();
+            restore_focus();
         },
         copy_link(message_id) {
             const message = message_of(message_id);

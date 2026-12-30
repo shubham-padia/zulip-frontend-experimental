@@ -855,6 +855,22 @@ describe("moving", () => {
         app.dispose();
     });
 
+    it("does not bring a message's controls into view on a phone", async () => {
+        stub_media_queries(390);
+        const app = await render_feed();
+        control(app, 1, "menu").focus();
+        control(app, 1, "menu").click();
+        await settle();
+        document.querySelector<HTMLButtonElement>(".message-menu-move")!.click();
+        await settle();
+        press_esc_in_dialog(document.querySelector(".message-move-dialog")!);
+        await settle();
+        expect(row(app, 1).contains(document.activeElement)).toBe(false);
+        app.dispose();
+        stub_media_queries(1400);
+        vi.unstubAllGlobals();
+    });
+
     it("gives the focus back to the page after a hotkey, so that Enter replies", async () => {
         const app = await render_feed();
         row(app, 2).click();
