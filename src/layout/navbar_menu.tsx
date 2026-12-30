@@ -11,6 +11,7 @@ import "./navbar_menu.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal, createUniqueId, onCleanup} from "solid-js";
 
+import {let_hotkeys_through} from "../hotkeys/menu_hotkeys.ts";
 import type {IconComponent} from "../icons.tsx";
 import {menu_focus_key, move_menu_focus} from "../popovers/menu_keys.ts";
 import {MenuHotkey} from "../popovers/popover.tsx";
@@ -90,8 +91,10 @@ export function NavbarMenu(props: {
     let button: HTMLButtonElement | undefined;
     let menu: HTMLDivElement | undefined;
     let stop_sheet_closing: (() => void) | undefined;
+    let end_hotkeys: (() => void) | undefined;
     onCleanup(() => {
         stop_sheet_closing?.();
+        end_hotkeys?.();
         if (menu !== undefined) {
             end_popover(menu);
         }
@@ -175,7 +178,12 @@ export function NavbarMenu(props: {
                     props.menu_ref?.(element);
                     menu = element;
                     element.addEventListener("beforetoggle", (event) => {
+                        end_hotkeys?.();
+                        end_hotkeys = undefined;
                         if (event.newState === "open") {
+                            end_hotkeys = let_hotkeys_through(element, () => {
+                                element.hidePopover();
+                            });
                             place_popover(element, () => {
                                 place_menu(element);
                             });

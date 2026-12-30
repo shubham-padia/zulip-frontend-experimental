@@ -95,6 +95,28 @@ describe("keyboard shortcuts", () => {
         app.dispose();
     });
 
+    it("work while the message's menu is open, and close it", async () => {
+        const app = await render_feed();
+        press("i");
+        await settle();
+        // jsdom does not know the selector of open popovers.
+        const query = (selector: string): NodeListOf<Element> =>
+            document.body.querySelectorAll(selector);
+        vi.spyOn(document, "querySelectorAll").mockImplementation((selector: string) =>
+            selector.startsWith(":popover-open") ? query("[data-popover-open]") : query(selector),
+        );
+        // The menu itself shows who read the message.
+        press("V", {shiftKey: true, code: "KeyV"}, menu()!);
+        await settle();
+        expect(menu()).not.toBeNull();
+        press("s", {ctrlKey: true}, menu()!);
+        await settle();
+        expect(app.actions.calls).toContainEqual(["toggle_starred", 2]);
+        expect(menu()).toBeNull();
+        vi.restoreAllMocks();
+        app.dispose();
+    });
+
     it("do nothing while the user types", async () => {
         const app = await render_feed();
         const input = document.createElement("input");

@@ -8,10 +8,12 @@ import {
     is_typing_target,
     register_hotkeys,
 } from "../../src/hotkeys/hotkey_dispatcher.ts";
+import {let_hotkeys_through} from "../../src/hotkeys/menu_hotkeys.ts";
 
 let listeners = new AbortController();
 
 afterEach(() => {
+    vi.restoreAllMocks();
     listeners.abort();
     listeners = new AbortController();
     document.body.replaceChildren();
@@ -205,6 +207,87 @@ describe("create_hotkey_dispatcher", () => {
         expect(run).not.toHaveBeenCalled();
         press("j");
         expect(run).toHaveBeenCalledOnce();
+    });
+
+    it("runs the page's shortcuts from an open menu, and closes it", () => {
+        const dispatcher = make_dispatcher();
+        const popover = document.createElement("div");
+        popover.className = "open-popover";
+        const item = document.createElement("button");
+        popover.append(item);
+        document.body.append(popover);
+        // jsdom does not know the selector of open popovers.
+        const query = (selector: string): NodeListOf<Element> =>
+            document.body.querySelectorAll(selector);
+        vi.spyOn(document, "querySelectorAll").mockImplementation((selector: string) =>
+            selector.startsWith(":popover-open") ? query(".open-popover") : query(selector),
+        );
+        const close = vi.fn();
+        const end = let_hotkeys_through(popover, close);
+        let focused: Element | null = null;
+        const run = vi.fn((key: string) => {
+            focused = document.activeElement;
+            return key !== "B";
+        });
+        dispatcher.register({
+            keys: ["E", "B", "J", "Enter", "Shift+V"],
+            keeps_menus: (key) => key === "Shift+V",
+            priority: hotkey_priority.app,
+            run,
+        });
+
+        // Keys of the menu's own.
+        item.focus();
+        press("j", {target: item});
+        press("Enter", {target: item});
+        expect(run).not.toHaveBeenCalled();
+
+        // Nothing to do, so the menu stays as it is.
+        expect(press("b", {target: item}).defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(item);
+        expect(close).not.toHaveBeenCalled();
+
+        expect(press("e", {target: item}).defaultPrevented).toBe(true);
+        expect(focused).toBe(document.body);
+        // The focus goes back to where the menu opened from.
+        expect(close).toHaveBeenCalledExactlyOnceWith(false);
+        press("V", {target: item, shiftKey: true, code: "KeyV"});
+        expect(run).toHaveBeenLastCalledWith("Shift+V", expect.anything());
+        expect(close).toHaveBeenCalledOnce();
+
+        // Another view takes the focus, but not an overlay, which gives
+        // it back.
+        for (const [hash, opened_view] of [
+            ["#recent", true],
+            ["#settings/profile", false],
+        ] as const) {
+            close.mockClear();
+            run.mockImplementationOnce(() => {
+                window.location.hash = hash;
+                return true;
+            });
+            press("e", {target: item});
+            expect(close).toHaveBeenCalledExactlyOnceWith(opened_view);
+        }
+        window.location.hash = "";
+        close.mockClear();
+
+        // A question keeps them.
+        const question = document.createElement("div");
+        question.className = "popover-confirm";
+        run.mockImplementationOnce(() => {
+            popover.append(question);
+            return true;
+        });
+        press("e", {target: item});
+        expect(close).not.toHaveBeenCalled();
+        run.mockClear();
+        press("e", {target: item});
+        question.remove();
+        // As does anything else that is open.
+        end();
+        press("e", {target: item});
+        expect(run).not.toHaveBeenCalled();
     });
 
     it("gives an overlay's handler the keys pressed inside the overlay", () => {

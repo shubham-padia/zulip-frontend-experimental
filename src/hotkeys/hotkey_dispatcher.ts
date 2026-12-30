@@ -8,6 +8,7 @@ import {onSettled} from "solid-js";
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 
 import {hotkey_name} from "./hotkey_name.ts";
+import {goes_through_menus, run_past_menus} from "./menu_hotkeys.ts";
 
 export type HotkeyHandler = {
     // Names as hotkey_name gives them, such as "R" or "Shift+R". A
@@ -24,6 +25,9 @@ export type HotkeyHandler = {
     // the keys pressed inside it, even though dialogs otherwise keep
     // their keys from the dispatcher.
     overlay?: () => Element | undefined;
+    // Whether what the key does shows in the menu that is open, which
+    // otherwise closes.
+    keeps_menus?: (key: string) => boolean;
     // Returns whether it handled the key, which then goes to no other
     // handler, nor to the browser.
     run: (key: string, event: KeyboardEvent) => boolean;
@@ -82,20 +86,19 @@ const page_overlay_selector = "[role='dialog'][aria-modal='true']";
 
 // An open popover or modal dialog takes the keys, even while focus
 // is outside it; the browser closes it on Esc.
-function popover_or_modal_open(): boolean {
-    if (document.querySelector(page_overlay_selector) !== null) {
-        return true;
-    }
+function open_popovers_and_modals(): Element[] {
+    const overlays = [...document.querySelectorAll(page_overlay_selector)];
     try {
-        return (
-            document.querySelector(
+        return [
+            ...overlays,
+            ...document.querySelectorAll(
                 ":popover-open:not([role='tooltip'], .toast-stack), dialog:modal",
-            ) !== null
-        );
+            ),
+        ];
     } catch {
         // A browser, or the unit tests' DOM, that does not know these
         // selectors has no such popovers.
-        return false;
+        return overlays;
     }
 }
 
@@ -128,7 +131,10 @@ export function create_hotkey_dispatcher(options: {is_mac: () => boolean}): Hotk
         if (key === undefined) {
             return false;
         }
-        const in_widget = in_key_owning_widget(event.target) || popover_or_modal_open();
+        const open_widgets = open_popovers_and_modals();
+        const through_menus = goes_through_menus(key, open_widgets);
+        const in_widget =
+            !through_menus && (in_key_owning_widget(event.target) || open_widgets.length > 0);
         // A copy, since a handler can register or remove handlers.
         const current_handlers = [...handlers];
         for (const handler of current_handlers) {
@@ -147,7 +153,12 @@ export function create_hotkey_dispatcher(options: {is_mac: () => boolean}): Hotk
             if (handler.while_typing !== true && is_typing_target(document.activeElement)) {
                 continue;
             }
-            if (handler.run(key, event)) {
+            const run = (): boolean => handler.run(key, event);
+            const is_handled =
+                through_menus && handler.overlay === undefined
+                    ? run_past_menus(run, handler.keeps_menus?.(key) === true)
+                    : run();
+            if (is_handled) {
                 event.preventDefault();
                 return true;
             }

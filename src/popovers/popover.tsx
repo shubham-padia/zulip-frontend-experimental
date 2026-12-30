@@ -15,6 +15,7 @@ import {For, Show, createEffect, onSettled, untrack} from "solid-js";
 
 import {trap_tab} from "../focus_trap.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
+import {let_hotkeys_through} from "../hotkeys/menu_hotkeys.ts";
 import type {IconComponent} from "../icons.tsx";
 import {is_page_rtl} from "../layout/page_direction.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
@@ -40,8 +41,8 @@ import {watch_sheet_closing} from "./sheet_gestures.ts";
 export type PopoverAnchor = HTMLElement | {element: HTMLElement; x: number; y: number};
 
 // Why a popover closes. Only a press outside leaves focus where the
-// press put it.
-export type PopoverCloseReason = "escape" | "outside" | "item";
+// press put it. A "shortcut" is one of the page's, that did something.
+export type PopoverCloseReason = "escape" | "outside" | "item" | "shortcut";
 
 // The padding of .popover-menu.
 const NESTED_PADDING_PX = 6;
@@ -249,11 +250,11 @@ export function Popover(
     function close(reason: PopoverCloseReason, by_keyboard = true): void {
         const {return_focus} = props;
         const anchor = anchor_element(props.anchor);
-        // An item may have moved focus on purpose, such as to the
-        // compose box, which keeps it.
+        // An item or a shortcut may have moved focus on purpose, such
+        // as to the compose box, which keeps it.
         const active = document.activeElement;
         const focus_moved_away =
-            reason === "item" &&
+            (reason === "item" || reason === "shortcut") &&
             active !== null &&
             active !== document.body &&
             popover?.contains(active) !== true;
@@ -379,6 +380,14 @@ export function Popover(
         const stop_sheet_closing = watch_sheet_closing(element, () => {
             close("outside");
         });
+        const end_hotkeys = let_hotkeys_through(element, (opened_view) => {
+            if (opened_view) {
+                // The focus is the new view's, not the anchor's.
+                props.on_close("shortcut");
+            } else {
+                close("shortcut");
+            }
+        });
         document.addEventListener("pointerdown", on_pointerdown, {capture: true});
         window.addEventListener("scroll", on_layout_change, {capture: true});
         window.addEventListener("resize", on_layout_change);
@@ -390,6 +399,7 @@ export function Popover(
             outer?.removeEventListener("animationend", place);
             items_observer.disconnect();
             stop_sheet_closing();
+            end_hotkeys();
             dialog?.removeEventListener("close", on_dialog_close);
             document.removeEventListener("pointerdown", on_pointerdown, true);
             window.removeEventListener("scroll", on_layout_change, true);

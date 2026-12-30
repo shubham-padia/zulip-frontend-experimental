@@ -78,11 +78,7 @@ export function message_hotkey(key: string): MessageCommand | undefined {
 // or reaction picker, or reads its read receipts, which take the
 // keys.
 function is_busy(message_actions: MessageActions): boolean {
-    return (
-        message_actions.menu() !== undefined ||
-        message_actions.reaction_picker() !== undefined ||
-        has_open_dialog(message_actions)
-    );
+    return message_actions.reaction_picker() !== undefined || has_open_dialog(message_actions);
 }
 
 // Handles the shortcuts while the calling feed is mounted. The
@@ -105,6 +101,9 @@ export function use_message_hotkeys(
     use_hotkeys({
         keys: [...message_commands.keys()],
         priority: hotkey_priority.feed,
+        // The list of readers shows in the message's menu.
+        keeps_menus: (key) =>
+            message_hotkey(key) === "read_receipts" && message_actions.menu() !== undefined,
         run(key) {
             const command = message_hotkey(key);
             const message_id = message_actions.selected_id();

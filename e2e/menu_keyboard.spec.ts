@@ -1,6 +1,6 @@
-import {CHANNEL, expect, test} from "./fixtures.ts";
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {send_channel_message} from "./zulip_api.ts";
 
-// The test only opens menus, and changes nothing on the server.
 test.use({user_email: "prospero@zulip.com", viewport: {width: 1280, height: 900}});
 
 test("menus move with the keyboard as Zulip's do", async ({page}) => {
@@ -53,4 +53,48 @@ test("menus move with the keyboard as Zulip's do", async ({page}) => {
     const add_menu = page.getByRole("menu", {name: "Browse or create channels"});
     await add_menu.getByRole("menuitem", {name: "Browse channels"}).click();
     await expect(page).toHaveURL(/#channels\/available$/);
+});
+
+test("a menu lets the page's shortcuts through, and closes", async ({page, me, othello}) => {
+    const topic = unique_topic("menu keys");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "A message with a menu.");
+    await open_topic(page, me, topic);
+    const message_menu = page.locator(".message-menu");
+    const star = page.locator(".message-feed .message-row").getByRole("button", {name: /star/i});
+
+    // A shortcut printed in the menu works while it is open.
+    await expect(page.locator(".message-row-selected")).toBeVisible();
+    await page.keyboard.press("i");
+    await expect(message_menu).toBeVisible();
+    await page.keyboard.press("Control+s");
+    await expect(message_menu).toBeHidden();
+    await expect(star.first()).toHaveAccessibleName(/Unstar/);
+
+    // A key that does nothing on the page leaves the menu open.
+    await page.keyboard.press("i");
+    await expect(message_menu).toBeVisible();
+    await page.keyboard.press("b");
+    await expect(message_menu).toBeVisible();
+
+    // Any menu gives way to what a shortcut opens.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("g");
+    await expect(page.getByRole("menu", {name: "Main menu"})).toBeVisible();
+    await page.keyboard.press("/");
+    await expect(page.getByRole("menu", {name: "Main menu"})).toBeHidden();
+    await expect(page.locator(".search-window-input")).toBeFocused();
+    await page.keyboard.press("Escape");
+
+    // The focus goes to a view that a shortcut opens, not back to the row.
+    const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+    await page.getByRole("banner").getByRole("button", {name: "Channels and topics"}).click();
+    await sidebar.getByRole("button", {name: "Channels"}).click();
+    const card = sidebar.getByRole("group", {name: "Channels"});
+    await card.locator(".channel-row").first().click({button: "right"});
+    await expect(page.locator(".channel-popover")).toBeVisible();
+    await page.keyboard.press("t");
+    await expect(page).toHaveURL(/#recent$/);
+    await expect(page.locator(".channel-popover")).toBeHidden();
+    await expect(card).toBeHidden();
+    await expect(page.locator(".recent-conversation-link").first()).toBeFocused();
 });
