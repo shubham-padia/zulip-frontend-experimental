@@ -40,6 +40,7 @@ import {
 import type {AppState, Message} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
+import {shows_readers} from "./message_actions.ts";
 import {first_control, hides_first_control} from "./message_controls.tsx";
 import {can_report_messages} from "./message_report.ts";
 import type {QuoteMenuTarget} from "./quote_selection.ts";
@@ -281,8 +282,12 @@ export function menu_items(
             label: $t({defaultMessage: "View read receipts"}),
             hotkey: "Shift V",
             icon: ReadReceiptsIcon,
+            keep_open: true,
             run() {
-                message_actions.toggle_read_receipts(id);
+                message_actions.set_menu_view({
+                    kind: "items",
+                    shows_readers: !shows_readers(message_actions),
+                });
             },
         });
     }

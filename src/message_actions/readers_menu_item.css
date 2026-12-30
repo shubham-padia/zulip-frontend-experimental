@@ -1,0 +1,147 @@
+/* Who has read a message, in the message's menu: the item with a few of
+   their pictures, and their names beside it, or on a phone below it. */
+
+.readers-item[aria-expanded="true"] {
+    color: var(--color-text-default);
+    background-color: var(--color-background-quiet-hover);
+}
+
+.readers-pictures {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    margin-inline-start: auto;
+    padding-inline-start: 12px;
+}
+
+.readers-picture {
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    font-size: calc(var(--scaled-px) * 8);
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.readers-chevron {
+    flex: none;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
+    margin-inline: -4px -3px;
+    color: var(--color-text-faint);
+    transform: scaleX(var(--inline-direction));
+}
+
+/* Text rather than a choice, so it isn't faint. */
+.popover-menu-item.readers-none {
+    color: var(--color-text-muted);
+    opacity: 1;
+}
+
+.popover-menu.readers-popover {
+    max-width: min(var(--scaled-px) * 300, calc(100vw - 16px));
+
+    /* Not as wide as the names, which come and go with the filter. */
+    &:has(.readers-list-long) {
+        width: calc(var(--scaled-px) * 260);
+    }
+}
+
+.reader {
+    min-height: calc(var(--scaled-px) * 32);
+    padding-block: 3px;
+}
+
+.reader-picture {
+    flex: none;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
+    font-size: calc(var(--scaled-px) * 10);
+    object-fit: cover;
+    border-radius: 7px;
+}
+
+.readers-filter {
+    padding: 2px 2px 6px;
+}
+
+.readers-list {
+    --lazy-row-height: calc(var(--scaled-px) * 32);
+}
+
+.readers-list-long {
+    max-height: calc(var(--scaled-px) * 202);
+    padding-block-end: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(hsl(0deg 0% 0%) calc(100% - 24px), transparent);
+}
+
+.readers-note {
+    margin: 0;
+    padding: 7px 10px;
+    color: var(--color-text-muted);
+}
+
+.readers-error {
+    margin: 4px;
+}
+
+/* On a phone, the names are a part of the card that their item is in, so
+   neither the item nor the one after them has round corners there. */
+.popover-sheet {
+    .readers-item {
+        background-color: var(--color-background-dialog);
+    }
+
+    .readers-item[aria-expanded="true"] {
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+    }
+
+    .readers-chevron {
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
+        margin-inline: auto 0;
+        transform: none;
+    }
+
+    .readers-item[aria-expanded="true"] > .readers-chevron {
+        transform: rotate(180deg);
+    }
+
+    .readers-list {
+        --lazy-row-height: max(44px, var(--scaled-px) * 44);
+    }
+
+    .readers-list-long {
+        max-height: calc(var(--lazy-row-height) * 5.4);
+    }
+
+    .reader {
+        gap: 12px;
+        min-height: var(--lazy-row-height);
+        padding-inline: 0;
+
+        &::before {
+            content: none;
+        }
+    }
+}
+
+.readers-below {
+    padding-block-end: 6px;
+    padding-inline: 14px;
+    background-color: var(--color-background-dialog);
+
+    &:last-child {
+        border-end-start-radius: 12px;
+        border-end-end-radius: 12px;
+    }
+
+    & + .popover-menu-item {
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+        box-shadow: inset 0 1px var(--color-line);
+    }
+}

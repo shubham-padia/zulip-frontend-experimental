@@ -1,14 +1,18 @@
-import {flush} from "solid-js";
+import {createStore, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {read_receipt_users} from "../../src/message_actions/read_receipts.ts";
+import {
+    count_possible_readers,
+    read_receipt_users,
+} from "../../src/message_actions/read_receipts.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {
     clean_up_feed_environment,
     control,
-    menu_labels,
+    menu,
     press,
     render_feed,
     row,
@@ -23,23 +27,56 @@ afterEach(() => {
     clean_up_feed_environment();
 });
 
-function dialog(): HTMLDialogElement | null {
-    return document.querySelector<HTMLDialogElement>(".read-receipts");
+type FeedApp = Awaited<ReturnType<typeof render_feed>>;
+
+function item(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(".message-menu-read_receipts");
 }
 
-function info(): string | undefined {
-    return dialog()?.querySelector(".read-receipts-info")?.textContent;
+function label(): string | undefined {
+    return item()?.querySelector(".popover-menu-item-label")?.textContent;
+}
+
+function list(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(".readers-popover");
+}
+
+function readers(): HTMLButtonElement[] {
+    return [...document.querySelectorAll<HTMLButtonElement>(".reader")];
 }
 
 function names(): string[] {
-    return [...document.querySelectorAll(".read-receipts-name")].map((name) => name.textContent);
+    return readers().map((reader) => reader.textContent);
 }
 
-function open_from_menu(app: Awaited<ReturnType<typeof render_feed>>, id: number): void {
+async function open_menu(app: FeedApp, id: number): Promise<void> {
     control(app, id, "menu").click();
-    flush();
-    document.querySelector<HTMLButtonElement>(".message-menu-read_receipts")!.click();
-    flush();
+    await settle();
+}
+
+async function open_list(app: FeedApp, id: number): Promise<void> {
+    await open_menu(app, id);
+    item()!.click();
+    await settle();
+}
+
+// The channel of the messages, with these subscribers.
+function subscribe(app: FeedApp, user_ids: number[]): void {
+    app.update((draft) => {
+        draft.channel_subscribers[9] = {
+            status: "loaded",
+            subscribed: Object.fromEntries(user_ids.map((user_id) => [user_id, true])),
+        };
+    });
+}
+
+function read_by(user_ids: number[]): {get_read_receipts: () => Promise<number[]>} {
+    return {
+        async get_read_receipts() {
+            await Promise.resolve();
+            return user_ids;
+        },
+    };
 }
 
 describe("read_receipt_users", () => {
@@ -58,63 +95,120 @@ describe("read_receipt_users", () => {
     });
 });
 
-describe("read receipts dialog", () => {
-    it("opens from the message actions menu and lists who read it", async () => {
+describe("count_possible_readers", () => {
+    it("counts whoever could be listed, and whoever is", () => {
+        const [state] = createStore(
+            make_app_state({
+                users: {
+                    1: make_user({user_id: 1}),
+                    2: make_user({user_id: 2}),
+                    3: make_user({user_id: 3, is_bot: true}),
+                    4: make_user({user_id: 4, is_active: false}),
+                    5: make_user({user_id: 5}),
+                    6: make_user({user_id: 6}),
+                },
+                muted_users: {5: 1700000000},
+                channel_subscribers: {
+                    9: {
+                        status: "loaded",
+                        // User 99 is one the current user can't access.
+                        subscribed: {1: true, 2: true, 3: true, 4: true, 5: true, 99: true},
+                    },
+                    10: {status: "failed", subscribed: {}},
+                },
+            }),
+        );
+        const message = make_channel_message({id: 1, sender_id: 1});
+        expect(count_possible_readers(message, [], state)).toBe(2);
+        // User 6 has left the channel, and user 3 is a bot that reads.
+        expect(count_possible_readers(message, [2, 3, 6], state)).toBe(4);
+        expect(count_possible_readers({...message, stream_id: 10}, [2], state)).toBeUndefined();
+        expect(count_possible_readers({...message, stream_id: 11}, [2], state)).toBeUndefined();
+        expect(
+            count_possible_readers(
+                make_direct_message({id: 2, sender_id: 1, recipient_ids: [1, 2, 6]}),
+                [2],
+                state,
+            ),
+        ).toBe(2);
+    });
+});
+
+describe("who has read a message", () => {
+    it("says how many in the menu, once both numbers are known", async () => {
         const receipts = Promise.withResolvers<number[]>();
         const app = await render_feed({get_read_receipts: async () => receipts.promise});
-        open_from_menu(app, 1);
-        expect(document.querySelector(".message-menu")).toBeNull();
-        expect(dialog()!.open).toBe(true);
-        expect(dialog()!.querySelector(".dialog-title")!.textContent).toBe("Read receipts");
-        expect(dialog()!.querySelector(".loading-indicator")).not.toBeNull();
-        receipts.resolve([12, 8, 11]);
+        await open_list(app, 1);
+        expect(label()).toBe("View read receipts");
+        expect(list()!.querySelector(".loading-indicator")).not.toBeNull();
+        expect(app.actions.calls).toContainEqual(["load_channel_subscribers", 9]);
+        receipts.resolve([12, 11]);
         await settle();
-        expect(dialog()!.querySelector(".loading-indicator")).toBeNull();
-        expect(info()).toBe("This message has been read by 3 people:");
-        expect(dialog()!.querySelector<HTMLAnchorElement>(".read-receipts-help-link")!.href).toBe(
-            "http://localhost:9991/help/read-receipts",
-        );
-        expect(names()).toEqual(["Iago", "King Hamlet", "Othello, the Moor of Venice"]);
+        expect(label()).toBe("View read receipts");
+        expect(item()!.querySelector(".readers-pictures")).toBeNull();
+        subscribe(app, [8, 11, 12]);
+        // Not the sender, user 8.
+        expect(label()).toBe("Read by 2 of 2");
+        expect(item()!.querySelectorAll(".readers-picture")).toHaveLength(2);
+        expect(list()!.querySelector(".loading-indicator")).toBeNull();
         app.update((draft) => {
-            draft.users[8]!.full_name = "Prince Hamlet";
+            draft.channel_subscribers[9]!.status = "failed";
         });
-        expect(names()).toEqual(["Iago", "Othello, the Moor of Venice", "Prince Hamlet"]);
-        dialog()!.querySelector<HTMLButtonElement>(".dialog-close")!.click();
-        flush();
-        expect(dialog()).toBeNull();
-        // The menu is gone, so the focus goes to the button that opens it.
-        await settle();
-        expect(document.activeElement).toBe(
-            app.container.querySelector(
-                ':scope .message-row[data-message-id="1"] .message-control-menu',
-            ),
-        );
+        expect(label()).toBe("Read by 2");
         app.dispose();
     });
 
-    it("says when one person or no one has read the message", async () => {
-        let user_ids: number[] = [];
-        const app = await render_feed({
-            async get_read_receipts() {
-                await Promise.resolve();
-                return user_ids;
-            },
+    it("counts the people of a direct message", async () => {
+        const app = await render_feed(read_by([11]));
+        app.update((draft) => {
+            draft.messages[1] = make_direct_message({
+                id: 1,
+                sender_id: 8,
+                recipient_ids: [8, 11, 12],
+            });
         });
-        open_from_menu(app, 1);
-        await settle();
-        expect(info()).toBe("No one has read this message yet.");
-        expect(document.querySelector(".read-receipts-list")).toBeNull();
-        dialog()!.dispatchEvent(new Event("cancel", {cancelable: true}));
-        flush();
-        expect(dialog()).toBeNull();
-        user_ids = [8];
-        open_from_menu(app, 1);
-        await settle();
-        expect(info()).toBe("This message has been read by 1 person:");
+        await open_menu(app, 1);
+        expect(label()).toBe("Read by 1 of 2");
         app.dispose();
     });
 
-    it("refreshes every minute while open", async () => {
+    it("lists their names beside the item, live", async () => {
+        const app = await render_feed(read_by([12, 11]));
+        subscribe(app, [8, 11, 12]);
+        await open_menu(app, 1);
+        expect(item()!.getAttribute("aria-expanded")).toBe("false");
+        item()!.click();
+        await settle();
+        expect(menu()).not.toBeNull();
+        expect(item()!.getAttribute("aria-expanded")).toBe("true");
+        expect(is_popover_open(list()!)).toBe(true);
+        expect(list()!.getAttribute("aria-label")).toBe("Read by 2 of 2");
+        expect(names()).toEqual(["Iago", "Othello, the Moor of Venice"]);
+        expect(document.querySelector(".readers-filter")).toBeNull();
+        app.update((draft) => {
+            draft.users[11]!.full_name = "Zoe";
+        });
+        expect(names()).toEqual(["Othello, the Moor of Venice", "Zoe"]);
+        item()!.click();
+        await settle();
+        expect(list()).toBeNull();
+        expect(menu()).not.toBeNull();
+        app.dispose();
+    });
+
+    it("says that no one has read it, with nothing to open", async () => {
+        const app = await render_feed(read_by([]));
+        await open_menu(app, 1);
+        expect(label()).toBe("No one has read this message yet.");
+        expect(item()!.getAttribute("aria-disabled")).toBe("true");
+        item()!.click();
+        await settle();
+        expect(menu()).not.toBeNull();
+        expect(list()).toBeNull();
+        app.dispose();
+    });
+
+    it("refreshes every minute while the menu is open", async () => {
         vi.useFakeTimers({toFake: ["setInterval", "clearInterval"]});
         let user_ids = [8];
         const calls: number[] = [];
@@ -125,16 +219,16 @@ describe("read receipts dialog", () => {
                 return user_ids;
             },
         });
-        open_from_menu(app, 2);
-        await settle();
+        await open_list(app, 2);
         expect(names()).toEqual(["King Hamlet"]);
         user_ids = [8, 12];
         vi.advanceTimersByTime(60_000);
         await settle();
         expect(names()).toEqual(["King Hamlet", "Othello, the Moor of Venice"]);
         expect(calls).toEqual([2, 2]);
-        dialog()!.querySelector<HTMLButtonElement>(".dialog-close")!.click();
-        flush();
+        control(app, 2, "menu").click();
+        await settle();
+        expect(menu()).toBeNull();
         vi.advanceTimersByTime(60_000);
         await settle();
         expect(calls).toEqual([2, 2]);
@@ -143,81 +237,79 @@ describe("read receipts dialog", () => {
 
     it("shows a failure, and keeps the list it has", async () => {
         vi.useFakeTimers({toFake: ["setInterval", "clearInterval"]});
-        let fail = true;
+        let error: ApiError | undefined = new ApiError({
+            msg: "Invalid message(s)",
+            code: "BAD_REQUEST",
+            http_status: 400,
+        });
         const app = await render_feed({
             async get_read_receipts() {
                 await Promise.resolve();
-                if (fail) {
-                    throw new ApiError({
-                        msg: "Invalid message(s)",
-                        code: "BAD_REQUEST",
-                        http_status: 400,
-                    });
+                if (error !== undefined) {
+                    throw error;
                 }
                 return [8];
             },
         });
-        open_from_menu(app, 1);
+        const error_text = (): string | undefined =>
+            document.querySelector(".readers-error")?.textContent;
+        await open_menu(app, 1);
+        expect(label()).toBe("View read receipts");
+        item()!.click();
         await settle();
-        expect(dialog()!.querySelector(".read-receipts-error")!.textContent).toBe(
-            "Failed to load read receipts.Invalid message(s)",
-        );
-        expect(dialog()!.querySelector(".loading-indicator")).toBeNull();
-        fail = false;
+        expect(error_text()).toBe("Failed to load read receipts.Invalid message(s)");
+        expect(list()!.querySelector(".loading-indicator")).toBeNull();
+        error = undefined;
         vi.advanceTimersByTime(60_000);
         await settle();
-        expect(dialog()!.querySelector(".read-receipts-error")).toBeNull();
+        expect(error_text()).toBeUndefined();
         expect(names()).toEqual(["King Hamlet"]);
-        fail = true;
+        // The technical text of a server that fails is left out.
+        error = new ApiError({
+            msg: "Internal Server Error",
+            code: "BAD_RESPONSE",
+            http_status: 500,
+        });
         vi.advanceTimersByTime(60_000);
         await settle();
-        expect(dialog()!.querySelector(".load-error-detail")!.textContent).toBe(
-            "Invalid message(s)",
-        );
+        expect(error_text()).toBe("Failed to load read receipts.");
         expect(names()).toEqual(["King Hamlet"]);
         app.dispose();
     });
 
-    it("leaves out the technical text of a server that fails", async () => {
-        const app = await render_feed({
-            async get_read_receipts() {
-                await Promise.resolve();
-                throw new ApiError({
-                    msg: "Internal Server Error",
-                    code: "BAD_RESPONSE",
-                    http_status: 500,
-                });
-            },
+    it("filters a long list", async () => {
+        const app = await render_feed(read_by(Array.from({length: 10}, (_, k) => 100 + k)));
+        app.update((draft) => {
+            for (let k = 0; k < 10; k += 1) {
+                draft.users[100 + k] = make_user({user_id: 100 + k, full_name: `Person ${k}`});
+            }
         });
-        open_from_menu(app, 1);
-        await settle();
-        expect(dialog()!.querySelector(".read-receipts-error")!.textContent).toBe(
-            "Failed to load read receipts.",
-        );
+        await open_list(app, 1);
+        expect(names()).toHaveLength(10);
+        const field = list()!.querySelector<HTMLInputElement>(".filter-field-input")!;
+        field.value = "person 7";
+        field.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        expect(names()).toEqual(["Person 7"]);
+        field.focus();
+        press("ArrowDown", {}, field);
+        expect(document.activeElement).toBe(readers()[0]);
+        field.value = "nobody";
+        field.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        expect(names()).toEqual([]);
+        expect(list()!.querySelector(".readers-note")!.textContent).toBe("No matching users.");
         app.dispose();
     });
 
     it("follows the organization's setting, live", async () => {
         const app = await render_feed();
-        control(app, 1, "menu").click();
-        flush();
-        expect(menu_labels()).toContain("View read receipts");
+        await open_menu(app, 1);
+        expect(item()).not.toBeNull();
         app.update((draft) => {
             draft.realm.realm_enable_read_receipts = false;
         });
-        expect(menu_labels()).not.toContain("View read receipts");
-        app.update((draft) => {
-            draft.realm.realm_enable_read_receipts = true;
-        });
-        document.querySelector<HTMLButtonElement>(".message-menu-read_receipts")!.click();
-        await settle();
-        expect(info()).toBe("No one has read this message yet.");
-        app.update((draft) => {
-            draft.realm.realm_enable_read_receipts = false;
-        });
-        expect(dialog()!.querySelector(".read-receipts-error")!.textContent).toBe(
-            "Read receipts are disabled for this organization.",
-        );
+        expect(item()).toBeNull();
         app.dispose();
     });
 
@@ -226,29 +318,56 @@ describe("read receipts dialog", () => {
         app.update((draft) => {
             draft.messages[1]!.sender_email = "notification-bot@zulip.com";
         });
-        open_from_menu(app, 1);
-        await settle();
-        expect(info()).toBe("Read receipts are not available for Notification Bot messages.");
+        await open_list(app, 1);
+        expect(label()).toBe("View read receipts");
+        expect(list()!.textContent).toBe(
+            "Read receipts are not available for Notification Bot messages.",
+        );
         expect(app.actions.calls).not.toContainEqual(["get_read_receipts", 1]);
         app.dispose();
     });
 
-    it("toggles with Shift+V", async () => {
-        const app = await render_feed();
-        press("V", {shiftKey: true});
+    it("moves between the menu and the names with the arrow keys", async () => {
+        const app = await render_feed(read_by([8, 12]));
+        await open_menu(app, 2);
+        item()!.focus();
+        press("ArrowRight", {}, item()!);
         await settle();
-        expect(dialog()).not.toBeNull();
-        expect(app.actions.calls).toContainEqual(["get_read_receipts", 2]);
-        // The feed's shortcuts wait while it is open.
-        press("i");
-        expect(document.querySelector(".message-menu")).toBeNull();
-        press("V", {shiftKey: true}, dialog()!.querySelector(".dialog-close")!);
+        expect(document.activeElement).toBe(readers()[0]);
+        press("ArrowDown", {}, document.activeElement!);
+        expect(document.activeElement).toBe(readers()[1]);
+        // The menu's own items are not among the names.
+        press("ArrowDown", {}, document.activeElement!);
+        expect(document.activeElement).toBe(readers()[0]);
+        press("ArrowLeft", {}, document.activeElement!);
         await settle();
-        expect(dialog()).toBeNull();
+        expect(list()).toBeNull();
+        expect(document.activeElement).toBe(item());
+        item()!.click();
+        await settle();
+        press("Escape", {}, document.activeElement!);
+        await settle();
+        // Only the names close.
+        expect(list()).toBeNull();
+        expect(menu()).not.toBeNull();
+        expect(document.activeElement).toBe(item());
         app.dispose();
     });
 
-    it("opens with Shift+V while the organization disables them, to say so", async () => {
+    it("opens and closes with Shift+V", async () => {
+        const app = await render_feed(read_by([8]));
+        press("V", {shiftKey: true});
+        await settle();
+        expect(names()).toEqual(["King Hamlet"]);
+        expect(document.activeElement).toBe(readers()[0]);
+        press("V", {shiftKey: true}, document.activeElement!);
+        await settle();
+        expect(menu()).toBeNull();
+        expect(list()).toBeNull();
+        app.dispose();
+    });
+
+    it("says with Shift+V that the organization disables them", async () => {
         const app = await render_feed();
         app.update((draft) => {
             draft.realm.realm_enable_read_receipts = false;
@@ -257,54 +376,28 @@ describe("read receipts dialog", () => {
         flush();
         press("V", {shiftKey: true});
         await settle();
-        expect(dialog()!.querySelector(".read-receipts-error")!.textContent).toBe(
+        expect(menu()).toBeNull();
+        expect(document.querySelector(".message-notice")!.textContent).toBe(
             "Read receipts are disabled for this organization.",
         );
         expect(app.actions.calls).not.toContainEqual(["get_read_receipts", 1]);
         app.dispose();
     });
 
-    it("opens a person's user card in the dialog", async () => {
-        const app = await render_feed({
-            async get_read_receipts() {
-                await Promise.resolve();
-                return [8, 12];
-            },
-        });
-        open_from_menu(app, 1);
+    it("opens a reader's user card in place of the menu", async () => {
+        const app = await render_feed(read_by([8, 12]));
+        await open_list(app, 1);
+        readers()[1]!.click();
         await settle();
-        const person = dialog()!.querySelector<HTMLButtonElement>(
-            ":scope [data-user-id='12'] .read-receipts-user",
-        )!;
-        person.click();
-        await settle();
-        const card = dialog()!.querySelector<HTMLElement>(".user-card")!;
+        expect(menu()).toBeNull();
+        const card = document.querySelector<HTMLElement>(".user-card")!;
         expect(is_popover_open(card)).toBe(true);
         expect(card.querySelector(".user-card-name")!.textContent).toBe(
             "Othello, the Moor of Venice",
         );
-        expect(person.getAttribute("aria-expanded")).toBe("true");
-        person.click();
+        press("Escape", {}, card);
         await settle();
-        expect(dialog()!.querySelector(".user-card")).toBeNull();
-        person.click();
-        await settle();
-        press("Escape", {}, dialog()!.querySelector(".user-card")!);
-        await settle();
-        expect(dialog()!.querySelector(".user-card")).toBeNull();
-        expect(document.activeElement).toBe(person);
-        expect(dialog()).not.toBeNull();
-        app.dispose();
-    });
-
-    it("closes when the user goes to another view", async () => {
-        const app = await render_feed();
-        open_from_menu(app, 1);
-        await settle();
-        window.history.replaceState(null, "", "#inbox");
-        window.dispatchEvent(new HashChangeEvent("hashchange"));
-        flush();
-        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(control(app, 1, "menu"));
         app.dispose();
     });
 });

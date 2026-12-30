@@ -20,6 +20,7 @@ import {reading_order_key} from "../layout/page_direction.ts";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {is_user_muted} from "../muted_users.ts";
 import {move_menu_focus} from "../popovers/menu_keys.ts";
+import type {PopoverAnchor} from "../popovers/popover.tsx";
 import {popover_menu_items} from "../popovers/popover.tsx";
 import {message_text} from "../rendered_markdown/message_text.ts";
 import {use_app} from "../state/app_context.ts";
@@ -167,6 +168,8 @@ export function MessageSheet(props: {
     message: Message;
     // The menu's items on a computer.
     groups: MenuItem[][];
+    // What the menu opened by.
+    anchor: PopoverAnchor;
     message_actions: MessageActions;
 }): JSX.Element {
     const {state} = use_app();
@@ -242,6 +245,9 @@ export function MessageSheet(props: {
                             {(item) => (
                                 <MessageMenuItem
                                     item={item()}
+                                    message={props.message}
+                                    message_actions={props.message_actions}
+                                    anchor={props.anchor}
                                     danger={item().key === "delete" || item().key === "report"}
                                 />
                             )}

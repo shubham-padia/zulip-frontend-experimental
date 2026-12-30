@@ -9,6 +9,7 @@ import {
     dev_login,
     dev_login_cookies,
     get_channel_id,
+    mark_as_read,
     remove_subscriber,
     send_channel_message,
     send_direct_message,
@@ -129,6 +130,33 @@ test("a long press opens a message's actions as a sheet, a tap does not", async 
     await expect_sheet(page, menu);
     await swipe_down(page, menu);
     await expect(menu).toBeHidden();
+});
+
+test("who has read a message opens below its item in the sheet", async ({page, me, othello}) => {
+    const topic = unique_topic("readers");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Read me.");
+    const hamlet = await dev_login("hamlet@zulip.com");
+    await mark_as_read(hamlet, [message_id]);
+    await open_topic(page, me, topic);
+    await long_press(
+        page,
+        page.locator(`.message-feed .message-row[data-message-id="${message_id}"] .message-body`),
+    );
+    const menu = page.locator(".message-menu");
+    const item = menu.getByRole("menuitem", {name: /^Read by \d+ of \d+$/});
+    await item.tap();
+    const reader = menu.getByRole("button", {name: hamlet.full_name});
+    await expect(reader).toBeVisible();
+    const item_box = (await item.boundingBox())!;
+    const reader_box = (await reader.boundingBox())!;
+    expect(reader_box.y).toBeGreaterThanOrEqual(item_box.y + item_box.height);
+    await item.tap();
+    await expect(reader).toHaveCount(0);
+
+    await item.tap();
+    await reader.tap();
+    await expect(menu).toHaveCount(0);
+    await expect_sheet(page, page.locator(".user-card"));
 });
 
 test("the You tab opens help as a sheet, which a tap outside closes", async ({page}) => {

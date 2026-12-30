@@ -364,7 +364,6 @@
     "Reactivate bot": "Kích hoạt lại bot",
     "Reactivate this user": "Kích hoạt lại người dùng này",
     "Reactivate {name}": "Kích hoạt lại {name}",
-    "Read receipts": "Biên nhận Đã đọc",
     "Recent conversations": "Các cuộc trò chuyện gần đây",
     "Remove": "Loại bỏ",
     "Remove from default": "Xóa khỏi mặc định",
@@ -569,7 +568,6 @@
     "{hours} hours ago": "{hours} giờ trước",
     "{minutes} min to edit": "{minutes} tối thiểu để chỉnh sửa",
     "{minutes} minutes ago": "{minutes} một vài phút trước",
-    "{num_of_people, plural, one {This message has been <z-link>read</z-link> by {num_of_people} person:} other {This message has been <z-link>read</z-link> by {num_of_people} people:}}": "{num_of_people, plural, other {Tin nhắn này đã được <z-link>đọc</z-link> bởi {num_of_people} người:}}",
     "{seconds} sec to edit": "{seconds} giây để chỉnh sửa",
     "{username} reacted with {emoji_name}": "{username} đã phản ứng bằng {emoji_name}",
     "{username} will have the same role, channel subscriptions, user group memberships, and other settings and permissions as they did prior to deactivation.": "{username}sẽ có cùng vai trò, đăng ký Stream, tư cách thành viên nhóm người dùng cũng như các cài đặt và quyền khác như họ đã làm trước khi hủy kích hoạt."

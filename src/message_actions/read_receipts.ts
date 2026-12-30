@@ -2,6 +2,8 @@
 // (Apache-2.0) lists them in its read receipts modal.
 
 import {$t} from "../i18n.ts";
+import {is_user_muted} from "../muted_users.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {strcmp} from "../util.ts";
 
@@ -40,26 +42,40 @@ export function read_receipt_users(
         .toSorted((a, b) => strcmp(a.full_name, b.full_name));
 }
 
-// Marks the link's text in the translated message, so that the text
-// around it stays one translation. A private use character, which
-// translations do not have.
-const LINK_MARK = "\u{E000}";
-
-// The info line over the list, as parts of text, one of them a link
-// to the help center's page on read receipts.
-export function read_receipts_info_parts(count: number): {text: string; is_link: boolean}[] {
-    const text = $t(
-        {
-            defaultMessage:
-                "{num_of_people, plural, one {This message has been <z-link>read</z-link> by {num_of_people} person:} other {This message has been <z-link>read</z-link> by {num_of_people} people:}}",
-        },
-        {
-            num_of_people: count,
-            "z-link": (chunks) => `${LINK_MARK}${chunks.join("")}${LINK_MARK}`,
-        },
-    );
-    return text
-        .split(LINK_MARK)
-        .map((part, index) => ({text: part, is_link: index % 2 === 1}))
-        .filter((part) => part.text !== "");
+// How many people could be among the message's readers, or undefined
+// while the client doesn't know who gets the message. As the server
+// lists readers, this leaves out the sender, deactivated users and
+// those the user muted. It also leaves out bots, which seldom mark
+// messages as read. Whoever has read it counts, even if they have left
+// the channel since. Who keeps their read receipts private is not
+// known, so they count too.
+export function count_possible_readers(
+    message: Message,
+    reader_ids: readonly number[],
+    state: AppState,
+): number | undefined {
+    let recipient_ids: readonly number[];
+    if (message.type === "private") {
+        recipient_ids = message.recipient_ids;
+    } else {
+        const subscribers = state.channel_subscribers[message.stream_id];
+        if (subscribers?.status !== "loaded") {
+            return undefined;
+        }
+        recipient_ids = Object.keys(subscribers.subscribed).map(Number);
+    }
+    const users = plain_users(state);
+    const possible_reader_ids = new Set(reader_ids);
+    for (const user_id of recipient_ids) {
+        const user = users[user_id];
+        if (
+            user_id !== message.sender_id &&
+            user?.is_bot !== true &&
+            user?.is_active !== false &&
+            !is_user_muted(state, user_id)
+        ) {
+            possible_reader_ids.add(user_id);
+        }
+    }
+    return possible_reader_ids.size;
 }
