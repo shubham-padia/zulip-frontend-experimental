@@ -34,6 +34,15 @@ export function send_without_files_words(uploads: Pick<Uploads, "files">): strin
         : $t({defaultMessage: "Send without {filename}"}, {filename: name});
 }
 
+function uploading_words(uploads: Pick<Uploads, "is_uploading" | "progress">): string | undefined {
+    return uploads.is_uploading()
+        ? $t(
+              {defaultMessage: "Uploading, {progress}"},
+              {progress: format_progress(uploads.progress())},
+          )
+        : undefined;
+}
+
 export function send_words(
     uploads: Pick<Uploads, "files" | "is_uploading" | "progress">,
     {is_empty, is_over_limit}: {is_empty: boolean; is_over_limit: boolean},
@@ -41,17 +50,15 @@ export function send_words(
     if (is_over_limit) {
         return $t({defaultMessage: "Too long"});
     }
-    if (uploads.is_uploading()) {
-        return $t(
-            {defaultMessage: "Uploading, {progress}"},
-            {progress: format_progress(uploads.progress())},
-        );
-    }
-    return is_empty ? undefined : send_without_files_words(uploads);
+    return uploading_words(uploads) ?? (is_empty ? undefined : send_without_files_words(uploads));
 }
 
 // The same for the button that saves an edited message.
-export function save_words(uploads: Pick<Uploads, "files">): string {
+export function save_words(uploads: Pick<Uploads, "files" | "is_uploading" | "progress">): string {
+    const uploading = uploading_words(uploads);
+    if (uploading !== undefined) {
+        return uploading;
+    }
     const {count, name} = files_left_out(uploads);
     if (count === 0) {
         return $t({defaultMessage: "Save"});
