@@ -112,6 +112,13 @@ export function find_welcome_bot(state: Pick<AppState, "users">): User | undefin
     return Object.values(plain_users(state)).find((user) => user.email === "welcome-bot@zulip.com");
 }
 
+// Marks a guest's name when the organization asks for it.
+export function mark_guest_name(name: string, user_id: number, state: DisplayNameState): string {
+    return state.users[user_id]?.is_guest === true && state.realm.realm_enable_guest_user_indicator
+        ? $t({defaultMessage: "{name} (guest)"}, {name})
+        : name;
+}
+
 // As people.get_display_full_name: a user's name as messages and
 // reactions show it, hiding muted users and marking guests when the
 // organization asks for it.
@@ -130,9 +137,7 @@ export function get_display_full_name(
     if (user === undefined) {
         return $t({defaultMessage: "Unknown user"});
     }
-    return is_guest
-        ? $t({defaultMessage: "{name} (guest)"}, {name: user.full_name})
-        : user.full_name;
+    return mark_guest_name(user.full_name, user_id, state);
 }
 
 export type Recipient = {user_id: number; name: string};
