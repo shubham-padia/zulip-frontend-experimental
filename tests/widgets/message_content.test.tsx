@@ -210,6 +210,7 @@ it("lets the poll's author set and change the question", () => {
     app.container.querySelector<HTMLButtonElement>(".widget-edit-title")!.click();
     press(app.container.querySelector(".widget-title-input")!, "Escape");
     expect(app.container.querySelector(".widget-title")!.textContent).toBe("Dinner?");
+    expect(document.activeElement).toBe(app.container.querySelector(".widget-edit-title"));
     expect(sent_events(app)).toHaveLength(1);
     app.dispose();
 });
@@ -358,6 +359,7 @@ it("keeps what the user typed when it could not be sent", async () => {
     expect(find(".widget-title").textContent).toBe("Dinner?");
     await settle();
     expect(find(".widget-title-input").value).toBe("Dinner?");
+    expect(document.activeElement).toBe(find(".widget-title-input"));
     press(find(".widget-title-input"), "Escape");
     expect(find(".widget-title").textContent).toBe("Lunch?");
     poll_app.dispose();

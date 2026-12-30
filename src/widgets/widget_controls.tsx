@@ -37,6 +37,7 @@ export function EditableWidgetTitle(props: {
         untrack(() => props.start_editing || draft() !== ""),
     );
     let input: HTMLInputElement | undefined;
+    let edit_button: HTMLButtonElement | undefined;
     // As in Zulip, a new title shows at once.
     const [sent_title, set_sent_title] = createSignal<string | undefined>(undefined);
     const title = (): string => sent_title() ?? props.title;
@@ -57,6 +58,8 @@ export function EditableWidgetTitle(props: {
     function stop(): void {
         set_draft("");
         set_editing(false);
+        flush();
+        edit_button?.focus();
     }
 
     async function save(): Promise<void> {
@@ -69,8 +72,14 @@ export function EditableWidgetTitle(props: {
         if (!(await props.on_save(new_title))) {
             // To try again.
             set_sent_title(undefined);
+            const has_focus = document.activeElement === edit_button;
             set_draft(new_title);
             set_editing(true);
+            flush();
+            // Unless the user went on elsewhere meanwhile.
+            if (has_focus) {
+                input?.focus();
+            }
         }
     }
 
@@ -85,6 +94,9 @@ export function EditableWidgetTitle(props: {
                         </h4>
                         <Show when={props.can_edit}>
                             <button
+                                ref={(element) => {
+                                    edit_button = element;
+                                }}
                                 type="button"
                                 class="widget-icon-button widget-edit-title"
                                 aria-label={props.edit_label}
