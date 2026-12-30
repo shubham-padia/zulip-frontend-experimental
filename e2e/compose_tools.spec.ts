@@ -54,3 +54,37 @@ test("adds polls, which must be the whole message", async ({page, me}) => {
         })
         .toBe("/poll Lunch?\nPizza\nTacos");
 });
+
+test("creates, inserts and deletes a snippet, and goes back to the message", async ({page, me}) => {
+    await open_compose(page, me, unique_topic("snippet"));
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    const title = unique_topic("Greeting");
+    await textarea.fill("Good morning!");
+    await textarea.press("ControlOrMeta+'");
+    const list = page.getByRole("dialog", {name: "Saved snippets"});
+    await list.getByRole("button", {name: "Create a new saved snippet"}).click();
+    const create_dialog = page.getByRole("dialog", {name: "Create a new saved snippet"});
+    await create_dialog.getByLabel("Title").fill(title);
+    await create_dialog.getByRole("button", {name: "Save"}).click();
+    await expect(create_dialog).toBeHidden();
+    await expect(textarea).toBeFocused();
+
+    // From the filter, Enter inserts the first match.
+    await textarea.fill("");
+    await textarea.press("ControlOrMeta+'");
+    await list.getByRole("textbox", {name: "Filter"}).fill(title);
+    await expect(list.locator(".saved-snippet-row")).toHaveCount(1);
+    await page.keyboard.press("Enter");
+    await expect(textarea).toHaveValue("Good morning! ");
+
+    // The row's buttons show while it is pointed at or has the focus.
+    await textarea.press("ControlOrMeta+'");
+    const row = list.locator(".saved-snippet-row", {hasText: title});
+    await row.hover();
+    await expect(row.locator(".saved-snippet-buttons")).toHaveCSS("opacity", "1");
+    await row.getByRole("button", {name: "Delete snippet"}).click();
+    const delete_dialog = page.getByRole("dialog", {name: "Delete saved snippet?"});
+    await delete_dialog.getByRole("button", {name: "Confirm"}).click();
+    await expect(delete_dialog).toBeHidden();
+    await expect(textarea).toBeFocused();
+});
