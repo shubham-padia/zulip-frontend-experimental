@@ -34,6 +34,8 @@ export type SettingsBinding = {
     // Resolves to whether the change was saved; for organization
     // defaults, it is only kept until "Save changes".
     set: (name: string, value: SettingValue) => Promise<boolean>;
+    // The same for several settings in one request.
+    set_several: (values: Record<string, SettingValue>) => Promise<boolean>;
     // Runs another save of the subsection, such as of a channel's
     // notification settings, and shows its status.
     run: (save: () => Promise<unknown>) => Promise<boolean>;
@@ -68,6 +70,33 @@ function create_user_binding(): SettingsBinding {
     const server_value = (name: string): unknown =>
         settings_object(state.settings_data, "user")[name];
 
+    async function set_several(values: Record<string, SettingValue>): Promise<boolean> {
+        const entries = Object.entries(values);
+        if (state.is_spectator) {
+            for (const [name, value] of entries) {
+                actions.set_spectator_setting(name, value);
+            }
+            return true;
+        }
+        set_overrides((all) => ({
+            ...all,
+            ...Object.fromEntries(
+                entries.map(([name, value]) => [name, {value, server_value: server_value(name)}]),
+            ),
+        }));
+        const saved = await save_status.run(async () => {
+            await update_user_settings(account, values);
+        });
+        if (!saved) {
+            set_overrides((all) =>
+                Object.fromEntries(
+                    Object.entries(all).filter(([name]) => !Object.hasOwn(values, name)),
+                ),
+            );
+        }
+        return saved;
+    }
+
     return {
         source: "user",
         value<T>(name: string, schema: z.ZodMiniType<T>, fallback: T): T {
@@ -80,24 +109,8 @@ function create_user_binding(): SettingsBinding {
             }
             return read_source_setting(state.settings_data, "user", name, schema) ?? fallback;
         },
-        async set(name, value) {
-            if (state.is_spectator) {
-                actions.set_spectator_setting(name, value);
-                return true;
-            }
-            set_overrides((all) => ({...all, [name]: {value, server_value: server_value(name)}}));
-            const saved = await save_status.run(async () => {
-                await update_user_settings(account, {[name]: value});
-            });
-            if (!saved) {
-                set_overrides((all) => {
-                    const next = {...all};
-                    Reflect.deleteProperty(next, name);
-                    return next;
-                });
-            }
-            return saved;
-        },
+        set: async (name, value) => set_several({[name]: value}),
+        set_several,
         run: save_status.run,
         read_only: () => false,
         status: () => <SaveStatusIndicator status={save_status.status()} />,
@@ -113,6 +126,15 @@ function create_realm_default_binding(subsection: string): SettingsBinding {
         settings_object(state.settings_data, "realm_default")[name];
     const read_only = (): boolean => !is_organization_admin(state);
 
+    async function set_several(values: Record<string, SettingValue>): Promise<boolean> {
+        for (const [name, value] of Object.entries(values)) {
+            pending.set(name, value, server_value(name));
+        }
+        // Kept until "Save changes", so there is nothing to wait for.
+        await Promise.resolve();
+        return true;
+    }
+
     return {
         source: "realm_default",
         value<T>(name: string, schema: z.ZodMiniType<T>, fallback: T): T {
@@ -120,12 +142,8 @@ function create_realm_default_binding(subsection: string): SettingsBinding {
                 read_source_setting(state.settings_data, "realm_default", name, schema) ?? fallback;
             return pending.value(name, saved, schema);
         },
-        async set(name, value) {
-            pending.set(name, value, server_value(name));
-            // Kept until "Save changes", so there is nothing to wait for.
-            await Promise.resolve();
-            return true;
-        },
+        set: async (name, value) => set_several({[name]: value}),
+        set_several,
         run: reset_status.run,
         read_only,
         status: () => (
