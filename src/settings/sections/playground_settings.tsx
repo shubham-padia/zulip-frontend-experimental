@@ -180,7 +180,7 @@ export function PlaygroundSettings(): JSX.Element {
                 {(playground) => (
                     <SettingsDialog
                         title={$t({defaultMessage: "Delete code playground?"})}
-                        submit_label={$t({defaultMessage: "Confirm"})}
+                        submit_label={$t({defaultMessage: "Delete"})}
                         submit_variant="danger"
                         on_submit={async () => {
                             await delete_playground(account, playground().id);

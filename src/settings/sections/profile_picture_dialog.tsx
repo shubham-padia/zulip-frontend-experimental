@@ -38,7 +38,7 @@ function DeletePictureDialog(props: {on_close: () => void}): JSX.Element {
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Delete profile picture"})}
-            submit_label={$t({defaultMessage: "Confirm"})}
+            submit_label={$t({defaultMessage: "Delete"})}
             submit_variant="danger"
             on_submit={async () => delete_avatar(account)}
             on_close={props.on_close}

@@ -338,7 +338,7 @@ export function LinkifierSettings(): JSX.Element {
                     {(linkifier) => (
                         <SettingsDialog
                             title={$t({defaultMessage: "Delete linkifier?"})}
-                            submit_label={$t({defaultMessage: "Confirm"})}
+                            submit_label={$t({defaultMessage: "Delete"})}
                             submit_variant="danger"
                             on_submit={async () => {
                                 await delete_linkifier(account, linkifier().id);

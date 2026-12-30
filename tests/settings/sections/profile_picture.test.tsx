@@ -219,7 +219,7 @@ it("deletes the picture once that is confirmed", async () => {
     expect(confirmation.textContent).toContain(
         "Are you sure you want to delete your profile picture?",
     );
-    button(confirmation, "Confirm")!.click();
+    button(confirmation, "Delete")!.click();
     await settle();
     expect(fetch_mock.mock.calls[0]![1]?.method).toBe("DELETE");
     update((draft) => {
@@ -238,7 +238,7 @@ it("moves the focus also if the picture is gone before the server answers", asyn
     button(container, "Delete")!.click();
     flush();
     const confirmation = [...container.querySelectorAll("dialog")].at(-1)!;
-    button(confirmation, "Confirm")!.click();
+    button(confirmation, "Delete")!.click();
     update((draft) => {
         draft.settings_data["avatar_source"] = "G";
     });

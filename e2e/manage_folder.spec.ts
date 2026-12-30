@@ -51,6 +51,9 @@ test("the settings show folders beside what is in them", async ({page, small_cha
 
     await folder.click();
     await page.getByRole("button", {name: "Delete folder"}).click();
-    await page.getByRole("button", {name: "Confirm"}).click();
+    await page
+        .getByRole("dialog", {name: "Delete channel folder?"})
+        .getByRole("button", {name: "Delete"})
+        .click();
     await expect(folder).toBeHidden();
 });

@@ -52,7 +52,7 @@ test("adds, edits and deletes a linkifier, and shows the server's errors", async
     await expect(row).toContainText("https://trac.example.com/commit/{id}");
 
     await choose_in_menu(row, "Delete");
-    await dialog.getByRole("button", {name: "Confirm"}).click();
+    await dialog.getByRole("button", {name: "Delete"}).click();
     await expect(row).toHaveCount(0);
 });
 
@@ -85,7 +85,7 @@ test("adds and deletes a code playground, and shows the server's errors", async 
     await expect(row).toContainText("https://python.example.com?code={code}");
 
     await row.getByRole("button", {name: "Delete"}).click();
-    await settings.locator(".settings-dialog").getByRole("button", {name: "Confirm"}).click();
+    await settings.locator(".settings-dialog").getByRole("button", {name: "Delete"}).click();
     await expect(row).toHaveCount(0);
 });
 

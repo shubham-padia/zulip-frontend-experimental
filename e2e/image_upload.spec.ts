@@ -78,7 +78,7 @@ test("shows a new profile picture where others see it, saves it and deletes it",
     await dialog.getByRole("button", {name: "Delete"}).click();
     await page
         .getByRole("dialog", {name: "Delete profile picture"})
-        .getByRole("button", {name: "Confirm"})
+        .getByRole("button", {name: "Delete"})
         .click();
     await expect(dialog.getByRole("button", {name: "Delete"})).toHaveCount(0);
     await dialog.getByRole("button", {name: "Done"}).click();

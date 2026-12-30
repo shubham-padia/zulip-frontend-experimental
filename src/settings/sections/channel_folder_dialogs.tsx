@@ -188,7 +188,7 @@ export function DeleteFolderDialog(props: {
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Delete channel folder?"})}
-            submit_label={$t({defaultMessage: "Confirm"})}
+            submit_label={$t({defaultMessage: "Delete"})}
             submit_variant="danger"
             on_submit={async () => {
                 await archive_folder();
