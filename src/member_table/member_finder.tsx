@@ -7,7 +7,16 @@
 import "./member_finder.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, createUniqueId, flush} from "solid-js";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    flush,
+    untrack,
+} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
@@ -44,11 +53,12 @@ function has_members(item: GroupPillSuggestion): boolean {
 export type AddedMemberIds = {user_ids: number[]; group_ids: number[]};
 
 // What came of adding members. The lines tell it in words, for a
-// group or channel that stands for several people.
-export type AddMembersResult = AddedMemberIds & {lines: string[]};
+// group or channel that stands for several people. The notice shows for
+// people too.
+export type AddMembersResult = AddedMemberIds & {lines: string[]; notice?: string};
 
 // Something that was added, for the list of what was added just now.
-type Addition = AddMembersResult & {key: string; item: GroupPillSuggestion};
+type Addition = AddedMemberIds & {key: string; item: GroupPillSuggestion; lines: string[]};
 
 function item_key(item: GroupPillSuggestion): string {
     const entry = finder_entry(item);
@@ -208,14 +218,20 @@ export function MemberFinder(props: {
     const [chosen_key, set_chosen_key] = createSignal<string>();
     const [adding, set_adding] = createSignal(false);
     const [error, set_error] = createSignal<string>();
+    const [notice, set_notice] = createSignal<string>();
     const [additions, set_additions] = createSignal<readonly Addition[]>([]);
+    // What was added since the user last typed.
+    const [latest_keys, set_latest_keys] = createSignal<ReadonlySet<string>>(new Set());
     // Those whom the user asked to remove. They are gone once they are
     // no longer among the members.
     const [to_remove, set_to_remove] = createSignal<ReadonlyMap<string, Member>>(new Map());
-    const [restoring, set_restoring] = createSignal<ReadonlySet<string>>(new Set());
+    // The rows whose "Undo" was clicked.
+    const [undoing, set_undoing] = createSignal<ReadonlySet<string>>(new Set());
     let input: HTMLInputElement | undefined;
 
     const query = (): string => text().trim();
+    // A group can be asked for with "@", as in a message.
+    const name_query = (): string => query().replace(/^@/, "");
 
     const members = createMemo(() => make_members(props, state));
     const member_keys = createMemo(() => new Set(members().map((member) => member_key(member))));
@@ -224,17 +240,38 @@ export function MemberFinder(props: {
         () => members().filter(({type, id}) => type === "user" && props.manager_ids.has(id)).length,
     );
 
-    // Several names or emails between commas, as pasted from a list.
-    const named = createMemo(() => {
-        if (!props.can_add || !query().includes(",") || props.suggest(query()).length > 0) {
+    // Several names or emails between commas, as pasted from a list. Each
+    // goes through everyone, so it is looked up only once.
+    const suggestions_by_name = new Map<string, readonly GroupPillSuggestion[]>();
+    function suggest_once(name: string): readonly GroupPillSuggestion[] {
+        const known = suggestions_by_name.get(name);
+        if (known !== undefined) {
+            return known;
+        }
+        const suggestions = props.suggest(name);
+        suggestions_by_name.set(name, suggestions);
+        return suggestions;
+    }
+    const found_by_name = createMemo(() => {
+        const names = query();
+        if (!props.can_add || !names.includes(",")) {
+            suggestions_by_name.clear();
             return undefined;
         }
-        const {items, rest} = items_from_text(
-            query(),
-            props.suggest,
-            (user_id) => state.users[user_id]?.full_name,
+        return untrack(() =>
+            suggest_once(names).length > 0
+                ? undefined
+                : items_from_text(
+                      names,
+                      suggest_once,
+                      (user_id) => state.users[user_id]?.full_name,
+                  ),
         );
-        return items.length === 0 ? undefined : {items, rest};
+    });
+    const named = createMemo(() => {
+        const found = found_by_name();
+        const items = found?.items.filter((item) => !member_keys().has(item_key(item))) ?? [];
+        return found === undefined || items.length === 0 ? undefined : {items, rest: found.rest};
     });
 
     const adds_several = (item: GroupPillSuggestion): boolean =>
@@ -248,10 +285,14 @@ export function MemberFinder(props: {
         }
         const found = (named()?.items ?? props.suggest(query())).filter((item) => {
             const entry = finder_entry(item);
+            // Those just removed have a row with "Undo" already.
+            if (to_remove().has(item_key(item)) && named() === undefined) {
+                return false;
+            }
             return (
                 entry.type === "channel" ||
                 named() !== undefined ||
-                member_matches_apart_from_domain(entry, query().replace(/^@/, ""))
+                member_matches_apart_from_domain(entry, name_query())
             );
         });
         return [
@@ -290,10 +331,21 @@ export function MemberFinder(props: {
         () => new Set(shown_additions().map((addition) => addition.key)),
     );
 
+    // Once something else is typed, only the additions that match it.
+    const listed_additions = createMemo(() =>
+        shown_additions().filter(({key, item}) => {
+            const entry = finder_entry(item);
+            return (
+                query() === "" ||
+                latest_keys().has(key) ||
+                (entry.type !== "channel" && member_matches_apart_from_domain(entry, name_query()))
+            );
+        }),
+    );
+
     const is_removed = (member: Member): boolean => !member_keys().has(member_key(member));
     const rows = createMemo((): Member[] => {
-        // "#" and "@" ask for channels and groups to add.
-        const filter = named() === undefined ? query() : "";
+        const filter = named() === undefined ? name_query() : "";
         return [
             ...members(),
             ...to_remove()
@@ -312,11 +364,14 @@ export function MemberFinder(props: {
         set_text(new_text);
         set_chosen_key(undefined);
         set_shows_all_candidates(false);
+        set_latest_keys(new Set<string>());
         set_error(undefined);
+        set_notice(undefined);
     }
 
     async function run(request: () => Promise<void>): Promise<void> {
         set_error(undefined);
+        set_notice(undefined);
         try {
             await request();
         } catch (request_error) {
@@ -344,7 +399,10 @@ export function MemberFinder(props: {
                 }
                 // One after the other, as Zulip's server handles
                 // changes to a channel or group.
-                const result = await props.on_add(batch, {in_place_of_group});
+                const {notice: new_notice, ...result} = await props.on_add(batch, {
+                    in_place_of_group,
+                });
+                set_notice((current) => new_notice ?? current);
                 const new_additions = batch.map((item): Addition =>
                     item.type === "user"
                         ? {
@@ -369,8 +427,11 @@ export function MemberFinder(props: {
             if (error() === undefined) {
                 set_chosen_key("none");
                 if (items.length > 1) {
+                    const shown_notice = notice();
                     change_text(rest);
+                    set_notice(shown_notice);
                 }
+                set_latest_keys(new Set(items.map((item) => item_key(item))));
             }
             flush();
             input?.focus();
@@ -378,12 +439,20 @@ export function MemberFinder(props: {
         }
     }
 
+    async function undo(key: string, request: () => Promise<void>): Promise<void> {
+        if (undoing().has(key)) {
+            return;
+        }
+        set_undoing((current) => new Set([...current, key]));
+        await run(request);
+        set_undoing((current) => new Set([...current].filter((other) => other !== key)));
+    }
+
     async function undo_addition(addition: Addition): Promise<void> {
-        await run(async () => {
-            await props.on_undo_add({
-                user_ids: addition.user_ids.filter((id) => member_keys().has(`user:${id}`)),
-                group_ids: addition.group_ids.filter((id) => member_keys().has(`group:${id}`)),
-            });
+        const user_ids = addition.user_ids.filter((id) => member_keys().has(`user:${id}`));
+        const group_ids = addition.group_ids.filter((id) => member_keys().has(`group:${id}`));
+        await undo(addition.key, async () => {
+            await props.on_undo_add({user_ids, group_ids});
             set_additions((current) => current.filter(({key}) => key !== addition.key));
         });
         input?.focus();
@@ -393,13 +462,6 @@ export function MemberFinder(props: {
         set_error(undefined);
         set_to_remove((current) => new Map([...current, [member_key(member), member]]));
         props.on_remove(member);
-    }
-
-    async function restore(member: Member): Promise<void> {
-        const key = member_key(member);
-        set_restoring((current) => new Set([...current, key]));
-        await run(async () => props.on_restore(member));
-        set_restoring((current) => new Set([...current].filter((other) => other !== key)));
     }
 
     function move_choice(offset: 1 | -1): void {
@@ -453,9 +515,9 @@ export function MemberFinder(props: {
                         remove(member());
                     }}
                     can_restore={props.can_restore(member())}
-                    is_restoring={restoring().has(member_key(member()))}
+                    is_restoring={undoing().has(member_key(member()))}
                     on_restore={() => {
-                        void restore(member());
+                        void undo(member_key(member()), async () => props.on_restore(member()));
                     }}
                 />
             </FinderRow>
@@ -463,10 +525,10 @@ export function MemberFinder(props: {
     };
 
     const added_list = (): JSX.Element => (
-        <Show when={shown_additions().length > 0}>
+        <Show when={listed_additions().length > 0}>
             <h3 class="member-finder-heading">{$t({defaultMessage: "Added just now"})}</h3>
             <ul class="member-finder-list" aria-label={$t({defaultMessage: "Added just now"})}>
-                <For each={shown_additions()} keyed={(addition) => addition.key}>
+                <For each={listed_additions()} keyed={(addition) => addition.key}>
                     {(addition) => {
                         const name_id = createUniqueId();
                         return (
@@ -488,6 +550,7 @@ export function MemberFinder(props: {
                                     <RowButton
                                         variant="quiet"
                                         subject_id={name_id}
+                                        busy={undoing().has(addition().key)}
                                         on_click={() => {
                                             void undo_addition(addition());
                                         }}
@@ -545,7 +608,16 @@ export function MemberFinder(props: {
                     </p>
                 )}
             </Show>
-            <MatchedQuery value={query}>
+            <Show when={notice()}>
+                {(message) => (
+                    <p class="member-finder-note" role="status">
+                        {message()}
+                    </p>
+                )}
+            </Show>
+            <MatchedQuery value={name_query}>
+                {/* First, in view of the field, for a look and for "Undo". */}
+                {added_list()}
                 <Show when={candidates().length > 0}>
                     <h3 class="member-finder-heading">{props.not_in_text}</h3>
                     <ul class="member-finder-list" aria-label={props.not_in_text}>
@@ -592,22 +664,17 @@ export function MemberFinder(props: {
                             }}
                         </For>
                     </ul>
-                    <Show when={candidates().length - shown_candidates().length}>
-                        {(hidden_count) => (
-                            <RowButton
-                                variant="quiet"
-                                class="member-finder-more"
-                                on_click={() => {
-                                    set_shows_all_candidates(true);
-                                    input?.focus();
-                                }}
-                            >
-                                {$t(
-                                    {defaultMessage: "Show {count, number} more"},
-                                    {count: hidden_count()},
-                                )}
-                            </RowButton>
-                        )}
+                    <Show when={candidates().length > shown_candidates().length}>
+                        <RowButton
+                            variant="quiet"
+                            class="member-finder-more"
+                            on_click={() => {
+                                set_shows_all_candidates(true);
+                                input?.focus();
+                            }}
+                        >
+                            {$t({defaultMessage: "Show more"})}
+                        </RowButton>
                     </Show>
                     <Show when={named()}>
                         {(found) => (
@@ -637,7 +704,6 @@ export function MemberFinder(props: {
                         )}
                     </Show>
                 </Show>
-                <Show when={query() === ""}>{added_list()}</Show>
                 <Show when={named() === undefined}>
                     <Show when={rows().length > 0}>
                         <h3 class="member-finder-heading">
@@ -671,9 +737,15 @@ export function MemberFinder(props: {
                                     </Show>
                                 }
                             >
-                                <p class="member-finder-note">
-                                    {props.nobody_called_text(query())}
-                                </p>
+                                <Show
+                                    when={
+                                        listed_additions().length === 0 && !query().startsWith("#")
+                                    }
+                                >
+                                    <p class="member-finder-note">
+                                        {props.nobody_called_text(query())}
+                                    </p>
+                                </Show>
                             </Show>
                         }
                     >
@@ -684,7 +756,6 @@ export function MemberFinder(props: {
                         </ul>
                     </Show>
                 </Show>
-                <Show when={query() !== ""}>{added_list()}</Show>
             </MatchedQuery>
         </div>
     );

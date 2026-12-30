@@ -7,7 +7,7 @@ import {For, Show} from "solid-js";
 
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {$t} from "../i18n.ts";
-import type {PermissionSentence} from "../permission_rule/permission_rule.tsx";
+import type {OtherHolders, PermissionSentence} from "../permission_rule/permission_rule.tsx";
 import {PermissionRule} from "../permission_rule/permission_rule.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
@@ -44,6 +44,36 @@ const group_setting_sentences: Record<GroupPermissionSetting, PermissionSentence
     can_leave_group: {defaultMessage: "{who} can leave this group."},
 };
 
+// As group_permissions.ts, whoever may do more may also do less.
+function other_holders(setting: GroupPermissionSetting): OtherHolders | undefined {
+    switch (setting) {
+        case "can_manage_group":
+            return {
+                only: $t({defaultMessage: "Only those who can administer all groups"}),
+                also: $t({defaultMessage: "Also those who can administer all groups"}),
+            };
+        case "can_add_members_group":
+        case "can_remove_members_group":
+            return {
+                only: $t({defaultMessage: "Only those who can administer this group"}),
+                also: $t({defaultMessage: "Also those who can administer this group"}),
+            };
+        case "can_join_group":
+            return {
+                only: $t({defaultMessage: "Only those who can add members to this group"}),
+                also: $t({defaultMessage: "Also those who can add members to this group"}),
+            };
+        case "can_leave_group":
+            return {
+                only: $t({defaultMessage: "Only those who can remove members from this group"}),
+                also: $t({defaultMessage: "Also those who can remove members from this group"}),
+            };
+        case "can_mention_group":
+            break;
+    }
+    return undefined;
+}
+
 export function GroupPermissionFields(props: {
     values: GroupPermissionValues;
     on_change: (setting: GroupPermissionSetting, value: GroupSettingValue) => void;
@@ -62,6 +92,7 @@ export function GroupPermissionFields(props: {
                             label={group_setting_label(setting)}
                             value={props.values[setting]}
                             config={config()}
+                            others={other_holders(setting)}
                             permission_group={state.user_groups[props.group_id ?? -1]}
                             on_change={(value) => {
                                 props.on_change(setting, value);

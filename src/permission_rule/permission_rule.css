@@ -20,12 +20,7 @@
     }
 }
 
-.permission-rule-note::first-letter {
-    text-transform: uppercase;
-}
-
-.permission-rule-count,
-.permission-rule-note {
+.permission-rule-count {
     margin: 0;
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
@@ -103,8 +98,7 @@
         font-size: calc(var(--scaled-px) * 18);
     }
 
-    .permission-rule-count,
-    .permission-rule-note {
+    .permission-rule-count {
         font-size: calc(var(--scaled-px) * 14);
     }
 

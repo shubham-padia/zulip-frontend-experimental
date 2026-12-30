@@ -17,9 +17,8 @@ import type {GroupSettingValue} from "../state/types.ts";
 import type {GroupSettingSection} from "./channel_permission_sections.ts";
 import {
     channel_permission_sections,
-    text_for_nobody_in_channel,
+    other_holders_in_channel,
 } from "./channel_permission_sections.ts";
-import {everyone_can_subscribe_note} from "./channel_setting_fields.tsx";
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
 
 // Whether the person being checked has a permission.
@@ -93,16 +92,10 @@ export function ChannelPermissionRules(props: {
                                                     config={config()}
                                                     disabled={props.is_disabled(field.name)}
                                                     tooltip={props.disabled_reason(field.name)}
-                                                    nobody_text={text_for_nobody_in_channel(
+                                                    others={other_holders_in_channel(
                                                         field.name,
                                                         props.is_private,
                                                     )}
-                                                    note={
-                                                        field.name === "can_subscribe_group" &&
-                                                        !props.is_private
-                                                            ? everyone_can_subscribe_note()
-                                                            : undefined
-                                                    }
                                                     mark={
                                                         <Show
                                                             when={

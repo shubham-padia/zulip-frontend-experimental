@@ -3,7 +3,9 @@
 // (Apache-2.0), in the order the organization's settings show them.
 
 import {$t} from "../i18n.ts";
-import type {PermissionSentence} from "../permission_rule/permission_rule.tsx";
+import type {OtherHolders, PermissionSentence} from "../permission_rule/permission_rule.tsx";
+
+import {do_administrators_always_have} from "./realm_settings_data.ts";
 
 export const realm_group_setting_labels = {
     can_invite_users_group: () =>
@@ -160,3 +162,26 @@ export const realm_group_setting_sections: {title: () => string; settings: strin
         settings: ["can_manage_billing_group"],
     },
 ];
+
+// Who has a permission through another setting or their role.
+export function other_holders(setting_name: string): OtherHolders | undefined {
+    if (do_administrators_always_have(setting_name)) {
+        return {
+            only: $t({defaultMessage: "Administrators"}),
+            also: $t({defaultMessage: "Also administrators"}),
+        };
+    }
+    switch (setting_name) {
+        case "can_delete_own_message_group":
+            return {
+                only: $t({defaultMessage: "Only those who can delete any message"}),
+                also: $t({defaultMessage: "Also those who can delete any message"}),
+            };
+        case "can_create_write_only_bots_group":
+            return {
+                only: $t({defaultMessage: "Only those who can create any bot"}),
+                also: $t({defaultMessage: "Also those who can create any bot"}),
+            };
+    }
+    return undefined;
+}

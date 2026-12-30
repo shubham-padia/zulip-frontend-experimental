@@ -131,7 +131,10 @@ export function PermissionChooser(props: {
         config: props.config,
         state: plain_state(),
         waiting_period_threshold: state.realm.realm_waiting_period_threshold,
-        permission_group: props.permission_group,
+        permission_group:
+            props.permission_group === undefined
+                ? undefined
+                : plain_user_groups(state)[props.permission_group.id],
     });
     const [query, set_query] = createSignal("");
     // Not worked out again for a change of the setting, so that no row
@@ -161,6 +164,8 @@ export function PermissionChooser(props: {
             : typeahead_option_id(list_id, navigation.active_index());
     // There are only a few roles.
     const has_search = (): boolean => !props.config.require_system_group;
+    // A second Enter would take back what the first one did.
+    let was_enter_used = false;
     let input: HTMLInputElement | undefined;
     let list: HTMLDivElement | undefined;
 
@@ -221,8 +226,13 @@ export function PermissionChooser(props: {
                 }
                 const action = navigation.handle_key(event);
                 const choice = choices()[navigation.active_index()];
-                if (action === "select" && choice !== undefined) {
-                    choose(choice);
+                if (action === "select") {
+                    if (choice !== undefined && !was_enter_used) {
+                        choose(choice);
+                        was_enter_used = query() !== "";
+                    }
+                } else if (action !== undefined) {
+                    was_enter_used = false;
                 }
                 // Enter must not save the form around the rule.
                 if (action !== undefined || event.key === "Enter") {
@@ -250,6 +260,7 @@ export function PermissionChooser(props: {
                         aria-activedescendant={active_option()}
                         value={query()}
                         onInput={(event) => {
+                            was_enter_used = false;
                             set_query(event.currentTarget.value);
                         }}
                         onPaste={paste_names}

@@ -36,11 +36,6 @@ export function AdministratorsTip(): JSX.Element {
     );
 }
 
-// Beside can_subscribe_group, for a channel that is not private.
-export function everyone_can_subscribe_note(): string {
-    return $t({defaultMessage: "everyone except guests can subscribe to any public channel"});
-}
-
 // The server refuses a protected history together with a limit on who
 // may start topics, whose names would tell of topics that subscribers
 // cannot see. So each of the two is disabled while the other is set,

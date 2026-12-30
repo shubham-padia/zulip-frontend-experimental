@@ -8,7 +8,6 @@ import {
     check_system_user_group_allowed_for_setting,
     code_block_language_options,
     digest_weekday_options,
-    do_administrators_always_have,
     get_group_setting_suggestions,
     group_member_count,
     is_valid_absolute_url,
@@ -22,7 +21,6 @@ import {
     org_join_restriction,
     org_join_restriction_params,
     org_type_options,
-    text_for_nobody,
     time_limit_input,
     time_limit_options,
     time_limit_param,
@@ -407,18 +405,6 @@ describe("other settings", () => {
         expect(org_type_options(10)[0]).toEqual({value: "10", label: "Business"});
         expect(org_type_options(10)).toHaveLength(12);
         expect(org_type_options(0)[0]).toEqual({value: "0", label: ""});
-    });
-
-    it("tells who has the permission of a setting that names nobody", () => {
-        expect(text_for_nobody("can_create_groups")).toBe("Nobody");
-        expect(text_for_nobody("can_delete_own_message_group")).toBe(
-            "Only those who can delete any message",
-        );
-        expect(text_for_nobody("can_create_write_only_bots_group")).toBe(
-            "Only those who can create any bot",
-        );
-        expect(do_administrators_always_have("can_add_subscribers_group")).toBe(true);
-        expect(do_administrators_always_have("can_create_groups")).toBe(false);
     });
 
     it("lists announcement channels by name, after Disabled", () => {

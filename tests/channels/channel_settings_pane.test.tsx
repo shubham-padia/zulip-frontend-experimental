@@ -851,7 +851,10 @@ describe("ChannelSettingsPane", () => {
             draft.channel_subscribers[9]!.subscribed[12] = true;
         });
         expect(finder_rows(container, "Added just now")).toEqual([
-            "wolves | Subscribed: Othello. | Notification message cannot be sent when subscribing more than 0 users. | Undo",
+            "wolves | Subscribed: Othello. | Undo",
+        ]);
+        expect(finder_notes(pane(container))).toEqual([
+            "Notification message cannot be sent when subscribing more than 0 users.",
         ]);
         expect(requests_of(fetch_mock)[0]?.params).toMatchObject({
             principals: "[12]",

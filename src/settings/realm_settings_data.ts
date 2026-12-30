@@ -136,11 +136,13 @@ export function get_group_setting_suggestions(
               );
     const matching_users = cleaned === "" ? users : users.filter((user) => people_matcher(user));
 
+    const target_member_ids =
+        permission_group === undefined ? undefined : new Set(permission_group.members);
     return rank_members({
         query: cleaned,
         groups: matching_groups.map((group) => ({type: "user_group", group})),
         users: matching_users.map((user) => ({type: "user", user})),
-        compare: (a, b) => compare_permission_holders(a, b, permission_group),
+        compare: (a, b) => compare_permission_holders(a, b, target_member_ids),
     });
 }
 
@@ -340,18 +342,6 @@ const settings_administrators_always_have = new Set([
 
 export function do_administrators_always_have(setting_name: string): boolean {
     return settings_administrators_always_have.has(setting_name);
-}
-
-// Who has the permission of a setting that names nobody, where another
-// setting grants it too.
-export function text_for_nobody(setting_name: string): string {
-    switch (setting_name) {
-        case "can_delete_own_message_group":
-            return $t({defaultMessage: "Only those who can delete any message"});
-        case "can_create_write_only_bots_group":
-            return $t({defaultMessage: "Only those who can create any bot"});
-    }
-    return $t({defaultMessage: "Nobody"});
 }
 
 // The channels an announcement setting may name, by name, after

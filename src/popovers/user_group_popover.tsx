@@ -19,9 +19,11 @@ import {copy_text} from "../copy_text.ts";
 import {group_edit_url} from "../groups/groups_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {AtSignIcon, GearIcon, SendDirectMessageIcon, UserGroupIcon} from "../icons.tsx";
+import {isolated_name} from "../layout/page_direction.ts";
 import {first_names} from "../pills/first_names.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
+import {plain_user_groups, plain_users} from "../state/plain_state.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, Message, User, UserGroup} from "../state/types.ts";
 import {
@@ -162,6 +164,17 @@ export function UserGroupPopover(
 ): JSX.Element {
     const {state} = use_app();
     const group = createMemo(() => state.user_groups[props.group_id]);
+    const members = createMemo((): GroupCardMembers | undefined => {
+        const user_groups = plain_user_groups(state);
+        const plain_group = user_groups[props.group_id];
+        return plain_group === undefined
+            ? undefined
+            : group_card_members(plain_group, {
+                  users: plain_users(state),
+                  user_groups,
+                  current_user_id: state.current_user_id,
+              });
+    });
     // As the web app, a group the client does not know, such as one
     // deleted, has no popover: one open closes when its group goes.
     createEffect(group, (shown_group) => {
@@ -180,8 +193,17 @@ export function UserGroupPopover(
                     class="user-group-popover"
                     on_close={props.on_close}
                 >
-                    <GroupCardHeader group={shown_group()} />
-                    <GroupCardMembersRow group={shown_group()} />
+                    <Show when={members()}>
+                        {(shown_members) => (
+                            <>
+                                <GroupCardHeader group={shown_group()} members={shown_members()} />
+                                <GroupCardMembersRow
+                                    group={shown_group()}
+                                    members={shown_members()}
+                                />
+                            </>
+                        )}
+                    </Show>
                     <Show when={!state.is_spectator}>
                         <GroupCardActions group={shown_group()} message_id={props.message_id} />
                     </Show>
@@ -191,11 +213,10 @@ export function UserGroupPopover(
     );
 }
 
-function GroupCardHeader(props: {group: UserGroup}): JSX.Element {
+function GroupCardHeader(props: {group: UserGroup; members: GroupCardMembers}): JSX.Element {
     const {state} = use_app();
-    const members = createMemo(() => group_card_members(props.group, state));
     const count_text = (): string => {
-        const {members_count, includes_current_user} = members();
+        const {members_count, includes_current_user} = props.members;
         if (members_count === 0) {
             return $t({defaultMessage: "This group has no members."});
         }
@@ -251,14 +272,13 @@ function GroupCardHeader(props: {group: UserGroup}): JSX.Element {
     );
 }
 
-function GroupCardMembersRow(props: {group: UserGroup}): JSX.Element {
+function GroupCardMembersRow(props: {group: UserGroup; members: GroupCardMembers}): JSX.Element {
     const {state} = use_app();
-    const members = createMemo(() => group_card_members(props.group, state));
     const names_text = createMemo(() => {
-        const {shown, hidden_count} = members();
+        const {shown, hidden_count} = props.members;
         const others = shown.filter((user) => user.user_id !== state.current_user_id);
         return intl.formatList([
-            ...first_names(others.map((user) => user.full_name)),
+            ...first_names(others.map((user) => user.full_name)).map((name) => isolated_name(name)),
             ...(shown.length > others.length ? [$t({defaultMessage: "you"})] : []),
             ...(hidden_count > 0
                 ? [$t({defaultMessage: "{count, number} more"}, {count: hidden_count})]
@@ -269,22 +289,21 @@ function GroupCardMembersRow(props: {group: UserGroup}): JSX.Element {
         props.group.direct_subgroup_ids
             .flatMap((group_id) => state.user_groups[group_id] ?? [])
             .map((subgroup) => get_display_group_name(subgroup.name))
-            .toSorted(strcmp),
+            .toSorted(strcmp)
+            .map((name) => isolated_name(name)),
     );
     return (
         <>
-            <Show when={members().members_count > 0}>
+            <Show when={props.members.members_count > 0}>
                 <div class="user-group-popover-pictures">
-                    <For each={members().shown} keyed={(user) => user.user_id}>
+                    <For each={props.members.shown} keyed={(user) => user.user_id}>
                         {(user) => <MemberPicture user={user()} />}
                     </For>
-                    <Show when={members().hidden_count > 0}>
-                        <HiddenMembersLink group={props.group} count={members().hidden_count} />
+                    <Show when={props.members.hidden_count > 0}>
+                        <HiddenMembersLink group={props.group} count={props.members.hidden_count} />
                     </Show>
                 </div>
-                <p dir="auto" class="user-group-popover-text user-group-popover-names">
-                    {names_text()}
-                </p>
+                <p class="user-group-popover-text user-group-popover-names">{names_text()}</p>
             </Show>
             <Show when={subgroup_names().length > 0}>
                 <p class="user-group-popover-text user-group-popover-subgroups">

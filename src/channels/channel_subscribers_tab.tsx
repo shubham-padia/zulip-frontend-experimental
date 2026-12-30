@@ -144,18 +144,22 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
             {subscribed, already_subscribed, ignored: deactivated},
             state,
         );
-        if (is_too_many && send_message() && state.realm.zulip_feature_level >= 397) {
-            lines.push(
-                $t(
+        const is_unannounced =
+            is_too_many && send_message() && state.realm.zulip_feature_level >= 397;
+        return {
+            user_ids: subscribed,
+            group_ids: [],
+            lines,
+            ...(is_unannounced && {
+                notice: $t(
                     {
                         defaultMessage:
                             "Notification message cannot be sent when subscribing more than {max_users} users.",
                     },
                     {max_users: max_messaged()},
                 ),
-            );
-        }
-        return {user_ids: subscribed, group_ids: [], lines};
+            }),
+        };
     }
 
     async function send_removal(user_id: number): Promise<void> {

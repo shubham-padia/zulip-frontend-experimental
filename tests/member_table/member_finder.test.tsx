@@ -21,8 +21,11 @@ import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
+// Whom each request added and removed.
+let requests: [readonly number[], readonly number[]][] = [];
 
 beforeEach(() => {
+    requests = [];
     vi.spyOn(HTMLInputElement.prototype, "select");
 });
 
@@ -49,6 +52,7 @@ function render_finder(refuse = false): HTMLElement {
         const {state} = use_app();
         const member_ids = (): Set<number> => new Set(state.user_groups[5]!.members);
         const change = async (add: readonly number[], remove: readonly number[]): Promise<void> => {
+            requests.push([add, remove]);
             await Promise.resolve();
             if (refuse) {
                 throw new ApiError({
@@ -160,7 +164,7 @@ describe("MemberFinder", () => {
     it("shows more than the first five that match", async () => {
         const container = render_finder();
         type_in_finder(container, "be");
-        await click(container, "Show 2 more");
+        await click(container, "Show more");
         expect(finder_names(container, "Not in").slice(5)).toEqual(["Beth Elm", "beekeepers"]);
         // Up goes to the last from none.
         type_in_finder(container, "bee");
@@ -221,6 +225,47 @@ describe("MemberFinder", () => {
             draft.user_groups[5]!.members = [1, 2];
         });
         expect(finder_rows(container, "Members")).toContain("Anna Birch | Deactivated | Remove");
+    });
+
+    it("shows who was added first, until somebody else is typed", async () => {
+        const container = render_finder();
+        type_in_finder(container, "ben");
+        await press_in_finder(container, "Enter");
+        const lists = [...container.querySelectorAll("ul")].map((list) => list.ariaLabel);
+        expect(lists).toEqual(["Added just now"]);
+        expect(finder_notes(container)).toEqual([]);
+        type_in_finder(container, "beth");
+        expect(finder_names(container, "Added just now")).toEqual([]);
+        type_in_finder(container, "");
+        expect(finder_names(container, "Added just now")).toEqual(["Ben Cedar"]);
+    });
+
+    it("undoes an addition once, however often it is clicked", async () => {
+        const container = render_finder();
+        type_in_finder(container, "ben");
+        await press_in_finder(container, "Enter");
+        const undo = find_by_name(container, "Undo Ben Cedar");
+        undo.click();
+        flush();
+        undo.click();
+        await press_in_finder(container, "Shift");
+        expect(requests.filter(([, remove]) => remove.length > 0)).toEqual([[[], [3]]]);
+    });
+
+    it("lists who was just removed only once in a search", async () => {
+        const container = render_finder();
+        type_in_finder(container, "anna alder");
+        await click(container, "Remove Anna Alder");
+        expect(finder_names(container, "Not in")).toEqual([]);
+        expect(finder_rows(container, "Members")).toEqual(["Anna Alder(you) | Removed | Undo"]);
+    });
+
+    it("finds a group with an @", () => {
+        const container = render_finder();
+        type_in_finder(container, "@bee");
+        expect(finder_names(container, "Not in")).toEqual(["beekeepers"]);
+        type_in_finder(container, "@anna a");
+        expect(finder_names(container, "Members")).toEqual(["Anna Alder(you)"]);
     });
 
     it("keeps who was removed in place until the list is left", async () => {

@@ -20,7 +20,7 @@ type CompareMembers = (a: MemberItem, b: MemberItem) => number;
 export function compare_permission_holders(
     a: MemberItem,
     b: MemberItem,
-    target_group?: UserGroup,
+    target_member_ids?: ReadonlySet<number>,
 ): number {
     if (a.type === "user_group" && b.type === "user_group") {
         if (a.group.is_system_group !== b.group.is_system_group) {
@@ -34,9 +34,9 @@ export function compare_permission_holders(
     if (a.user.is_bot !== b.user.is_bot) {
         return a.user.is_bot ? 1 : -1;
     }
-    if (target_group !== undefined) {
-        const a_is_member = target_group.members.includes(a.user.user_id);
-        if (a_is_member !== target_group.members.includes(b.user.user_id)) {
+    if (target_member_ids !== undefined) {
+        const a_is_member = target_member_ids.has(a.user.user_id);
+        if (a_is_member !== target_member_ids.has(b.user.user_id)) {
             return a_is_member ? -1 : 1;
         }
     }

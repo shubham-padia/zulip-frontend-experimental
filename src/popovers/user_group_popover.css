@@ -88,6 +88,7 @@
     --user-group-popover-picture-size: calc(var(--scaled-px) * 32);
 
     display: flex;
+    align-items: center;
     gap: 6px;
     margin-block: 14px 8px;
 
@@ -99,9 +100,10 @@
 }
 
 .user-group-popover-picture {
-    flex: none;
-    width: var(--user-group-popover-picture-size);
-    height: var(--user-group-popover-picture-size);
+    /* On the narrowest phones, a line of them gets smaller. */
+    flex: 0 1 var(--user-group-popover-picture-size);
+    min-width: 0;
+    aspect-ratio: 1;
 }
 
 .user-group-popover-picture-image {
@@ -114,6 +116,7 @@
 
 .user-group-popover-hidden-count {
     display: grid;
+    flex: none;
     place-items: center;
     min-width: var(--user-group-popover-picture-size);
     height: var(--user-group-popover-picture-size);
@@ -140,11 +143,14 @@
 }
 
 .user-group-popover .user-group-popover-actions {
+    flex-wrap: wrap;
     margin-block-start: 15px;
     padding: 0;
 }
 
 .user-group-popover .user-card-main-action {
+    flex-basis: auto;
+    white-space: nowrap;
     min-height: calc(var(--scaled-px) * 36);
 }
 

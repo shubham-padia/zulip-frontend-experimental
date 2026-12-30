@@ -13,6 +13,7 @@ import {$t, $t_parts, intl, is_translated} from "../i18n.ts";
 import {PlusIcon} from "../icons.tsx";
 import {Popover} from "../popovers/popover.tsx";
 import {use_app} from "../state/app_context.ts";
+import {get_group_setting_members} from "../state/group_setting_value.ts";
 import {plain_user_groups, plain_users} from "../state/plain_state.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 
@@ -30,6 +31,14 @@ const ADD_KEY = "add";
 // have <i> tags.
 export type PermissionSentence = {defaultMessage: string};
 
+// Those who have a permission through another setting or their role.
+export type OtherHolders = {
+    // In the place of "Nobody", such as "Only administrators".
+    only: string;
+    // Below the sentence, where the setting names somebody.
+    also: string;
+};
+
 export type PermissionRuleProps = {
     sentence: PermissionSentence;
     // Zulip's name of the setting, such as "Who can create groups", for
@@ -39,22 +48,20 @@ export type PermissionRuleProps = {
     config: GroupPermissionSettingConfig;
     on_change: (value: GroupSettingValue) => void;
     disabled: boolean;
-    // Who has the permission when the setting names nobody.
-    nobody_text?: string;
+    // Who else has the permission, whomever the setting names.
+    others?: OtherHolders | undefined;
     // The group whose permission it is, if it is one of a group.
     permission_group?: UserGroup | undefined;
     help_url?: string | undefined;
     // After the sentence, such as whether one person has the permission.
     mark?: JSX.Element;
-    // What else decides who has the permission.
-    note?: string | undefined;
     // Why it can't be changed, if there is more to say.
     tooltip?: string | undefined;
 };
 
 export function PermissionRule(props: PermissionRuleProps): JSX.Element {
     const {state} = use_app();
-    const nobody_text = (): string => props.nobody_text ?? $t({defaultMessage: "Nobody"});
+    const nobody_text = (): string => props.others?.only ?? $t({defaultMessage: "Nobody"});
     const holders = createMemo((): PermissionHolder[] => {
         const all = permission_holders(props.value, state);
         if (all.length === 0) {
@@ -95,6 +102,15 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
                   user_groups: plain_user_groups(state),
               }),
     );
+
+    // Nobody is left to add to everyone.
+    const also_text = (): string | undefined =>
+        keys()[0] === NOBODY_KEY ||
+        get_group_setting_members(props.value, state).group_ids.some(
+            (group_id) => state.user_groups[group_id]?.name === "role:everyone",
+        )
+            ? undefined
+            : props.others?.also;
 
     let text: HTMLDivElement | undefined;
     // The name that the chooser opened from, or the one chosen last,
@@ -172,7 +188,10 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
                   who: who(),
                   i: (chunks) => <i>{chunks}</i>,
               })
-            : [`${props.label}: `, who()],
+            : $t_parts<JSX.Element>(
+                  {defaultMessage: "{permission}: {who}"},
+                  {permission: props.label, who: who()},
+              ),
     );
 
     return (
@@ -208,8 +227,8 @@ export function PermissionRule(props: PermissionRuleProps): JSX.Element {
                         )}
                     </p>
                 </Show>
-                <Show when={props.note}>
-                    {(note) => <p class="permission-rule-note">{note()}</p>}
+                <Show when={also_text()}>
+                    {(text_of_others) => <p class="permission-rule-count">{text_of_others()}</p>}
                 </Show>
             </div>
             <Show when={is_open() && text}>

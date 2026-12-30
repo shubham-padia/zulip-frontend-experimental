@@ -11,6 +11,7 @@
 
 .channel-person-check {
     display: flex;
+    min-width: 0;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
@@ -35,9 +36,11 @@
 
 .channel-person-check-result {
     flex: 1 1 calc(var(--scaled-px) * 260);
+    min-width: 0;
     margin: 0;
     font-size: calc(var(--scaled-px) * 13);
     line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
 .channel-permission-allowed,

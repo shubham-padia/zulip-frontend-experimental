@@ -259,7 +259,7 @@ describe("GroupsOverlay", () => {
             /^Created by King Hamlet on .*\. Group ID: 24\.$/,
         );
         expect(rule_text(permission_rule(container, "Who can administer this group"))).toBe(
-            "King Hamlet can administer this group. / 1 person",
+            "King Hamlet can administer this group. / 1 person / Also those who can administer all groups",
         );
 
         await go_to("#groups/24/hamletcharacters/members");
@@ -348,7 +348,10 @@ describe("GroupsOverlay", () => {
         );
         choose_holder(mention, "Moderators");
         expect(rule_names(mention)).toEqual(["Moderators"]);
-        choose_holder(permission_rule(container, "Who can leave this group"), "Nobody");
+        choose_holder(
+            permission_rule(container, "Who can leave this group"),
+            "Only those who can remove members from this group",
+        );
         const save = save_button(container)!;
         save.click();
         await next_task();
@@ -382,7 +385,10 @@ describe("GroupsOverlay", () => {
         const {container, update} = await render_overlay("#groups/24/hamletcharacters/general", {
             state: admin_state(),
         });
-        choose_holder(permission_rule(container, "Who can leave this group"), "Nobody");
+        choose_holder(
+            permission_rule(container, "Who can leave this group"),
+            "Only those who can remove members from this group",
+        );
         expect(save_button(container)).toBeDefined();
         update((draft) => {
             draft.user_groups[24]!.can_leave_group = 12;
@@ -414,7 +420,9 @@ describe("GroupsOverlay", () => {
         expect(rule_text(rules[1]!)).toBe(
             "Everyone including guests can mention this group. / 3 people",
         );
-        expect(rule_text(rules[4]!)).toBe("Nobody can join this group.");
+        expect(rule_text(rules[4]!)).toBe(
+            "Only those who can add members to this group can join this group.",
+        );
         expect(rules.some((rule) => can_change_rule(rule))).toBe(false);
         expect(new Set(rules.map((rule) => rule.dataset["tooltip"]))).toEqual(
             new Set(["You do not have permission to edit this setting."]),

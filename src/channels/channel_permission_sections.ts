@@ -3,7 +3,7 @@
 // group may do.
 
 import {$t} from "../i18n.ts";
-import type {PermissionSentence} from "../permission_rule/permission_rule.tsx";
+import type {OtherHolders, PermissionSentence} from "../permission_rule/permission_rule.tsx";
 
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
 
@@ -113,31 +113,67 @@ export function channel_permission_sections(): GroupSettingSection[] {
     ];
 }
 
-// Who has the permission of a setting that names nobody, where a role
-// or another setting grants it too. As person_may has it.
-export function text_for_nobody_in_channel(
+// Who has a permission through another setting or their role, as
+// person_may has it.
+export function other_holders_in_channel(
     name: ChannelGroupSettingName,
     is_private: boolean,
-): string {
+): OtherHolders | undefined {
     switch (name) {
         case "can_subscribe_group":
             return is_private
-                ? $t({defaultMessage: "Only those who can subscribe anyone"})
-                : $t({defaultMessage: "Only those who are not guests"});
+                ? {
+                      only: $t({defaultMessage: "Only those who can subscribe anyone"}),
+                      also: $t({defaultMessage: "Also those who can subscribe anyone"}),
+                  }
+                : {
+                      only: $t({defaultMessage: "Only those who are not guests"}),
+                      also: $t({
+                          defaultMessage:
+                              "Everyone except guests can subscribe to a public channel",
+                      }),
+                  };
         case "can_remove_subscribers_group":
-            return $t({defaultMessage: "Only those who can administer this channel"});
+            return {
+                only: $t({defaultMessage: "Only those who can administer this channel"}),
+                also: $t({defaultMessage: "Also those who can administer this channel"}),
+            };
         case "can_administer_channel_group":
-            return $t({defaultMessage: "Only organization administrators"});
+            return {
+                only: $t({defaultMessage: "Only organization administrators"}),
+                also: $t({defaultMessage: "Also organization administrators"}),
+            };
         case "can_add_subscribers_group":
         case "can_move_messages_within_channel_group":
         case "can_move_messages_out_of_channel_group":
+            return {
+                only: $t({
+                    defaultMessage: "Only channel administrators and those the organization allows",
+                }),
+                also: $t({
+                    defaultMessage: "Also channel administrators and those the organization allows",
+                }),
+            };
         case "can_resolve_topics_group":
         case "can_delete_any_message_group":
+            return {
+                only: $t({defaultMessage: "Only those the organization allows"}),
+                also: $t({defaultMessage: "Also those the organization allows"}),
+            };
         case "can_delete_own_message_group":
-            return $t({defaultMessage: "Only those the organization allows"});
+            return {
+                only: $t({
+                    defaultMessage:
+                        "Only those who can delete any message and those the organization allows",
+                }),
+                also: $t({
+                    defaultMessage:
+                        "Also those who can delete any message and those the organization allows",
+                }),
+            };
         case "can_send_message_group":
         case "can_create_topic_group":
             break;
     }
-    return $t({defaultMessage: "Nobody"});
+    return undefined;
 }

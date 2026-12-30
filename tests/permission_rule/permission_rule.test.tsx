@@ -9,6 +9,7 @@ import type {AppState, GroupSettingValue} from "../../src/state/types.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {paste_text} from "../fixtures/paste_text.ts";
 import {
+    choose_holder,
     chooser_field,
     chooser_options,
     open_chooser,
@@ -135,6 +136,7 @@ it("changes to another role, and takes groups and people in addition", () => {
     press_in_chooser(rule, "Enter");
     expect(value()).toEqual({direct_members: [11], direct_subgroups: [MEMBERS, HAMLET_CHARACTERS]});
     // Again takes it back.
+    type_in_chooser(rule, "iago");
     press_in_chooser(rule, "Enter");
     expect(value()).toEqual({direct_members: [], direct_subgroups: [MEMBERS, HAMLET_CHARACTERS]});
     type_in_chooser(rule, "nobody");
@@ -175,6 +177,29 @@ it("does not leave a permission to nobody where someone must have it", () => {
     type_in_chooser(rule, "moderators");
     press_in_chooser(rule, "Enter");
     expect(value()).toEqual({direct_members: [11], direct_subgroups: []});
+});
+
+it("takes nothing back with a second Enter, until something else is typed", () => {
+    const {rule, value} = render_rule(9);
+    open_chooser(rule);
+    type_in_chooser(rule, "iago");
+    press_in_chooser(rule, "Enter");
+    press_in_chooser(rule, "Enter");
+    expect(value()).toEqual({direct_members: [11], direct_subgroups: []});
+    type_in_chooser(rule, "iago");
+    press_in_chooser(rule, "Enter");
+    expect(value()).toBe(9);
+});
+
+it("tells who else has the permission", () => {
+    const others = {only: "Only administrators", also: "Also administrators"};
+    const {rule} = render_rule(9, {others});
+    expect(rule_text(rule)).toBe("Only administrators can create groups.");
+    choose_holder(rule, "Owners");
+    expect(rule_text(rule)).toBe("Owners can create groups. / 1 person / Also administrators");
+    // Everyone has it already.
+    choose_holder(rule, "Everyone including guests");
+    expect(rule_text(rule)).not.toContain("Also administrators");
 });
 
 it("offers only roles, without a field, for a setting of a role", () => {

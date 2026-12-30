@@ -10,11 +10,14 @@ import * as z from "zod/mini";
 
 import type {Params} from "../../api/client.ts";
 import {$t} from "../../i18n.ts";
-import type {PermissionSentence} from "../../permission_rule/permission_rule.tsx";
+import type {OtherHolders, PermissionSentence} from "../../permission_rule/permission_rule.tsx";
 import {PermissionRule} from "../../permission_rule/permission_rule.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {get_group_permission_setting_config} from "../../state/group_permission_settings.ts";
-import {normalize_group_setting_value} from "../../state/group_setting_value.ts";
+import {
+    get_group_setting_members,
+    normalize_group_setting_value,
+} from "../../state/group_setting_value.ts";
 import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
 import {
@@ -24,12 +27,9 @@ import {
 import {update_realm} from "../api/realm.ts";
 import type {PendingChanges} from "../pending_changes.tsx";
 import {SaveDiscardButtons} from "../pending_changes.tsx";
+import {other_holders} from "../realm_group_setting_labels.ts";
 import type {TimeLimitInput} from "../realm_settings_data.ts";
-import {
-    do_administrators_always_have,
-    group_setting_value_schema,
-    text_for_nobody,
-} from "../realm_settings_data.ts";
+import {do_administrators_always_have, group_setting_value_schema} from "../realm_settings_data.ts";
 import type {SelectOption} from "../settings_controls.tsx";
 import {
     SettingsBanner,
@@ -244,6 +244,15 @@ export function GroupSettingField(props: {
             ? {...setting_config, allow_nobody_group: false}
             : setting_config;
     });
+    // Every role has the administrators in it but the owners'.
+    const others = (): OtherHolders | undefined =>
+        always_has_administrators() &&
+        get_group_setting_members(value(), state).group_ids.some((group_id) => {
+            const group = state.user_groups[group_id];
+            return group?.is_system_group === true && group.name !== "role:owners";
+        })
+            ? undefined
+            : other_holders(props.name);
     return (
         <Show when={config()}>
             {(setting_config) => (
@@ -254,7 +263,7 @@ export function GroupSettingField(props: {
                     config={setting_config()}
                     on_change={props.field.set}
                     disabled={!props.can_edit}
-                    nobody_text={text_for_nobody(props.name)}
+                    others={others()}
                     help_url={props.help_url}
                     tooltip={props.tooltip}
                 />
