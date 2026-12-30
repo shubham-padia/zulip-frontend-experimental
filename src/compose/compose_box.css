@@ -329,6 +329,35 @@
     background-color: var(--color-line-strong);
 }
 
+/* On a narrow phone, a reply to the conversation in view goes without
+   the channel's name, as the topic needs the width more. The view
+   already names it, and screen readers get it from the button's own
+   label. A message that goes elsewhere has two lines for both. */
+@container message-box (width < 21em) {
+    .compose-recipient-row-quiet
+        :is(.channel-picker-name, .channel-picker-chevron) {
+        display: none;
+    }
+
+    .compose-recipient-row:not(.compose-recipient-row-quiet) {
+        flex-wrap: wrap;
+
+        .channel-picker-button {
+            max-width: 65%;
+        }
+
+        .compose-size-button {
+            margin-inline-start: auto;
+        }
+
+        .topic-input-field,
+        .dm-recipient-field {
+            flex-basis: 100%;
+            order: 2;
+        }
+    }
+}
+
 /* As Zulip's low-attention-recipient-row: while the box replies to
    the conversation in view, its recipient reads as plain text. It
    shows as fields whenever the message goes elsewhere, which the user
