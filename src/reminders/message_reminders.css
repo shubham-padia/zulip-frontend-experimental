@@ -3,6 +3,11 @@
 
 .message-reminders {
     margin: 2px 0;
+
+    /* As far from the reactions as they are from the text. */
+    .message-reactions-row:has(.message-reaction) + & {
+        margin-top: 6px;
+    }
 }
 
 .message-reminder {
