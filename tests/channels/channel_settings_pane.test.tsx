@@ -13,6 +13,14 @@ import {make_channel_folder} from "../fixtures/example_channel_folder.ts";
 import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_media_queries} from "../fixtures/media_query.ts";
+import {
+    finder_field,
+    finder_names,
+    finder_notes,
+    finder_rows,
+    press_in_finder,
+    type_in_finder,
+} from "../fixtures/member_finder.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -764,56 +772,66 @@ describe("ChannelSettingsPane", () => {
         const fetch_mock = stub_fetch_sequence([
             success({subscribed: {"12": ["Denmark"]}, already_subscribed: {}}),
             success(),
+            success(),
+            success({subscribed: {"8": ["Denmark"]}, already_subscribed: {}}),
         ]);
         const state = admin_state({
             channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true}}},
         });
         const {container, actions} = await render_pane("#channels/9/Denmark/subscribers", state);
         expect(actions.calls).toContainEqual(["load_channel_subscribers", 9]);
-        const names = (): string[] =>
-            [...pane(container).querySelectorAll(".member-table-name")].map(
-                (row) => row.textContent,
-            );
         // The current user first.
-        expect(names()).toEqual(["Iago(you)", "King Hamlet"]);
+        expect(finder_names(container, "Subscribers")).toEqual(["Iago(you)", "King Hamlet"]);
 
-        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
-        input.focus();
-        input.value = "Othello";
-        input.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        input.dispatchEvent(
-            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
-        );
-        flush();
-        button_with_text(pane(container), "Add").click();
+        type_in_finder(container, "Othello");
+        expect(finder_rows(container, "Not in the channel")).toEqual([
+            "Othello | (hidden) | Enter | Add",
+        ]);
+        expect(finder_notes(container)).toEqual(["Nobody in the channel is called “Othello”."]);
+        await press_in_finder(container, "Enter");
+        // Peer events keep the list current.
+        rendered!.update((draft) => {
+            draft.channel_subscribers[9]!.subscribed[12] = true;
+        });
+        expect(finder_rows(container, "Added just now")).toEqual(["Othello | (hidden) | Undo"]);
+        find_by_name(pane(container), "Undo Othello").click();
         await settle();
-        expect(pane(container).querySelector(".settings-banner")?.textContent).toBe(
-            "Subscribed: Othello.",
-        );
+        rendered!.update((draft) => {
+            draft.channel_subscribers[9]!.subscribed[12] = false;
+        });
+        expect(finder_names(container, "Added just now")).toEqual([]);
 
+        type_in_finder(container, "");
         find_by_name(pane(container), "Unsubscribe King Hamlet").click();
+        await settle();
+        rendered!.update((draft) => {
+            draft.channel_subscribers[9]!.subscribed[8] = false;
+        });
+        expect(finder_rows(container, "Subscribers")[1]).toBe("King Hamlet | Removed | Undo");
+        find_by_name(pane(container), "Undo King Hamlet").click();
         await settle();
         const requests = requests_of(fetch_mock);
         expect(requests.map(({method, path}) => [method, path])).toEqual([
             ["POST", "/users/me/subscriptions"],
             ["DELETE", "/users/me/subscriptions"],
+            ["DELETE", "/users/me/subscriptions"],
+            ["POST", "/users/me/subscriptions"],
         ]);
         expect(requests[0]?.params).toMatchObject({
             subscriptions: JSON.stringify([{name: "Denmark"}]),
             principals: "[12]",
             send_new_subscription_messages: "true",
         });
-        expect(requests[1]?.params).toEqual({
+        expect(requests[1]?.params).toMatchObject({principals: "[12]"});
+        expect(requests[2]?.params).toEqual({
             subscriptions: '["Denmark"]',
             principals: "[8]",
         });
-
-        // Peer events keep the list current.
-        rendered!.update((draft) => {
-            draft.channel_subscribers[9]!.subscribed[12] = true;
+        // Whoever is put back need not hear of it.
+        expect(requests[3]?.params).toMatchObject({
+            principals: "[8]",
+            send_new_subscription_messages: "false",
         });
-        expect(names()).toContain("Othello");
     });
 
     it("does not notify more new subscribers than the server allows", async () => {
@@ -824,28 +842,20 @@ describe("ChannelSettingsPane", () => {
             channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true}}},
         });
         state.settings_data["max_bulk_subscription_messages"] = 0;
+        state.user_groups[20] = make_user_group({id: 20, name: "wolves", members: [12]});
         const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
-        const checkbox = pane(container).querySelector<HTMLInputElement>(
-            ".settings-checkbox-input",
-        )!;
-        expect(checkbox.checked).toBe(true);
-        expect(checkbox.disabled).toBe(false);
-        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
-        input.focus();
-        input.value = "Othello";
-        input.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        input.dispatchEvent(
-            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
-        );
-        flush();
-        expect(checkbox.checked).toBe(false);
-        expect(checkbox.disabled).toBe(true);
-        expect(checkbox.closest<HTMLElement>(".settings-checkbox")!.dataset["tooltip"]).toBe(
-            "Notification message cannot be sent when subscribing more than 0 users.",
-        );
-        button_with_text(pane(container), "Add").click();
+        type_in_finder(container, "wolves");
+        find_by_name(pane(container), "Add wolves").click();
         await settle();
+        rendered!.update((draft) => {
+            draft.channel_subscribers[9]!.subscribed[12] = true;
+        });
+        expect(finder_rows(container, "Added just now")).toEqual([
+            "wolves | Subscribed: Othello. | Undo",
+        ]);
+        expect(finder_notes(pane(container))).toEqual([
+            "Notification message cannot be sent when subscribing more than 0 users.",
+        ]);
         expect(requests_of(fetch_mock)[0]?.params).toMatchObject({
             principals: "[12]",
             send_new_subscription_messages: "false",
@@ -860,18 +870,22 @@ describe("ChannelSettingsPane", () => {
         state.channels[9]!.can_add_subscribers_group = 9;
         state.current_user_id = 12;
         const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
-        const form = (): HTMLElement | null =>
-            pane(container).querySelector(".channel-settings-add-subscribers");
-        expect(form()?.dataset["tooltip"]).toBe(
+
+        expect(finder_field(container).placeholder).toBe("Find somebody");
+        const hint = (): string | undefined =>
+            pane(container).querySelector(".member-finder-hint")?.textContent;
+        expect(hint()).toBe(
             "You do not have permission to add other users to channels in this organization.",
         );
-        expect(form()?.querySelector("input")?.disabled).toBe(true);
-        expect(button_with_text(pane(container), "Add").disabled).toBe(true);
+        type_in_finder(container, "Othello");
+        expect(finder_rows(container, "Not in the channel")).toEqual([]);
+        type_in_finder(container, "haml");
+        expect(finder_names(container, "Subscribers")).toEqual(["King Hamlet"]);
 
         rendered!.update((draft) => {
             draft.users[12]!.is_guest = true;
         });
-        expect(form()).toBeNull();
+        expect(hint()).toBeUndefined();
     });
 
     it("tells which subscribers' emails the user may not see", async () => {
@@ -881,11 +895,10 @@ describe("ChannelSettingsPane", () => {
         state.users[8]!.delivery_email = null;
         state.users[11]!.delivery_email = "iago@zulip.com";
         const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
-        expect(
-            [...pane(container).querySelectorAll("td.member-table-email")].map(
-                (cell) => cell.textContent,
-            ),
-        ).toEqual(["iago@zulip.com", "(hidden)"]);
+        expect(finder_rows(container, "Subscribers")).toEqual([
+            "Iago(you) | iago@zulip.com | Unsubscribe",
+            "King Hamlet | (hidden) | Unsubscribe",
+        ]);
     });
 
     it.each([
@@ -909,48 +922,37 @@ describe("ChannelSettingsPane", () => {
         const state = admin_state({
             channel_subscribers: {9: {status: "loaded", subscribed: {11: true}}},
         });
+        state.user_groups[20] = make_user_group({id: 20, name: "wolves", members: [8, 12]});
         const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
-        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
-        input.focus();
-        input.value = "Othello";
-        input.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        input.dispatchEvent(
-            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
-        );
-        flush();
-        button_with_text(pane(container), "Add").click();
+        type_in_finder(container, "wolves");
+        // Enter adds only one person at a time.
+        await press_in_finder(container, "Enter");
+        expect(finder_rows(container, "Added just now")).toEqual([]);
+        find_by_name(pane(container), "Add wolves").click();
         await settle();
-        expect(
-            [...pane(container).querySelectorAll(":scope .settings-banner p")].map(
-                (line) => line.textContent,
-            ),
-        ).toEqual(text);
+        rendered!.update((draft) => {
+            for (const user_id of subscribed) {
+                draft.channel_subscribers[9]!.subscribed[user_id] = true;
+            }
+        });
+        expect(finder_rows(container, "Added just now")).toEqual([
+            ["wolves", ...text, ...(subscribed.length > 0 ? ["Undo"] : [])].join(" | "),
+        ]);
     });
 
-    it("asks the server nothing for a pill that holds only the user", async () => {
+    it("asks the server nothing for a group that holds only the user", async () => {
         const fetch_mock = stub_fetch_sequence([]);
         const state = admin_state({
             channel_subscribers: {9: {status: "loaded", subscribed: {11: true}}},
         });
         state.user_groups[20] = make_user_group({id: 20, name: "lone wolves", members: [11]});
         const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
-        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
-        input.focus();
-        input.value = "lone wolves";
-        input.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        input.dispatchEvent(
-            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
-        );
-        flush();
-        expect(pane(container).querySelectorAll(".pill")).toHaveLength(1);
-        button_with_text(pane(container), "Add").click();
+        type_in_finder(container, "lone");
+        find_by_name(pane(container), "Add lone wolves").click();
         await settle();
-        expect(pane(container).querySelector(".settings-banner")?.textContent).toBe(
-            "All users were already subscribed.",
-        );
-        expect(pane(container).querySelectorAll(".pill")).toHaveLength(0);
+        expect(finder_rows(container, "Added just now")).toEqual([
+            "lone wolves | All users were already subscribed.",
+        ]);
         expect(fetch_mock).not.toHaveBeenCalled();
     });
 
@@ -1005,81 +1007,30 @@ describe("ChannelSettingsPane", () => {
         state.users[15] = make_user({user_id: 15, full_name: "Yorick", is_active: false});
         state.channel_subscribers[10]!.subscribed[15] = true;
         const {container, actions} = await render_pane("#channels/9/Denmark/subscribers", state);
-        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
-        const type = (text: string): void => {
-            input.focus();
-            input.value = text;
-            input.dispatchEvent(new Event("input", {bubbles: true}));
-            flush();
-        };
-        const enter = (): void => {
-            input.dispatchEvent(
-                new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
-            );
-            flush();
-        };
-        type("#ve");
-        expect(
-            [...pane(container).querySelectorAll(".typeahead-item-primary")].map(
-                (item) => item.textContent,
-            ),
-        ).toEqual(["Venice", "Verona"]);
-        type("#vero");
-        enter();
-        expect(pane(container).querySelector(".pill-name")?.textContent).toBe("Verona");
-        // A second Enter adds what is chosen.
-        enter();
+        type_in_finder(container, "#ve");
+        expect(finder_names(container, "Not in the channel")).toEqual(["#Venice", "#Verona"]);
+        type_in_finder(container, "#vero");
+        await press_in_finder(container, "ArrowDown");
+        await press_in_finder(container, "Enter");
         await settle();
         expect(actions.calls).toContainEqual(["load_channel_subscribers", 10]);
         expect(requests_of(fetch_mock)[0]?.params).toMatchObject({principals: "[8,12]"});
+        rendered!.update((draft) => {
+            draft.channel_subscribers[9]!.subscribed[12] = true;
+        });
         // Users who are deactivated cannot be subscribed.
-        expect(
-            [...pane(container).querySelectorAll(":scope .settings-banner p")].map(
-                (line) => line.textContent,
-            ),
-        ).toEqual([
-            "Subscribed: Othello.",
-            "Already subscribed: King Hamlet.",
-            "Ignored deactivated users: Yorick.",
+        expect(finder_rows(container, "Added just now")).toEqual([
+            "#Verona | Subscribed: Othello. | Already subscribed: King Hamlet. | Ignored deactivated users: Yorick. | Undo",
         ]);
 
         // A channel whose subscribers could not be fetched is named.
-        type("#veni");
-        enter();
-        button_with_text(pane(container), "Add").click();
+        type_in_finder(container, "#veni");
+        find_by_name(pane(container), "Add #Venice").click();
         await settle();
-        expect(pane(container).querySelector(".settings-banner")?.textContent).toBe(
+        expect(pane(container).querySelector(".member-finder-error")?.textContent).toBe(
             "Failed to fetch subscribers of #Venice. Remove the channel and try again.",
         );
         expect(requests_of(fetch_mock)).toHaveLength(1);
-    });
-
-    it("lets Tab leave the field to add subscribers", async () => {
-        const {container} = await render_pane("#channels/9/Denmark/subscribers");
-        const input = container.querySelector<HTMLInputElement>(":scope .member-pill-input")!;
-        input.focus();
-        input.click();
-        flush();
-        expect(container.querySelector("[role='option']")).not.toBeNull();
-        const press_tab = (): boolean => {
-            const event = new KeyboardEvent("keydown", {
-                key: "Tab",
-                bubbles: true,
-                cancelable: true,
-            });
-            input.dispatchEvent(event);
-            flush();
-            return event.defaultPrevented;
-        };
-        expect(press_tab()).toBe(false);
-        expect(container.querySelector(".pill")).toBeNull();
-
-        // Once a name is typed, Tab picks the suggestion.
-        input.value = "Othello";
-        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
-        flush();
-        expect(press_tab()).toBe(true);
-        expect(container.querySelectorAll(".pill")).toHaveLength(1);
     });
 
     it("keeps unsaved changes to the history and to who starts topics apart", async () => {

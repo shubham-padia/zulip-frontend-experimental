@@ -4,7 +4,6 @@
 // test it instead.
 export const exempt_files: ReadonlySet<string> = new Set([
     "src/app.tsx",
-    "src/channels/add_subscribers.tsx",
     "src/channels/channel_access_permissions.tsx",
     "src/channels/channel_directory.tsx",
     "src/channels/channel_email_dialog.tsx",
