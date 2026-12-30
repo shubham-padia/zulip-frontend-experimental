@@ -78,8 +78,17 @@ function is_scrolled_away(anchor: PopoverAnchor, event: Event): boolean {
     );
 }
 
-export function popover_menu_items(popover: HTMLElement): HTMLElement[] {
-    return [...popover.querySelectorAll<HTMLElement>(ITEM_SELECTOR)];
+// Whether an element is in a popover that is drawn in this part of
+// another one, such as a list that opens beside a menu's item.
+function in_nested_popover(part: HTMLElement, element: EventTarget | null): boolean {
+    const closest = element instanceof Element ? element.closest(".popover-menu") : null;
+    return closest !== null && closest !== part && part.contains(closest);
+}
+
+export function popover_menu_items(part: HTMLElement): HTMLElement[] {
+    return [...part.querySelectorAll<HTMLElement>(ITEM_SELECTOR)].filter(
+        (item) => !in_nested_popover(part, item),
+    );
 }
 
 // Where the focus starts. As in Zulip's confirm_dialog.ts, a question
@@ -204,6 +213,9 @@ export function Popover(
             event.preventDefault();
             event.stopPropagation();
             close("escape");
+        } else if (in_nested_popover(popover, event.target)) {
+            // That popover moves its own focus.
+            return;
         } else if (event.key === "Tab") {
             trap_tab(popover, event);
         } else if (
@@ -285,7 +297,12 @@ export function Popover(
         document.addEventListener("pointerdown", on_pointerdown, {capture: true});
         window.addEventListener("scroll", on_layout_change, {capture: true});
         window.addEventListener("resize", on_layout_change);
+        // A popover that opens together with the one that holds its
+        // anchor was placed while that one still grew.
+        const holder = anchor_element(untrack(() => props.anchor)).closest(".popover-menu");
+        holder?.addEventListener("animationend", place);
         return () => {
+            holder?.removeEventListener("animationend", place);
             items_observer.disconnect();
             stop_sheet_closing();
             dialog?.removeEventListener("close", on_dialog_close);
