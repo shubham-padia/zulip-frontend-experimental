@@ -5,12 +5,15 @@ import {PlaygroundSettings} from "../../../src/settings/sections/playground_sett
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_user} from "../../fixtures/example_user.ts";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
+import {choose_sort, row_details, row_names} from "../../fixtures/rich_rows.ts";
 
 let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
+    stub_popover_api();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -48,12 +51,6 @@ function playground_state(role = 200): ReturnType<typeof make_app_state> {
     });
 }
 
-function languages(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(":scope tr[data-playground-id] td:first-child")].map(
-        (cell) => cell.textContent ?? "",
-    );
-}
-
 function type_into(input: HTMLInputElement, value: string): void {
     input.value = value;
     input.dispatchEvent(new InputEvent("input", {bubbles: true}));
@@ -64,18 +61,15 @@ describe("PlaygroundSettings", () => {
     it("lists playgrounds by language, sortable and filterable", () => {
         rendered = render_with_app(() => <PlaygroundSettings />, {state: playground_state()});
         const {container} = rendered;
-        expect(languages(container)).toEqual(["Python", "Rust"]);
-        const sort_buttons = container.querySelectorAll<HTMLButtonElement>(
-            ".settings-table-sort-button",
-        );
-        sort_buttons[0]!.click();
-        flush();
-        expect(languages(container)).toEqual(["Rust", "Python"]);
-        sort_buttons[1]!.click();
-        flush();
-        expect(languages(container)).toEqual(["Python", "Rust"]);
+        expect(row_names(container)).toEqual(["Python REPL", "Rust playground"]);
+        expect(row_details(container)).toEqual(["https://p/{code}", "https://r/{code}"]);
+        expect(container.querySelector("tbody")!.textContent).toContain("Python");
+        choose_sort(container, "Descending");
+        expect(row_names(container)).toEqual(["Rust playground", "Python REPL"]);
+        choose_sort(container, "Name");
+        expect(row_names(container)).toEqual(["Python REPL", "Rust playground"]);
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "rust p");
-        expect(languages(container)).toEqual(["Rust"]);
+        expect(row_names(container)).toEqual(["Rust playground"]);
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "go");
         expect(container.textContent).toContain("No playgrounds match your current filter.");
     });
