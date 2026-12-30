@@ -284,6 +284,8 @@ function UploadErrorItem(props: {message: string; on_dismiss: () => void}): JSX.
 // uploads.
 export function UploadFilesButton(props: {
     disabled: boolean;
+    // For other ways to open its file chooser.
+    input_ref: (input: HTMLInputElement) => void;
     on_files: (files: File[]) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -305,6 +307,7 @@ export function UploadFilesButton(props: {
             <input
                 ref={(element) => {
                     file_input = element;
+                    props.input_ref(element);
                 }}
                 type="file"
                 multiple

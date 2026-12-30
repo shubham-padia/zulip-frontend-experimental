@@ -58,7 +58,7 @@ import {content_to_send, topic_to_send} from "./compose_validate.ts";
 import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
 import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
-import {UploadFilesButton, create_uploads} from "./create_uploads.tsx";
+import {create_uploads} from "./create_uploads.tsx";
 import {handle_message_field_key, handle_message_field_paste} from "./message_field_events.ts";
 import {create_message_preview} from "./message_preview.tsx";
 import {PreviewButton} from "./preview_button.tsx";
@@ -840,12 +840,7 @@ export function ComposeBox(props: {
                                 on_error: uploads.add_error,
                                 on_widget: set_widget_dialog,
                             }}
-                            upload={
-                                <UploadFilesButton
-                                    disabled={preview.is_shown() || errors.dm_error() !== undefined}
-                                    on_files={uploads.upload_files}
-                                />
-                            }
+                            upload_files={uploads.upload_files}
                             preview={
                                 <PreviewButton
                                     ref={(element) => {

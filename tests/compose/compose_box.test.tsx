@@ -2481,6 +2481,7 @@ describe("uploads", () => {
         state.realm.max_file_upload_size_mib = 0;
         const {container, calls} = mount(topic_narrow, {state});
         expect(container.querySelector(".compose-upload-files-button")).toBeNull();
+        expect(add_menu_item("compose-files-item", container)).toBeNull();
         dispatch(textarea(container), "paste", transfer({files: [text_file()]}));
         expect(upload_texts(container)).toEqual([
             "File and image uploads have been disabled for this organization.",
@@ -2564,16 +2565,18 @@ describe("uploads", () => {
         expect(textarea(container).value).toBe("[Uploading notes.txt…]()\n");
     });
 
-    it("opens the file chooser from its button", () => {
+    it("opens the file chooser from its button and from the + menu", () => {
         const {container} = mount(topic_narrow);
         const input = container.querySelector<HTMLInputElement>(".compose-file-input")!;
-        let opened = false;
+        let opened = 0;
         input.addEventListener("click", (event) => {
-            opened = true;
+            opened += 1;
             event.preventDefault();
         });
         click(container, ".compose-upload-files-button");
-        expect(opened).toBe(true);
+        expect(opened).toBe(1);
+        use_tool("compose-files-item", container);
+        expect(opened).toBe(2);
         choose_files(container, []);
         expect(container.querySelector(".compose-uploads")).toBeNull();
     });
