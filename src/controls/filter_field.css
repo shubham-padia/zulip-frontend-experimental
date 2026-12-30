@@ -62,4 +62,17 @@
             color: var(--color-text-muted);
         }
     }
+
+    /* A finger may miss the small button by a little. */
+    @media (hover: none) {
+        .filter-field-clear {
+            position: relative;
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset: -10px;
+            }
+        }
+    }
 }
