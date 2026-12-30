@@ -162,18 +162,6 @@ export function ComposeToolbar(props: {
                 />
                 <button
                     type="button"
-                    class="compose-toolbar-button compose-emoji-button"
-                    aria-label={$t({defaultMessage: "Add emoji"})}
-                    data-tooltip={$t({defaultMessage: "Add emoji"})}
-                    disabled={props.preview_mode}
-                    onClick={(event) => {
-                        props.on_emoji(event.currentTarget);
-                    }}
-                >
-                    <SmileIcon class="compose-toolbar-icon" />
-                </button>
-                <button
-                    type="button"
                     class="compose-toolbar-button compose-mention-button"
                     aria-label={$t({defaultMessage: "Mention someone"})}
                     data-tooltip={$t({defaultMessage: "Mention someone"})}
@@ -188,6 +176,18 @@ export function ComposeToolbar(props: {
                     }}
                 >
                     <AtSignIcon class="compose-toolbar-icon" />
+                </button>
+                <button
+                    type="button"
+                    class="compose-toolbar-button compose-emoji-button"
+                    aria-label={$t({defaultMessage: "Add emoji"})}
+                    data-tooltip={$t({defaultMessage: "Add emoji"})}
+                    disabled={props.preview_mode}
+                    onClick={(event) => {
+                        props.on_emoji(event.currentTarget);
+                    }}
+                >
+                    <SmileIcon class="compose-toolbar-icon" />
                 </button>
                 {props.preview}
                 <button
