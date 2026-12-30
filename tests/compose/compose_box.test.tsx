@@ -590,6 +590,9 @@ describe("validation", () => {
         expect(banner?.textContent).toBe(
             "Are you sure you want to send @-mention notifications to the 40 users subscribed to #Denmark? If not, please edit your message to remove the @all mention.Yes, send",
         );
+        // It is a question, and nothing is wrong yet.
+        expect(container.querySelector(".compose-missing-field")).toBeNull();
+        expect(textarea(container).getAttribute("aria-invalid")).toBeNull();
         click(container, ".compose-banner-warning .action-button");
         expect(calls).toEqual([
             [
