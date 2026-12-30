@@ -1,0 +1,207 @@
+/* The left sidebar made narrow: signs with names on the navy frame, and
+   the card with a list that comes out beside one. */
+
+.sidebar-rail {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* A low window scrolls the signs. The cards are not in here for the
+   browser, as they are placed from the rail. */
+.rail-signs {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-height: 0;
+    padding-block: 12px 9px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+}
+
+.rail-sign {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: calc(var(--left-sidebar-width) - 8px);
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-row);
+    background: none;
+    color: var(--color-text-sidebar-row);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"],
+    &[aria-current] {
+        color: var(--color-text-default);
+    }
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+}
+
+.rail-sign-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: calc(var(--scaled-px) * 42);
+    height: calc(var(--scaled-px) * 36);
+    border-radius: 10px;
+    transition: background-color 150ms;
+
+    .app-icon {
+        width: calc(var(--scaled-px) * 20);
+        height: calc(var(--scaled-px) * 20);
+    }
+
+    .rail-sign:hover > &,
+    .rail-sign[aria-expanded="true"] > & {
+        background-color: hsl(0deg 0% 100% / 13%);
+    }
+
+    .rail-sign[aria-current] > & {
+        background-color: hsl(225deg 43% 40%);
+    }
+}
+
+.rail-sign-name {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: calc(var(--scaled-px) * 11);
+    font-weight: 500;
+    line-height: calc(var(--scaled-px) * 15);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.rail-sign-count {
+    --color-unread-mention: hsl(350deg 100% 83%);
+
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-start: calc(50% + var(--scaled-px) * 9);
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    color: var(--color-unread-count);
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: calc(var(--scaled-px) * 14);
+    /* Apart from the icon, which it lies over. */
+    text-shadow:
+        0 0 3px var(--color-background-frame),
+        0 0 3px var(--color-background-frame);
+
+    .unread-mention-marker {
+        margin-inline-start: 0;
+        font-size: calc(var(--scaled-px) * 13);
+    }
+}
+
+.rail-sign-dot {
+    width: calc(var(--scaled-px) * 7);
+    height: calc(var(--scaled-px) * 7);
+    margin-block-start: calc(var(--scaled-px) * 3);
+    border-radius: 50%;
+    background-color: currentcolor;
+}
+
+.rail-avatar {
+    flex: none;
+    margin-block-start: auto;
+    border-radius: 10px;
+    text-decoration: none;
+}
+
+.rail-avatar-picture {
+    width: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 34);
+    border-radius: 10px;
+}
+
+/* As high as the rail. The card starts beside its sign, but further up
+   when it needs the room. */
+.rail-card-place {
+    position: absolute;
+    z-index: 1;
+    inset-block: 4px 8px;
+    inset-inline-start: calc(100% + 6px);
+    display: flex;
+    flex-direction: column;
+    width: calc(var(--scaled-px) * 254);
+    pointer-events: none;
+
+    &::before {
+        content: "";
+        flex: 0 1000 max(0px, var(--rail-sign-top) - 4px);
+    }
+}
+
+.rail-card {
+    flex: 0 1 auto;
+    box-sizing: border-box;
+    min-height: 0;
+    padding: 8px;
+    overflow: hidden auto;
+    border: 1px solid var(--color-border-popover-menu);
+    border-radius: 13px;
+    background-color: var(--color-background-popover-menu);
+    box-shadow: var(--box-shadow-popover-menu);
+    scrollbar-width: thin;
+    pointer-events: auto;
+    animation: rail-card-enter var(--duration-menu) var(--easing-frosted);
+
+    &:focus {
+        outline: none;
+    }
+
+    --left-sidebar-row-min-height: calc(var(--scaled-px) * 38);
+    --left-sidebar-name-edge: calc(var(--scaled-px) * 24 + 18px);
+    --color-icon-behind: var(--color-background-popover-menu);
+    --color-background-selected-row: var(
+        --color-background-selected-row-on-paper
+    );
+
+    :is(.channel-icon, .dm-icon) {
+        width: calc(var(--scaled-px) * 24);
+        height: calc(var(--scaled-px) * 24);
+    }
+
+    .left-sidebar-item.is-active > .left-sidebar-row {
+        background-color: var(--color-background-selected-row);
+    }
+}
+
+@keyframes rail-card-enter {
+    from {
+        opacity: 0;
+        transform: translateX(calc(-6px * var(--inline-direction)));
+    }
+}
+
+.rail-card-heading {
+    margin: 0;
+    padding: 6px 8px;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
+    line-height: calc(var(--scaled-px) * 18);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    section:not(:first-child) > & {
+        margin-block-start: 8px;
+    }
+}
