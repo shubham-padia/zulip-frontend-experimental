@@ -5,7 +5,7 @@
 import "./schedule_banner.css";
 
 import type {JSX} from "@solidjs/web";
-import {Match, Switch} from "solid-js";
+import {Match, Show, Switch} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
@@ -21,6 +21,8 @@ export type ScheduleBannerState =
 
 export function ScheduleBanner(props: {
     banner: ScheduleBannerState;
+    // Says which files the scheduled message will not have.
+    without_files: string | undefined;
     on_schedule: (timestamp: number) => void;
     on_dismiss: () => void;
 }): JSX.Element {
@@ -45,6 +47,11 @@ export function ScheduleBanner(props: {
                                     defaultMessage:
                                         "This message is no longer scheduled to be sent.",
                                 })}
+                                <Show when={props.without_files}>
+                                    {(words) => (
+                                        <span class="compose-schedule-banner-note">{words()}</span>
+                                    )}
+                                </Show>
                             </p>
                             <Button
                                 variant="plain"
