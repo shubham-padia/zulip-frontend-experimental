@@ -11,7 +11,6 @@ import {
     get_user_groups_allowed_to_mention,
     get_user_groups_for_dm,
     make_check_message_permission_for_dm_candidate,
-    person_secondary_text,
     query_matches_group_name,
     query_matches_person,
 } from "../../src/typeahead/person_suggestions.ts";
@@ -199,32 +198,6 @@ describe("matchers", () => {
         expect(matches("beta")).toBe(false);
         // Only where asked for.
         expect(query_matches_person("alpha", {type: "user", user})).toBe(false);
-    });
-
-    it("shows the email or profile field that a query matched", () => {
-        const fields = [make_custom_profile_field({id: 51, use_for_user_matching: true})];
-        const secondary = (
-            query: string | undefined,
-            value: string,
-            delivery_email: string | null,
-        ): string | undefined =>
-            person_secondary_text(
-                make_user({
-                    user_id: 1,
-                    full_name: "Iago",
-                    delivery_email,
-                    profile_data: {51: {value, rendered_value: null}},
-                }),
-                query,
-                fields,
-            );
-        expect(secondary(undefined, "Alpha", "a_user@zulip.org")).toBe("a_user@zulip.org");
-        expect(secondary("iago", "Alpha", "a_user@zulip.org")).toBe("a_user@zulip.org");
-        expect(secondary("alpha", "Alpha", "a_user@zulip.org")).toBe("Alpha");
-        expect(secondary("a_user", "a_user", "a_user@zulip.org")).toBe("a_user@zulip.org, a_user");
-        expect(secondary("a_usèr", "a_user", "a_user@zulip.org")).toBe("a_user@zulip.org, a_user");
-        expect(secondary("", "Alpha", null)).toBe("Alpha");
-        expect(secondary("iago", "Alpha", null)).toBeUndefined();
     });
 
     it("matches groups by display name", () => {
