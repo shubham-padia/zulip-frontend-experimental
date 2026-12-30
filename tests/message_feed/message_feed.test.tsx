@@ -7,6 +7,7 @@ import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {format_recipient_date} from "../../src/message_feed/time_format.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, MarkReadOnScrollPolicy, NarrowMessages} from "../../src/state/types.ts";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
@@ -1359,6 +1360,50 @@ it("shows the date in the header and where the day changes", async () => {
     app.dispose();
 });
 
+it("says where a conversation begins, in place of its first date", async () => {
+    const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const day = (date: number): number => new Date(2025, 0, date, 12).getTime() / 1000;
+    const state = make_feed_state(
+        lunch,
+        [1, 2].map((id) => make_channel_message({id, topic: "lunch", timestamp: day(id)})),
+        {fields: {found_oldest: false}},
+    );
+    state.channels[9]!.history_public_to_subscribers = true;
+    state.unread_message_ids = {1: true, 2: true};
+    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {state});
+    await settle();
+    const lines = (): (string | null)[] =>
+        [...app.container.querySelectorAll(".date-divider, .conversation-start-line")].map(
+            (line) => line.textContent,
+        );
+    expect(lines()).toEqual(["Jan 1, 20252 new", "Jan 2, 2025"]);
+    app.update((draft) => {
+        draft.narrows["topic:9:lunch"]!.found_oldest = true;
+    });
+    expect(lines()).toEqual(["Start of topic Wednesday, January 1, 20252 new", "Jan 2, 2025"]);
+    // The channel hides its history from new subscribers.
+    app.update((draft) => {
+        draft.channels[9]!.history_public_to_subscribers = false;
+    });
+    expect(lines()[0]).toBe("First message you can see Wednesday, January 1, 20252 new");
+    app.container.querySelector<HTMLButtonElement>(".conversation-start-date")!.click();
+    flush();
+    expect(open_popover()).toMatchObject({kind: "scroll_to_time", narrow: lunch});
+    close_popover();
+    flush();
+    app.dispose();
+
+    const direct_messages: Narrow = {kind: "dm", user_ids: [11]};
+    const dm_app = render_with_app(() => <MessageFeed narrow={direct_messages} />, {
+        state: make_feed_state(direct_messages, [make_direct_message({id: 1, timestamp: day(1)})]),
+    });
+    await settle();
+    expect(dm_app.container.querySelector(".conversation-start-label")!.textContent).toBe(
+        "Start of conversation",
+    );
+    dm_app.dispose();
+});
+
 it("notes where the user subscribed or unsubscribed in a channel's feed", async () => {
     const messages = [
         make_channel_message({id: 1, topic: "tea", is_historical: true}),
@@ -1536,8 +1581,8 @@ it("says how many messages are new, above the first one or on its day's line", a
     const all_new = read_feed(lunch);
     await settle();
     expect(all_new.container.querySelector(".new-messages-tag")).toBeNull();
-    const divider = all_new.container.querySelector(".date-divider")!;
-    expect(divider.querySelector(".new-messages-label")!.textContent).toBe("3 new");
+    const day_line = all_new.container.querySelector(".conversation-start-line")!;
+    expect(day_line.querySelector(".new-messages-label")!.textContent).toBe("3 new");
     all_new.dispose();
     vi.restoreAllMocks();
 });

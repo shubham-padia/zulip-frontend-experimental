@@ -64,6 +64,9 @@ import {CenteredPageButtons} from "../views/centered_page.tsx";
 import {ErrorPage} from "../views/error_page.tsx";
 
 import {message_condense} from "./condense.ts";
+import type {ConversationStart} from "./conversation_start.ts";
+import {conversation_start} from "./conversation_start.ts";
+import {ConversationStartLine} from "./conversation_start_line.tsx";
 import {copy_context, install_copy_handler} from "./copy_messages.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
@@ -120,7 +123,6 @@ import {SubscriptionChangeText, SubscriptionNote} from "./subscription_note.tsx"
 import {format_recipient_date} from "./time_format.ts";
 import type {TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
-import {TopicStart} from "./topic_start.tsx";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import {create_used_messages} from "./used_messages.ts";
@@ -190,6 +192,8 @@ function BlockView(props: {
     first: boolean;
     // The block ends beside the button that floats at the feed's end.
     beside_button: boolean;
+    // Where the conversation begins, once that is loaded.
+    conversation_start: ConversationStart | undefined;
     // The block is a continued one at the top of the screen, so it
     // shows its conversation's header, stuck there.
     stuck: boolean;
@@ -254,6 +258,12 @@ function BlockView(props: {
         (props.block.continued ||
             is_conversation_view(props.narrow) ||
             run.message_ids[0] !== props.block.sender_runs[0]?.message_ids[0]);
+    const start_above = (run: SenderRun): ConversationStart | undefined =>
+        props.conversation_start?.message_id === run.message_ids[0]
+            ? props.conversation_start
+            : undefined;
+    const new_count_above = (run: SenderRun): number | undefined =>
+        run.starts_new_messages ? props.new_message_count : undefined;
     const channel_of = (message_id: number): ChannelInfo | undefined => {
         const message = state.messages[message_id];
         return message?.type === "stream" ? find_channel(state, message.stream_id) : undefined;
@@ -323,17 +333,28 @@ function BlockView(props: {
                                 }
                             >
                                 {(first_message) => (
+                                    <Show
+                                        when={start_above(run())}
+                                        fallback={
                                     <DateDivider
                                         timestamp={first_message().timestamp}
                                         year_changed={run().year_changed}
                                         now={props.now}
                                         narrow={props.narrow}
-                                        new_message_count={
-                                            run().starts_new_messages
-                                                ? props.new_message_count
-                                                : undefined
-                                        }
+                                                new_message_count={new_count_above(run())}
                                     />
+                                        }
+                                    >
+                                        {(start) => (
+                                            <ConversationStartLine
+                                                kind={start().kind}
+                                                timestamp={first_message().timestamp}
+                                                now={props.now}
+                                                narrow={props.narrow}
+                                                new_message_count={new_count_above(run())}
+                                            />
+                                        )}
+                                    </Show>
                                 )}
                             </Show>
                             <Show when={run().starts_new_messages && !has_date_divider(run())}>
@@ -445,6 +466,7 @@ function NarrowFeed(props: {
             .flatMap((block) => block.sender_runs.flatMap((run) => run.message_ids))
             .filter((message_id) => is_new(message_id)).length;
     });
+    const start = createMemo(() => conversation_start(state, props.narrow));
     const block_index = (message_id: number): number =>
         blocks().findIndex((block) =>
             block.sender_runs.some((run) => run.message_ids.includes(message_id)),
@@ -1969,7 +1991,6 @@ function NarrowFeed(props: {
                                                         <HistoryLimitNotice />
                                                     </Show>
                                                 </div>
-                                                <TopicStart narrow={props.narrow} />
                                             </Show>
                                             <Show when={block_by_key().get(key)}>
                                                 {(block) => (
@@ -1980,6 +2001,7 @@ function NarrowFeed(props: {
                                                             key === block_keys().at(-1) &&
                                                             next_conversation_mode() !== undefined
                                                         }
+                                                        conversation_start={start()}
                                                         stuck={key === stuck_key()}
                                                         topic_edits={topic_edits}
                                                         narrow={props.narrow}

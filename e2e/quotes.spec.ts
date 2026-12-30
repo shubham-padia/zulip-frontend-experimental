@@ -14,9 +14,13 @@ async function quote_and_open(
     me: ZulipUser,
     othello: ZulipUser,
     text: string,
+    earlier_messages: readonly string[] = [],
 ): Promise<number> {
     const topic = unique_topic("quote line");
     const to = {channel: CHANNEL, topic};
+    for (const content of earlier_messages) {
+        await send_channel_message(othello, to, content);
+    }
     const quoted_id = await send_channel_message(othello, to, text);
     const channel_id = await get_channel_id(me, CHANNEL);
     const url = `#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}/near/${quoted_id}`;
@@ -70,11 +74,17 @@ test("copying a message copies its closed quote", async ({page, context, me, oth
 });
 
 test("a long quote opens whole, without Show more", async ({page, me, othello}) => {
-    const message_id = await quote_and_open(page, me, othello, LONG_TEXT);
+    // Messages that don't fill the feed sit at its end, where one that
+    // grows moves up.
+    const message_id = await quote_and_open(page, me, othello, LONG_TEXT, [LONG_TEXT, LONG_TEXT]);
     const row = page.locator(`.message-row[data-message-id="${message_id}"]`);
     const line = row.locator(".quote-source");
     await expect(line).toBeVisible();
     await expect(row.getByRole("button", {name: "Show more"})).toHaveCount(0);
+    await page.keyboard.press("End");
+    await expect(line).toBeInViewport({ratio: 1});
+    // The feed settles at its end.
+    await page.waitForTimeout(500);
     const top_before = (await line.boundingBox())!.y;
 
     await row.getByRole("button", {name: /^Quoted message from /}).click();

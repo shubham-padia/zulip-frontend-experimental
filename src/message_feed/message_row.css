@@ -187,6 +187,7 @@
             > .recipient-block-messages
             > :first-child,
         .date-divider + *,
+        .conversation-start-line + *,
         .new-messages-tag:first-child + *
     ) {
         --message-controls-raised-top: -2px;
