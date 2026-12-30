@@ -1252,7 +1252,6 @@
     "You're not subscribed to this channel. You will not be notified if other users reply to your message.": "أنت غير مشترك في هذه القناة. لن تستقبل إشعار إذا قام المستخدمون الآخرون بالرد على رسالتك",
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "تم تعطيل حساب زوليب الخاص بك في<link></link>، ولن تتمكن بعد الآن من تسجيل الدخول.",
     "Your groups": "مجموعاتك",
-    "Your message has been scheduled for {deliver_at}.": "لقد تم جدولة رسالتك ل {deliver_at}",
     "Your message was sent to a channel you have muted.": "تم إرسال رسالتك إلى قناة قمت بجعلها صامتة",
     "Your message was sent to a topic you have muted.": "تم إرسال رسالتك إلى موضوع قمت بجعله صامت",
     "Your password": "كلمة المرور الخاصة بك",

@@ -16,3 +16,8 @@
     width: calc(var(--scaled-px) * 14);
     height: calc(var(--scaled-px) * 14);
 }
+
+/* The card about the message that was just scheduled says it all. */
+.compose-area:has(.waiting-message) .scheduled-messages-indicator-one {
+    display: none;
+}

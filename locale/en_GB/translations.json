@@ -1563,7 +1563,6 @@
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?",
     "Your groups": "Your groups",
-    "Your message has been scheduled for {deliver_at}.": "Your message has been scheduled for {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Your message was sent to a channel you have muted.",
     "Your message was sent to a topic you have muted.": "Your message was sent to a topic you have muted.",
     "Your organization’s data will be exported in a format designed for imports into Zulip Cloud or a self-hosted installation of Zulip.": "Your organisation’s data will be exported in a format designed for imports into Zulip Cloud or a self-hosted installation of Zulip.",

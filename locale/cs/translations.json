@@ -1797,7 +1797,6 @@
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "Váš účet Zulip v <link></link> byl vypnut a vy se již nebudete moci přihlásit.",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Časové pásmo vašeho počítače se liší od vašeho profilu Zulip. Aktualizujte své časové pásmo na {browser_time_zone}?",
     "Your groups": "Vaše skupiny",
-    "Your message has been scheduled for {deliver_at}.": "Vaše zpráva byla zařazena na {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Vaše zpráva byla odeslána do kanálu, který máte ztlumen.",
     "Your message was sent to a topic you have muted.": "Vaše zpráva byla odeslána do tématu, který máte utlumen.",
     "Your organization’s data will be exported in a format designed for imports into Zulip Cloud or a self-hosted installation of Zulip.": "Data vaší organizace budou uložena ve formátu určeném pro nahrání do služby Zulip Cloud nebo do vlastní instalace služby Zulip.",

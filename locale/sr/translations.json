@@ -1082,7 +1082,6 @@
     "You're not subscribed to this channel. You will not be notified if other users reply to your message.": "Нисте учлањени у овај ток. Нећете бити обавештени ако вас други корисници помену у својим порукама.",
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "Ваш Зулип налог на <link></link> је деактивиран, и више нисте у могућности да се пријавите.",
     "Your groups": "Ваше групе",
-    "Your message has been scheduled for {deliver_at}.": "Ваша порука је заказана за {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Ваша порука је послата у ток који сте утишали.",
     "Your message was sent to a topic you have muted.": "Ваша порука је послата у тему коју сте утишали.",
     "Your password": "Ваша лозинка",

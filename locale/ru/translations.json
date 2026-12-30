@@ -2055,7 +2055,6 @@
     "Your bots": "Ваши боты",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Часовой пояс вашего компьютера отличается от часового пояса вашего профиля Zulip. Установить ваш часовой пояс как {browser_time_zone}?",
     "Your groups": "Ваши группы",
-    "Your message has been scheduled for {deliver_at}.": "Отправка вашего сообщения запланирована на {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Ваше сообщение отправлено в канал, который вы заглушили.",
     "Your message was sent to a topic you have muted.": "Ваше сообщение отправлено в тему, которую вы заглушили.",
     "Your organization is using {percent_used}% of your {upload_quota} file storage quota. Upgrade for more space.": "Ваша организация использует {percent_used}% вашей квоты хранилища файлов {upload_quota}. Обновите тариф, чтобы увеличить объем.",

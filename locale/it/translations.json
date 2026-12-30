@@ -2055,7 +2055,6 @@
     "Your bots": "I tuoi bot",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Il fuso orario del tuo computer è diverso dal tuo profilo Zulip. Aggiornare il fuso orario a {browser_time_zone}?",
     "Your groups": "I tuoi gruppi",
-    "Your message has been scheduled for {deliver_at}.": "Il tuo messaggio è stato programmato per {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Il tuo messaggio è stato inviato a un canale che hai silenziato.",
     "Your message was sent to a topic you have muted.": "Il tuo messaggio è stato inviato a un argomento che hai silenziato.",
     "Your organization is using {percent_used}% of your {upload_quota} file storage quota. Upgrade for more space.": "La tua organizzazione sta utilizzando {percent_used}% della quota di archiviazione dei file ({upload_quota}). Passa a un'offerta superiore per avere più spazio.",

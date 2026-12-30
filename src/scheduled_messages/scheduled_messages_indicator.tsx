@@ -20,7 +20,12 @@ export function ScheduledMessagesIndicator(props: {narrow: Narrow}): JSX.Element
     const count = (): number => scheduled_messages_for_narrow(state, props.narrow).length;
     return (
         <Show when={count() > 0}>
-            <p class="scheduled-messages-indicator">
+            <p
+                class={[
+                    "scheduled-messages-indicator",
+                    {"scheduled-messages-indicator-one": count() === 1},
+                ]}
+            >
                 <CalendarClockIcon class="scheduled-messages-indicator-icon" />
                 <span>
                     <For

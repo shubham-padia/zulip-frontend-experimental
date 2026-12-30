@@ -1580,7 +1580,6 @@
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "A sua conta Zulip em <link></link> foi desativada, não será possível iniciar sessão.",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "O fuso horário do seu computador é diferente do seu perfil Zulip. Atualizar o seu fuso horário para {browser_time_zone}?",
     "Your groups": "Os seus grupos",
-    "Your message has been scheduled for {deliver_at}.": "A sua mensagem foi agendada para entrega a {deliver_at}.",
     "Your message was sent to a channel you have muted.": "A sua mensagem foi enviada para um canal silenciado.",
     "Your message was sent to a topic you have muted.": "A sua mensagem foi enviada para um tópico silenciado.",
     "Your organization’s data will be exported in a format designed for imports into Zulip Cloud or a self-hosted installation of Zulip.": "Os dados da sua organização serão exportados num formato projetado para importações no Zulip Cloud ou numa instalação auto hospedada do Zulip.",

@@ -15,6 +15,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {ReaderTimes} from "../scheduled_messages/reader_times.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
@@ -403,6 +404,7 @@ export function ComposeBox(props: {
 
     const scheduling = create_compose_scheduling({
         is_open: open,
+        narrow_key: () => props.narrow && narrow_key(props.narrow),
         start,
         focus_message: () => textarea?.focus(),
         run_command,
@@ -585,6 +587,13 @@ export function ComposeBox(props: {
             onFocusOut={() => {
                 compose.set_topic_focused(false);
             }}
+            onKeyDown={(event) => {
+                if (event.key === "Tab" && open()) {
+                    // As in Zulip, Tab does not leave the open box, with
+                    // the card above it.
+                    stop_tab_at_ends(event.currentTarget, event);
+                }
+            }}
         >
             <Show when={!open()}>
                 <ComposeBar
@@ -597,14 +606,9 @@ export function ComposeBox(props: {
                 />
             </Show>
             <Show when={open()}>
+                {scheduling.card()}
                 <form
                     class={["compose-box", {"compose-box-dragging-files": dragging_files()}]}
-                    onKeyDown={(event) => {
-                        if (event.key === "Tab") {
-                            // As in Zulip, Tab does not leave the open box.
-                            stop_tab_at_ends(event.currentTarget, event);
-                        }
-                    }}
                     onSubmit={(event) => {
                         event.preventDefault();
                         void send();

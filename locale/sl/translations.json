@@ -1770,7 +1770,6 @@
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "Vaš račun Zulip na <link></link> je bil deaktiviran in ne boste se več mogli prijaviti.",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Časovni pas vašega računalnika se razlikuje od vašega profila Zulip. Posodobi časovni pas na {browser_time_zone}?",
     "Your groups": "Vaše skupine",
-    "Your message has been scheduled for {deliver_at}.": "Vaše sporočilo je bilo načrtovano za {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Vaše sporočilo je bilo poslano v kanal, ki ste ga utišali.",
     "Your message was sent to a topic you have muted.": "Vaše sporočilo je bilo poslano v temo, ki ste jo utišali.",
     "Your organization is using {percent_used}% of your {upload_quota} file storage quota. Upgrade for more space.": "Vaša organizacija uporablja {percent_used}% vaše kvote za shranjevanje datotek ({upload_quota}). Nadgradite za več prostora.",

@@ -1900,7 +1900,6 @@
     "Your bots": "Ваші боти",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Часовий пояс вашого комп’ютера відрізняється від часового поясу вашого профілю Zulip. Оновіть свій часовий пояс на {browser_time_zone}?",
     "Your groups": "Ваші групи",
-    "Your message has been scheduled for {deliver_at}.": "Ваше повідомлення заплановано на {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Ваше повідомлення було надіслано на канал, який ви вимкнули.",
     "Your message was sent to a topic you have muted.": "Ваше повідомлення було надіслано до теми, яку ви ігнорували.",
     "Your organization is using {percent_used}% of your {upload_quota} file storage quota. Upgrade for more space.": "Ваша організація використовує {percent_used}% вашої квоти сховища файлів {upload_quota}. Оновіть підписку, щоб отримати більше місця.",

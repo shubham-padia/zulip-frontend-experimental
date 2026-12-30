@@ -1778,7 +1778,6 @@
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "Twoje konto Zulip na <link></link> zostało wyłączone i nie można się logować z jego użyciem.",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "Strefa czasowa na Twoim komputerze odbiega od danych w profilu Zulip. Czy zmienić ją na {browser_time_zone}?",
     "Your groups": "Twoje grupy",
-    "Your message has been scheduled for {deliver_at}.": "Dostarczenie wiadomości zaplanowane na {deliver_at}.",
     "Your message was sent to a channel you have muted.": "Wiadomość została wysłana na wyciszony kanał.",
     "Your message was sent to a topic you have muted.": "Wiadomość została wysłana do tematu, który został wyciszony.",
     "Your organization is using {percent_used}% of your {upload_quota} file storage quota. Upgrade for more space.": "Twoja organizacja wykorzystuje {percent_used}% of your {upload_quota} przydziału miejsca na pliki. Zaktualizuj aby uzyskać więcej miejsca.",

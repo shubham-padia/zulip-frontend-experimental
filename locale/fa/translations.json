@@ -2067,7 +2067,6 @@
     "Your bots": "ربات‌های شما",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "منطقه زمانی رایانه شما با پروفایل زولیپ شما متفاوت است. منطقه زمانی خود را به {browser_time_zone} به‌روزرسانی می‌کنید؟",
     "Your groups": "گروه‌های شما",
-    "Your message has been scheduled for {deliver_at}.": "پیام شما برای {deliver_at} برنامه‌ریزی شده است.",
     "Your message was sent to a channel you have muted.": "پیام شما به کانالی فرستاده شده که شما آن را بی‌صدا کرده‌اید.",
     "Your message was sent to a topic you have muted.": "پیام شما به موضوعی فرستاده شد که شما آن را بی‌صدا کرده‌اید.",
     "Your organization is using {percent_used}% of your {upload_quota} file storage quota. Upgrade for more space.": "سازمان شما از {percent_used}% از سهمیه ذخیره‌سازی فایل {upload_quota} شما استفاده می‌کند. برای فضای بیشتر، ارتقا دهید.",

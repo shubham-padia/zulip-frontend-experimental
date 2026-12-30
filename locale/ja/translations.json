@@ -1792,7 +1792,6 @@
     "Your bots": "ボット",
     "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?": "あなたのコンピューターのタイムゾーンは、あなたのZulipのプロフィールと異なります。タイムゾーンを {browser_time_zone} に更新しますか？",
     "Your groups": "あなたのグループ",
-    "Your message has been scheduled for {deliver_at}.": "あなたのメッセージ送信が {deliver_at} で予約されました。",
     "Your message was sent to a channel you have muted.": "あなたのメッセージはミュート済みのチャンネルに送信されました。",
     "Your message was sent to a topic you have muted.": "あなたのメッセージはミュート済みのトピックに送信されました。",
     "Your organization is using {percent_used}% of your {upload_quota} file storage quota. Upgrade for more space.": "組織のファイルストレージ容量を {percent_used}% （合計 {upload_quota}）使用しています。容量を増やすにはアップグレードをご検討ください。",

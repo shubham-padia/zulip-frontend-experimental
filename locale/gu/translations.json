@@ -1110,7 +1110,6 @@
     "You're not subscribed to this channel. You will not be notified if other users reply to your message.": "તમે આ સ્ટ્રીમને સબ્સ્ક્રાઇબ નથી કર્યું છે. જો અન્ય વપરાશકર્તાઓ તમારા સંદેશનું જવાબ આપે તો તમે સૂચિત ન કરવામાં આવશે.",
     "Your Zulip account on <link></link> has been deactivated, and you will no longer be able to log in.": "તમારા <link></link> પરના Zulip એકાઉન્ટને ડિએક્ટિવેટ કરવામાં આવ્યો છે, અને તમે હવે લોગિન કરી શકશો નહીં.",
     "Your groups": "તમારા ગ્રુપો",
-    "Your message has been scheduled for {deliver_at}.": "તમારો સંદેશ {deliver_at} માટે શેડ્યુલ કરાયો છે.",
     "Your message was sent to a channel you have muted.": "તમારો સંદેશ તમે મ્યુટ કર્યું સ્ટ્રીમમાં મોકલવામાં આવ્યો છે.",
     "Your message was sent to a topic you have muted.": "તમારો સંદેશ તમે મ્યુટ કર્યું વિષયમાં મોકલવામાં આવ્યો છે.",
     "Your password": "તમારો પાસવર્ડ",
