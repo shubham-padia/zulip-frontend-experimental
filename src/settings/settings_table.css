@@ -138,6 +138,30 @@ span.settings-icon-button {
     height: calc(var(--scaled-px) * 16);
 }
 
+/* The handle that moves a row stands in the row's padding, so that the
+   first column has no empty place while the handle is hidden. */
+@container app (width >= 38.4em) {
+    @media (hover: hover) and (not (any-pointer: coarse)) {
+        .settings-table-cell:has(.row-move-handle) {
+            position: relative;
+        }
+
+        .settings-table-row .row-move-handle {
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: 0;
+            width: 14px;
+            height: auto;
+            margin: 0;
+            padding: 0;
+        }
+
+        .settings-table-row .row-move-icon {
+            padding: 0;
+        }
+    }
+}
+
 /* On a phone, each row reads as an item of a list: its first cell on
    a line of its own, the others as one line of small text below, and
    the actions at the end. The header row keeps what the list can be
