@@ -83,7 +83,7 @@ import "./message_selection.css";
 import {feed_selection, updated_selection} from "./message_selection.ts";
 import {create_revealed_messages} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
-import {visible_message_ids} from "./muted_topics.ts";
+import {last_visible_id_up_to, visible_message_ids} from "./muted_topics.ts";
 import {NewMessagesLine} from "./new_messages_line.tsx";
 import {create_older_unreads} from "./older_unreads.ts";
 import {OlderUnreadsBanner} from "./older_unreads_banner.tsx";
@@ -359,6 +359,14 @@ function NarrowFeed(props: {
         () => visible_message_ids(props.narrow, narrow_messages()?.message_ids ?? [], state),
         {equals: array_compare},
     );
+    // The message above the first one that the user missed while the
+    // connection was lost. Undefined where they missed none that shows.
+    const caught_up_from_id = (): number | undefined => {
+        const narrow = narrow_messages();
+        const from_id = last_visible_id_up_to(message_ids(), narrow?.caught_up_from_id);
+        const to_id = last_visible_id_up_to(message_ids(), narrow?.caught_up_to_id);
+        return from_id === to_id ? undefined : from_id;
+    };
     const revealed_messages = create_revealed_messages(state);
     const new_from_id = create_first_new_message({
         state,
@@ -1456,10 +1464,7 @@ function NarrowFeed(props: {
                 // measures blocks, such as after a reaction, and would
                 // go on to the new messages.
                 list.cancelScroll();
-                if (
-                    previous?.last !== undefined &&
-                    previous.last === untrack(() => narrow_messages()?.caught_up_from_id)
-                ) {
+                if (previous?.last !== undefined && previous.last === untrack(caught_up_from_id)) {
                     // As in the web app, the user goes on from where
                     // they were, rather than past what they missed.
                     set_at_bottom(false);

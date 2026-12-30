@@ -1,6 +1,10 @@
 import {describe, expect, it} from "vitest";
 
-import {excludes_muted_topics, visible_message_ids} from "../../src/message_feed/muted_topics.ts";
+import {
+    excludes_muted_topics,
+    last_visible_id_up_to,
+    visible_message_ids,
+} from "../../src/message_feed/muted_topics.ts";
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -79,4 +83,11 @@ describe("visible_message_ids", () => {
         expect(visible_message_ids(topic, [1, 2], state)).toEqual([1]);
         expect(visible_message_ids({kind: "dm", user_ids: [8]}, [2], state)).toEqual([2]);
     });
+});
+
+it("finds the message above what the user missed, also where the last one is hidden", () => {
+    expect(last_visible_id_up_to([1, 2, 5], 2)).toBe(2);
+    expect(last_visible_id_up_to([1, 2, 5], 4)).toBe(2);
+    expect(last_visible_id_up_to([5], 4)).toBeUndefined();
+    expect(last_visible_id_up_to([1, 2, 5], undefined)).toBeUndefined();
 });

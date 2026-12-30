@@ -1431,6 +1431,7 @@ describe("refresh_shown_narrow", () => {
         expect(state.narrows["dm:8"]).toMatchObject({
             message_ids: [30, 32, 33],
             caught_up_from_id: 32,
+            caught_up_to_id: 33,
         });
         expect(state.messages[31]).toBeUndefined();
         expect(state.messages[30]!.content).not.toBe("<p>before an edit</p>");
