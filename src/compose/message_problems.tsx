@@ -10,6 +10,7 @@ import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 
 import type {UploadFix, UploadProblem} from "./compose_upload.ts";
+import type {MessageSplit} from "./create_message_split.ts";
 import type {Uploads} from "./create_uploads.tsx";
 import "./message_problems.css";
 
@@ -33,6 +34,8 @@ export function MessageProblems(props: {
     uploads: Uploads;
     // How many characters are too many, or 0.
     characters_over: number;
+    // Makes several messages of one that is too long.
+    split?: MessageSplit | undefined;
     // The file whose chip the user pressed.
     picked: string | undefined;
 }): JSX.Element {
@@ -56,6 +59,8 @@ export function MessageProblems(props: {
             ),
     );
     const count = (): number => file_problems().length + (props.characters_over > 0 ? 1 : 0);
+
+    const has_rest = (): boolean => props.split?.has_rest() === true;
 
     function fix(label: string, how: UploadFix): void {
         if (how === "try_again") {
@@ -84,7 +89,7 @@ export function MessageProblems(props: {
                     props.uploads.replace_file(replaced_label, files);
                 }}
             />
-            <Show when={count() > 0 || props.uploads.errors().length > 0}>
+            <Show when={count() > 0 || props.uploads.errors().length > 0 || has_rest()}>
                 <ul
                     ref={(element) => {
                         list = element;
@@ -131,6 +136,25 @@ export function MessageProblems(props: {
                                     )}
                                 </bdi>
                             </span>
+                            <Show when={props.split}>
+                                {(split) => (
+                                    <button
+                                        type="button"
+                                        class="message-problem-fix"
+                                        onClick={() => {
+                                            split().split();
+                                        }}
+                                    >
+                                        {$t(
+                                            {
+                                                defaultMessage:
+                                                    "{count, plural, one {Split into # message} other {Split into # messages}}",
+                                            },
+                                            {count: split().count()},
+                                        )}
+                                    </button>
+                                )}
+                            </Show>
                         </li>
                     </Show>
                     <For each={file_problems()} keyed={({label}) => label}>
@@ -174,6 +198,24 @@ export function MessageProblems(props: {
                             </li>
                         )}
                     </For>
+                    <Show when={has_rest() && props.characters_over === 0}>
+                        <li class="message-problem" role="status">
+                            <span class="message-problem-notice">
+                                {$t({
+                                    defaultMessage: "The rest opens once this message is sent",
+                                })}
+                            </span>
+                            <button
+                                type="button"
+                                class="message-problem-fix"
+                                onClick={() => {
+                                    props.split?.put_back();
+                                }}
+                            >
+                                {$t({defaultMessage: "Put it back"})}
+                            </button>
+                        </li>
+                    </Show>
                 </ul>
             </Show>
         </>
