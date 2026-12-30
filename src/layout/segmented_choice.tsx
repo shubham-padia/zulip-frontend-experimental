@@ -1,7 +1,7 @@
-// A choice of one of a few values, side by side, with the picked one
-// tinted. For the parts of a page, use Tabs instead.
+// A choice of one of a few values, side by side on a track. For the
+// parts of a page, use Tabs instead.
 
-import "../controls/sign_choices.css";
+import "../controls/segmented_control.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, createUniqueId} from "solid-js";
@@ -15,10 +15,10 @@ export function SegmentedChoice<K extends string>(props: {
 }): JSX.Element {
     const name = createUniqueId();
     return (
-        <div class={["sign-choices", props.class]} role="radiogroup" aria-label={props.label}>
+        <div class={["segmented-control", props.class]} role="radiogroup" aria-label={props.label}>
             <For each={props.choices} keyed={(choice) => choice.value}>
                 {(choice) => (
-                    <label class="sign-choice">
+                    <label class="segmented-control-choice">
                         <input
                             type="radio"
                             class="visually-hidden"

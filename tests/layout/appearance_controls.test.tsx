@@ -238,7 +238,7 @@ it("sets the theme", async () => {
     const {container, requests} = render_controls({color_scheme: 3});
     const themes = [
         ...container.querySelectorAll<HTMLInputElement>(
-            ":scope .appearance-theme input[type=radio]",
+            ":scope .appearance-themes input[type=radio]",
         ),
     ];
     expect(themes.map((theme) => [theme.getAttribute("aria-label"), theme.checked])).toEqual([

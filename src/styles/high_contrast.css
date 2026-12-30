@@ -14,7 +14,7 @@
         .inbox-row-open,
         .theme-picker-option:has(:checked),
         .appearance-look:has(:checked),
-        .appearance-theme:has(:checked)
+        .segmented-control-choice:has(:checked)
     ) {
         &,
         & * {

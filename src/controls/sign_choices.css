@@ -1,6 +1,5 @@
 /* A row of a few choices, each a sign with its word below. The picked
-   one is tinted. The choices are menu items, buttons that are on, or
-   labels around a radio button. */
+   one is tinted. */
 @layer shared {
     .sign-choices {
         display: flex;

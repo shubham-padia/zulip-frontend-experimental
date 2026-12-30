@@ -5,6 +5,7 @@
 // phone's You tab. They load apart from those, with the settings they
 // share code with.
 
+import "../controls/segmented_control.css";
 import "./appearance_controls.css";
 
 import type {JSX} from "@solidjs/web";
@@ -242,7 +243,7 @@ export function AppearanceControls(props: {in_menu: boolean}): JSX.Element {
                     {$t({defaultMessage: "Fine-tune"})}
                 </button>
                 <div
-                    class="appearance-themes"
+                    class="appearance-themes segmented-control"
                     role={props.in_menu ? "group" : "radiogroup"}
                     aria-label={$t({defaultMessage: "App theme"})}
                 >
@@ -250,7 +251,7 @@ export function AppearanceControls(props: {in_menu: boolean}): JSX.Element {
                         {(option) => (
                             <Choice
                                 in_menu={props.in_menu}
-                                class="appearance-theme"
+                                class="segmented-control-choice"
                                 group={`${id}-theme`}
                                 label={option.label}
                                 tooltip={option.note}
