@@ -23,16 +23,3 @@
 .app-status-message a {
     color: var(--color-markdown-link);
 }
-
-.app-status-error {
-    font-size: calc(var(--scaled-px) * 17);
-    font-weight: 600;
-    color: var(--color-text-default);
-}
-
-.app-status-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5em;
-}
