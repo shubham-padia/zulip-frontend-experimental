@@ -108,7 +108,7 @@
 
     /* The sidebars grow with the text, up to a share of a screen that
        leaves room for the messages. */
-    --left-sidebar-width: min(
+    --open-left-sidebar-width: min(
         var(--base-font-size-px) * 17.8667,
         max(268px, 100vw / 3)
     );
