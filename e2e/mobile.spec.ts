@@ -256,7 +256,7 @@ test("a swipe down closes the emoji pickers", async ({page, me, othello}) => {
     await expect(reactions).toBeHidden();
     await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
 
-    await page.getByRole("button", {name: "Add emoji"}).tap();
+    await page.getByRole("button", {name: "Add emoji", exact: true}).tap();
     const picker = page.locator(".compose-emoji-picker");
     await expect_sheet(page, picker);
     await swipe_down(page, picker);

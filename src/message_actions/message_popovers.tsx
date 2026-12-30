@@ -26,7 +26,7 @@ import type {Message} from "../state/types.ts";
 import {ForwardSheet} from "./forward_sheet.tsx";
 import type {MenuPoint, MenuView, MessageActions} from "./message_actions.ts";
 import {shows_readers} from "./message_actions.ts";
-import {hides_first_control} from "./message_controls.tsx";
+import {has_short_toolbar} from "./message_controls.tsx";
 import {MessageMenuItem} from "./message_menu_item.tsx";
 import {menu_items} from "./message_menu_items.tsx";
 import {MessageSheet} from "./message_sheet.tsx";
@@ -291,7 +291,7 @@ export function MessagePopovers(props: {
                       props.root(),
                       current.message_id,
                       current.anchor,
-                      hides_first_control()
+                      has_short_toolbar()
                           ? ".message-control-menu"
                           : ".message-control-react, .message-control-menu",
                   );

@@ -15,15 +15,21 @@
        paragraphs of a message. */
     --message-row-padding-top: var(--markdown-interelement-space-px);
     --message-row-padding-bottom: var(--markdown-interelement-space-px);
-    /* The controls float on the row's top edge, off its text. */
-    --message-controls-raised-top: calc(var(--scaled-px) * -15);
+    /* The toolbar floats on the row's top edge, off its text. It is
+       6px higher than its buttons. */
+    --message-control-size: calc(var(--scaled-px) * 32);
+    --message-controls-raised-top: calc(
+        var(--scaled-px) * 11 - var(--message-control-size)
+    );
     padding-block: var(--message-row-padding-top)
         var(--message-row-padding-bottom);
     padding-inline: var(--message-row-padding-inline);
 
     &.message-row-includes-sender {
         --message-row-padding-top: 8px;
-        --message-controls-raised-top: calc(var(--scaled-px) * -18);
+        --message-controls-raised-top: calc(
+            var(--scaled-px) * 15 - var(--message-control-size)
+        );
 
         grid-template-areas:
             "left sender time"
@@ -52,6 +58,138 @@
         );
 
         background-color: var(--color-background-group-mention);
+    }
+
+    @media (hover: none) {
+        --message-control-size: max(40px, var(--scaled-px) * 40);
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--color-background-message-hover);
+        }
+    }
+
+    /* Zulip's unread marker: a bar on the left edge. It gets thin once
+       the message is read, and fades slowly, in one piece with those
+       that are read at the same time. */
+    &::before {
+        content: "";
+        position: absolute;
+        top: var(--message-unread-bar-top, 2px);
+        bottom: var(--message-unread-bar-bottom, 2px);
+        inset-inline-start: var(--message-unread-bar-inline-start);
+        width: calc(var(--scaled-px) * 4);
+        background-color: var(--color-unread-marker);
+        border-radius: var(--message-unread-bar-top-radius, 4px)
+            var(--message-unread-bar-top-radius, 4px)
+            var(--message-unread-bar-bottom-radius, 4px)
+            var(--message-unread-bar-bottom-radius, 4px);
+        opacity: 0;
+        transform: scaleX(0.5);
+        transform-origin: calc(50% - 50% * var(--inline-direction));
+        /* It keeps its length and ends until it is gone, and then takes
+           others at once, which is not an animation. */
+        /* stylelint-disable plugin/no-low-performance-animation-properties */
+        transition:
+            opacity 900ms ease,
+            transform 200ms ease,
+            top 0s 900ms,
+            bottom 0s 900ms,
+            border-radius 0s 900ms;
+        /* stylelint-enable plugin/no-low-performance-animation-properties */
+        pointer-events: none;
+    }
+
+    &.message-row-unread::before {
+        opacity: 1;
+        transform: none;
+        transition:
+            opacity 200ms ease,
+            transform 200ms ease;
+    }
+
+    /* The bars of messages that follow one another are one line, also
+       past the line for a new day, and where a long conversation is cut
+       into blocks. */
+    &:where(
+        :has(+ .message-row-unread, + .date-divider + .message-row-unread),
+        .recipient-block-bar-goes-below
+            > .recipient-block-messages
+            > :last-child
+    ) {
+        --message-unread-bar-bottom: 0;
+        --message-unread-bar-bottom-radius: 0;
+    }
+
+    &:where(
+        .message-row-unread + *,
+        .recipient-block-bar-from-above
+            > .recipient-block-messages
+            > :first-child
+    ) {
+        --message-unread-bar-top: -1px;
+        --message-unread-bar-top-radius: 0;
+    }
+
+    &:where(
+        .message-row-unread + .date-divider + *,
+        .recipient-block-bar-from-above
+            > .recipient-block-messages
+            > .date-divider:first-child
+            + *
+    ) {
+        /* The height of the line for a new day, and its margin. */
+        --message-unread-bar-top: calc(var(--scaled-px) * -24 - 13px);
+        --message-unread-bar-top-radius: 0;
+    }
+
+    /* Or it begins at the tag that says how many messages are new. */
+    &:where(.new-messages-tag + *) {
+        --message-unread-bar-top: 0;
+        --message-unread-bar-top-radius: 0;
+    }
+
+    &:where(.date-divider-new-messages + *) {
+        --message-unread-bar-top: calc(var(--scaled-px) * -12);
+        --message-unread-bar-top-radius: 0;
+    }
+
+    /* That tag reaches down into the message. */
+    .new-messages-tag + & {
+        --message-row-padding-top: calc(var(--scaled-px) * 9 + 3px);
+    }
+
+    /* Room for the star, which is in the sender's line otherwise. */
+    &:not(.message-row-includes-sender):has(.message-control-starred) {
+        --message-star-room: calc(var(--message-control-size) * 2 + 2px);
+
+        /* The controls end before the column of the times there. */
+        @media (width >= 768px) {
+            --message-star-room: calc(
+                var(--message-control-size) * 2 + 2px + var(--scaled-px) * 54 +
+                    var(--message-row-column-gap)
+            );
+        }
+    }
+
+    /* The pills stay off the edge of the tint. */
+    &:is(.message-row-direct-mention, .message-row-group-mention):has(
+            .message-reactions-row
+        ) {
+        padding-bottom: 9px;
+    }
+
+    /* The conversation's header would cover the controls any higher,
+       and they would cover the line for a new day. */
+    &:is(
+        .recipient-block:not(.recipient-block-continued)
+            > .recipient-block-messages
+            > :first-child,
+        .date-divider + *,
+        .new-messages-tag:first-child + *
+    ) {
+        --message-controls-raised-top: -2px;
     }
 
     /* A message sent from here, not yet confirmed by the server. */
@@ -234,11 +372,7 @@
     color: var(--color-text-message-default);
     overflow-wrap: anywhere;
 
-    /* Room for the star, which is in the sender's line otherwise. */
-    .message-row:not(.message-row-includes-sender):has(.message-control-starred)
-        > & {
-        padding-inline-end: calc(var(--scaled-px) * 34);
-    }
+    padding-inline-end: var(--message-star-room, 0);
 }
 
 /* Code, tables and images may be wider. */

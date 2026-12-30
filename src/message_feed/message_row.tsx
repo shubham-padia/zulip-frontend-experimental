@@ -1,13 +1,14 @@
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, useContext} from "solid-js";
 
 import {PersonLabel} from "../controls/person_label.tsx";
 import {$t} from "../i18n.ts";
 import {DeactivatedIcon, DismissIcon, RetryIcon} from "../icons.tsx";
 import {AddReactionButton} from "../message_actions/add_reaction_button.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
-import {MessageControls} from "../message_actions/message_controls.tsx";
+import {MessageControls, has_short_toolbar} from "../message_actions/message_controls.tsx";
 import {MessageEditForm} from "../message_actions/message_edit_form.tsx";
+import {ToolbarEmojisContext} from "../message_actions/toolbar_reactions.tsx";
 import {is_edited, is_moved} from "../message_edit_history/edit_history.ts";
 import {MessageEditNotice} from "../message_edit_history/message_edit_notice.tsx";
 import {message_hash} from "../message_link.ts";
@@ -231,6 +232,22 @@ export function MessageRow(props: {
         (message_actions?.menu()?.message_id === props.message.id ||
             message_actions?.reaction_picker()?.message_id === props.message.id);
     const editing = createMemo(() => message_actions?.edit_mode(props.message.id));
+    // Whether the toolbar has shown.
+    const toolbar_emojis = useContext(ToolbarEmojisContext);
+    const [was_used, set_was_used] = createSignal(false);
+    const note_use = (): void => {
+        if (!has_short_toolbar()) {
+            set_was_used(true);
+        }
+    };
+    createEffect(
+        () => props.selected === true && toolbar_emojis?.selects_with_keys() === true,
+        (shows_toolbar) => {
+            if (shows_toolbar) {
+                note_use();
+            }
+        },
+    );
     const [just_edited, set_just_edited] = createSignal(false);
     createEffect(
         () => props.message.last_edit_timestamp,
@@ -271,7 +288,9 @@ export function MessageRow(props: {
             }}
             // A focus inside a message selects it, for the keyboard
             // shortcuts; the feed selects a clicked message.
+            onPointerEnter={note_use}
             onFocusIn={() => {
+                note_use();
                 message_actions?.select(props.message.id);
             }}
         >
@@ -401,7 +420,11 @@ export function MessageRow(props: {
                 }
             >
                 {(actions) => (
-                    <MessageControls message={props.message} message_actions={actions()} />
+                    <MessageControls
+                        message={props.message}
+                        message_actions={actions()}
+                        was_used={was_used()}
+                    />
                 )}
             </Show>
             <div

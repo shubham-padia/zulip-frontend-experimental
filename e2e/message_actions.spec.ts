@@ -38,6 +38,8 @@ test("reacts to a message from its controls, and removes the reaction", async ({
 
 test("stars and unstars a message", async ({page, me, othello}) => {
     const topic = unique_topic("star");
+    // The second message of a run, whose toolbar rises the most.
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "First.");
     const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Star.");
     await open_topic(page, me, topic);
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
@@ -48,8 +50,30 @@ test("stars and unstars a message", async ({page, me, othello}) => {
         "true",
     );
     await expect.poll(async () => get_message_flags(me, message_id)).toContain("starred");
-    await row.getByRole("button", {name: "Unstar message"}).click();
+    // A click where the star was at rest reaches it, although the
+    // toolbar rises then.
+    await row.locator(".message-control-star").blur();
+    await page.mouse.move(0, 0);
+    await expect(row.locator(".message-control-menu")).toHaveCSS("opacity", "0");
+    const star = (await row.locator(".message-control-star").boundingBox())!;
+    await page.mouse.move(star.x + star.width / 2, star.y + star.height / 2);
+    await expect(row.locator(".message-control-menu")).toHaveCSS("opacity", "1");
+    await page.mouse.down();
+    await page.mouse.up();
     await expect.poll(async () => get_message_flags(me, message_id)).not.toContain("starred");
+});
+
+test("reacts with an emoji of the toolbar", async ({page, me, othello}) => {
+    const topic = unique_topic("quick reaction");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Nice?");
+    await open_topic(page, me, topic);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await row.hover();
+    const emoji = row.locator(".message-control-emoji");
+    await expect(emoji).toHaveCount(3);
+    await emoji.first().click();
+    await expect(row.locator(".message-reaction")).toHaveAttribute("aria-pressed", "true");
+    await expect(emoji.first()).toHaveAttribute("aria-pressed", "true");
 });
 
 test("keeps a message's menu open by it as the feed scrolls", async ({page, me, othello}) => {

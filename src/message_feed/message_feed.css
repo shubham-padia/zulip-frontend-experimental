@@ -158,11 +158,16 @@
         > .recipient-block-messages
         > .message-row:last-child {
         > .message-body {
-            padding-inline-end: calc(var(--scaled-px) * 32);
+            padding-inline-end: max(
+                var(--scaled-px) * 32,
+                var(--message-star-room, 0px)
+            );
         }
 
         &:not(.message-row-includes-sender) {
-            --message-controls-raised-top: calc(var(--scaled-px) * -32);
+            --message-controls-raised-top: calc(
+                -6px - var(--message-control-size)
+            );
         }
     }
 }

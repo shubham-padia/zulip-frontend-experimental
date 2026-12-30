@@ -125,7 +125,7 @@ test("moves through the emoji picker with the keyboard", async ({page, me}) => {
     await open_new_topic(page, me, unique_topic("typeahead picker"));
     const textarea = message_field(page);
     await textarea.fill("Look");
-    const button = page.getByRole("button", {name: "Add emoji"});
+    const button = page.getByRole("button", {name: "Add emoji", exact: true});
     await button.click();
     const picker = page.getByRole("dialog", {name: "Emoji picker"});
     const filter = picker.getByRole("textbox", {name: "Filter emoji"});
