@@ -1317,6 +1317,8 @@ describe("subscription and stream events", () => {
         state.narrows = {
             "topic:9:lunch": loaded([4], true, true),
             "topic:9:empty": loaded([], true, true),
+            // Opens where a link leads.
+            "topic:9:dinner": {...loaded([], false), loading: true},
         };
         const update = {type: "stream", op: "update", stream_id: 9};
         const now_public = {...update, property: "history_public_to_subscribers", value: true};

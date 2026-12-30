@@ -756,11 +756,11 @@ function apply_stream(draft: AppState, event: EventOf<"stream">, effects: EventE
         // Messages from before the user subscribed do not come with
         // events. They load as the user scrolls up.
         for (const key of channel_narrow_keys(draft, channel.stream_id)) {
-            const narrow_messages = draft.narrows[key];
-            if (narrow_messages === undefined || narrow_messages.message_ids.length === 0) {
-                effects.stale_narrow_keys.add(key);
-            } else {
+            const narrow_messages = draft.narrows[key]!;
+            if (narrow_messages.message_ids.length > 0) {
                 narrow_messages.found_oldest = false;
+            } else if (!narrow_messages.loading) {
+                effects.stale_narrow_keys.add(key);
             }
         }
     }
