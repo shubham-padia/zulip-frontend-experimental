@@ -87,3 +87,19 @@ it("keeps a notice that waits behind the next ones, for its own time", () => {
     flush();
     expect(feedback.all()).toEqual([]);
 });
+
+it("lets the other notices go after the one under the pointer is closed", () => {
+    vi.useFakeTimers();
+    const feedback = hotkey_feedback(make_app_state());
+    const first = {text: "Sent to lunch", waits: true};
+    const second = {text: "Sent to dinner", waits: true};
+    feedback.show(first);
+    feedback.show(second);
+    feedback.hold();
+    feedback.hide(second);
+    flush();
+    expect(feedback.all()).toEqual([first]);
+    vi.advanceTimersByTime(4000);
+    flush();
+    expect(feedback.all()).toEqual([]);
+});

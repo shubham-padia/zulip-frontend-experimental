@@ -52,6 +52,7 @@ function create_hotkey_feedback(): HotkeyFeedbackController {
     // When each notice goes, except those in progress.
     const ends = new Map<HotkeyFeedback, number>();
     const timers = new Map<HotkeyFeedback, ReturnType<typeof setTimeout>>();
+    let is_held = false;
 
     function remove(is_removed: (feedback: HotkeyFeedback) => boolean): void {
         for (const [feedback, timer] of timers) {
@@ -62,6 +63,16 @@ function create_hotkey_feedback(): HotkeyFeedbackController {
             }
         }
         set_all((shown) => shown.filter((feedback) => !is_removed(feedback)));
+    }
+
+    function resume(): void {
+        is_held = false;
+        for (const [feedback, end] of ends) {
+            hide_after(
+                feedback,
+                Math.max(end - performance.now(), FEEDBACK_DURATION_AFTER_HOVER_MS),
+            );
+        }
     }
 
     function hide_after(feedback: HotkeyFeedback, duration_ms: number): void {
@@ -86,20 +97,19 @@ function create_hotkey_feedback(): HotkeyFeedbackController {
             }
         },
         hold() {
+            is_held = true;
             for (const timer of timers.values()) {
                 clearTimeout(timer);
             }
         },
-        release() {
-            for (const [feedback, end] of ends) {
-                hide_after(
-                    feedback,
-                    Math.max(end - performance.now(), FEEDBACK_DURATION_AFTER_HOVER_MS),
-                );
-            }
-        },
+        release: resume,
         hide(feedback) {
             remove((other) => (feedback === undefined ? other.waits !== true : other === feedback));
+            // The browser does not say that the pointer left a notice
+            // that is gone, and the others must not stay forever.
+            if (is_held) {
+                resume();
+            }
         },
     };
 }
