@@ -39,9 +39,19 @@ export type PermissionState = Pick<
 // allows the same.
 export const MOVE_LIMIT_BUFFER_SECONDS = 5;
 
+// What says who may delete a message, which is also known of one that
+// is not sent yet.
+export type DeletableMessage = Pick<Message, "sender_id" | "timestamp" | "is_local_echo"> &
+    MessageChannel;
+type MessageChannel = {type: "stream"; stream_id: number} | {type: "private"};
+
 // Whether a limit, in seconds after the message was sent, has not
 // passed yet. A null limit never passes.
-function within_limit(message: Message, limit_seconds: number | null, buffer_seconds = 0): boolean {
+function within_limit(
+    message: Pick<Message, "timestamp">,
+    limit_seconds: number | null,
+    buffer_seconds = 0,
+): boolean {
     return (
         limit_seconds === null ||
         limit_seconds + buffer_seconds + (message.timestamp - Date.now() / 1000) > 0
@@ -75,7 +85,7 @@ function is_message_editable_ignoring_permissions(message: Message): boolean {
     );
 }
 
-function sent_by_me(state: PermissionState, message: Message): boolean {
+function sent_by_me(state: PermissionState, message: Pick<Message, "sender_id">): boolean {
     return message.sender_id === state.current_user_id;
 }
 
@@ -163,7 +173,7 @@ export function can_delete_topic(state: PermissionState): boolean {
 // reacted to.
 export function is_in_archived_channel(
     state: Pick<AppState, "archived_channels">,
-    message: Message,
+    message: MessageChannel,
 ): boolean {
     return message.type === "stream" && state.archived_channels[message.stream_id] !== undefined;
 }
@@ -329,13 +339,16 @@ export function can_move_message(state: PermissionState, message: Message): bool
     return is_topic_editable(state, message) || is_channel_editable(state, message);
 }
 
-function is_message_sent_by_my_bot(state: PermissionState, message: Message): boolean {
+function is_message_sent_by_my_bot(
+    state: PermissionState,
+    message: Pick<Message, "sender_id">,
+): boolean {
     const sender = state.users[message.sender_id];
     return sender?.is_bot === true && sender.bot_owner_id === state.current_user_id;
 }
 
 // As message_delete.get_deletability.
-export function can_delete_message(state: PermissionState, message: Message): boolean {
+export function can_delete_message(state: PermissionState, message: DeletableMessage): boolean {
     if (is_in_archived_channel(state, message)) {
         return false;
     }
