@@ -83,7 +83,7 @@ function ProfileHeader(props: {user: User; now: Date}): JSX.Element {
                     <span class="user-profile-name">{user().full_name}</span>
                 </div>
                 <div class="user-profile-role-line">
-                    <span class="user-profile-role-badge">{profile_role_text(user())}</span>
+                    <span class="user-profile-role">{profile_role_text(user())}</span>
                     <Switch>
                         <Match when={!user().is_active}>
                             <span class="user-profile-deactivated">

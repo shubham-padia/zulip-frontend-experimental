@@ -197,7 +197,7 @@ describe("UserProfileOverlay", () => {
         await render_profile("#user/8");
         expect(dialog()?.open).toBe(true);
         expect(text_of(".user-profile-name")).toBe("King Hamlet");
-        expect(text_of(".user-profile-role-badge")).toBe("Moderator");
+        expect(text_of(".user-profile-role")).toBe("Moderator");
         expect(text_of(".user-profile-last-seen")).toBe("Not active in the last year");
         click(".user-profile-close");
         await next_task();
@@ -262,7 +262,7 @@ describe("UserProfileOverlay", () => {
     it("shows a bot's type and owner", async () => {
         stub_popover_api();
         await render_profile("#user/30");
-        expect(text_of(".user-profile-role-badge")).toBe("Bot (member)");
+        expect(text_of(".user-profile-role")).toBe("Bot (member)");
         expect(text_of(".user-profile-bot-type dd")).toBe("Generic bot");
         dialog()!.querySelector<HTMLElement>(":scope .user-profile-owner button")!.click();
         flush();

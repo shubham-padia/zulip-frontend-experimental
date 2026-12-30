@@ -118,16 +118,20 @@
 
 .user-profile-name-row {
     display: flex;
-    align-items: center;
     gap: 6px;
     min-width: 0;
+    font-size: calc(var(--scaled-px) * 19);
+    line-height: 1.3;
+
+    /* In the middle of the first line of a long name. */
+    > .presence-dot {
+        margin-block-start: calc((1lh - var(--presence-dot-size)) / 2);
+    }
 }
 
 .user-profile-name {
     min-width: 0;
-    font-size: calc(var(--scaled-px) * 19);
     font-weight: 600;
-    line-height: 1.3;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
     user-select: text;
@@ -135,6 +139,7 @@
 
 .user-profile-bot-icon {
     flex: none;
+    margin-block-start: calc((1lh - var(--scaled-px) * 16) / 2);
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
     color: var(--color-text-muted);
@@ -149,13 +154,8 @@
     color: var(--color-text-muted);
 }
 
-.user-profile-role-badge {
-    padding: 1px 7px;
-    border-radius: 6px;
-    background: var(--color-background-chip);
+.user-profile-role {
     color: var(--color-text-default);
-    font-size: calc(var(--scaled-px) * 13);
-    font-weight: 600;
 }
 
 .user-profile-deactivated {
@@ -710,7 +710,7 @@
         border-radius: 10px;
     }
 
-    .user-profile-name {
+    .user-profile-name-row {
         font-size: calc(var(--scaled-px) * 16);
     }
 
