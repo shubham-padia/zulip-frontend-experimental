@@ -21,6 +21,7 @@ import {shows_focus} from "../keyboard_used.ts";
 import {is_page_rtl} from "../layout/page_direction.ts";
 import {on_leave_view} from "../routing/on_leave_view.ts";
 
+import {watch_dropped_files} from "./dropped_files.ts";
 import {
     is_escape_press,
     menu_focus_key,
@@ -388,6 +389,9 @@ export function Popover(
             }
         });
         document.addEventListener("pointerdown", on_pointerdown, {capture: true});
+        const stop_watching_drops = watch_dropped_files(() => {
+            close("outside");
+        });
         window.addEventListener("scroll", on_layout_change, {capture: true});
         window.addEventListener("resize", on_layout_change);
         // One that opens together with the popover it is drawn in was
@@ -401,6 +405,7 @@ export function Popover(
             end_hotkeys();
             dialog?.removeEventListener("close", on_dialog_close);
             document.removeEventListener("pointerdown", on_pointerdown, true);
+            stop_watching_drops();
             window.removeEventListener("scroll", on_layout_change, true);
             window.removeEventListener("resize", on_layout_change);
             end_popover(element);
