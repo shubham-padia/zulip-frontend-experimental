@@ -45,7 +45,7 @@ function NoSettingsNotice(props: {channel: ChannelInfo}): JSX.Element {
         <Show
             when={!props.channel.is_archived}
             fallback={
-                <SettingsBanner variant="neutral">
+                <SettingsBanner variant="info">
                     {$t({defaultMessage: "This channel has been archived."})}
                 </SettingsBanner>
             }

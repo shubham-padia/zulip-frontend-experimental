@@ -15,7 +15,7 @@ export function ChannelAdminOnlyTip(props: {channel: ChannelInfo}): JSX.Element 
     const {state} = use_app();
     return (
         <Show when={!can_change_permissions_requiring_metadata_access(state, props.channel)}>
-            <SettingsBanner variant="neutral">
+            <SettingsBanner variant="info">
                 {$t({
                     defaultMessage: "Only channel administrators can edit these settings.",
                 })}

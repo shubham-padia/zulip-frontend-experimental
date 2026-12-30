@@ -323,7 +323,7 @@
     }
 }
 
-/* A tint of one color, as the banners above the compose box. */
+/* A note about the settings below it, in a pale tint of one color. */
 .settings-banner {
     --settings-banner-color: var(--color-settings-banner-info);
 
@@ -331,13 +331,14 @@
     max-width: calc(var(--scaled-px) * 760);
     margin-bottom: 16px;
     padding: 9px 12px;
-    border: 1px solid
-        color-mix(in srgb, var(--settings-banner-color) 24%, transparent);
-    border-radius: var(--border-radius-button);
+    /* Shows where the system replaces the colors. */
+    border: 1px solid transparent;
+    border-radius: 10px;
+    /* The same on the gray behind cards as in a card. */
     background-color: color-mix(
         in srgb,
-        var(--settings-banner-color) 9%,
-        transparent
+        var(--settings-banner-color) 13%,
+        var(--color-background-dialog)
     );
     color: var(--color-text-default);
     font-size: calc(var(--scaled-px) * 14);
@@ -359,12 +360,6 @@
     display: flex;
     gap: 8px;
     margin-inline-start: auto;
-}
-
-.settings-banner-neutral {
-    border-color: var(--color-line);
-    background-color: var(--color-background-quiet-hover);
-    color: var(--color-text-muted);
 }
 
 .settings-banner-warning {

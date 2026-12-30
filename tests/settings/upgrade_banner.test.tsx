@@ -45,7 +45,7 @@ it("offers an upgrade to those who manage billing", () => {
 it("only tells other users that the plan lacks something", () => {
     const element = banner(HAMLET);
     expect(element!.textContent).toBe("Available on Zulip Cloud Standard.");
-    expect(element!.classList).toContain("settings-banner-neutral");
+    expect(links(element)).toEqual([]);
 });
 
 it("stays away from guests, and from plans that have everything", () => {

@@ -387,19 +387,23 @@ export function SettingsButton(props: {
 
 // A message above a section's content, such as a permission note.
 export function SettingsBanner(props: {
-    variant: "info" | "neutral" | "warning" | "danger" | "success";
+    ref?: (element: HTMLElement) => void;
+    variant: "info" | "warning" | "danger" | "success";
+    // For one that tells how an action went.
+    role?: "alert" | "status";
     // At the right, or below on a narrow screen.
     buttons?: JSX.Element | undefined;
     children: JSX.Element;
 }): JSX.Element {
     return (
         <div
+            ref={props.ref}
             class={[
                 "settings-banner",
                 `settings-banner-${props.variant}`,
                 {"settings-banner-with-buttons": props.buttons !== undefined},
             ]}
-            role="note"
+            role={props.role ?? "note"}
         >
             <Show when={props.buttons} fallback={props.children}>
                 {(buttons) => (

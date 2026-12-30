@@ -455,7 +455,7 @@ describe("GroupsOverlay", () => {
         update((draft) => {
             draft.user_groups[24]!.deactivated = true;
         });
-        expect(container.querySelector(".group-settings-banner")?.textContent).toContain(
+        expect(container.querySelector(".settings-banner")?.textContent).toContain(
             "This group is deactivated.",
         );
         container.querySelector<HTMLButtonElement>(".group-settings-reactivate")!.click();

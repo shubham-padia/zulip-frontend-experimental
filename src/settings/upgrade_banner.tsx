@@ -49,10 +49,7 @@ export function UpgradeBanner(): JSX.Element {
     const can_upgrade = createMemo(() => user_has_billing_access(state));
     return (
         <Show when={is_plan_limited(state) && !is_current_user_guest(state)}>
-            <SettingsBanner
-                variant={can_upgrade() ? "info" : "neutral"}
-                buttons={can_upgrade() ? <UpgradeButtons /> : undefined}
-            >
+            <SettingsBanner variant="info" buttons={can_upgrade() ? <UpgradeButtons /> : undefined}>
                 {$t({defaultMessage: "Available on Zulip Cloud Standard."})}
             </SettingsBanner>
         </Show>

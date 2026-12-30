@@ -1,21 +1,6 @@
 /* The invite dialog: the Channels overlay's frosted dialog, narrower,
    with the create channel form's fields. */
 
-:root {
-    --color-background-invite-success: light-dark(
-        hsl(145deg 63% 42% / 10%),
-        hsl(145deg 60% 55% / 14%)
-    );
-    --color-border-invite-success: light-dark(
-        hsl(145deg 63% 36% / 35%),
-        hsl(145deg 60% 60% / 35%)
-    );
-    --color-background-invite-error: light-dark(
-        hsl(357deg 80% 52% / 8%),
-        hsl(357deg 90% 70% / 12%)
-    );
-}
-
 /* On a phone, it takes the whole screen, as the Channels overlay. */
 @container app (width >= 32em) {
     .invite-dialog {
@@ -122,24 +107,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 10px 12px;
-    border: 1px solid transparent;
-    border-radius: var(--border-radius-row);
-    font-size: calc(var(--scaled-px) * 14);
-}
-
-.invite-banner-success {
-    border-color: var(--color-border-invite-success);
-    background: var(--color-background-invite-success);
-}
-
-.invite-banner-error {
-    border-color: var(--color-danger);
-    background: var(--color-background-invite-error);
-}
-
-.invite-banner-info {
-    background: var(--color-background-behind-cards);
 }
 
 .invite-advice-link {

@@ -6,10 +6,6 @@
         hsl(357deg 80% 52% / 8%),
         hsl(357deg 90% 70% / 12%)
     );
-    --color-background-group-banner: light-dark(
-        hsl(38deg 92% 50% / 12%),
-        hsl(38deg 92% 60% / 14%)
-    );
 }
 
 .groups-overlay-filters {
@@ -110,14 +106,6 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-}
-
-.group-settings-banner {
-    margin: 0 0 16px;
-    padding: 10px 12px;
-    border-radius: var(--border-radius-row);
-    background: var(--color-background-group-banner);
-    font-size: calc(var(--scaled-px) * 14);
 }
 
 .group-settings-description {

@@ -10,6 +10,7 @@ import type {InvitationFailure} from "../api/invites.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {user_has_billing_access} from "../settings/realm_plan.ts";
+import {SettingsBanner} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
@@ -133,56 +134,60 @@ export function InviteSetupTips(): JSX.Element {
         (lacks_description() || lacks_icon() || lacks_profile_fields());
     return (
         <Show when={is_shown()}>
-            <div class="invite-banner invite-banner-info invite-setup-tips">
-                <p class="invite-banner-text">
-                    {$t({
-                        defaultMessage:
-                            "You may want to complete the following setup steps prior to inviting users:",
-                    })}
-                </p>
-                <ul class="invite-banner-list">
-                    <Show when={lacks_description()}>
-                        <li>
-                            {$t_parts(
-                                {
-                                    defaultMessage:
-                                        "<z-link>Configure</z-link> your organization's login page.",
-                                },
-                                {"z-link": app_link("#organization/organization-profile")},
-                            )}
-                        </li>
-                    </Show>
-                    {/* As in the web app, one step for the organization's
+            <SettingsBanner variant="info">
+                <div class="invite-banner invite-setup-tips">
+                    <p class="invite-banner-text">
+                        {$t({
+                            defaultMessage:
+                                "You may want to complete the following setup steps prior to inviting users:",
+                        })}
+                    </p>
+                    <ul class="invite-banner-list">
+                        <Show when={lacks_description()}>
+                            <li>
+                                {$t_parts(
+                                    {
+                                        defaultMessage:
+                                            "<z-link>Configure</z-link> your organization's login page.",
+                                    },
+                                    {"z-link": app_link("#organization/organization-profile")},
+                                )}
+                            </li>
+                        </Show>
+                        {/* As in the web app, one step for the organization's
                         profile at a time. */}
-                    <Show when={!lacks_description() && lacks_icon()}>
-                        <li>
-                            {$t_parts(
-                                {
-                                    defaultMessage:
-                                        "<z-link>Upload a profile picture</z-link> for your organization.",
-                                },
-                                {"z-link": app_link("#organization/organization-profile")},
-                            )}
-                        </li>
-                    </Show>
-                    <Show when={lacks_profile_fields()}>
-                        <li>
-                            {$t_parts(
-                                {
-                                    defaultMessage:
-                                        "Configure <z-link-1>default new user settings</z-link-1> and <z-link-2>custom profile fields</z-link-2>.",
-                                },
-                                {
-                                    "z-link-1": app_link(
-                                        "#organization/organization-level-user-defaults",
-                                    ),
-                                    "z-link-2": app_link("#organization/profile-field-settings"),
-                                },
-                            )}
-                        </li>
-                    </Show>
-                </ul>
-            </div>
+                        <Show when={!lacks_description() && lacks_icon()}>
+                            <li>
+                                {$t_parts(
+                                    {
+                                        defaultMessage:
+                                            "<z-link>Upload a profile picture</z-link> for your organization.",
+                                    },
+                                    {"z-link": app_link("#organization/organization-profile")},
+                                )}
+                            </li>
+                        </Show>
+                        <Show when={lacks_profile_fields()}>
+                            <li>
+                                {$t_parts(
+                                    {
+                                        defaultMessage:
+                                            "Configure <z-link-1>default new user settings</z-link-1> and <z-link-2>custom profile fields</z-link-2>.",
+                                    },
+                                    {
+                                        "z-link-1": app_link(
+                                            "#organization/organization-level-user-defaults",
+                                        ),
+                                        "z-link-2": app_link(
+                                            "#organization/profile-field-settings",
+                                        ),
+                                    },
+                                )}
+                            </li>
+                        </Show>
+                    </ul>
+                </div>
+            </SettingsBanner>
         </Show>
     );
 }

@@ -9,7 +9,7 @@ import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {$t} from "../i18n.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
-import {SettingsSubsection} from "../settings/settings_controls.tsx";
+import {SettingsBanner, SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {normalize_group_setting_value} from "../state/group_setting_value.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
@@ -49,12 +49,12 @@ export function GroupGeneralTab(props: {group: UserGroup}): JSX.Element {
     return (
         <>
             <Show when={props.group.deactivated}>
-                <p class="group-settings-banner">
+                <SettingsBanner variant="warning">
                     {$t({
                         defaultMessage:
                             "This group is deactivated. It can't be mentioned or used for any permissions.",
                     })}
-                </p>
+                </SettingsBanner>
             </Show>
             <Show when={!props.group.is_system_group}>
                 <SettingsSubsection

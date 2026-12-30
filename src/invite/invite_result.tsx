@@ -9,6 +9,7 @@ import {For, Show, createEffect} from "solid-js";
 import type {InvitationFailure} from "../api/invites.ts";
 import {CopyField} from "../controls/copy_field.tsx";
 import {$t} from "../i18n.ts";
+import {SettingsBanner} from "../settings/settings_controls.tsx";
 
 import {InviteFailureAdvice} from "./invite_advice.tsx";
 
@@ -46,64 +47,63 @@ export function InviteResultBanner(props: {result: InviteResult}): JSX.Element {
     );
 
     return (
-        <div
+        <SettingsBanner
             ref={(element) => {
                 banner = element;
             }}
-            class={[
-                "invite-banner",
-                props.result.kind === "error" ? "invite-banner-error" : "invite-banner-success",
-            ]}
+            variant={props.result.kind === "error" ? "danger" : "success"}
             role={props.result.kind === "error" ? "alert" : "status"}
         >
-            <Show when={invited()}>
-                {(invited) => (
-                    <p class="invite-banner-text">
-                        {$t(
-                            {
-                                defaultMessage:
-                                    "{N, plural, one {User invited successfully.} other {Users invited successfully.}}",
-                            },
-                            {N: invited().count},
-                        )}
-                    </p>
-                )}
-            </Show>
-            <Show when={created_link()}>
-                {(link) => (
-                    <CopyField text={link().link} label={$t({defaultMessage: "Copy link"})}>
-                        <a
-                            class="invite-link"
-                            href={link().link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            {link().link}
-                        </a>
-                    </CopyField>
-                )}
-            </Show>
-            <Show when={failed()}>
-                {(failed) => (
-                    <>
-                        <p class="invite-banner-text">{failed().message}</p>
-                        <Show when={failed().failure}>
-                            {(failure) => (
-                                <>
-                                    <ul class="invite-banner-list">
-                                        <For each={failure().errors}>
-                                            {([email, message]) => (
-                                                <li>{`${email}: ${message}`}</li>
-                                            )}
-                                        </For>
-                                    </ul>
-                                    <InviteFailureAdvice failure={failure()} />
-                                </>
+            <div class="invite-banner">
+                <Show when={invited()}>
+                    {(invited) => (
+                        <p class="invite-banner-text">
+                            {$t(
+                                {
+                                    defaultMessage:
+                                        "{N, plural, one {User invited successfully.} other {Users invited successfully.}}",
+                                },
+                                {N: invited().count},
                             )}
-                        </Show>
-                    </>
-                )}
-            </Show>
-        </div>
+                        </p>
+                    )}
+                </Show>
+                <Show when={created_link()}>
+                    {(link) => (
+                        <CopyField text={link().link} label={$t({defaultMessage: "Copy link"})}>
+                            <a
+                                class="invite-link"
+                                href={link().link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                {link().link}
+                            </a>
+                        </CopyField>
+                    )}
+                </Show>
+                <Show when={failed()}>
+                    {(failed) => (
+                        <>
+                            <p class="invite-banner-text">{failed().message}</p>
+                            <Show when={failed().failure}>
+                                {(failure) => (
+                                    <>
+                                        <ul class="invite-banner-list">
+                                            <For each={failure().errors}>
+                                                {([email, message]) => (
+                                                    <li>{`${email}: ${message}`}</li>
+                                                )}
+                                            </For>
+                                        </ul>
+                                        <InviteFailureAdvice failure={failure()} />
+                                    </>
+                                )}
+                            </Show>
+                        </>
+                    )}
+                </Show>
+            </div>
+        </SettingsBanner>
     );
 }
