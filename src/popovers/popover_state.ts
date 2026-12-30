@@ -37,7 +37,11 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "scroll_to_time"; narrow: Narrow; timestamp: number}
     // The left sidebar's menu beside its filter. Its sections'
     // collapsed state is the sidebar's own.
-    | {kind: "left_sidebar_menu"; set_all_collapsed: (collapsed: boolean) => void}
+    | {
+          kind: "left_sidebar_menu";
+          // Undefined where the channels have no sections, on a phone.
+          set_all_collapsed: ((collapsed: boolean) => void) | undefined;
+      }
     | {kind: "channel_folder"; folder_id: number}
     // The menu of the plus beside the left sidebar's filter.
     | {kind: "add_channels"}

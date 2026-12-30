@@ -426,6 +426,7 @@ export function AppLayout(): JSX.Element {
                                 narrow={sidebar_narrow()}
                                 hash={view_hash()}
                                 list={phone_list()}
+                                is_open={open_overlay() === "left"}
                                 on_list={set_phone_list}
                             />
                         </Show>

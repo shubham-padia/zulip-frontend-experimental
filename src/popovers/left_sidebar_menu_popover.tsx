@@ -60,7 +60,7 @@ function channel_view_choices(): PopoverChoice<WebChannelDefaultView>[] {
 
 export function LeftSidebarMenuPopover(
     props: PopoverFrame & {
-        set_all_collapsed: (collapsed: boolean) => void;
+        set_all_collapsed: ((collapsed: boolean) => void) | undefined;
     },
 ): JSX.Element {
     const {state, actions} = use_app();
@@ -76,35 +76,41 @@ export function LeftSidebarMenuPopover(
             class="left-sidebar-menu-popover"
             on_close={props.on_close}
         >
-            <PopoverMenuItem
-                icon={ExpandIcon}
-                label={$t({defaultMessage: "Expand all sections"})}
-                on_click={() => {
-                    props.set_all_collapsed(false);
-                }}
-            />
-            <PopoverMenuItem
-                icon={CollapseIcon}
-                label={$t({defaultMessage: "Collapse all sections"})}
-                on_click={() => {
-                    props.set_all_collapsed(true);
-                }}
-            />
-            <PopoverMenuItem
-                icon={FolderIcon}
-                label={
-                    state.user_settings.web_left_sidebar_show_channel_folders
-                        ? $t({defaultMessage: "Don't group channels by folder"})
-                        : $t({defaultMessage: "Group channels by folder"})
-                }
-                on_click={() => {
-                    change({
-                        web_left_sidebar_show_channel_folders:
-                            !state.user_settings.web_left_sidebar_show_channel_folders,
-                    });
-                }}
-            />
-            <PopoverMenuSeparator />
+            <Show when={props.set_all_collapsed}>
+                {(set_all_collapsed) => (
+                    <>
+                        <PopoverMenuItem
+                            icon={ExpandIcon}
+                            label={$t({defaultMessage: "Expand all sections"})}
+                            on_click={() => {
+                                set_all_collapsed()(false);
+                            }}
+                        />
+                        <PopoverMenuItem
+                            icon={CollapseIcon}
+                            label={$t({defaultMessage: "Collapse all sections"})}
+                            on_click={() => {
+                                set_all_collapsed()(true);
+                            }}
+                        />
+                        <PopoverMenuItem
+                            icon={FolderIcon}
+                            label={
+                                state.user_settings.web_left_sidebar_show_channel_folders
+                                    ? $t({defaultMessage: "Don't group channels by folder"})
+                                    : $t({defaultMessage: "Group channels by folder"})
+                            }
+                            on_click={() => {
+                                change({
+                                    web_left_sidebar_show_channel_folders:
+                                        !state.user_settings.web_left_sidebar_show_channel_folders,
+                                });
+                            }}
+                        />
+                        <PopoverMenuSeparator />
+                    </>
+                )}
+            </Show>
             <PopoverChoiceGroup
                 title={$t({defaultMessage: "Show unread counts for"})}
                 choices={unread_count_choices()}
