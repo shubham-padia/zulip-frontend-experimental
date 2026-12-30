@@ -8,9 +8,11 @@ import {Show} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
-import {create_picker_texts} from "../controls/picker_texts.ts";
 import {create_pending_changes} from "../pending_changes.tsx";
-import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
+import {
+    realm_group_setting_labels as labels,
+    realm_group_setting_sentences as sentences,
+} from "../realm_group_setting_labels.ts";
 import type {JitsiServerInput} from "../realm_settings_data.ts";
 import {
     jitsi_server_input,
@@ -43,7 +45,6 @@ export function CallSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
     const pending = create_pending_changes("calls");
-    const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_admin();
     const video_provider = create_realm_field(pending, "video_chat_provider", z.number(), 0);
     const providers = use_realm_setting(
@@ -84,7 +85,7 @@ export function CallSettings(): JSX.Element {
             invalid={() =>
                 jitsi_invalid()
                     ? $t({defaultMessage: "Cannot save invalid Jitsi server URL."})
-                    : texts.any()
+                    : false
             }
             build_request={() =>
                 request_from_changes(pending, {
@@ -121,11 +122,10 @@ export function CallSettings(): JSX.Element {
             </Show>
             <GroupSettingField
                 name="can_create_calls_group"
+                sentence={sentences.can_create_calls_group}
                 label={labels.can_create_calls_group()}
-                label_text={labels.can_create_calls_group()}
                 field={calls_group}
                 can_edit={can_edit() && calls_enabled()}
-                on_text_change={texts.on_text_change("can_create_calls_group")}
             />
         </RealmSubsection>
     );

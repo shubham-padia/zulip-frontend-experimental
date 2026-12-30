@@ -107,6 +107,7 @@ a shared place once a second part of the app needs it.
 | A click on the backdrop of an overlay without `Modal`    | `create_backdrop_click` in `src/layout/backdrop_click.ts`                        |
 | A menu or card beside a button                           | `Popover` in `src/popovers/popover.tsx`                                          |
 | A question that a menu asks                              | `PopoverConfirm` in `src/popovers/popover_confirm.tsx`                           |
+| Who has a permission, and changing it                    | `PermissionRule` in `src/permission_rule/permission_rule.tsx`                    |
 | A menu's choices, one of them checked                    | `PopoverChoices` in `src/popovers/popover_choices.tsx`                           |
 | A button that opens such a menu                          | `ChoiceMenuButton` in `src/popovers/choice_menu_button.tsx`                      |
 | Tabs, with or without URLs                               | `Tabs`, `TabLinks` in `src/layout/`                                              |

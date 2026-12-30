@@ -9,9 +9,11 @@ import * as z from "zod/mini";
 import type {Params} from "../../api/client.ts";
 import {$t} from "../../i18n.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
-import type {PickerTexts} from "../controls/picker_texts.ts";
 import type {PendingChanges} from "../pending_changes.tsx";
-import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
+import {
+    realm_group_setting_labels as labels,
+    realm_group_setting_sentences as sentences,
+} from "../realm_group_setting_labels.ts";
 import type {TimeLimitInput} from "../realm_settings_data.ts";
 import {
     time_limit_input,
@@ -98,19 +100,19 @@ export function create_time_limit_field(pending: PendingChanges, name: string): 
 export function PermissionField<N extends keyof typeof labels>(props: {
     name: N;
     groups: GroupFields<N>;
-    texts: PickerTexts;
     can_edit: boolean;
     help_url?: string;
+    tooltip?: string | undefined;
 }): JSX.Element {
     return (
         <GroupSettingField
             name={props.name}
+            sentence={sentences[props.name]}
             label={labels[props.name]()}
-            label_text={labels[props.name]()}
             field={props.groups.field(props.name)}
             can_edit={props.can_edit}
             help_url={props.help_url}
-            on_text_change={props.texts.on_text_change(props.name)}
+            tooltip={props.tooltip}
         />
     );
 }

@@ -8,7 +8,6 @@ import {group_setting_value_schema} from "../api/register.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {$t} from "../i18n.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
-import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
 import {SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -23,7 +22,6 @@ export function GroupGeneralTab(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
     const can_manage = (): boolean => can_manage_user_group(state, props.group);
     const pending = create_pending_changes("general");
-    const texts = create_picker_texts();
     const server_value = (setting: GroupPermissionSetting): GroupSettingValue =>
         normalize_group_setting_value(props.group[setting], state);
     const value_of = (setting: GroupPermissionSetting): GroupSettingValue =>
@@ -61,21 +59,12 @@ export function GroupGeneralTab(props: {group: UserGroup}): JSX.Element {
             <Show when={!props.group.is_system_group}>
                 <SettingsSubsection
                     title={$t({defaultMessage: "Group permissions"})}
-                    status={
-                        <SaveDiscardButtons
-                            pending={pending}
-                            save_disabled={texts.any()}
-                            on_save={save}
-                        />
-                    }
+                    status={<SaveDiscardButtons pending={pending} on_save={save} />}
                 >
                     <GroupPermissionFields
                         values={values()}
                         group_id={props.group.id}
                         disabled={!can_manage()}
-                        on_text_change={(setting, has_text) => {
-                            texts.on_text_change(setting)(has_text);
-                        }}
                         on_change={(setting, value) => {
                             pending.set(setting, value, server_value(setting));
                         }}
