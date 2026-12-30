@@ -125,7 +125,7 @@ export function UserCardActions(props: {
                                     full_name={$t({defaultMessage: "Send direct message"})}
                                     hotkey={is_sender_card() ? "Shift R" : undefined}
                                     on_click={() => {
-                                        void start_direct_message(state, props.user.user_id);
+                                        void start_direct_message(state, [props.user.user_id]);
                                     }}
                                 />
                             </Show>

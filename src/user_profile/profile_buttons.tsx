@@ -165,7 +165,7 @@ export function ProfileButtons(props: {
                     <Button
                         variant="primary"
                         onClick={() => {
-                            void start_direct_message(state, user().user_id);
+                            void start_direct_message(state, [user().user_id]);
                         }}
                     >
                         <SendDirectMessageIcon class="user-profile-button-icon" />
