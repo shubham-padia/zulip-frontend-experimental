@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
+import {ApiError} from "../../src/api/client.ts";
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {FailedMessageCard} from "../../src/message_feed/failed_message_card.tsx";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
@@ -142,6 +143,39 @@ it("sends the message again, and keeps the focus when that fails", async () => {
     expect(drafts.get(draft_id)).toMatchObject({is_sending_saving: true, failed_to_send: false});
     expect(document.activeElement).toBe(send_button);
     expect(actions.calls).toEqual([]);
+    dispose();
+});
+
+it("says why the server refused the message", async () => {
+    const send_message = vi
+        .fn<AppActions["send_message"]>()
+        .mockRejectedValueOnce(
+            new ApiError({code: "BAD_REQUEST", msg: "Topics are required.", http_status: 400}),
+        )
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const {container, send_button, type, drafts, draft_id, dispose} = render_card({
+        message: make_direct_message({id: 1.01, is_local_echo: true, failed_request: true}),
+        actions: {send_message},
+    });
+    const reason = (): string => {
+        flush();
+        return container.querySelector(".failed-message-text")!.textContent;
+    };
+    send_button.click();
+    await vi.waitFor(() => {
+        expect(reason()).toBe("Not sent. Only you can see this. Topics are required.");
+    });
+    type("");
+    expect(reason()).toBe("You have nothing to send!");
+    type("Pizza!");
+
+    // The next failure may have another reason.
+    drafts.edit(draft_id, {...drafts.get(draft_id)!, failed_to_send: true});
+    send_button.click();
+    await vi.waitFor(() => {
+        expect(send_message).toHaveBeenCalledTimes(2);
+    });
+    expect(reason()).toBe("Not sent. Only you can see this.");
     dispose();
 });
 
