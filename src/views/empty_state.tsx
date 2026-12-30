@@ -25,8 +25,6 @@ export function EmptyState(props: {
     // Above the title, such as the people of a conversation.
     picture?: JSX.Element;
     title: JSX.Element;
-    // Where the view has no other title.
-    title_is_heading?: boolean;
     description?: JSX.Element;
     // What to do next: rows from next_steps.tsx, or a button to try
     // again what failed.
@@ -35,12 +33,7 @@ export function EmptyState(props: {
     return (
         <div class="empty-state">
             {props.picture}
-            <Show
-                when={props.title_is_heading}
-                fallback={<p class="empty-state-title">{props.title}</p>}
-            >
-                <h1 class="empty-state-title">{props.title}</h1>
-            </Show>
+            <p class="empty-state-title">{props.title}</p>
             <Show when={props.description}>
                 {(description) => <p class="empty-state-description">{description()}</p>}
             </Show>

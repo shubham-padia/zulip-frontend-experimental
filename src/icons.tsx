@@ -1149,6 +1149,22 @@ export function CalendarClockIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function LinkOffIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-link-2-off">
+            <path d="M9 17H7A5 5 0 0 1 7 7M15 7h2a5 5 0 0 1 4 8M8 12h4M2 2l20 20" />
+        </Icon>
+    );
+}
+
+export function UnplugIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-unplug">
+            <path d="m19 5 3-3M2 22l3-3M7.5 13.5 10 11M10.5 16.5 13 14M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4zM12 6l6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0z" />
+        </Icon>
+    );
+}
+
 export function CircleAlertIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-exclamation-circle">

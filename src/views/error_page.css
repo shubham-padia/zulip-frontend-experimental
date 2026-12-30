@@ -1,0 +1,63 @@
+/* As high as the view, and scrolls where that is low, as beside an open
+   message box on a phone. */
+.error-page {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* The auto margins put it in the middle. Unlike centering, they keep its
+   top in reach where it does not fit. */
+.error-page-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--scaled-px) * 400 + 48px);
+    margin: auto;
+    padding: 24px;
+    color: var(--color-text-empty-list-message);
+    text-align: center;
+}
+
+.error-page-title,
+.error-page-description {
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+
+.error-page-title {
+    margin-block-start: 8px;
+    font-size: calc(var(--scaled-px) * 20);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.014em;
+    color: var(--color-text-default);
+}
+
+.error-page-description {
+    margin-block-start: 6px;
+    line-height: 1.5;
+}
+
+/* In a sentence, the color alone does not tell a link. */
+.error-page-description .text-link {
+    text-decoration: underline;
+}
+
+/* As wide as their longest text, so that they stand in the middle. */
+.error-page-steps {
+    max-width: 100%;
+    margin-block-start: 16px;
+}
+
+.error-page-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-block-start: 20px;
+}
