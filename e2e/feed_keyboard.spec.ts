@@ -1,3 +1,5 @@
+import type {Locator} from "@playwright/test";
+
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
     get_channel_id,
@@ -33,6 +35,12 @@ test("a topic opens at its first unread message, and End reads the rest", async 
     const selected = feed.locator(".message-row-selected");
     await expect(selected).toHaveAttribute("data-message-id", String(unread_ids[0]));
     await expect(selected).toHaveCount(1);
+    // Its color shows before any key moved the selection.
+    const background = async (row: Locator): Promise<string> =>
+        row.evaluate((element) => getComputedStyle(element).backgroundColor);
+    expect(await background(selected)).not.toBe(
+        await background(feed.locator(`[data-message-id="${ids[3]}"]`)),
+    );
     await expect(feed.locator(`[data-message-id="${ids[3]}"]`)).toBeVisible();
 
     // j moves down, and reads the message it moved past.
