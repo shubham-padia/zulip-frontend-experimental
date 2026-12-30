@@ -219,7 +219,7 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
                           {N: count},
                       );
         }
-        hotkey_feedback(state).show({text, in_progress: !done});
+        hotkey_feedback(state).show(done ? {kind: "done", text} : {text, in_progress: true});
     }
 
     // As the web app's unread_ops.bulk_update_read_flags_for_narrow:

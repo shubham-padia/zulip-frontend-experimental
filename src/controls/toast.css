@@ -1,20 +1,13 @@
-/* Toasts: a dark bar near the bottom of the window, above the closed
-   compose box, for what just happened and a way to undo or see it. */
+/* Toasts: a dark pill above the message box, for what just happened and
+   a way to undo or see it. */
 
 @layer shared {
+    /* toast_place.ts says where the message box is. */
     .toast-stack {
         position: fixed;
-        /* The closed compose box, and a gap. Over an open one that fills
-           the window, they stay in the lower part. */
-        bottom: min(
-            var(
-                    --height-below-toasts,
-                    calc(var(--scaled-px) * 62 + env(safe-area-inset-bottom))
-                ) +
-                8px,
-            60dvh
-        );
-        inset-inline: 16px;
+        /* Over an open box that fills the window, they stay in the lower
+           part. */
+        bottom: min(var(--height-below-toasts, 0px) + 8px, 60dvh);
         z-index: 300;
         display: grid;
         pointer-events: none;
@@ -23,23 +16,26 @@
     .toast-region {
         display: grid;
         justify-items: center;
+        min-width: 0;
+        padding-inline: 12px;
     }
 
     .toast {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         box-sizing: border-box;
         max-width: min(100%, var(--scaled-px) * 560);
-        min-height: calc(var(--scaled-px) * 40);
+        min-height: calc(var(--scaled-px) * 44);
         margin-block-start: 8px;
-        padding: 8px 14px;
+        padding-block: 7px;
+        padding-inline: 15px 7px;
         font-size: calc(var(--scaled-px) * 14);
+        font-weight: 500;
         line-height: 1.4;
         color: var(--color-text-toast);
         background-color: var(--color-background-toast);
-        border: 1px solid var(--color-border-toast);
-        border-radius: 10px;
+        border-radius: 12px;
         box-shadow: var(--box-shadow-toast);
         pointer-events: auto;
         animation: toast-enter var(--duration-dialog) var(--easing-frosted);
@@ -47,33 +43,125 @@
         @media (prefers-reduced-motion: reduce) {
             animation: none;
         }
+
+        @media (forced-colors: active) {
+            border: 1px solid CanvasText;
+        }
+
+        /* As wide as the message box, with the buttons under a thumb. */
+        @media (width < 768px) {
+            width: 100%;
+            max-width: none;
+            min-height: calc(var(--scaled-px) * 52);
+            padding-block: 4px;
+            border-radius: 14px;
+        }
+    }
+
+    /* Behind the newest one. */
+    .toast-waiting {
+        display: none;
+    }
+
+    .toast-icon {
+        flex: none;
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
+    }
+
+    .toast-icon-done {
+        color: var(--color-toast-done);
+    }
+
+    .toast-icon-failed {
+        color: var(--color-toast-failed);
+    }
+
+    .toast-spinner {
+        flex: none;
+        color: inherit;
     }
 
     .toast-text {
+        flex: 1;
         min-width: 0;
+        padding-inline-end: 8px;
         overflow-wrap: anywhere;
     }
 
-    .toast-action {
+    .toast-title {
+        margin-inline-end: 6px;
+    }
+
+    /* What follows a title. */
+    .toast-title ~ .toast-detail {
+        font-weight: 400;
+        color: var(--color-text-toast-detail);
+    }
+
+    .toast-action,
+    .toast-more {
+        display: inline-grid;
         flex: none;
-        padding: 0;
+        place-items: center;
+        padding-block: 0;
         font: inherit;
         font-weight: 600;
-        color: var(--color-text-toast-action);
         text-decoration: none;
         white-space: nowrap;
         background: none;
         border: 0;
-        border-radius: 6px;
+        border-radius: 7px;
         cursor: pointer;
 
-        &:hover {
-            text-decoration: underline;
+        &:focus-visible {
+            outline: 2px solid var(--color-text-toast-action);
+            outline-offset: -2px;
+        }
+    }
+
+    .toast-action {
+        height: calc(var(--scaled-px) * 30);
+        padding-inline: 9px;
+        color: var(--color-text-toast-action);
+
+        & + & {
+            margin-inline-start: -8px;
         }
 
-        &:focus-visible {
-            outline: var(--focus-ring-outline);
-            outline-offset: var(--focus-ring-outline-offset);
+        &:hover {
+            background-color: var(--color-background-toast-hover);
+        }
+
+        @media (width < 768px) {
+            height: max(44px, var(--scaled-px) * 44);
+            padding-inline: 11px;
+            font-size: calc(var(--scaled-px) * 15);
+        }
+    }
+
+    .toast-more {
+        height: calc(var(--scaled-px) * 24);
+        padding-inline: 8px;
+        font-size: calc(var(--scaled-px) * 12.5);
+        color: inherit;
+        background-color: var(--color-background-toast-hover);
+
+        &:hover {
+            background-color: var(--color-background-toast-pressed);
+        }
+
+        @media (width < 768px) {
+            position: relative;
+            height: calc(var(--scaled-px) * 32);
+            padding-inline: 11px;
+
+            /* As large as a finger needs. */
+            &::after {
+                content: "";
+                position: absolute;
+                inset: -6px -2px;
+            }
         }
     }
 }

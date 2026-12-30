@@ -16,7 +16,7 @@ export async function report_failure(state: AppState, action: Promise<unknown>):
     } catch (error) {
         // The app stops its requests when the session ends.
         if (!(error instanceof DOMException && error.name === "AbortError")) {
-            hotkey_feedback(state).show({text: error_text(error)});
+            hotkey_feedback(state).show({kind: "failed", text: error_text(error)});
         }
         return false;
     }

@@ -180,6 +180,7 @@ describe("navbar_alert for the user's settings", () => {
         };
         await click("Yes, please!");
         expect(hotkey_feedback(rendered.state).current()).toEqual({
+            kind: "done",
             title: "Time zone updated",
             text: "Your time zone was updated to Asia/Tokyo.",
         });

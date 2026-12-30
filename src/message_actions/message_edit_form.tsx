@@ -320,7 +320,10 @@ export function MessageEditForm(props: {
         try {
             await copy_text(content());
         } catch {
-            props.message_actions.show_notice($t({defaultMessage: "Could not copy the message."}));
+            props.message_actions.show_notice(
+                $t({defaultMessage: "Could not copy the message."}),
+                "failed",
+            );
             return;
         }
         set_copied(true);

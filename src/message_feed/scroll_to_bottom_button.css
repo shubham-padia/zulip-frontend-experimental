@@ -81,6 +81,11 @@
         transform: none;
         transition: none;
     }
+
+    /* Toasts are as wide as the feed there. */
+    @media (width < 768px) {
+        translate: 0 calc(-1 * var(--height-of-toasts, 0px));
+    }
 }
 
 .scroll-to-bottom-button-shown {

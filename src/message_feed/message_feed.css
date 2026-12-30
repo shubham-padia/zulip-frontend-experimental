@@ -45,6 +45,11 @@
     }
 }
 
+/* See src/controls/toast.tsx. */
+.message-feed-toast-room {
+    height: var(--height-of-toasts, 0);
+}
+
 .recipient-block.recipient-block-continued {
     position: relative;
 }

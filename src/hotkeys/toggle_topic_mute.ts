@@ -32,6 +32,7 @@ export async function toggle_topic_mute(
             feedback.hide();
         } else if (policy === "muted") {
             feedback.show({
+                kind: "done",
                 title: $t({defaultMessage: "Topic muted"}),
                 text: $t(
                     {defaultMessage: "You have muted {channel_name} > {topic_name}."},

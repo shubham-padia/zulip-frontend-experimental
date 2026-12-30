@@ -20,7 +20,7 @@ it("shows why an action failed", async () => {
     });
     expect(await report_failure(state, Promise.reject(refused))).toBe(false);
     flush();
-    expect(feedback.current()).toEqual({text: "Channel is archived"});
+    expect(feedback.current()).toEqual({kind: "failed", text: "Channel is archived"});
     feedback.hide();
 });
 

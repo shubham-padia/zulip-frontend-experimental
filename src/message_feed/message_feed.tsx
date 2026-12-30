@@ -832,6 +832,7 @@ function NarrowFeed(props: {
             } catch (error) {
                 message_actions.show_notice(
                     error_text(error, $t({defaultMessage: "Could not mark the messages as read."})),
+                    "failed",
                 );
             }
         })();
@@ -1837,10 +1838,13 @@ function NarrowFeed(props: {
                                         )}
                                     </Show>
                                 ) : key === TYPING_ITEM ? (
-                                    <TypingNotifications
-                                        narrow={props.narrow}
-                                        observe_size={observe_block_size}
-                                    />
+                                    <>
+                                        <TypingNotifications
+                                            narrow={props.narrow}
+                                            observe_size={observe_block_size}
+                                        />
+                                        <ToastRoom observe_size={observe_block_size} />
+                                    </>
                                 ) : (
                                     <>
                                         <Show
@@ -2019,6 +2023,20 @@ function OpenedFeed(props: {
 
 // The messages of a narrow, oldest first, in a virtualized list of
 // recipient blocks.
+// Moves the newest messages up while a toast would cover them.
+function ToastRoom(props: {observe_size: (element: Element) => () => void}): JSX.Element {
+    let room: HTMLDivElement | undefined;
+    onSettled(() => (room === undefined ? undefined : props.observe_size(room)));
+    return (
+        <div
+            ref={(element) => {
+                room = element;
+            }}
+            class="message-feed-toast-room"
+        />
+    );
+}
+
 export function MessageFeed(props: {
     narrow: Narrow;
     // The message to open the feed at, as a link to it names.

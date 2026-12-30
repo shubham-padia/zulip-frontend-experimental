@@ -3607,7 +3607,7 @@ describe("message edits, moves and deletes", () => {
         expect(shown.mock.calls.map(([notice]) => notice)).toEqual([
             {text: "Working… 10 messages marked as unread so far.", in_progress: true},
             {text: "Working… 20 messages marked as unread so far.", in_progress: true},
-            {text: "Done! 30 messages marked as unread.", in_progress: false},
+            {kind: "done", text: "Done! 30 messages marked as unread."},
         ]);
 
         shown.mockClear();

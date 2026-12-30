@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {can_report_messages, report_types} from "../../src/message_actions/message_report.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
@@ -227,7 +228,7 @@ describe("reporting a message from its menu", () => {
         expect(menu()).toBeNull();
         answer.resolve(json_response(400, {result: "error", msg: "Not configured"}));
         await settle();
-        expect(document.body.textContent).toContain("Not configured");
+        expect(hotkey_feedback(app.state).current()?.text).toBe("Not configured");
         app.dispose();
     });
 
@@ -252,7 +253,7 @@ describe("reporting a message from its menu", () => {
         await settle();
         answer.resolve(success_response({}));
         await settle();
-        expect(document.body.textContent).toContain("Reported as “Spam”");
+        expect(hotkey_feedback(app.state).current()?.text).toBe("Reported as “Spam”");
         expect(fetch_mock).toHaveBeenCalledOnce();
         app.dispose();
     });

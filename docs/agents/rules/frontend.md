@@ -115,7 +115,7 @@ a shared place once a second part of the app needs it.
 | A tooltip                                                | the `data-tooltip` attributes of `src/tooltips/tooltip_layer.tsx`, never `title` |
 | A tooltip with more than text and keys                   | `create_tooltip` in `src/tooltips/tooltip.tsx`                                   |
 | The keys of a menu that can't be a `Popover`             | `move_menu_focus` in `src/popovers/menu_keys.ts`                                 |
-| A short notice at the bottom of the window               | `ToastRegion` in `src/controls/toast.tsx`                                        |
+| A short message after an action                          | `hotkey_feedback(state).show()`, or `Toast` in `src/controls/toast.tsx`          |
 | A form for a day and a time                              | `DateTimePicker` in `src/controls/date_time_picker.tsx`                          |
 | A field for several lines of text                        | `TextArea` in `src/controls/text_area.tsx`                                       |
 | The settings overlay's controls and dialogs              | `src/settings/settings_controls.tsx`, `src/settings/controls/`                   |

@@ -100,6 +100,7 @@ export function create_compose_replies(options: {
     // As Zulip's compose_actions, for a reply the user may not send.
     function show_reply_not_allowed(): void {
         hotkey_feedback(state).show({
+            kind: "failed",
             title: $t({defaultMessage: "Reply not allowed"}),
             text: $t({
                 defaultMessage: "You don't have permission to reply to this conversation.",
