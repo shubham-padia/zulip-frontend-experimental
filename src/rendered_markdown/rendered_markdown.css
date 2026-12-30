@@ -159,7 +159,6 @@
     .user-mention {
         color: var(--color-text-other-mention);
         background-color: var(--color-background-text-direct-mention);
-        font-weight: 500;
 
         &.user-mention-me {
             color: var(--color-text-self-direct-mention);
@@ -184,12 +183,11 @@
     .user-group-mention,
     .topic-mention {
         color: var(--color-text-other-mention);
-        background-color: var(--color-background-text-group-mention);
+        background-color: var(--color-background-text-direct-mention);
 
         &.user-mention-me {
             color: var(--color-text-self-group-mention);
-            background-color: var(--color-background-text-self-direct-mention);
-            font-weight: 500;
+            background-color: var(--color-background-text-self-group-mention);
         }
     }
 
