@@ -6,7 +6,7 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import {create_search_window} from "../../src/search/create_search_window.tsx";
 import {SearchBox} from "../../src/search/search_box.tsx";
 import {term_without_user} from "../../src/search/search_pill.tsx";
-import {split_matches} from "../../src/search/search_results.ts";
+import {split_matches} from "../../src/search/split_matches.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
