@@ -28,6 +28,7 @@ import {
 } from "../hotkeys/next_unread_navigation.ts";
 import {$t} from "../i18n.ts";
 import {UnplugIcon} from "../icons.tsx";
+import {is_keyboard_used} from "../keyboard_used.ts";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {ConversationName, NarrowTitle} from "../layout/narrow_title.tsx";
 import {SheetTitle} from "../layout/sheet_title.tsx";
@@ -898,8 +899,8 @@ function NarrowFeed(props: {
         }
     });
     const announce_selection = create_selection_announcer(state, selection.current_id);
-    // While keys move the selection, the selected message shows the
-    // controls, and not the one under the pointer.
+    // While keys move the selection or the focus, the selected message
+    // shows the controls, and not the one under the pointer.
     const [selects_with_keys, set_selects_with_keys] = createSignal(false);
     const toolbar_emojis = create_toolbar_emojis(state, selects_with_keys);
     let pointer = {x: 0, y: 0};
@@ -908,6 +909,16 @@ function NarrowFeed(props: {
         if (x !== pointer.x || y !== pointer.y) {
             pointer = {x, y};
             set_selects_with_keys(false);
+        }
+    }
+    // A message with the focus is the selected one.
+    function note_focus(event: FocusEvent): void {
+        if (
+            is_keyboard_used() &&
+            event.target instanceof Element &&
+            event.target.closest(".message-row") !== null
+        ) {
+            set_selects_with_keys(true);
         }
     }
     const navigation = create_feed_navigation({
@@ -1907,12 +1918,18 @@ function NarrowFeed(props: {
                             {
                                 "message-feed-cards":
                                     !is_conversation_view(props.narrow) && state_view() !== "empty",
-                                "message-feed-selects-with-keys": selects_with_keys(),
+                                // The message of an open menu is the
+                                // selected one too.
+                                "message-feed-selects-with-keys":
+                                    selects_with_keys() ||
+                                    message_actions.menu() !== undefined ||
+                                    message_actions.reaction_picker() !== undefined,
                                 "message-feed-opening": !reveal.is_shown(),
                             },
                         ]}
                         data-narrow-kind={props.narrow.kind}
                         onPointerMove={note_pointer_move}
+                        onFocusIn={note_focus}
                     >
                         <SheetTitle>
                             <Show
