@@ -1,5 +1,5 @@
-// The closed compose box: a bar with buttons to reply or to start a
-// message, as zulip/zulip's web/src/compose_closed_ui.ts (Apache-2.0).
+// The closed compose box: a field to reply, and buttons to start a
+// message elsewhere, as zulip/zulip's web/src/compose_closed_ui.ts (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
 import type {Component} from "solid-js";
@@ -59,9 +59,6 @@ export type ComposeBarTool = "mention" | "emoji";
 function ComposeBarIconButton(props: {
     class: string;
     label: string;
-    // A tooltip other than the label.
-    tooltip?: string;
-    hotkey?: string;
     icon: Component<{class: string}>;
     disabled?: boolean;
     on_click: () => void;
@@ -71,14 +68,40 @@ function ComposeBarIconButton(props: {
             type="button"
             class={["compose-bar-icon-button", props.class]}
             aria-label={props.label}
-            data-tooltip={props.tooltip ?? props.label}
-            data-tooltip-hotkey={props.hotkey}
+            data-tooltip={props.label}
             disabled={props.disabled}
             onClick={() => {
                 props.on_click();
             }}
         >
             {props.icon({class: "compose-bar-icon"})}
+        </button>
+    );
+}
+
+// A button that starts a message elsewhere. Where the bar has no room
+// for its words, it shows its icon instead.
+function ComposeBarStartButton(props: {
+    class: string;
+    label: string;
+    tooltip: string;
+    hotkey: string;
+    icon: Component<{class: string}>;
+    on_click: () => void;
+}): JSX.Element {
+    return (
+        <button
+            type="button"
+            class={["compose-bar-start-button", props.class]}
+            aria-label={props.label}
+            data-tooltip={props.tooltip}
+            data-tooltip-hotkey={props.hotkey}
+            onClick={() => {
+                props.on_click();
+            }}
+        >
+            {props.icon({class: "compose-bar-icon"})}
+            <span class="compose-bar-start-button-label">{props.label}</span>
         </button>
     );
 }
@@ -115,52 +138,57 @@ export function ComposeBar(props: {
 
     return (
         <div class="compose-bar">
-            <ComposeBarIconButton
-                class="compose-new-conversation-button"
-                label={$t({defaultMessage: "Start new conversation"})}
-                tooltip={new_conversation_tooltip()}
-                hotkey="C"
-                icon={PlusIcon}
-                on_click={() => {
-                    props.on_start({
-                        message_type: "channel",
-                        trigger: "new_conversation",
-                        keep_composebox_empty: true,
-                    });
-                }}
-            />
-            <ComposeBarIconButton
-                class="compose-new-message-button"
-                label={$t({defaultMessage: "Start new conversation"})}
-                icon={PlusIcon}
-                on_click={() => {
-                    // As Zulip's mobile button: no channel or
-                    // topic assumed.
-                    props.on_start({
-                        message_type: "channel",
-                        trigger: "new_conversation",
-                        channel_id: undefined,
-                        keep_composebox_empty: true,
-                    });
-                }}
-            />
-            <button
-                type="button"
-                class="compose-reply-button"
-                // As Zulip's compose_closed_ui, the button is
-                // disabled where the user may not post.
-                disabled={reply_blocked() !== undefined}
-                data-tooltip={reply_blocked() ?? reply_tooltip()}
-                data-tooltip-hotkey={reply_blocked() === undefined ? "R" : undefined}
-                onClick={() => {
-                    props.on_reply();
-                }}
-            >
-                <span class="compose-reply-button-label">
-                    {reply_button_label(props.reply_narrow, state)}
-                </span>
-            </button>
-            <ComposeBarIconButton
+            <div class="compose-bar-field">
+                <button
+                    type="button"
+                    class="compose-reply-button"
+                    // As Zulip's compose_closed_ui, the button is
+                    // disabled where the user may not post.
+                    disabled={reply_blocked() !== undefined}
+                    data-tooltip={reply_blocked() ?? reply_tooltip()}
+                    data-tooltip-hotkey={reply_blocked() === undefined ? "R" : undefined}
+                    onClick={() => {
+                        props.on_reply();
+                    }}
+                >
+                    <span class="compose-reply-button-label">
+                        {reply_button_label(props.reply_narrow, state)}
+                    </span>
+                </button>
+                <ComposeBarIconButton
+                    class="compose-bar-emoji-button"
+                    label={$t({defaultMessage: "Add emoji"})}
+                    icon={SmileIcon}
+                    disabled={reply_blocked() !== undefined}
+                    on_click={() => {
+                        props.on_reply_with("emoji");
+                    }}
+                />
+                <ComposeBarIconButton
+                    class="compose-bar-mention-button"
+                    label={$t({defaultMessage: "Mention someone"})}
+                    icon={AtSignIcon}
+                    disabled={reply_blocked() !== undefined}
+                    on_click={() => {
+                        props.on_reply_with("mention");
+                    }}
+                />
+                <ComposeBarStartButton
+                    class="compose-new-conversation-button"
+                    label={$t({defaultMessage: "Start new conversation"})}
+                    tooltip={new_conversation_tooltip()}
+                    hotkey="C"
+                    icon={PlusIcon}
+                    on_click={() => {
+                        props.on_start({
+                            message_type: "channel",
+                            trigger: "new_conversation",
+                            keep_composebox_empty: true,
+                        });
+                    }}
+                />
+            </div>
+            <ComposeBarStartButton
                 class="compose-new-dm-button"
                 label={$t({defaultMessage: "New direct message"})}
                 tooltip={$t({defaultMessage: "Start a new DM"})}
@@ -174,24 +202,24 @@ export function ComposeBar(props: {
                     });
                 }}
             />
-            <ComposeBarIconButton
-                class="compose-bar-mention-button"
-                label={$t({defaultMessage: "Mention someone"})}
-                icon={AtSignIcon}
-                disabled={reply_blocked() !== undefined}
-                on_click={() => {
-                    props.on_reply_with("mention");
+            <button
+                type="button"
+                class="compose-new-message-button"
+                aria-label={$t({defaultMessage: "Start new conversation"})}
+                data-tooltip={$t({defaultMessage: "Start new conversation"})}
+                onClick={() => {
+                    // As Zulip's mobile button: no channel or
+                    // topic assumed.
+                    props.on_start({
+                        message_type: "channel",
+                        trigger: "new_conversation",
+                        channel_id: undefined,
+                        keep_composebox_empty: true,
+                    });
                 }}
-            />
-            <ComposeBarIconButton
-                class="compose-bar-emoji-button"
-                label={$t({defaultMessage: "Add emoji"})}
-                icon={SmileIcon}
-                disabled={reply_blocked() !== undefined}
-                on_click={() => {
-                    props.on_reply_with("emoji");
-                }}
-            />
+            >
+                <PlusIcon class="compose-bar-icon" />
+            </button>
         </div>
     );
 }

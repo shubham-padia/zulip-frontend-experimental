@@ -2,19 +2,33 @@
     position: relative;
 }
 
-/* The closed compose box: a field in one row, with buttons at both
-   ends. */
+/* The closed compose box: a field in one row, and what starts a
+   message elsewhere at its end and beside it. */
 .compose-bar {
     display: flex;
-    align-items: center;
-    gap: 2px;
-    box-sizing: border-box;
+    gap: 8px;
     height: calc(var(--scaled-px) * 46);
-    padding: 0 7px;
+    font-size: calc(var(--scaled-px) * 15);
+    container: compose-bar / inline-size;
+}
+
+.compose-bar-field,
+.compose-new-dm-button,
+.compose-new-message-button {
+    box-sizing: border-box;
     background-color: var(--color-background-sheet);
     border: 1px solid var(--color-line-strong);
     border-radius: 10px;
     box-shadow: var(--box-shadow-control);
+}
+
+.compose-bar-field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 0 6px;
     transition: border-color 150ms;
 
     &:has(> .compose-reply-button:hover:not(:disabled)) {
@@ -30,9 +44,8 @@
     box-sizing: border-box;
     min-width: 0;
     margin: 0;
-    padding: 0 6px;
+    padding: 0 8px;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 15);
     color: var(--color-text-muted);
     text-align: start;
     background: none;
@@ -82,33 +95,137 @@
     &:active:not(:disabled) {
         background-color: var(--color-background-quiet-pressed);
     }
+}
 
-    /* For narrow screens, below. */
-    &.compose-new-message-button {
-        display: none;
+.compose-bar-start-button {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    margin: 0;
+    padding: 0 14px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
+    color: var(--color-text-default);
+    cursor: pointer;
+    transition: background-color 150ms;
+}
+
+.compose-new-conversation-button {
+    height: calc(var(--scaled-px) * 32);
+    margin-inline-start: 6px;
+    padding: 0 10px;
+    color: var(--color-accent-text);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+
+    &:hover {
+        background-color: var(--color-background-quiet-selected);
     }
+
+    &:active {
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent-text) 24%,
+            transparent
+        );
+    }
+}
+
+.compose-bar-start-button-label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .compose-bar-icon {
     stroke-width: var(--button-icon-stroke-width);
     width: calc(var(--scaled-px) * 18);
     height: calc(var(--scaled-px) * 18);
-}
 
-/* On narrow screens, one plus button stands for the two buttons that
-   start a conversation, as in the prototype and Zulip. */
-@media (width < 849px) {
-    .compose-bar-icon-button {
-        &:is(.compose-new-conversation-button, .compose-new-dm-button) {
-            display: none;
-        }
-
-        &.compose-new-message-button {
-            display: grid;
-        }
+    .compose-bar-start-button > & {
+        display: none;
     }
 }
 
+.compose-new-dm-button,
+.compose-new-message-button {
+    &:hover {
+        background-image: linear-gradient(
+            var(--color-background-quiet-hover) 0 0
+        );
+    }
+
+    &:active {
+        background-image: linear-gradient(
+            var(--color-background-quiet-pressed) 0 0
+        );
+    }
+}
+
+.compose-new-message-button {
+    display: none;
+}
+
+/* Long translations are cut before the recipient is. */
+@container compose-bar (width >= 40em) {
+    .compose-bar-field {
+        min-width: 65%;
+    }
+
+    .compose-reply-button {
+        min-width: 9em;
+    }
+}
+
+/* Beside a list, in a window that is wide enough for both buttons, the
+   bar may have no room for their words. */
+@container compose-bar (width < 40em) {
+    .compose-bar-start-button {
+        flex: none;
+        width: calc(var(--scaled-px) * 32);
+        padding: 0;
+
+        > .compose-bar-icon {
+            display: block;
+        }
+    }
+
+    .compose-new-dm-button {
+        width: calc(var(--scaled-px) * 46);
+    }
+
+    .compose-new-conversation-button {
+        margin-inline-start: 0;
+    }
+
+    .compose-bar-start-button-label {
+        display: none;
+    }
+}
+
+/* On narrow screens, one plus button stands for the two buttons that
+   start a conversation, as in Zulip. */
+@media (width < 849px) {
+    .compose-new-conversation-button,
+    .compose-new-dm-button {
+        display: none;
+    }
+
+    .compose-new-message-button {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: calc(var(--scaled-px) * 46);
+        margin: 0;
+        padding: 0;
+        color: var(--color-accent-text);
+        cursor: pointer;
+    }
+}
 /* The open compose box. */
 /* The box around a message's text, its tools and its buttons, for a
    new message and for one that is being edited. */

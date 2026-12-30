@@ -453,3 +453,34 @@ test("Tab stays in the open compose box", async ({page, me}) => {
         expect(await focus_in_box()).toBe(true);
     }
 });
+
+test("the closed box says what starts something new where it has room", async ({page, me}) => {
+    await page.setViewportSize({width: 1280, height: 800});
+    await open_topic(page, me, unique_topic("start buttons"));
+    const compose = page.getByRole("region", {name: "Compose message"});
+    const start = compose.locator(".compose-new-conversation-button");
+    const direct_message = compose.locator(".compose-new-dm-button");
+    const plus = compose.locator(".compose-new-message-button");
+    await expect(start.getByText("Start new conversation")).toBeVisible();
+    await expect(direct_message.getByText("New direct message")).toBeVisible();
+    await expect(plus).toBeHidden();
+
+    // Beside a list, both stay, as icons.
+    await compose.evaluate((element) => {
+        element.style.width = "480px";
+    });
+    await expect(start.getByText("Start new conversation")).toBeHidden();
+    await expect(start).toBeVisible();
+    await expect(direct_message.getByText("New direct message")).toBeHidden();
+    await expect(direct_message).toBeVisible();
+    await compose.evaluate((element) => {
+        element.style.width = "";
+    });
+
+    // On a narrow screen, one plus.
+    await page.setViewportSize({width: 800, height: 800});
+    await expect(start).toBeHidden();
+    await expect(direct_message).toBeHidden();
+    await plus.click();
+    await expect(page.locator(".compose-box")).toBeVisible();
+});
