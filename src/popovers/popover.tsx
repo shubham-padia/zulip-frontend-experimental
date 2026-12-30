@@ -247,7 +247,8 @@ export function Popover(
     }
 
     function close(reason: PopoverCloseReason, by_keyboard = true): void {
-        const {anchor, return_focus} = props;
+        const {return_focus} = props;
+        const anchor = anchor_element(props.anchor);
         // An item may have moved focus on purpose, such as to the
         // compose box, which keeps it.
         const active = document.activeElement;
@@ -262,7 +263,7 @@ export function Popover(
         }
         if (return_focus !== undefined) {
             return_focus(by_keyboard);
-        } else if (anchor instanceof HTMLElement && anchor.isConnected) {
+        } else if (anchor.isConnected) {
             anchor.focus({preventScroll: true});
         }
     }

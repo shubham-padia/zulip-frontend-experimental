@@ -295,6 +295,10 @@ describe("Popover", () => {
         expect(popover()).toBeNull();
         expect(is_popover_open(element)).toBe(false);
         expect(document.activeElement).toBe(anchor);
+
+        const at_point = setup("point");
+        press("Escape");
+        expect(document.activeElement).toBe(at_point.anchor);
     });
 
     it("closes on a press outside, but not on one inside or on the anchor", () => {
