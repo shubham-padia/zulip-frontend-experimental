@@ -759,11 +759,16 @@ export type AppActions = {
     // echo stays, marked failed_request; on_delivered_late runs if
     // a resend of it succeeds, or its event shows that the server
     // has it after all. on_sent runs with the server's answer once the
-    // message, or a resend of it, is sent.
+    // message, or a resend of it, is sent. on_failed runs with the id
+    // that resend_message takes, before this throws.
     send_message: (
         to: {kind: "channel"; channel_id: number; topic: string} | {kind: "dm"; user_ids: number[]},
         content: string,
-        options?: {on_delivered_late?: () => void; on_sent?: (sent: SentMessage) => void},
+        options?: {
+            on_delivered_late?: () => void;
+            on_sent?: (sent: SentMessage) => void;
+            on_failed?: (local_id: number) => void;
+        },
     ) => Promise<void>;
     // Schedules a message, and returns its id. The server's event
     // adds it to the state.
