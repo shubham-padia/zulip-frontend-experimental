@@ -107,11 +107,7 @@ test("a menu goes with its row as the sidebar scrolls", async ({page, me, othell
 
     const scroll = async (distance: number): Promise<void> => {
         await topic_row.evaluate((row, distance) => {
-            let scroller = row.parentElement;
-            while (scroller !== null && scroller.scrollHeight <= scroller.clientHeight + 1) {
-                scroller = scroller.parentElement;
-            }
-            scroller!.scrollBy(0, distance);
+            row.closest(".left-sidebar-scroll")!.scrollBy(0, distance);
         }, distance);
     };
     await scroll(4);

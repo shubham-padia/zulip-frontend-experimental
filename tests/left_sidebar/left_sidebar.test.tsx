@@ -1264,6 +1264,32 @@ it("highlights the current topic, not its channel", () => {
     expect(active[0]?.getAttribute("aria-current")).toBe("page");
 });
 
+it("puts the open channel on paper, with its topics", () => {
+    const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9});
+    const open_channels = (): (string | undefined)[] =>
+        [...container.querySelectorAll(".channel-item-open")].map(
+            (item) => item.querySelector(".row-name")?.textContent,
+        );
+    expect(open_channels()).toEqual(["Denmark"]);
+    set_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
+    expect(open_channels()).toEqual(["Denmark"]);
+    set_narrow({kind: "channel", channel_id: 12});
+    expect(open_channels()).toEqual(["announce"]);
+    set_narrow({kind: "combined_feed"});
+    expect(open_channels()).toEqual([]);
+
+    // Zoomed in, the channel is all that the sidebar shows.
+    set_narrow({kind: "channel", channel_id: 9});
+    container
+        .querySelector<HTMLButtonElement>(
+            ":scope .channel-item-open > .channel-search-topics-button",
+        )!
+        .click();
+    flush();
+    expect(container.querySelectorAll(".channel-item")).toHaveLength(1);
+    expect(open_channels()).toEqual([]);
+});
+
 it("highlights the channel or topic of a filter narrow, as Zulip", () => {
     const active_names = (container: HTMLElement): (string | null | undefined)[] => [
         ...[

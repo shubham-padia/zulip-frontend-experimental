@@ -8,6 +8,8 @@ import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 
+import {place_open_channel_paper} from "./open_channel_paper.ts";
+
 function reveal(element: Element, container: Element): void {
     const rect = element.getBoundingClientRect();
     const container_rect = container.getBoundingClientRect();
@@ -46,6 +48,7 @@ export function use_current_row_glide(options: {
         if (scroller === undefined || glide === undefined) {
             return;
         }
+        place_open_channel_paper(scroller);
         const row = scroller.querySelector<HTMLElement>(".left-sidebar-row[aria-current='page']");
         if (row === null || row.closest("[hidden]") !== null) {
             glide.classList.remove("left-sidebar-glide-visible");
@@ -54,6 +57,10 @@ export function use_current_row_glide(options: {
         glide.classList.toggle(
             "left-sidebar-glide-instant",
             !glide.classList.contains("left-sidebar-glide-visible"),
+        );
+        glide.classList.toggle(
+            "left-sidebar-glide-on-paper",
+            row.closest(".channel-item-open") !== null,
         );
         glide.style.transform = `translateY(${row_offset(row, scroller)}px)`;
         glide.style.height = `${row.offsetHeight}px`;
@@ -120,11 +127,20 @@ export function use_current_row_glide(options: {
                           place_glide(false);
                       });
                   });
-        const content = options.get_content();
-        if (content !== undefined) {
-            observer?.observe(content);
+        const scroller = options.get_scroller();
+        const on_scroll = (): void => {
+            if (scroller !== undefined) {
+                place_open_channel_paper(scroller);
+            }
+        };
+        scroller?.addEventListener("scroll", on_scroll, {passive: true});
+        for (const element of [scroller, options.get_content()]) {
+            if (element !== undefined) {
+                observer?.observe(element);
+            }
         }
         return () => {
+            scroller?.removeEventListener("scroll", on_scroll);
             observer?.disconnect();
         };
     });
