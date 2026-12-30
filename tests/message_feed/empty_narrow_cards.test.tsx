@@ -96,6 +96,20 @@ it("says nothing of the presence of those who have none", () => {
     }
 });
 
+it("says once that a person is a guest", () => {
+    const {realm} = make_app_state();
+    const app = render(
+        {kind: "dm", user_ids: [15]},
+        {
+            users: {...people, 15: make_user({user_id: 15, full_name: "Polonius", is_guest: true})},
+            realm: {...realm, realm_enable_guest_user_indicator: true},
+        },
+    );
+    expect(app.text(".centered-page-title")).toBe("Polonius");
+    expect(app.text(".empty-narrow-fact")).toBe("Guest");
+    app.dispose();
+});
+
 it("asks when a person was last there before it says so", async () => {
     const app = render({kind: "dm", user_ids: [8]}, {users: people});
     expect(app.text(".empty-narrow-presence-status")).toBe("Loading…");
