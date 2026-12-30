@@ -490,7 +490,14 @@ export function create_message_fetch(
             ) {
                 return;
             }
-        } else if (current !== undefined && !current.failed) {
+        } else if (
+            current !== undefined &&
+            !current.failed &&
+            // All of its loaded messages may be gone, such as by a move.
+            (current.loading ||
+                current.message_ids.length > 0 ||
+                (current.found_oldest && current.found_newest))
+        ) {
             return;
         }
         const held_ids = held_message_ids(state, narrow);

@@ -156,6 +156,24 @@ describe("load_narrow", () => {
         expect(state.messages[31]).toMatchObject({id: 31, topic: "lunch", is_read: true});
     });
 
+    it("loads a narrow again whose loaded messages are gone", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({topics: []}),
+            messages_reply([30], {found_oldest: true}),
+        ]);
+        const narrow: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+        const gone = {message_ids: [], found_newest: true, loading: false, failed: false};
+        const state = make_app_state({
+            narrows: {[narrow_key(narrow)]: {...gone, found_oldest: false}},
+        });
+        const {actions} = setup(state);
+        await actions.load_narrow(narrow);
+        await actions.load_narrow(narrow);
+        const message_requests = requests_of(fetch_mock).filter(({path}) => path === "/messages");
+        expect(message_requests).toHaveLength(1);
+        expect(state.narrows[narrow_key(narrow)]?.message_ids).toEqual([30]);
+    });
+
     it("loads a narrow once, and a channel's topics once", async () => {
         const fetch_mock = stub_fetch_sequence([
             success({topics: []}),
