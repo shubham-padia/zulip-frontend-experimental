@@ -272,8 +272,9 @@ export function MemberFinder(props: {
     const adds_several = (item: GroupPillSuggestion): boolean =>
         item.type === "channel" || (item.type === "user_group" && props.takes_groups !== true);
 
-    // Those who are added one by one come first: Enter never adds a
-    // whole channel that merely sounds like a person.
+    // Those who are added one by one come first, and people before bots:
+    // Enter never adds a whole channel that merely sounds like a person,
+    // nor a person's bot.
     const candidates = createMemo((): readonly GroupPillSuggestion[] => {
         if (!props.can_add || query() === "") {
             return [];
@@ -290,10 +291,13 @@ export function MemberFinder(props: {
                 member_matches_apart_from_domain(entry, name_query())
             );
         });
-        return [
-            ...found.filter((item) => !adds_several(item)),
-            ...found.filter((item) => adds_several(item)),
-        ];
+        const place = (item: GroupPillSuggestion): number => {
+            if (adds_several(item)) {
+                return 2;
+            }
+            return item.type === "user" && item.user.is_bot ? 1 : 0;
+        };
+        return found.toSorted((a, b) => place(a) - place(b));
     });
     const shown_candidates = (): readonly GroupPillSuggestion[] =>
         shows_all_candidates() || named() !== undefined

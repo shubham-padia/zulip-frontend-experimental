@@ -166,6 +166,18 @@ describe("MemberFinder", () => {
         expect(finder_names(container, "Added just now")).toEqual(["Bea Hazel", "Bella Fir"]);
     });
 
+    it("offers people before bots, for Enter", () => {
+        const container = render_finder();
+        rendered!.update((draft) => {
+            draft.users[3]!.is_bot = true;
+            draft.users[3]!.full_name = "Be a bot";
+        });
+        type_in_finder(container, "be");
+        expect(finder_names(container, "Not in")[0]).toBe("Bea Hazel");
+        type_in_finder(container, "be a");
+        expect(finder_names(container, "Not in")[0]).toBe("Be a bot Bot");
+    });
+
     it("shows more than the first five that match", async () => {
         const container = render_finder();
         type_in_finder(container, "be");
