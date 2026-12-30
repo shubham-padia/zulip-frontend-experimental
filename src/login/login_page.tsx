@@ -3,7 +3,7 @@
 // the password form and the organization's other methods.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Switch, createMemo, createSignal, onSettled} from "solid-js";
+import {Match, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {DEACTIVATED_PAGE_PATH} from "../api/server_page.ts";
 import {$t} from "../i18n.ts";
@@ -15,6 +15,7 @@ import type {CodeStep, LoginOptions} from "./login_api.ts";
 import {DeactivatedRealmError, fetch_login_options} from "./login_api.ts";
 import {LoginCard, LoginStatus} from "./login_card.tsx";
 import {LoginForm} from "./login_form.tsx";
+import {add_password_reset_entry, is_password_reset_entry} from "./password_reset_entry.ts";
 import {PasswordResetForm} from "./password_reset_form.tsx";
 
 type View =
@@ -52,12 +53,24 @@ export function LoginPage(props: {
     const show_login = (errors: string[]): void => {
         set_view({kind: "login", errors});
     };
+    // What the user typed on the login page.
+    let reset_email = "";
+    // The page of the history entry that the browser went to.
+    function follow_history(): void {
+        if (is_password_reset_entry()) {
+            set_view({kind: "password_reset", email: reset_email});
+        } else if (untrack(view).kind === "password_reset") {
+            show_login([]);
+        }
+    }
 
     async function load_options(): Promise<void> {
         set_options_state({kind: "loading"});
         try {
             const loaded = await fetch_login_options();
             set_view(loaded.dev_login ? {kind: "dev_login"} : {kind: "login", errors: []});
+            // As after a reload.
+            follow_history();
             set_options_state({kind: "loaded", options: loaded});
         } catch (error) {
             if (error instanceof DeactivatedRealmError) {
@@ -71,6 +84,10 @@ export function LoginPage(props: {
 
     onSettled(() => {
         void load_options();
+        window.addEventListener("popstate", follow_history);
+        return () => {
+            window.removeEventListener("popstate", follow_history);
+        };
     });
 
     return (
@@ -117,7 +134,9 @@ export function LoginPage(props: {
                                         set_view({kind: "code", step});
                                     }}
                                     on_forgot_password={(username) => {
-                                        set_view({kind: "password_reset", email: username});
+                                        reset_email = username;
+                                        add_password_reset_entry();
+                                        follow_history();
                                     }}
                                 />
                             )}
@@ -144,7 +163,7 @@ export function LoginPage(props: {
                                     realm={loaded().realm}
                                     initial_email={password_reset().email}
                                     on_back={() => {
-                                        show_login([]);
+                                        window.history.back();
                                     }}
                                 />
                             )}

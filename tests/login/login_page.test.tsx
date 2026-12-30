@@ -38,6 +38,7 @@ afterEach(() => {
     dispose = undefined;
     document.body.replaceChildren();
     window.location.hash = "";
+    window.history.replaceState(null, "");
     vi.unstubAllGlobals();
 });
 
@@ -512,6 +513,25 @@ describe("LoginPage", () => {
             await vi.waitFor(() => {
                 expect(container.querySelector("h1")?.textContent).toBe("Log in to Zulip Dev");
             });
+        });
+
+        it("has a history entry of its own", async () => {
+            const container = await render_reset_form(() => redirect_response());
+            const title = (): string | undefined => container.querySelector("h1")?.textContent;
+            await vi.waitFor(() => {
+                expect(title()).toBe("Password reset sent!");
+            });
+            window.history.back();
+            await vi.waitFor(() => {
+                flush();
+                expect(title()).toBe("Log in to Zulip Dev");
+            });
+            window.history.forward();
+            await vi.waitFor(() => {
+                flush();
+                expect(title()).toBe("Reset your password");
+            });
+            expect(container.querySelector("input")!.value).toBe("iago@zulip.com");
         });
 
         it.each<[string, FetchRoute, string]>([
