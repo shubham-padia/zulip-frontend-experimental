@@ -85,14 +85,21 @@ export type MessageCondense = {
     observe: (element: Element, message: Message, narrow: string) => () => void;
     // "Show more": uncollapses or shows the message in full.
     expand: (message: Message) => void;
+    // The user opened or closed a quote in the message, which shows
+    // in full then, however long that makes it.
+    toggle_quote: (message: Message, line: Element) => void;
     // "Show less".
     condense: (message: Message) => void;
     // The multi-way toggle of "-" and the message actions menu.
     toggle_collapse: (message: Message) => void;
-    // Calls the listener with the message's ID whenever the user
-    // changes how a message shows, until the returned function runs.
-    on_user_change: (listener: (message_id: number) => void) => () => void;
+    // Calls the listener whenever the user changes how a message
+    // shows, until the returned function runs.
+    on_user_change: (listener: UserChangeListener) => () => void;
 };
+
+// The feed keeps `still`, such as the line of a quote, where it is on
+// the screen. Without it, the message shows from its top.
+type UserChangeListener = (message_id: number, still?: Element) => void;
 
 // The viewport height, which the cutoffs follow.
 function window_height(): number {
@@ -110,11 +117,11 @@ export function create_message_condense(
     });
     const [viewport_height, set_viewport_height] = createSignal(window_height());
     let current_narrow: string | undefined;
-    const user_change_listeners = new Set<(message_id: number) => void>();
+    const user_change_listeners = new Set<UserChangeListener>();
 
-    function notify_user_change(message_id: number): void {
+    function notify_user_change(message_id: number, still?: Element): void {
         for (const listener of user_change_listeners) {
-            listener(message_id);
+            listener(message_id, still);
         }
     }
 
@@ -247,6 +254,14 @@ export function create_message_condense(
                 notify_user_change(message.id);
                 set_condensed(message.id, false);
             }
+        },
+        toggle_quote(message, line) {
+            // A message that is cut off keeps its size.
+            if (length(message) === "condensed") {
+                return;
+            }
+            notify_user_change(message.id, line);
+            set_condensed(message.id, false);
         },
         condense(message) {
             if (length(message) === "expanded") {

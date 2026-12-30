@@ -38,7 +38,7 @@ import "./embeds.css";
 import "./rendered_markdown.css";
 import "./file_tiles.css";
 import "./quotes.css";
-import {show_quote_picture} from "./quotes.ts";
+import {keep_open_quotes, show_quote_picture, toggle_quote} from "./quotes.ts";
 
 // As login_to_view_image_button.hbs.
 function login_to_view_image_button(log_in: () => void): HTMLButtonElement {
@@ -137,6 +137,13 @@ export function RenderedContent(props: {
             event.preventDefault();
             return;
         }
+        if (
+            (!is_selecting || event.target.closest(".quote-toggle") !== null) &&
+            toggle_quote(event.target)
+        ) {
+            event.preventDefault();
+            return;
+        }
         if (open_mention_popover(event.target, state)) {
             event.preventDefault();
             return;
@@ -184,10 +191,11 @@ export function RenderedContent(props: {
                 Object.values(plain_users(state)).find((user) => user.email === email)?.user_id,
             is_bot: (user_id) => state.users[user_id]?.is_bot === true,
             alert_words: alert_words(),
+            folds_quotes: true,
         }),
     );
 
-    const element = createMemo(() => {
+    const element = createMemo((previous: HTMLElement | undefined) => {
         const div = document.createElement("div");
         div.className = ["rendered-markdown", props.class ?? "message-content"].join(" ");
         // As Zulip's rtl.ts: the content reads in the direction of
@@ -196,6 +204,9 @@ export function RenderedContent(props: {
         div.addEventListener("click", on_click);
         div.addEventListener("keydown", on_keydown);
         div.append(processed().fragment);
+        if (previous !== undefined) {
+            keep_open_quotes(previous, div);
+        }
         // As Zulip's rendered_markdown.ts: a video the browser cannot
         // play is hidden, and its link remains.
         for (const video of div.querySelectorAll("video")) {

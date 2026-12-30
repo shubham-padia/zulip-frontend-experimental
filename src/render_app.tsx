@@ -17,6 +17,7 @@ import {install_input_method_keys} from "./input_method_keys.ts";
 import {install_keyboard_used} from "./keyboard_used.ts";
 import {install_mouse_drag} from "./mouse_drag.ts";
 import {page_ready} from "./page_ready.ts";
+import {install_quote_copying} from "./rendered_markdown/quotes.ts";
 import {install_steady_moves} from "./steady_moves.ts";
 import {signed_out_language} from "./storage/spectator_settings_storage.ts";
 
@@ -30,6 +31,7 @@ if (root === null) {
 install_input_method_keys(window);
 install_dialog_focus_trap(document);
 install_mouse_drag(document);
+install_quote_copying(document);
 install_keyboard_used(document);
 install_steady_moves(window);
 root.replaceChildren();
