@@ -322,7 +322,9 @@ export function EmojiPicker(props: {
                     {(emoji) => (
                         <>
                             <EmojiGlyph emoji={emoji().emoji} class="emoji-picker-showcase-glyph" />
-                            <span class="emoji-picker-showcase-name">{display_name(emoji())}</span>
+                            <span class="emoji-picker-showcase-name">
+                                <bdi>{display_name(emoji())}</bdi>
+                            </span>
                         </>
                     )}
                 </Show>

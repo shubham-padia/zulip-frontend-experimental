@@ -151,13 +151,15 @@ export function TodoWidget(props: {
                     <StartAddingButton label={$t({defaultMessage: "Add task"})} adding={adding} />
                     <Show when={props.todo_list.tasks.length > 0}>
                         <span class="todo-open-count">
-                            {$t(
-                                {
-                                    defaultMessage:
-                                        "{count, plural, =0 {All done} one {# open} other {# open}}",
-                                },
-                                {count: open_count()},
-                            )}
+                            <bdi>
+                                {$t(
+                                    {
+                                        defaultMessage:
+                                            "{count, plural, =0 {All done} one {# open} other {# open}}",
+                                    },
+                                    {count: open_count()},
+                                )}
+                            </bdi>
                         </span>
                     </Show>
                 </div>
