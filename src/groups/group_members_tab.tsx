@@ -1,55 +1,59 @@
 // The "Members" tab of a group's settings, as zulip/zulip's
-// web/src/user_group_edit_members.ts (Apache-2.0): an input to add
-// users and groups, and the list of members.
+// web/src/user_group_edit_members.ts (Apache-2.0): who is in it, and a
+// field to find them and to add users and groups.
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
+import {Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
-import {Button} from "../controls/button.tsx";
+import {UserError} from "../api/error_text.ts";
 import {$t} from "../i18n.ts";
-import {MemberTable} from "../member_table/member_table.tsx";
+import type {AddMembersResult, AddedMemberIds} from "../member_table/member_finder.tsx";
+import {MemberFinder} from "../member_table/member_finder.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {load_subscribers_of_channels, loaded_subscriber_ids} from "../settings/group_pills.ts";
+import type {GroupPillSuggestion} from "../settings/group_pills.ts";
 import {
-    SettingsBanner,
-    SettingsFilterInput,
-    SettingsSubsection,
-} from "../settings/settings_controls.tsx";
+    channel_suggestions,
+    load_subscribers_of_channels,
+    loaded_subscriber_ids,
+    pill_of_suggestion,
+} from "../settings/group_pills.ts";
+import {SettingsSubsection} from "../settings/settings_controls.tsx";
 import {get_subscriber_fetch_failure_message} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {UserGroup} from "../state/types.ts";
 import {
     get_display_group_name,
     get_potential_subgroups,
+    get_user_ids_in_setting_group,
     is_user_in_group,
 } from "../state/user_groups.ts";
+import {compare_added_members, suggest_members} from "../typeahead/member_ranking.ts";
 
-import type {AddedMembers} from "./added_members_text.ts";
 import {added_members_text} from "./added_members_text.ts";
 import type {MemberSelection} from "./browse_groups.ts";
-import {associated_subgroup_names} from "./browse_groups.ts";
-import {AddMembersHint, GroupMemberInput} from "./group_member_input.tsx";
+import {
+    associated_subgroup_names,
+    replace_group_with_members,
+    selection_of_pills,
+} from "./browse_groups.ts";
+import {AddMembersHint} from "./group_member_input.tsx";
 import {
     can_add_members_to_user_group,
     can_join_user_group,
+    can_manage_user_group,
     can_remove_members_from_user_group,
 } from "./group_permissions.ts";
 import {RequestError, create_request} from "./group_request.tsx";
 
 export function GroupMembersTab(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
-    const [filter, set_filter] = createSignal("");
-    const [has_text, set_has_text] = createSignal(false);
-    const [to_add, set_to_add] = createSignal<MemberSelection>({user_ids: [], group_ids: []});
-    const nothing_to_add = (): boolean => {
-        const {user_ids, group_ids, channel_ids = []} = to_add();
-        return user_ids.length + group_ids.length + channel_ids.length === 0;
-    };
-    const add_request = create_request();
-    const [added, set_added] = createSignal<AddedMembers>();
     const remove_request = create_request();
     const [confirming_leave, set_confirming_leave] = createSignal(false);
-    const can_add = (): boolean => can_add_members_to_user_group(state, props.group);
+    const can_add = (): boolean =>
+        !props.group.is_system_group &&
+        !props.group.deactivated &&
+        can_add_members_to_user_group(state, props.group);
     const can_remove = (): boolean =>
         !props.group.is_system_group &&
         !props.group.deactivated &&
@@ -59,60 +63,103 @@ export function GroupMembersTab(props: {group: UserGroup}): JSX.Element {
     const user_name = (user_id: number): string =>
         state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"});
 
-    async function add(): Promise<void> {
-        const {user_ids, group_ids, channel_ids = []} = to_add();
+    const manager_ids = createMemo(() =>
+        get_user_ids_in_setting_group(props.group.can_manage_group, state),
+    );
+    function suggest(query: string): GroupPillSuggestion[] {
+        if (query.startsWith("#")) {
+            return channel_suggestions(query, state, new Set());
+        }
+        const member_ids = new Set(props.group.members);
+        return suggest_members({
+            query,
+            groups: potential_subgroups(),
+            users: Object.values(plain_users(state)).filter(
+                (user) => user.is_active && !member_ids.has(user.user_id),
+            ),
+            compare: (a, b) => compare_added_members(a, b, false),
+        });
+    }
+
+    async function add(
+        items: readonly GroupPillSuggestion[],
+        {in_place_of_group}: {in_place_of_group: boolean},
+    ): Promise<AddMembersResult> {
         const group_id = props.group.id;
         const direct_member_ids = new Set(props.group.members);
-        set_added(undefined);
-        let failed_channel: string | undefined;
-        let result: AddedMembers | undefined;
-        const ok = await add_request.run(async () => {
-            failed_channel = await load_subscribers_of_channels(channel_ids, state, actions);
-            if (failed_channel !== undefined) {
-                return;
+        const chosen = selection_of_pills(items.map((item) => pill_of_suggestion(item)));
+        const {channel_ids} = chosen;
+        let {user_ids, group_ids}: MemberSelection = chosen;
+        if (in_place_of_group) {
+            for (const id of group_ids) {
+                ({user_ids, group_ids} = replace_group_with_members(
+                    state,
+                    {user_ids, group_ids},
+                    id,
+                ));
             }
-            const chosen_user_ids = [
-                ...new Set([
-                    ...user_ids,
-                    ...channel_ids.flatMap((id) => loaded_subscriber_ids(id, state)),
-                ]),
-            ];
-            const is_deactivated = (id: number): boolean => state.users[id]?.is_active === false;
-            const active_ids = chosen_user_ids.filter((id) => !is_deactivated(id));
-            const new_user_ids = active_ids.filter((id) => !direct_member_ids.has(id));
-            result = {
-                users: new_user_ids.map((id) => user_name(id)),
-                groups: group_ids.map((id) =>
-                    get_display_group_name(state.user_groups[id]?.name ?? ""),
-                ),
-                already_members: active_ids
-                    .filter((id) => direct_member_ids.has(id))
-                    .map((id) => user_name(id)),
-                ignored_deactivated: chosen_user_ids
-                    .filter((id) => is_deactivated(id))
-                    .map((id) => user_name(id)),
-            };
-            if (new_user_ids.length > 0) {
-                await actions.update_user_group_membership(group_id, "members", {
-                    add: new_user_ids,
-                    delete: [],
-                });
-            }
-            if (group_ids.length > 0) {
-                await actions.update_user_group_membership(group_id, "subgroups", {
-                    add: group_ids,
-                    delete: [],
-                });
-            }
-        });
-        if (failed_channel !== undefined) {
-            add_request.set_error(get_subscriber_fetch_failure_message(failed_channel));
-            return;
         }
-        // The user may have opened another group meanwhile.
-        if (ok && props.group.id === group_id) {
-            set_to_add({user_ids: [], group_ids: []});
-            set_added(result);
+        const failed_channel = await load_subscribers_of_channels(channel_ids, state, actions);
+        if (failed_channel !== undefined) {
+            throw new UserError(get_subscriber_fetch_failure_message(failed_channel));
+        }
+        const chosen_user_ids = [
+            ...new Set([
+                ...user_ids,
+                ...channel_ids.flatMap((id) => loaded_subscriber_ids(id, state)),
+            ]),
+        ];
+        const is_deactivated = (id: number): boolean => state.users[id]?.is_active === false;
+        const active_ids = chosen_user_ids.filter((id) => !is_deactivated(id));
+        const new_user_ids = active_ids.filter((id) => !direct_member_ids.has(id));
+        const potential_ids = new Set(potential_subgroups().map((group) => group.id));
+        const new_group_ids = group_ids.filter((id) => potential_ids.has(id));
+        if (new_user_ids.length > 0) {
+            await actions.update_user_group_membership(group_id, "members", {
+                add: new_user_ids,
+                delete: [],
+            });
+        }
+        if (new_group_ids.length > 0) {
+            await actions.update_user_group_membership(group_id, "subgroups", {
+                add: new_group_ids,
+                delete: [],
+            });
+        }
+        return {
+            user_ids: new_user_ids,
+            group_ids: new_group_ids,
+            lines:
+                in_place_of_group || channel_ids.length > 0
+                    ? added_members_text({
+                          users: new_user_ids.map((id) => user_name(id)),
+                          groups: new_group_ids.map((id) =>
+                              get_display_group_name(state.user_groups[id]?.name ?? ""),
+                          ),
+                          already_members: active_ids
+                              .filter((id) => direct_member_ids.has(id))
+                              .map((id) => user_name(id)),
+                          ignored_deactivated: chosen_user_ids
+                              .filter((id) => is_deactivated(id))
+                              .map((id) => user_name(id)),
+                      })
+                    : [],
+        };
+    }
+
+    async function undo_add({user_ids, group_ids}: AddedMemberIds): Promise<void> {
+        const group_id = props.group.id;
+        if (user_ids.length > 0) {
+            await actions.update_user_group_membership(group_id, "members", {
+                add: [],
+                delete: user_ids,
+            });
+        }
+        if (group_ids.length > 0) {
+            await actions.update_user_group_membership(group_id, "subgroups", {
+                add: [],
+                delete: group_ids,
+            });
         }
     }
 
@@ -168,112 +215,62 @@ export function GroupMembersTab(props: {group: UserGroup}): JSX.Element {
                     </Match>
                 </Switch>
             </p>
-            <Show when={!props.group.is_system_group && !props.group.deactivated}>
-                <form
-                    class="group-add-members"
-                    novalidate
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void add();
-                    }}
-                >
-                    <SettingsSubsection title={$t({defaultMessage: "Add members"})}>
-                        <div
-                            class="channel-settings-add-subscribers group-add-members-row"
-                            data-tooltip={
-                                can_add()
-                                    ? undefined
-                                    : $t({
-                                          defaultMessage:
-                                              "You are not allowed to add members to this group",
-                                      })
-                            }
-                        >
-                            <GroupMemberInput
-                                class="settings-pill-field"
-                                selection={to_add()}
-                                excluded_user_ids={props.group.members}
-                                on_change={set_to_add}
-                                on_text_change={set_has_text}
-                                groups={potential_subgroups()}
-                                allow_channels
-                                allow_expand
-                                placeholder={$t({
-                                    defaultMessage:
-                                        "Add users or groups. Use #channelname to add all subscribers.",
-                                })}
-                                label={$t({defaultMessage: "Add members"})}
-                                disabled={!can_add() || add_request.pending()}
-                                on_submit={() => {
-                                    void add();
-                                }}
-                            />
-                            <span
-                                data-tooltip={
-                                    can_add() && !add_request.pending() && nothing_to_add()
-                                        ? $t({defaultMessage: "Enter who should be added."})
-                                        : undefined
-                                }
-                            >
-                                <Button
-                                    type="submit"
-                                    variant="secondary"
-                                    class="group-add-members-submit"
-                                    disabled={
-                                        !can_add() ||
-                                        add_request.pending() ||
-                                        nothing_to_add() ||
-                                        has_text()
-                                    }
-                                >
-                                    {$t({defaultMessage: "Add"})}
-                                </Button>
-                            </span>
-                        </div>
-                        <p class="channel-settings-hint group-settings-hint">
-                            <AddMembersHint />
-                        </p>
-                        <RequestError error={add_request.error()} />
-                        <Show when={added()}>
-                            {(result) => (
-                                <SettingsBanner variant="success">
-                                    <For each={added_members_text(result())}>
-                                        {(line) => <p>{line}</p>}
-                                    </For>
-                                </SettingsBanner>
-                            )}
-                        </Show>
-                    </SettingsSubsection>
-                </form>
-            </Show>
-            <SettingsSubsection
-                plain
-                title={$t({defaultMessage: "Members"})}
-                status={
-                    <SettingsFilterInput
-                        value={filter()}
-                        label={$t({defaultMessage: "Filter members"})}
-                        on_input={set_filter}
-                    />
-                }
-            >
+            <SettingsSubsection plain title={$t({defaultMessage: "Members"})}>
                 <RequestError error={remove_request.error()} />
-                <MemberTable
+                <MemberFinder
                     label={$t({defaultMessage: "Members"})}
                     group_ids={props.group.direct_subgroup_ids}
                     user_ids={props.group.members}
-                    filter={filter()}
-                    empty_message={$t({defaultMessage: "This group has no members."})}
-                    no_match_message={$t({
-                        defaultMessage: "No group members match your current filter.",
-                    })}
+                    manager_ids={manager_ids()}
+                    takes_groups
+                    can_add={can_add()}
+                    suggest={suggest}
+                    on_add={add}
+                    can_undo_add={({user_ids, group_ids}) =>
+                        (user_ids.length === 0 || can_remove()) &&
+                        (group_ids.length === 0 || can_manage_user_group(state, props.group))
+                    }
+                    on_undo_add={undo_add}
                     remove_label={$t({defaultMessage: "Remove"})}
                     can_remove={can_remove}
                     is_removing={remove_request.pending}
                     on_remove={(member) => {
                         on_remove(member.type === "user" ? "members" : "subgroups", member.id);
                     }}
-                />
+                    can_restore={(member) =>
+                        can_add() ||
+                        (member.type === "user" &&
+                            member.id === state.current_user_id &&
+                            can_join_user_group(state, props.group))
+                    }
+                    on_restore={async (member) =>
+                        actions.update_user_group_membership(
+                            props.group.id,
+                            member.type === "user" ? "members" : "subgroups",
+                            {add: [member.id], delete: []},
+                        )
+                    }
+                    not_in_text={$t({defaultMessage: "Not in the group"})}
+                    in_text={$t({defaultMessage: "In the group"})}
+                    nobody_called_text={(query) =>
+                        $t({defaultMessage: "Nobody in the group is called “{query}”."}, {query})
+                    }
+                    empty_text={$t({defaultMessage: "This group has no members."})}
+                >
+                    <Show when={!props.group.is_system_group && !props.group.deactivated}>
+                        <p class="channel-settings-hint group-settings-hint member-finder-hint">
+                            <Show
+                                when={can_add()}
+                                fallback={$t({
+                                    defaultMessage:
+                                        "You are not allowed to add members to this group",
+                                })}
+                            >
+                                <AddMembersHint />
+                            </Show>
+                        </p>
+                    </Show>
+                </MemberFinder>
             </SettingsSubsection>
             <Show when={confirming_leave()}>
                 <SettingsDialog

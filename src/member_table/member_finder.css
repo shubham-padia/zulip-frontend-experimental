@@ -1,0 +1,200 @@
+.member-finder {
+    display: flex;
+    flex-direction: column;
+
+    /* Wider than a filter beside a title, as it is what one comes here
+       for. */
+    .member-finder-field {
+        width: 100%;
+        max-width: none;
+        height: calc(var(--scaled-px) * 40);
+    }
+}
+
+.member-finder > .settings-checkbox {
+    margin: 10px 4px 0;
+}
+
+.member-finder-heading {
+    display: flex;
+    gap: 8px;
+    margin: 18px 4px 6px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 400;
+}
+
+.member-finder-list {
+    --lazy-row-height: calc(var(--scaled-px) * 48);
+
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background-color: var(--color-background-dialog);
+    border-radius: 10px;
+    box-shadow: var(--box-shadow-card);
+}
+
+.member-finder-managers {
+    margin-inline-start: auto;
+}
+
+.member-finder-hint.member-finder-hint {
+    margin: 8px 4px 0;
+    font-size: calc(var(--scaled-px) * 13);
+}
+
+.member-finder-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: calc(var(--scaled-px) * 48);
+    padding-inline: 10px;
+    box-sizing: border-box;
+    border-radius: 7px;
+
+    &:hover,
+    &.member-finder-row-chosen {
+        background-color: var(--color-background-quiet-hover);
+    }
+}
+
+.member-finder-person {
+    display: flex;
+    flex: 1;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+    padding-block: 6px;
+    text-align: start;
+}
+
+.member-finder-picture.member-finder-picture {
+    flex: none;
+    width: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 34);
+    object-fit: cover;
+    border-radius: 24%;
+}
+
+.member-finder-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.member-finder-name-line {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    min-width: 0;
+}
+
+.member-finder-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-default);
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    .member-finder-person:hover & {
+        text-decoration: underline;
+    }
+
+    & .matched-text {
+        color: var(--color-accent-text);
+        font-weight: inherit;
+    }
+}
+
+.member-finder-you {
+    flex: none;
+    color: var(--color-text-muted);
+}
+
+.member-finder-details {
+    min-height: 1.35em;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.member-finder-manager {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+}
+
+.member-finder-buttons {
+    display: contents;
+}
+
+/* Red on every row would outweigh the names. */
+.member-finder-remove:not(:hover, :focus-visible) {
+    color: var(--color-text-muted);
+}
+
+.member-finder-row-removed {
+    .member-finder-picture {
+        filter: grayscale(1);
+        opacity: 0.5;
+    }
+
+    .member-finder-name.member-finder-name {
+        color: var(--color-text-muted);
+        text-decoration: line-through;
+    }
+}
+
+.member-finder-note {
+    margin: 14px 4px 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 14);
+    overflow-wrap: anywhere;
+}
+
+.member-finder-more {
+    align-self: flex-start;
+    margin-block-start: 8px;
+}
+
+@container app (width < 40em) {
+    .member-finder .member-finder-field {
+        height: calc(var(--scaled-px) * 48);
+    }
+
+    .member-finder-list {
+        --lazy-row-height: calc(var(--scaled-px) * 56);
+
+        padding: 4px;
+    }
+
+    .member-finder-row {
+        min-height: calc(var(--scaled-px) * 56);
+        padding-inline: 8px 4px;
+    }
+
+    .member-finder-name {
+        font-size: calc(var(--scaled-px) * 16);
+    }
+
+    .member-finder-details {
+        font-size: calc(var(--scaled-px) * 14);
+    }
+
+    /* There is no Enter key to speak of. */
+    .member-finder-enter {
+        display: none;
+    }
+}
+
+.member-finder-error {
+    margin: 12px 4px 0;
+    color: var(--color-danger);
+    font-size: calc(var(--scaled-px) * 14);
+}
