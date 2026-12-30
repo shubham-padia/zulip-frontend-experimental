@@ -521,6 +521,7 @@ describe("LoginPage", () => {
             await vi.waitFor(() => {
                 expect(title()).toBe("Password reset sent!");
             });
+            expect(document.activeElement).toBe(container.querySelector(".login-card-link"));
             window.history.back();
             await vi.waitFor(() => {
                 flush();

@@ -3,7 +3,7 @@
 // email opens the server's own page.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, untrack} from "solid-js";
+import {Show, createSignal, createUniqueId, flush, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {SettingsTextInput} from "../settings/settings_controls.tsx";
@@ -29,6 +29,9 @@ export function PasswordResetForm(props: {
             switch (result.kind) {
                 case "sent":
                     set_sent(true);
+                    flush();
+                    // The form has gone, with the focus in it.
+                    document.querySelector<HTMLElement>(".login-card-link")?.focus();
                     return [];
                 case "rate_limited":
                     throw new LoginProblem(
