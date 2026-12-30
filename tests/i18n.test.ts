@@ -6,6 +6,7 @@ import {afterEach, describe, expect, it} from "vitest";
 import {
     $t,
     $t_parts,
+    $t_short,
     browser_language,
     intl,
     is_rtl_language,
@@ -45,6 +46,18 @@ it("formats tags as the caller's parts", () => {
         ", Iago.",
     ]);
     expect($t_parts({defaultMessage: "Plain"}, {})).toEqual(["Plain"]);
+});
+
+it("takes a short name where the longer one is not translated", async () => {
+    const to_do = (): string =>
+        $t_short({defaultMessage: "To-do"}, {defaultMessage: "Add to-do list"});
+    expect(to_do()).toBe("To-do");
+    await set_language("en-GB");
+    expect(to_do()).toBe("To-do");
+    await set_language("de");
+    expect(to_do()).toBe("To-do-Liste hinzufügen");
+    await set_language("ar");
+    expect(to_do()).toBe("To-do");
 });
 
 describe("set_language", () => {
