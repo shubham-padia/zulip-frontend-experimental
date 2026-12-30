@@ -1,0 +1,220 @@
+:root {
+    --color-background-picture-stage: light-dark(
+        hsl(220deg 69% 97%),
+        hsl(0deg 0% 100% / 3%)
+    );
+    --color-background-picture-error: light-dark(
+        hsl(30deg 100% 93%),
+        hsl(28deg 38% 20%)
+    );
+    --color-text-picture-error: light-dark(
+        hsl(31deg 100% 27%),
+        hsl(27deg 100% 78%)
+    );
+}
+
+.profile-picture-dialog {
+    --dialog-width: calc(var(--scaled-px) * 740);
+}
+
+.profile-picture-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 24px;
+}
+
+.profile-picture-now {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: calc(var(--scaled-px) * 270);
+    padding: 20px;
+    background-color: var(--color-background-picture-stage);
+    border-radius: 12px;
+}
+
+.profile-picture-large {
+    width: calc(var(--scaled-px) * 128);
+    height: calc(var(--scaled-px) * 128);
+    border-radius: calc(var(--scaled-px) * 34);
+}
+
+/* Room for what is wrong with the file. */
+.profile-picture-now:has(.profile-picture-error) .profile-picture-large {
+    width: calc(var(--scaled-px) * 76);
+    height: calc(var(--scaled-px) * 76);
+    border-radius: calc(var(--scaled-px) * 20);
+}
+
+.profile-picture-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+}
+
+.profile-picture-crop .image-crop-area {
+    height: calc(var(--scaled-px) * 270);
+    border-radius: 12px;
+}
+
+.profile-picture-error {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    color: var(--color-text-picture-error);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.4615;
+    overflow-wrap: anywhere;
+    background-color: var(--color-background-picture-error);
+    border-radius: 10px;
+
+    .profile-picture-crop > & {
+        margin-top: 8px;
+    }
+}
+
+.profile-picture-error-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    margin-top: calc(var(--scaled-px) * 1.5);
+}
+
+.current-picture {
+    flex: none;
+    object-fit: cover;
+}
+
+.cropped-picture {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+}
+
+/* Its size and place come from the part that is cropped, which has
+   nothing to do with the direction of the text. */
+.cropped-picture-image {
+    position: absolute;
+    inset: 0 auto auto 0;
+    max-width: none;
+}
+
+.picture-places {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    justify-content: space-between;
+    min-width: 0;
+}
+
+.picture-place-title {
+    margin-bottom: 5px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 12.5);
+}
+
+.picture-place-message {
+    display: flex;
+    gap: 10px;
+    line-height: 1.4667;
+}
+
+.picture-place-message-picture {
+    width: calc(var(--scaled-px) * 36);
+    height: calc(var(--scaled-px) * 36);
+    margin-top: 2px;
+    border-radius: var(--border-radius-avatar);
+}
+
+.picture-place-text {
+    min-width: 0;
+}
+
+.picture-place-message-heading {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+}
+
+.picture-place-name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.picture-place-time {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 12);
+}
+
+.picture-place-sidebar {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    height: calc(var(--scaled-px) * 34);
+    padding: 0 12px;
+    color: hsl(223deg 68% 94%);
+    font-size: calc(var(--scaled-px) * 14);
+    background-color: var(--color-background-frame);
+    background-image: var(--background-image-frame);
+    border-radius: 8px;
+
+    & > .picture-place-name {
+        font-weight: 400;
+    }
+}
+
+.picture-place-sidebar-picture {
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    border-radius: var(--border-radius-avatar-small);
+}
+
+.picture-place-card {
+    display: flex;
+    gap: 13px;
+    align-items: center;
+
+    & .picture-place-name {
+        font-size: calc(var(--scaled-px) * 16);
+    }
+}
+
+.picture-place-card-picture {
+    width: calc(var(--scaled-px) * 76);
+    height: calc(var(--scaled-px) * 76);
+    border-radius: calc(var(--scaled-px) * 18);
+}
+
+.picture-place-role {
+    color: var(--color-text-muted);
+}
+
+@container app (width < 46em) {
+    .profile-picture-columns {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .profile-picture-now,
+    .profile-picture-crop .image-crop-area {
+        min-height: 0;
+        height: min(var(--scaled-px) * 250, 38vh);
+    }
+
+    .picture-places {
+        gap: 12px;
+    }
+
+    /* The picture above is as large. */
+    .picture-place-on-card {
+        display: none;
+    }
+}

@@ -1,5 +1,5 @@
-// An image that its editors may replace or delete, such as the user's
-// avatar or the organization's icon, as zulip/zulip's
+// An image that its editors may replace or delete, such as the
+// organization's icon, as zulip/zulip's
 // image_upload_widget.hbs and upload_widget.ts (Apache-2.0). Hovering
 // shows what a click does; a click or a dropped file opens the image
 // to crop and upload, after the file's size and type are checked. The
@@ -13,7 +13,6 @@ import {Show, createSignal} from "solid-js";
 import {Spinner} from "../../controls/spinner.tsx";
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
-import {UserPicture} from "../../user_picture/user_picture.tsx";
 import {error_message} from "../save_status.tsx";
 
 import {ImageCropDialog, create_image_crop} from "./image_crop_dialog.tsx";
@@ -22,24 +21,17 @@ import {SUPPORTED_IMAGE_TYPES, image_file_error} from "./image_file.ts";
 
 export function ImageUploadWidget(props: {
     image_url: string;
-    // Whose picture it is, if it is one of a user.
-    user_id?: number;
-    // Shown when the image can't be loaded, if it is not one of a user.
+    // Shown when the image can't be loaded.
     fallback?: JSX.Element;
     editable: boolean;
     upload_text: string;
     delete_text: string;
-    // Shown on hover when the image may not be changed.
-    disabled_text?: string;
     can_delete: boolean;
     max_size_mib: number;
     // What the chosen image is cropped for.
     crop_target: CropTarget;
     on_upload: (file: File) => Promise<unknown>;
-    // Deletes the image, or asks whether to.
     on_delete: () => Promise<void> | void;
-    // While a deletion that was asked about runs.
-    busy?: boolean;
     class?: string;
 }): JSX.Element {
     const [running, set_running] = createSignal(false);
@@ -47,7 +39,6 @@ export function ImageUploadWidget(props: {
     // A new image has another URL.
     const [failed_url, set_failed_url] = createSignal<string | undefined>(undefined);
     const image_crop = create_image_crop();
-    const is_busy = (): boolean => running() || props.busy === true;
     let file_input: HTMLInputElement | undefined;
 
     async function run(request: () => Promise<void> | void): Promise<void> {
@@ -77,7 +68,7 @@ export function ImageUploadWidget(props: {
             return;
         }
         void run(async () => {
-            if (!(await image_crop.open(file))) {
+            if ((await image_crop.open(file)) === "cannot_show") {
                 await props.on_upload(file);
             }
         });
@@ -86,7 +77,7 @@ export function ImageUploadWidget(props: {
     return (
         <div class={["image-upload-widget", props.class]}>
             <div
-                class={["image-upload-frame", {"image-upload-busy": is_busy()}]}
+                class={["image-upload-frame", {"image-upload-busy": running()}]}
                 onDragOver={(event) => {
                     if (props.editable) {
                         event.preventDefault();
@@ -100,49 +91,25 @@ export function ImageUploadWidget(props: {
                 }}
             >
                 <Show
-                    when={props.user_id}
+                    when={props.fallback !== undefined && failed_url() === props.image_url}
                     fallback={
-                        <Show
-                            when={props.fallback !== undefined && failed_url() === props.image_url}
-                            fallback={
-                                <img
-                                    class="image-upload-image"
-                                    src={props.image_url}
-                                    alt=""
-                                    onError={() => {
-                                        set_failed_url(props.image_url);
-                                    }}
-                                />
-                            }
-                        >
-                            {props.fallback}
-                        </Show>
-                    }
-                >
-                    {(user_id) => (
-                        <UserPicture
+                        <img
                             class="image-upload-image"
-                            user_id={user_id()}
-                            url={props.image_url}
+                            src={props.image_url}
+                            alt=""
+                            onError={() => {
+                                set_failed_url(props.image_url);
+                            }}
                         />
-                    )}
-                </Show>
-                <Show
-                    when={props.editable}
-                    fallback={
-                        <Show when={props.disabled_text}>
-                            {(text) => (
-                                <span class="image-upload-overlay image-upload-disabled">
-                                    {text()}
-                                </span>
-                            )}
-                        </Show>
                     }
                 >
+                    {props.fallback}
+                </Show>
+                <Show when={props.editable}>
                     <button
                         type="button"
                         class="image-upload-overlay image-upload-button"
-                        disabled={is_busy()}
+                        disabled={running()}
                         onClick={() => {
                             file_input?.click();
                         }}
@@ -155,7 +122,7 @@ export function ImageUploadWidget(props: {
                             class="image-upload-delete"
                             aria-label={props.delete_text}
                             data-tooltip={props.delete_text}
-                            disabled={is_busy()}
+                            disabled={running()}
                             onClick={() => {
                                 void run(props.on_delete);
                             }}
@@ -179,7 +146,7 @@ export function ImageUploadWidget(props: {
                         }}
                     />
                 </Show>
-                <Show when={is_busy()}>
+                <Show when={running()}>
                     <span class="image-upload-spinner" role="status">
                         <Spinner class="image-upload-spinner-ring" />
                         <span class="visually-hidden">{$t({defaultMessage: "Uploading…"})}</span>
