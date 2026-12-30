@@ -25,6 +25,8 @@
 .settings-table-header-cell {
     position: sticky;
     top: 0;
+    /* Rows with a positioned part scroll under it. */
+    z-index: 1;
     height: calc(var(--scaled-px) * 36);
     padding: 4px 12px;
     box-sizing: border-box;
