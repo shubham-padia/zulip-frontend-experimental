@@ -193,9 +193,9 @@ function UserList(props: {
         {
             label: $t({defaultMessage: "Name"}),
             sort: sort.column("full_name"),
-            second_sort: can_sort_by_email()
-                ? {label: $t({defaultMessage: "Email"}), sort: sort.column("email")}
-                : undefined,
+            other_sorts: can_sort_by_email()
+                ? [{label: $t({defaultMessage: "Email"}), sort: sort.column("email")}]
+                : [],
             class: "person-cell",
         },
         {

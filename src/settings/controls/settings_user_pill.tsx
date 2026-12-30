@@ -20,12 +20,20 @@ export function SettingsUserPill(props: {
     // Whether "(you)" follows the current user's name; the web app's
     // bot tables leave it out of the Owner column.
     mark_current_user?: boolean;
+    // Not where the picture stands beside the name and another line.
+    has_picture?: boolean;
 }): JSX.Element {
     const {state} = use_app();
     const user = (): (typeof state.users)[number] | undefined => state.users[props.user_id];
     return (
         <CardButton card={{kind: "user_card", user_id: props.user_id}} class="settings-user-pill">
-            <UserPicture class="settings-user-pill-avatar" user_id={props.user_id} loading="lazy" />
+            <Show when={props.has_picture !== false}>
+                <UserPicture
+                    class="settings-user-pill-avatar"
+                    user_id={props.user_id}
+                    loading="lazy"
+                />
+            </Show>
             <span
                 dir="auto"
                 class={[

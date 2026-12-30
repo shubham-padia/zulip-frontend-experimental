@@ -134,6 +134,9 @@ a shared place once a second part of the app needs it.
 | Choices kept in the browser                              | `src/storage/local_storage.ts`                                                   |
 | Parsing JSON, matching text                              | `src/util.ts`                                                                    |
 | Links with `{placeholders}`                              | `src/url_template.ts`                                                            |
+| Rows of a settings table that need no column headers     | `rich_rows` of `SettingsTable`, `RichRowCell` in `src/settings/rich_rows.tsx`    |
+| The menu at the end of such a row                        | `RowMenuButton` in `src/settings/rich_rows.tsx`                                  |
+| What such a table is sorted by, in a menu                | `SettingsSortButton` in `src/settings/controls/settings_sort_button.tsx`         |
 | Sorting a settings table                                 | `src/settings/sections/table_sort.ts`                                            |
 
 - A view has at most one `primary` button. Use `danger` only to

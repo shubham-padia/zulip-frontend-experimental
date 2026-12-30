@@ -225,10 +225,12 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                         {
                             label: $t({defaultMessage: "Name"}),
                             sort: sort.column("full_name"),
-                            second_sort: {
-                                label: $t({defaultMessage: "Email"}),
-                                sort: sort.column("email"),
-                            },
+                            other_sorts: [
+                                {
+                                    label: $t({defaultMessage: "Email"}),
+                                    sort: sort.column("email"),
+                                },
+                            ],
                             class: "person-cell",
                         },
                         {label: $t({defaultMessage: "Role"}), sort: sort.column("role")},

@@ -267,7 +267,7 @@ span.settings-icon-button {
         }
 
         /* A person's picture stands before both lines. */
-        &:has(> :first-child .settings-user-pill) {
+        &:has(> :first-child .settings-user-pill-avatar) {
             padding-inline-start: calc(26px + var(--scaled-px) * 28);
         }
     }
