@@ -370,6 +370,23 @@
     gap: 8px;
     margin-bottom: 8px;
     cursor: pointer;
+
+    /* Apart from what is moved, which the fields above are about. */
+    :not(.message-move-checkbox) + & {
+        margin-top: 16px;
+    }
+
+    /* A finger needs more room than a pointer. */
+    @media (hover: none) {
+        box-sizing: border-box;
+        min-height: 44px;
+        margin-bottom: 0;
+        padding-block: 6px;
+
+        :not(.message-move-checkbox) + & {
+            margin-top: 6px;
+        }
+    }
 }
 
 /* Notices, at the bottom center of the screen. */

@@ -450,17 +450,6 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                     </Show>
                     <label class="message-move-checkbox">
                         <input
-                            class="field-checkbox"
-                            type="checkbox"
-                            checked={notify_new()}
-                            onChange={(event) => {
-                                set_notify_new(event.currentTarget.checked);
-                            }}
-                        />
-                        {$t({defaultMessage: "Send automated notice to new topic"})}
-                    </label>
-                    <label class="message-move-checkbox">
-                        <input
                             class="field-checkbox message-move-notify-old"
                             type="checkbox"
                             checked={notify_old()}
@@ -469,6 +458,17 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                             }}
                         />
                         {$t({defaultMessage: "Send automated notice to old topic"})}
+                    </label>
+                    <label class="message-move-checkbox">
+                        <input
+                            class="field-checkbox"
+                            type="checkbox"
+                            checked={notify_new()}
+                            onChange={(event) => {
+                                set_notify_new(event.currentTarget.checked);
+                            }}
+                        />
+                        {$t({defaultMessage: "Send automated notice to new topic"})}
                     </label>
                 </FormDialog>
             }
