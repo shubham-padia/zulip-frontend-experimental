@@ -248,33 +248,43 @@ it("fades a message in after an edit, and not when it first shows", () => {
 it("shows a local echo as pending until the server confirms it", () => {
     const app = render_row(make_channel_message({id: 1.01, is_local_echo: true}));
     const row = app.container.querySelector(".message-row")!;
-    expect(row.classList.contains("message-row-local-echo")).toBe(true);
+    expect(row.classList.contains("message-row-sending")).toBe(true);
     app.update((state) => {
         state.messages[1.01]!.is_local_echo = false;
     });
-    expect(row.classList.contains("message-row-local-echo")).toBe(false);
+    expect(row.classList.contains("message-row-sending")).toBe(false);
     app.dispose();
 });
 
-it("shows a spinner for a message that takes long to send, until it fails", () => {
+it("says that a message is being sent, unless it is sent at once", () => {
     vi.useFakeTimers();
     const app = render_row(make_channel_message({id: 1.01, is_local_echo: true}));
     const row = app.container.querySelector(".message-row")!;
-    vi.advanceTimersByTime(4999);
+    vi.advanceTimersByTime(999);
     flush();
-    expect(row.querySelector(".message-slow-send-spinner")).toBeNull();
+    expect(row.querySelector(".message-sending-notice")).toBeNull();
     vi.advanceTimersByTime(1);
     flush();
-    const spinner = row.querySelector(".message-slow-send-spinner")!;
-    expect(spinner.getAttribute("aria-label")).toBe("Sending…");
-    expect(spinner.getAttribute("data-tooltip")).toBe(
+    const notice = row.querySelector(".message-sending-notice")!;
+    expect(notice.textContent).toBe("Sending…");
+    expect(notice.getAttribute("data-tooltip")).toBe(
         "This message will remain saved in your drafts until it is successfully sent.",
     );
     app.update((state) => {
         state.messages[1.01]!.failed_request = true;
     });
-    expect(row.querySelector(".message-slow-send-spinner")).toBeNull();
+    expect(row.querySelector(".message-sending-notice")).toBeNull();
     app.dispose();
+
+    const without_sender = render_row(make_channel_message({id: 1.01, is_local_echo: true}), false);
+    vi.advanceTimersByTime(1000);
+    flush();
+    const spinner = without_sender.container.querySelector(
+        ":scope .message-left-column .message-sending-notice",
+    )!;
+    expect(spinner.textContent).toBe("");
+    expect(spinner.getAttribute("aria-label")).toBe("Sending…");
+    without_sender.dispose();
     vi.useRealTimers();
 });
 

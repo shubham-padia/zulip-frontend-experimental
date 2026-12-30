@@ -146,8 +146,8 @@
     }
 
     /* A message sent from here, not yet confirmed by the server. */
-    &.message-row-local-echo {
-        opacity: 0.55;
+    &.message-row-sending {
+        --color-text-message-default: var(--color-text-message-sending);
     }
 }
 
@@ -340,12 +340,8 @@
 }
 
 /* A message that failed to send, as Zulip's failed_message. */
-.message-row.message-row-failed {
-    opacity: 1;
-
-    .message-body > .rendered-markdown {
-        opacity: 0.55;
-    }
+.message-row.message-row-failed .message-body > .rendered-markdown {
+    opacity: 0.55;
 }
 
 .message-failed-controls {
