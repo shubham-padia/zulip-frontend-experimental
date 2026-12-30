@@ -3429,6 +3429,28 @@ describe("message edits, moves and deletes", () => {
             expect(Object.keys(state.unread_message_ids)).toEqual(["31", "32"]);
         });
 
+        it("makes messages unread again that are not loaded", async () => {
+            const {state, actions} = setup(read_state());
+            const fetch_mock = stub_fetch_sequence([success()]);
+            const place = {stream_id: 9, topic: "dinner"};
+            const undoing = actions.undo_mark_as_read([
+                {id: 20, entry: {place, is_mentioned: true}},
+                {id: 21, entry: {place: {conversation: "8"}, is_mentioned: false}},
+            ]);
+            expect(state.unread_channel_messages[20]).toEqual(place);
+            expect(state.unread_direct_messages[21]).toBe("8");
+            expect(Object.keys(state.unread_mention_ids)).toEqual(["20"]);
+            await undoing;
+            expect(requests_of(fetch_mock)[0]?.params).toEqual({
+                messages: "[20,21]",
+                op: "remove",
+                flag: "read",
+            });
+            // Those that are unread by now need no request.
+            await actions.undo_mark_as_read([{id: 20, entry: {place, is_mentioned: true}}]);
+            expect(fetch_mock).toHaveBeenCalledTimes(1);
+        });
+
         it("makes them read again when the server refuses", async () => {
             const {state, actions} = setup(read_state());
             stub_fetch_sequence([[400, {result: "error", msg: "No.", code: "BAD_REQUEST"}]]);
