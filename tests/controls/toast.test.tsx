@@ -2,6 +2,7 @@ import {render} from "@solidjs/web";
 import {Show, createSignal, flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
+import type {ToastKind} from "../../src/controls/toast.tsx";
 import {Toast, ToastRegion} from "../../src/controls/toast.tsx";
 
 let dispose: (() => void) | undefined;
@@ -79,6 +80,17 @@ it("shows the newest toast, and the others once asked to", () => {
     set_has_third(true);
     flush();
     expect(shown()).toEqual(["Third"]);
+});
+
+it("shows whether it worked, or still runs", () => {
+    const [kind, set_kind] = createSignal<ToastKind>("in_progress");
+    dispose = render(() => <Toast kind={kind()}>Working…</Toast>, document.body);
+    flush();
+    expect(document.querySelector(".toast-spinner")).not.toBeNull();
+    set_kind("done");
+    flush();
+    expect(document.querySelector(".toast-spinner")).toBeNull();
+    expect(document.querySelector(".toast-icon-done")).not.toBeNull();
 });
 
 it("stays above the message box, or else at the end of the view", () => {

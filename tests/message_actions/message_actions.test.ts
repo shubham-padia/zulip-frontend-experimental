@@ -317,6 +317,19 @@ describe("message operations", () => {
         dispose();
     });
 
+    it("forwards only a message that is there, and only once", async () => {
+        const {message_actions, notice, actions, dispose} = setup();
+        message_actions.forward({message_ids: [99]});
+        flush();
+        expect(message_actions.forwarding()).toBeUndefined();
+        // As a second tap on a sheet that is about to close.
+        message_actions.forward_to({kind: "channel", channel_id: 9, topic: "lunch"});
+        await settle();
+        expect(actions.calls).toEqual([]);
+        expect(notice()).toBeUndefined();
+        dispose();
+    });
+
     it("hides the link previews of a message that is there", async () => {
         const {message_actions, actions, dispose} = setup();
         message_actions.toggle_hide_link_previews(99);
