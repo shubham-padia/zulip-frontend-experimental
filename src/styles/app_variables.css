@@ -830,6 +830,12 @@
         hsl(208deg 100% 66% / 17%)
     );
 
+    /* Behind notices such as the strip above a feed, and behind what is
+       chosen or pressed. */
+    --color-background-pale-blue: light-dark(
+        hsl(219deg 100% 95%),
+        hsl(219deg 46% 25%)
+    );
     /* Behind the signs of what the + menu adds to a message. */
     --color-background-compose-tile: light-dark(
         hsl(219deg 100% 95%),

@@ -9,11 +9,7 @@
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.35;
     color: var(--color-text-default);
-    background-color: color-mix(
-        in srgb,
-        var(--color-accent) 10%,
-        var(--color-background-sheet)
-    );
+    background-color: var(--color-background-pale-blue);
     border-radius: var(--border-radius-sheet);
 
     @media (forced-colors: active) {

@@ -11,7 +11,7 @@
     padding-inline: 10px 4px;
     font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-default);
-    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    background-color: var(--color-background-pale-blue);
     border-radius: var(--border-radius-button);
 }
 
