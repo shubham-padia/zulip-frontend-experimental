@@ -20,7 +20,7 @@ import {
     LinkIcon,
     MarkAsUnreadIcon,
     MoveIcon,
-    QuoteIcon,
+    QuoteMessageIcon,
     SmilePlusIcon,
     SourceIcon,
     TrashIcon,
@@ -34,13 +34,12 @@ import {
     can_mark_as_unread,
     can_move_message,
     is_content_editable,
-    is_in_archived_channel,
 } from "../state/message_permissions.ts";
 import type {AppState, Message} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
 import {shows_readers} from "./message_actions.ts";
-import {first_control, hides_first_control} from "./message_controls.tsx";
+import {can_add_reaction, has_short_toolbar} from "./message_controls.tsx";
 import {can_report_messages} from "./message_report.ts";
 import type {QuoteMenuTarget} from "./quote_selection.ts";
 import {get_quote_menu_selection, selected_quote_target} from "./quote_selection.ts";
@@ -100,7 +99,7 @@ export function menu_items(
                 key: "quote",
                 label: labels.quote,
                 hotkey: quote.hotkeys_agree ? ">" : undefined,
-                icon: QuoteIcon,
+                icon: QuoteMessageIcon,
                 run() {
                     message_actions.quote(quote.target);
                 },
@@ -169,14 +168,8 @@ export function menu_items(
     }
     groups.push(change);
 
-    // Without the pill's reaction button, the menu offers it, except
-    // in archived channels.
-    if (
-        has_account &&
-        !message.is_me_message &&
-        !is_in_archived_channel(state, message) &&
-        (first_control(message, state) !== "react" || hides_first_control())
-    ) {
+    // Without the toolbar's reaction button, the menu offers it.
+    if (has_account && can_add_reaction(state, message) && has_short_toolbar()) {
         groups.push([
             {
                 key: "react",

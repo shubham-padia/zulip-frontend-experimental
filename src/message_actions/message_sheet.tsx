@@ -24,12 +24,11 @@ import type {PopoverAnchor} from "../popovers/popover.tsx";
 import {popover_menu_items} from "../popovers/popover.tsx";
 import {message_text} from "../rendered_markdown/message_text.ts";
 import {use_app} from "../state/app_context.ts";
-import {is_in_archived_channel} from "../state/message_permissions.ts";
 import type {Message} from "../state/types.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import type {MessageActions} from "./message_actions.ts";
-import {first_control} from "./message_controls.tsx";
+import {can_add_reaction} from "./message_controls.tsx";
 import {MessageMenuItem} from "./message_menu_item.tsx";
 import type {MenuItem} from "./message_menu_items.tsx";
 import {create_has_reacted} from "./reaction_picker.tsx";
@@ -173,11 +172,7 @@ export function MessageSheet(props: {
     message_actions: MessageActions;
 }): JSX.Element {
     const {state} = use_app();
-    // As the bar of a message's controls and the menu offer together.
-    const can_react = (): boolean =>
-        !state.is_spectator &&
-        !is_in_archived_channel(state, props.message) &&
-        (!props.message.is_me_message || first_control(props.message, state) === "react");
+    const can_react = (): boolean => !state.is_spectator && can_add_reaction(state, props.message);
     const items = createMemo((): MenuItem[] => {
         const {message, message_actions} = props;
         return [
