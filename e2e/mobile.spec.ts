@@ -161,7 +161,8 @@ test("forwards a message with one tap, and takes it back", async ({page, me, oth
     await expect(sheet).toBeHidden();
     await expect(toast).toContainText(`Sent to ${destination}`);
     await toast.getByRole("button", {name: "Open"}).tap();
-    const forwarded = page.locator(".message-feed blockquote", {hasText: "Pass it on."});
+    // The quote is folded, to its first line.
+    const forwarded = page.locator('.message-feed .quote-source[data-preview="Pass it on."]');
     await expect(forwarded).toBeVisible();
 
     await open_topic(page, me, topic);
