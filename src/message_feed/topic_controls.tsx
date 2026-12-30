@@ -81,17 +81,7 @@ export function TopicControls(props: {
 
     function copy_link(): void {
         const url = narrow_link(state.realm.realm_url, props.topic_url);
-        void (async () => {
-            try {
-                await copy_conversation_link(state, url, topic());
-                message_actions?.show_notice($t({defaultMessage: "Copied!"}), "done");
-            } catch {
-                message_actions?.show_notice(
-                    $t({defaultMessage: "Could not copy the link."}),
-                    "failed",
-                );
-            }
-        })();
+        void copy_conversation_link(state, url, topic());
     }
 
     return (

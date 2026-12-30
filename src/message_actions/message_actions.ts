@@ -646,20 +646,14 @@ export function create_message_actions(options: {
             }
             set_menu(undefined);
             const url = message_url(message, make_narrow_url_context(state), state.realm.realm_url);
-            void (async () => {
-                try {
-                    await copy_conversation_link(
-                        state,
-                        url,
-                        message.type === "stream"
-                            ? {channel_id: message.stream_id, topic: message.topic, message_id}
-                            : undefined,
-                    );
-                    show_notice($t({defaultMessage: "Message link copied!"}), "done");
-                } catch {
-                    show_notice($t({defaultMessage: "Could not copy the link."}), "failed");
-                }
-            })();
+            void copy_conversation_link(
+                state,
+                url,
+                message.type === "stream"
+                    ? {channel_id: message.stream_id, topic: message.topic, message_id}
+                    : undefined,
+                $t({defaultMessage: "Message link copied!"}),
+            );
         },
         mark_as_unread(message_id) {
             if (asked_to_log_in(state)) {

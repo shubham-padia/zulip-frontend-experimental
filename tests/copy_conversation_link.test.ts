@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
+import {flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
 import {copy_conversation_link} from "../src/copy_conversation_link.ts";
+import {hotkey_feedback} from "../src/hotkeys/hotkey_feedback.ts";
 
 import {make_app_state} from "./fixtures/app_state.ts";
 import {make_channel} from "./fixtures/example_channel.ts";
@@ -69,4 +71,26 @@ it("copies the link where the browser has no copy command", async () => {
     vi.stubGlobal("navigator", {clipboard: {writeText: write_text}});
     await copy_conversation_link(state, url, {channel_id: 9});
     expect(write_text).toHaveBeenCalledExactlyOnceWith(url);
+});
+
+it("tells whether the link was copied", async () => {
+    stub_copy_command();
+    const notice = (): unknown => {
+        flush();
+        return hotkey_feedback(state).current();
+    };
+    await copy_conversation_link(state, url, {channel_id: 9});
+    expect(notice()).toEqual({kind: "done", text: "Copied!"});
+    await copy_conversation_link(state, url, {channel_id: 9}, "Message link copied!");
+    expect(notice()).toEqual({kind: "done", text: "Message link copied!"});
+    Reflect.deleteProperty(document, "execCommand");
+    vi.stubGlobal("navigator", {
+        clipboard: {
+            async writeText() {
+                await Promise.reject(new Error("denied"));
+            },
+        },
+    });
+    await copy_conversation_link(state, url, {channel_id: 9});
+    expect(notice()).toEqual({kind: "failed", text: "Could not copy the link."});
 });

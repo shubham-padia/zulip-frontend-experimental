@@ -345,7 +345,9 @@ function render_in_feed(
     return {
         header: app.container.querySelector(".recipient-header")!,
         message_actions: message_actions!,
-        notice: () => hotkey_feedback(state).current()?.text,
+        // The header has the store, and the message actions its source.
+        notice: () =>
+            (hotkey_feedback(app.state).current() ?? hotkey_feedback(state).current())?.text,
         actions,
     };
 }
@@ -498,6 +500,7 @@ it("copies a link to the topic", async () => {
     );
     header.querySelector<HTMLElement>(".recipient-header-copy-link")!.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
+    flush();
     expect(write_text).toHaveBeenCalledWith(
         expect.stringMatching(/\/#narrow\/channel\/9-Denmark\/topic\/lunch$/),
     );

@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
@@ -226,10 +227,17 @@ describe("ChannelPopover", () => {
         );
     });
 
-    it("copies a link to the channel on the organization's server", () => {
-        const app = render_layer();
+    it("copies a link to the channel on the organization's server, and says so", async () => {
+        const state = make_app_state();
+        const app = render_layer(state);
         click(item(open_channel(app), "Copy link to channel"));
         expect(write_text).toHaveBeenCalledWith("http://localhost:9991/#narrow/channel/9-Denmark");
+        await vi.waitFor(() => {
+            expect(hotkey_feedback(app.state).current()).toMatchObject({
+                kind: "done",
+                text: "Copied!",
+            });
+        });
     });
 
     it("copies a link to the list of topics when channels open to it", () => {

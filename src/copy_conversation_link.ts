@@ -2,6 +2,8 @@
 // from zulip/zulip's web/src/clipboard_handler.ts (Apache-2.0).
 
 import {copy_formats, copy_text} from "./copy_text.ts";
+import {hotkey_feedback} from "./hotkeys/hotkey_feedback.ts";
+import {$t} from "./i18n.ts";
 import {find_channel} from "./state/channel_info.ts";
 import type {AppState} from "./state/types.ts";
 import {escape_markdown_syntax_characters} from "./topic_link_syntax.ts";
@@ -29,7 +31,7 @@ function conversation_label(
 // Copies the URL as text. Where rich text or Markdown is pasted, it
 // gives a link named after the conversation, such as
 // "#design > logo"; a direct message's link has no name.
-export async function copy_conversation_link(
+async function copy_link(
     state: AppState,
     url: string,
     conversation: ConversationInChannel | undefined,
@@ -53,4 +55,20 @@ export async function copy_conversation_link(
         }
     }
     await copy_text(url);
+}
+
+// Copies the URL, and tells the user whether that worked.
+export async function copy_conversation_link(
+    state: AppState,
+    url: string,
+    conversation: ConversationInChannel | undefined,
+    done_text = $t({defaultMessage: "Copied!"}),
+): Promise<void> {
+    const feedback = hotkey_feedback(state);
+    try {
+        await copy_link(state, url, conversation);
+        feedback.show({kind: "done", text: done_text});
+    } catch {
+        feedback.show({kind: "failed", text: $t({defaultMessage: "Could not copy the link."})});
+    }
 }
