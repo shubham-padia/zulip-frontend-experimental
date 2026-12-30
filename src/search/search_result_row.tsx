@@ -20,8 +20,9 @@ import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import type {SearchDestination} from "./search_results.ts";
-import {search_destination, split_matches} from "./search_results.ts";
+import {search_destination} from "./search_results.ts";
 import {SearchSuggestionItem} from "./search_suggestion_item.tsx";
+import {split_matches} from "./split_matches.ts";
 import type {TypedText} from "./suggestion_descriptions.ts";
 
 function MatchedText(props: {text: string; query: string}): JSX.Element {
