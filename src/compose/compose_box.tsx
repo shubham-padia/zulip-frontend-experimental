@@ -67,7 +67,7 @@ import {MessageLayer} from "./message_layer.tsx";
 import {create_message_preview} from "./message_preview.tsx";
 import {MessageProblems} from "./message_problems.tsx";
 import {PreviewButton} from "./preview_button.tsx";
-import {send_words} from "./send_words.ts";
+import {send_without_files_words, send_words} from "./send_words.ts";
 import {create_textarea_tools} from "./textarea_tools.ts";
 import {use_compose_hotkeys} from "./use_compose_hotkeys.ts";
 import {use_compose_typing} from "./use_compose_typing.ts";
@@ -418,6 +418,7 @@ export function ComposeBox(props: {
         run_command,
         validated_recipient: errors.validated_recipient,
         get_content: () => content_to_send(content()),
+        without_files: () => send_without_files_words(uploads),
         clear_error() {
             errors.clear();
         },
@@ -844,6 +845,7 @@ export function ComposeBox(props: {
                                     on_schedule(choice) {
                                         void scheduling.schedule(choice);
                                     },
+                                    without_files: send_without_files_words(uploads),
                                     reader_times: (time) => (
                                         <ReaderTimes recipient={recipient()} time={time()} />
                                     ),

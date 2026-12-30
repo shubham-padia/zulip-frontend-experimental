@@ -63,7 +63,7 @@ export function initial_custom_time(now: Date): Date {
 
 export function MinimumDelayNote(): JSX.Element {
     return (
-        <p class="send-later-minimum">
+        <p class="send-later-note">
             {$t(
                 {
                     defaultMessage:

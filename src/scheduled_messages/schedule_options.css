@@ -54,7 +54,7 @@
     padding: 0 6px;
 }
 
-.send-later-minimum {
+.send-later-note {
     margin: 0;
     padding-inline: 9px;
     font-size: calc(var(--scaled-px) * 13);
