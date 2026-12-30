@@ -312,7 +312,7 @@ it("shows who is typing after the last block, and in an empty narrow", async () 
         "recipient-block recipient-block-first",
         "typing-notifications typing-notifications-shown",
     ]);
-    expect(items[1]!.textContent).toBe("King Hamlet is typing…");
+    expect(items[1]!.textContent).toBe("King Hamlet is typing");
     app.dispose();
 
     const dm: Narrow = {kind: "dm", user_ids: [8]};
@@ -325,7 +325,7 @@ it("shows who is typing after the last block, and in an empty narrow", async () 
     });
     expect(empty.container.querySelector(".empty-state")).not.toBeNull();
     expect(empty.container.querySelector(".typing-notifications")!.textContent).toBe(
-        "King Hamlet is typing…",
+        "King Hamlet is typing",
     );
     empty.dispose();
 });
