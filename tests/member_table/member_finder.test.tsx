@@ -186,6 +186,43 @@ describe("MemberFinder", () => {
         expect(finder_field(container).value).toBe("Anna Alder, Nobody Known");
     });
 
+    it("finds a person by their id, and says when nobody matches", () => {
+        const container = render_finder();
+        type_in_finder(container, "3,");
+        expect(finder_names(container, "Not in")).toEqual(["Ben Cedar"]);
+        type_in_finder(container, "zoe");
+        expect(finder_notes(container)).toEqual(["Nobody: zoe"]);
+        rendered!.update((draft) => {
+            draft.user_groups[5]!.members = [];
+        });
+        type_in_finder(container, "");
+        expect(finder_notes(container)).toEqual(["Empty"]);
+    });
+
+    it("opens the card of a person and of a group", async () => {
+        const container = render_finder();
+        const card_button = (name: string): HTMLButtonElement => {
+            type_in_finder(container, name);
+            return container.querySelector<HTMLButtonElement>(".member-finder-person")!;
+        };
+        for (const name of ["beekeepers", "Anna Alder"]) {
+            const button = card_button(name);
+            expect(button.textContent).toContain(name);
+            button.click();
+            await press_in_finder(container, "Shift");
+            expect(button.ariaExpanded).toBe("true");
+        }
+    });
+
+    it("marks who is deactivated", () => {
+        const container = render_finder();
+        rendered!.update((draft) => {
+            draft.users[2]!.is_active = false;
+            draft.user_groups[5]!.members = [1, 2];
+        });
+        expect(finder_rows(container, "Members")).toContain("Anna Birch | Deactivated | Remove");
+    });
+
     it("keeps who was removed in place until the list is left", async () => {
         const container = render_finder();
         type_in_finder(container, "ben cedar");
