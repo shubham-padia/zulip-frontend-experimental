@@ -7,11 +7,15 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Switch, createMemo, snapshot} from "solid-js";
 
 import {create_today} from "../clock.ts";
+import {compose_drafts} from "../compose/compose_drafts.ts";
+import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {unsent_dm_label} from "../people.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
+import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {TopicLabel} from "../topic_label.tsx";
 import {CardListHint} from "../views/card_list_hint.tsx";
@@ -103,12 +107,34 @@ export function ScheduledMessagesView(): JSX.Element {
     const today = create_today();
     const scheduled_messages = createMemo(() => sorted_scheduled_messages(state));
 
+    function can_post(channel_id: number): boolean {
+        const channel = get_channel_info(state, channel_id);
+        return channel !== undefined && can_post_messages_in_channel(state, channel);
+    }
+
     // As the web app's edit_scheduled_message, the message is no
     // longer scheduled, and opens in the compose box of its
-    // conversation.
+    // conversation. Where the user may not post, such as in an
+    // archived channel, that box stays closed, so the message goes to
+    // the drafts instead.
     async function edit_scheduled_message(scheduled_message: ScheduledMessage): Promise<void> {
         const message = snapshot(scheduled_message);
         await actions.delete_scheduled_message(message.scheduled_message_id);
+        if (message.type === "stream" && !can_post(message.stream_id)) {
+            compose_drafts(state).add({
+                kind: "channel",
+                channel_id: message.stream_id,
+                topic: message.topic,
+                content: message.content,
+                updated_at: Date.now(),
+                is_sending_saving: false,
+            });
+            window.location.hash = "#drafts";
+            hotkey_feedback(state).show({
+                text: $t({defaultMessage: "You do not have permission to post in this channel."}),
+            });
+            return;
+        }
         scheduled_message_editing(state).request_edit(message);
         open_narrow(state, scheduled_message_narrow(message));
     }
