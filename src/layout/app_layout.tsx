@@ -25,6 +25,7 @@ import {start_direct_message} from "../left_sidebar/dm_section_actions.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {PhoneChannels} from "../left_sidebar/phone_channels.tsx";
 import {create_phone_list} from "../left_sidebar/phone_list.ts";
+import {SidebarRail} from "../left_sidebar/sidebar_rail.tsx";
 import {CloseSidebarContext} from "../left_sidebar/start_message.ts";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -40,6 +41,7 @@ import {follow_moved_links} from "../routing/moved_links.ts";
 import {create_narrow_route, create_shown_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
 import {create_search_window} from "../search/create_search_window.tsx";
+import {empty_contents} from "../search/search_contents.ts";
 import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -416,7 +418,20 @@ export function AppLayout(): JSX.Element {
                     <CloseSidebarContext value={sidebars.close_overlay}>
                         <Show
                             when={is_phone()}
-                            fallback={<LeftSidebar narrow={sidebar_narrow()} hash={view_hash()} />}
+                            fallback={
+                                <>
+                                    <Show when={sidebars.is_hidden("left")}>
+                                        <SidebarRail
+                                            narrow={sidebar_narrow()}
+                                            hash={view_hash()}
+                                            on_search={() => {
+                                                search_window.open(empty_contents);
+                                            }}
+                                        />
+                                    </Show>
+                                    <LeftSidebar narrow={sidebar_narrow()} hash={view_hash()} />
+                                </>
+                            }
                         >
                             <PhoneChannels
                                 narrow={sidebar_narrow()}

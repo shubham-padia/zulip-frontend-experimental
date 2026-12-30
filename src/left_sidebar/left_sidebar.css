@@ -11,6 +11,11 @@
     min-width: 0;
     min-height: 0;
     color: var(--color-text-sidebar-row);
+}
+
+/* The sizes of rows, also on the cards beside the narrow sidebar. */
+.left-sidebar,
+.rail-card {
     --left-sidebar-row-padding-start: 8px;
     /* Where names start: a row's padding, its icon and the gap. */
     --left-sidebar-name-edge: calc(var(--scaled-px) * 20 + 18px);

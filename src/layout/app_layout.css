@@ -6,6 +6,7 @@
     /* Where the body starts: below the navbar, which grows past a
        phone's notch. */
     --app-body-top: calc(var(--header-height) + env(safe-area-inset-top));
+    --left-sidebar-width: var(--open-left-sidebar-width);
 
     display: grid;
     /* The alert bar above the navbar takes no room without an alert. */
@@ -161,17 +162,27 @@
     display: none;
 }
 
-/* A sidebar the user hid gives its width to the main column. */
+/* A sidebar the user hid gives its width to the main column. Signs stay
+   of the left one, which keeps its own width out of sight, and so its
+   place. */
 @container app (width >= 51.2em) {
     .app-layout-left-sidebar-hidden {
-        --left-sidebar-width: 0px;
+        --left-sidebar-width: calc(var(--scaled-px) * 76);
 
         .app-left-column {
-            visibility: hidden;
+            position: relative;
+            /* The cards lie over the sheet. */
+            z-index: 12;
+            overflow: visible;
         }
 
-        .app-sheet {
-            margin-inline-start: var(--sheet-margin);
+        .left-sidebar {
+            position: absolute;
+            inset-block: 0 var(--sheet-margin);
+            inset-inline-start: 0;
+            width: var(--open-left-sidebar-width);
+            height: auto;
+            visibility: hidden;
         }
     }
 }

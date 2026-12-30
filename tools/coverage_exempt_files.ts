@@ -224,7 +224,6 @@ export const exempt_files: ReadonlySet<string> = new Set([
     "src/user_status/status_emoji.ts",
     "src/user_status/user_status_dialog.tsx",
     "src/views/grid_navigation.ts",
-    "src/views/lazy_rows.tsx",
     "src/views/reply_target.ts",
     "src/views/view_menu.tsx",
     "src/views/view_parts.tsx",

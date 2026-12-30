@@ -61,6 +61,15 @@
         forced-color-adjust: none;
     }
 
+    /* A dot in place of an unread count. */
+    .rail-sign-dot {
+        forced-color-adjust: none;
+    }
+
+    .rail-sign[aria-current] > .rail-sign-icon {
+        background: none;
+    }
+
     .presence-dot-active,
     .presence-dot-idle {
         background-color: CanvasText;
