@@ -55,6 +55,39 @@ test("adds polls, which must be the whole message", async ({page, me}) => {
         .toBe("/poll Lunch?\nPizza\nTacos");
 });
 
+test("moves a poll's options by the dots beside them", async ({page, me}) => {
+    await open_compose(page, me, unique_topic("poll"));
+    await page.getByRole("button", {name: "Add to message"}).click();
+    await page.getByRole("menuitem", {name: "Add poll"}).click();
+    const dialog = page.getByRole("dialog", {name: "Create a poll"});
+    const options = dialog.getByRole("textbox", {name: "Option"});
+    await options.nth(0).fill("Pizza");
+    await options.nth(1).fill("Tacos");
+    const dots = dialog.locator(".row-move-handle");
+    await dialog.getByLabel("Question").hover();
+    await expect(dots.nth(0)).toHaveCSS("opacity", "0");
+    await options.nth(0).hover();
+    await expect(dots.nth(0)).toHaveCSS("opacity", "1");
+    await dots.nth(1).focus();
+    await expect(dots.nth(1)).toHaveCSS("opacity", "1");
+
+    // Let go in the gap below the second option, where the first one
+    // already shows.
+    const {x, y} = (await dots.nth(0).boundingBox())!;
+    const second = (await options.nth(1).boundingBox())!;
+    await page.mouse.move(x + 5, y + 5);
+    await page.mouse.down();
+    // The browser leaves out the first moves of a drag.
+    await expect(async () => {
+        await page.mouse.move(x + 5, second.y + second.height - 6, {steps: 5});
+        await expect(options.nth(0)).toHaveValue("Tacos", {timeout: 100});
+    }).toPass();
+    await page.mouse.move(x + 5, second.y + second.height + 3, {steps: 2});
+    await page.mouse.up();
+    await expect(options.nth(0)).toHaveValue("Tacos");
+    await expect(options.nth(1)).toHaveValue("Pizza");
+});
+
 test("creates, inserts and deletes a snippet, and goes back to the message", async ({page, me}) => {
     await open_compose(page, me, unique_topic("snippet"));
     const textarea = page.getByRole("textbox", {name: "Message"});

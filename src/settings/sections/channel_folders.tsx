@@ -248,7 +248,6 @@ export function ChannelFoldersSection(): JSX.Element {
             onDrop(event) {
                 const channel_id = dragged_channel();
                 if (channel_id === undefined) {
-                    row_props.onDrop(event);
                     return;
                 }
                 event.preventDefault();
