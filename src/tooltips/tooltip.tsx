@@ -10,7 +10,7 @@ import {Portal} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
-import {is_keyboard_used} from "../keyboard_used.ts";
+import {was_focus_moved_by_key} from "../keyboard_used.ts";
 import {is_touch_screen, prefers_reduced_motion} from "../layout/media_query.ts";
 import {is_page_rtl} from "../layout/page_direction.ts";
 
@@ -235,11 +235,12 @@ export function create_tooltip(options: {
                 tooltip_under_pointer = {anchor: event.currentTarget, show};
             },
             onFocus(event) {
-                // The browser also marks focus that the app moves by
-                // itself, as into a dialog that a link has opened.
+                // Where the app moves the focus, as into a dialog that
+                // opens, a tooltip would only cover what the user wants
+                // to see.
                 if (
                     event.currentTarget.matches(":focus-visible") &&
-                    is_keyboard_used() &&
+                    was_focus_moved_by_key() &&
                     !is_touch_screen()
                 ) {
                     show(event.currentTarget);
