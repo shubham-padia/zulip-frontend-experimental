@@ -103,7 +103,7 @@ export function create_view_reading(options: {
     on_mark: () => void;
     // Before the messages are unread again, so that the feed doesn't
     // read them at once.
-    on_undo: () => void;
+    on_undo: (message_ids: number[]) => void;
     on_mark_failed: (error: unknown) => void;
     on_undo_failed: (error: unknown) => void;
 }): ViewReading {
@@ -151,7 +151,7 @@ export function create_view_reading(options: {
         if (messages === undefined || !(await done)) {
             return;
         }
-        options.on_undo();
+        options.on_undo(messages.map(({id}) => id));
         try {
             // This shows them as unread at once.
             const sending = actions.undo_mark_as_read(remaining_messages(messages));

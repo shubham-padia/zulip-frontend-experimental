@@ -1691,6 +1691,33 @@ it("counts no message as new that arrives while the user watches", async () => {
     vi.restoreAllMocks();
 });
 
+it("counts what arrives after Mark as read as new, and all of it after Undo", async () => {
+    const app = read_feed(lunch, {policy: "never"});
+    await settle();
+    await see_rows(app, [1, 2, 3]);
+    const label = (): string | undefined =>
+        app.container.querySelector(".new-messages-label")?.textContent;
+    expect(label()).toBe("3 new");
+    press("End");
+    await settle();
+    click(app, ".mark-read-banner-button");
+    app.update((draft) => {
+        draft.unread_message_ids = {};
+    });
+    app.update((draft) => {
+        draft.messages[4] = make_channel_message({id: 4, topic: "lunch"});
+        draft.narrows[narrow_key(lunch)]!.message_ids.push(4);
+        add_unread(draft, 4, {stream_id: 9, topic: "lunch"});
+    });
+    await settle();
+    expect(label()).toBe("1 new");
+    click(app, ".mark-read-banner-undo");
+    await settle();
+    expect(label()).toBe("4 new");
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
 it("joins the bar of unread messages where a long conversation is cut, but not at its end", async () => {
     const ids = [4, 5, 6, 7, 8, 9, 10];
     const app = render_with_app(() => <MessageFeed narrow={lunch} />, {
