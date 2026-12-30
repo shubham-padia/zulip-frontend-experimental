@@ -1,0 +1,73 @@
+/* Unlike the dates further down, which stand in the middle of their
+   lines, this one begins with its words. Only they have the channel's
+   color: a red line would look like the one for new messages. */
+
+.conversation-start-line {
+    --color-conversation-start: light-dark(
+        var(--color-conversation-start-light, var(--color-text-default)),
+        var(--color-conversation-start-dark, var(--color-text-default))
+    );
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    margin: 14px var(--message-row-padding-inline) 6px;
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: calc(var(--scaled-px) * 24);
+}
+
+/* Moves below the words as a whole where the feed is too narrow. */
+.conversation-start-details {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    column-gap: 8px;
+    max-width: 100%;
+
+    &::after {
+        content: "";
+        flex: 1;
+        min-width: 8px;
+        border-bottom: 1px solid var(--color-border-date-divider);
+    }
+
+    /* At the line's end, as the words are where the bar beside the
+       unread messages begins. */
+    > .new-messages-label {
+        position: static;
+        order: 1;
+        border-radius: calc(var(--scaled-px) * 9);
+    }
+}
+
+.conversation-start-label {
+    font-weight: 600;
+    color: var(--color-conversation-start);
+}
+
+.conversation-start-date {
+    margin: 0 -4px;
+    padding: 0 4px;
+    font: inherit;
+    color: var(--color-date);
+    background: none;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}

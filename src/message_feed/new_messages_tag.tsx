@@ -4,8 +4,8 @@ import {$t} from "../i18n.ts";
 import "./new_messages_tag.css";
 
 // Above the first message that is new to the user, at the top of the
-// bar beside the unread ones. Where a new day starts too, DateDivider
-// has the label on its line.
+// bar beside the unread ones. Where a new day starts too, the
+// label is on that line.
 export function NewMessagesTag(props: {count: number}): JSX.Element {
     return (
         <div class="new-messages-tag" role="listitem">

@@ -38,8 +38,10 @@
 
 /* Once the message below is read, the bar is gone, and the tag only
    shows where the user began to read. */
-:is(.new-messages-tag, .date-divider):not(:has(+ .message-row-unread))
-    > .new-messages-label {
+:is(.new-messages-tag, .date-divider, .conversation-start-line):not(
+        :has(+ .message-row-unread)
+    )
+    .new-messages-label {
     color: var(--color-text-muted);
     background-color: var(--color-background-field);
     border-radius: calc(var(--scaled-px) * 9);

@@ -247,7 +247,10 @@ test("what the user reads stays in place when the line above new messages moves"
     const topic = unique_topic("new messages line");
     const send = async (content: string): Promise<number> =>
         send_channel_message(othello, {channel: CHANNEL, topic}, content);
-    await send("Read before.");
+    // Enough that there is room to scroll further up.
+    for (let index = 1; index <= 8; index += 1) {
+        await send(`Read ${index}.\n\nSecond line.`);
+    }
     await mark_all_as_read(me);
     for (let index = 1; index <= 16; index += 1) {
         await send(`Unread ${index}.\n\nSecond line.`);

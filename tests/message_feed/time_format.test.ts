@@ -5,6 +5,7 @@ import type * as time_format from "../../src/message_feed/time_format.ts";
 import {
     format_compact_time,
     format_exact_time,
+    format_first_date,
     format_full_time,
     format_message_time,
     format_quoted_time,
@@ -52,6 +53,17 @@ describe("format_recipient_date", () => {
             "Jul 27, 2026",
         );
     });
+});
+
+it("writes out the day a conversation began", () => {
+    const text = (date: Date): string => format_first_date(seconds(date), now).text;
+    expect(text(new Date(2026, 10, 30, 8))).toBe("Today");
+    expect(text(new Date(2026, 10, 29, 23))).toBe("Yesterday");
+    expect(text(new Date(2026, 6, 27))).toBe("Monday, July 27");
+    expect(text(new Date(2025, 6, 27))).toBe("Sunday, July 27, 2025");
+    expect(format_first_date(seconds(new Date(2026, 6, 27)), now).title).toBe(
+        "Monday, July 27, 2026",
+    );
 });
 
 describe("message times", () => {

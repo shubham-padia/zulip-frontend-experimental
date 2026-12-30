@@ -558,10 +558,6 @@ test("a feed wraps the name of a channel that is one long word", async ({page, m
     const channel_id = await create_channel(me, name);
     await send_channel_message(me, {channel: name, topic: "start"}, "First.");
     await page.goto(`/#narrow/channel/${channel_id}/topic/start`);
-    const text = page.locator(".topic-start-text");
-    await expect(text).toContainText(name);
-    expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
-
     await remove_subscriber(me, name, me);
     const banner = page.locator(".trailing-bookend");
     await expect(banner).toContainText(`Because you aren't subscribed to ${name}`);
