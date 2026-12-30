@@ -24,14 +24,27 @@
 
 /* Its words start, and its arrow ends, where the cards do. */
 .channel-person-check-button {
+    /* The words are never cut, which Firefox did for a part of a pixel,
+       but a name may be. */
+    flex: none;
     width: auto;
-    max-width: calc(100% + 18px);
+    max-width: none;
     margin-inline: -9px;
+    text-align: start;
 
     /* What was found follows the arrow. */
-    &:not(:last-child) {
+    .channel-person-check:has(> .channel-person-check-result) > & {
+        flex: 0 1 auto;
+        max-width: calc(100% + 9px);
         margin-inline-end: 0;
     }
+}
+
+.channel-person-check-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .channel-person-check-result {

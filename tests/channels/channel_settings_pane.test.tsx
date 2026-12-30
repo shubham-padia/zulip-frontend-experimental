@@ -23,9 +23,13 @@ import {
 import {
     can_change_rule,
     choose_holder,
+    chooser_field,
+    chooser_options,
     permission_rule,
+    press_in_chooser,
     rule_names,
     rule_text,
+    type_in_chooser,
 } from "../fixtures/permission_rule.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -1179,13 +1183,15 @@ describe("ChannelSettingsPane", () => {
         const result = (container: HTMLElement): string | undefined =>
             pane(container).querySelector(":scope .channel-person-check-result")?.textContent;
         function check_person(container: HTMLElement, name: string): void {
-            choose_dropdown_option(
-                pane(container).querySelector<HTMLButtonElement>(
-                    ":scope .channel-person-check .settings-dropdown button",
-                )!,
-                name,
-            );
+            person_button(container).click();
+            flush();
+            type_in_chooser(pane(container), name);
+            press_in_chooser(pane(container), "Enter");
         }
+        const person_button = (container: HTMLElement): HTMLButtonElement =>
+            pane(container).querySelector<HTMLButtonElement>(
+                ":scope .channel-person-check-button",
+            )!;
 
         it("tells what one person may do", async () => {
             const state = admin_state({
@@ -1210,6 +1216,31 @@ describe("ChannelSettingsPane", () => {
                 .click();
             flush();
             expect(allowed(container)).toEqual([]);
+        });
+
+        it("finds people as the permissions do, by name or email", async () => {
+            const state = admin_state({
+                channel_subscribers: {9: {status: "loaded", subscribed: {}}},
+            });
+            state.users[12]!.delivery_email = "moor@zulip.com";
+            state.users[13] = make_user({user_id: 13, full_name: "Moor bot", is_bot: true});
+            const {container} = await render_pane("#channels/9/Denmark/permissions", state);
+            person_button(container).focus();
+            person_button(container).click();
+            flush();
+            type_in_chooser(pane(container), "moor");
+            expect(chooser_options(pane(container))).toEqual(["Othello"]);
+            press_in_chooser(pane(container), "Enter");
+            expect(chooser_field(pane(container))).toBeNull();
+            expect(document.activeElement).toBe(person_button(container));
+            expect(person_button(container).textContent).toBe("Othello");
+            expect(person_button(container).ariaLabel).toBe("Check a person: Othello");
+
+            person_button(container).click();
+            flush();
+            expect(chooser_options(pane(container))).toContain("Othello ✓");
+            press_in_chooser(pane(container), "Escape");
+            expect(chooser_field(pane(container))).toBeNull();
         });
 
         it("tells that a person cannot read a private channel", async () => {
