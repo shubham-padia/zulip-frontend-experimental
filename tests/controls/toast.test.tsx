@@ -4,6 +4,7 @@ import {afterEach, expect, it, vi} from "vitest";
 
 import type {ToastKind} from "../../src/controls/toast.tsx";
 import {Toast, ToastRegion} from "../../src/controls/toast.tsx";
+import {mark_keyboard_used} from "../fixtures/keyboard.ts";
 
 let dispose: (() => void) | undefined;
 
@@ -80,6 +81,23 @@ it("shows the newest toast, and the others once asked to", () => {
     set_has_third(true);
     flush();
     expect(shown()).toEqual(["Third"]);
+});
+
+it("moves the focus of the keyboard to the toasts that it opens", () => {
+    mark_keyboard_used();
+    dispose = render(
+        () => (
+            <ToastRegion>
+                <Toast actions={<button class="toast-action">Undo</button>}>First</Toast>
+                <Toast>Second</Toast>
+            </ToastRegion>
+        ),
+        document.body,
+    );
+    flush();
+    document.querySelector<HTMLElement>(".toast-more")!.click();
+    expect(document.activeElement?.textContent).toBe("Undo");
+    document.documentElement.classList.remove("keyboard-used");
 });
 
 it("shows whether it worked, or still runs", () => {
